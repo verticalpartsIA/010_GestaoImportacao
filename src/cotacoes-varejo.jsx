@@ -10,7 +10,7 @@
 function cvNum(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 function cvFmtNum(v) { return cvNum(v).toLocaleString('pt-BR', { maximumFractionDigits: 3 }); }
 function cvFmtMoeda(v, moeda) {
-  const m = moeda === 'BRL' ? 'R$' : (moeda === 'EUR' ? '€' : 'US$');
+  const m = window.CotacoesVarejoCalc && window.CotacoesVarejoCalc.simboloMoeda ? window.CotacoesVarejoCalc.simboloMoeda(moeda) : (moeda === 'BRL' ? 'R$' : (moeda === 'EUR' ? '€' : 'US$'));
   return m + ' ' + cvNum(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 }
 function cvFmtData(iso) { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
@@ -683,10 +683,10 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   const moedaPorConvite = {}; convites.forEach((cv) => { moedaPorConvite[cv.id] = cv.moeda; });
   const totalLinhaDe = (it) => {
     const ri = {}; convites.forEach((cv) => { ri[cv.id] = respDe(cv.id, it.id); });
-    return C.totalDaLinha(it, decisoesAtuais.filter((d) => d.item_id === it.id), ri, moedaPorConvite);
+    return C.totalDaLinha(it, decisoesAtuais.filter((d) => d.item_id === it.id), ri, moedaPorConvite, cambioNum);
   };
   const totaisLinha = {}; itens.forEach((it) => { totaisLinha[it.id] = totalLinhaDe(it); });
-  gettersMapa.total = (it) => { const t = totaisLinha[it.id]; if (!t) return null; const v = Object.values(t.porMoeda || {}).reduce((a, x) => a + x, 0); return v > 0 ? v : null; };
+  gettersMapa.total = (it) => C.valorOrdenavel(totaisLinha[it.id], cambioNum);
   const previaLote = {}; let previaBRL = 0; let previaBRLok = true; let previaItens = 0;
   itens.forEach((it) => {
     const t = totaisLinha[it.id]; if (!t || t.tipo !== 'previa') return;
@@ -873,7 +873,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
                 const comprada = decs.reduce((a, d) => a + d.quantidade, 0);
                 const qtdRef = comprada > 0 ? comprada : cvNum(it.quantidade_pedida);
                 const respostasItem = {}; convites.forEach((cv) => { respostasItem[cv.id] = respDe(cv.id, it.id); });
-                const melhor = C.melhorConvite(respostasItem, qtdRef);
+                const melhor = C.melhorConvite(respostasItem, qtdRef, { moedas: moedaPorConvite, cambio: cambioNum });
                 const dif = comprada - cvNum(it.quantidade_pedida);
                 return (
                   <tr key={it.id}>

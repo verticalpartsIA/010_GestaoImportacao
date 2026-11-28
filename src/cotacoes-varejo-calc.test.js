@@ -115,3 +115,29 @@ test('total da linha: decisão sem preço entra zerada e marcada; sem preço nen
   assert.equal(C.totalDaLinha({ quantidade_pedida: 5 }, [], { x: null }, {}), null);
   assert.equal(C.totalDaLinha({ quantidade_pedida: 0 }, [], { x: { faixas: [{ min: 1, preco: 2 }] } }, {}), null);
 });
+
+test('menor preço com moedas misturadas compara em R$ pelo câmbio; sem câmbio não aponta vencedor', () => {
+  const resp = { u: { faixas: [{ min: 1, preco: 2 }] }, b: { faixas: [{ min: 1, preco: 9 }] } };
+  const moedas = { u: 'USD', b: 'BRL' };
+  assert.equal(C.melhorConvite(resp, 10), 'u', 'sem moedas = comportamento antigo (número cru)');
+  assert.equal(C.melhorConvite(resp, 10, { moedas, cambio: 5 }), 'b', 'US$ 2 = R$ 10 > R$ 9');
+  assert.equal(C.melhorConvite(resp, 10, { moedas, cambio: 4 }), 'u', 'US$ 2 = R$ 8 < R$ 9');
+  assert.equal(C.melhorConvite(resp, 10, { moedas, cambio: 0 }), null);
+  assert.equal(C.melhorConvite({ u: resp.u, r: { faixas: [{ min: 1, preco: 1 }] } }, 10, { moedas: { u: 'USD', r: 'RMB' }, cambio: 5 }), null, 'RMB não converte');
+  assert.equal(C.melhorConvite({ u: resp.u, x: { faixas: [{ min: 1, preco: 1 }] } }, 10, { moedas: { u: 'USD', x: 'USD' } }), 'x', 'mesma moeda compara direto, sem câmbio');
+});
+
+test('ordenar total: uma moeda = valor; misturadas = R$; sem câmbio = null', () => {
+  assert.equal(C.valorOrdenavel({ porMoeda: { USD: 84 } }, 0), 84);
+  assert.equal(C.valorOrdenavel({ porMoeda: { USD: 10, BRL: 5 } }, 5), 55);
+  assert.equal(C.valorOrdenavel({ porMoeda: { USD: 10, RMB: 5 } }, 5), null);
+  assert.equal(C.valorOrdenavel(null, 5), null);
+});
+
+test('rótulo da moeda: RMB/CNY = ¥', () => {
+  assert.equal(C.simboloMoeda('RMB'), '¥');
+  assert.equal(C.simboloMoeda('cny'), '¥');
+  assert.equal(C.simboloMoeda('BRL'), 'R$');
+  assert.equal(C.simboloMoeda('EUR'), '€');
+  assert.equal(C.simboloMoeda('USD'), 'US$');
+});

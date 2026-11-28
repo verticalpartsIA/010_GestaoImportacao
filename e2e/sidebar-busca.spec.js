@@ -43,6 +43,8 @@ test('a busca não mostra tela de módulo que a pessoa não tem alocado', async 
   await expect(page.locator('.sidebar__busca')).toBeVisible({ timeout: 45_000 });
   await expect(page.locator('.sidebar__group-label', { hasText: 'Comercial' })).toHaveCount(0);
   await page.keyboard.press('Control+k');
+  // Espera a paleta abrir antes de digitar (senão o texto se perde e a caixa fica vazia — falha vista no CI do #1476).
+  await expect(page.getByRole('dialog', { name: 'Ir para uma tela' })).toBeVisible();
   await page.keyboard.type('propost');
   await expect(page.getByText('Nenhuma tela encontrada.')).toBeVisible();
 });
