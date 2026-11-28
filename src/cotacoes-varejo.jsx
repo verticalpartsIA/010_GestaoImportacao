@@ -679,6 +679,43 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       return a && a.preco > 0 ? a.preco : null;   // sem preço vai sempre ao fim
     };
   });
+  // Total da linha (preço × quantidade): decidido em negrito; sem decisão, prévia = menor preço × qtd. pedida (cinza).
+  const moedaPorConvite = {}; convites.forEach((cv) => { moedaPorConvite[cv.id] = cv.moeda; });
+  const totalLinhaDe = (it) => {
+    const ri = {}; convites.forEach((cv) => { ri[cv.id] = respDe(cv.id, it.id); });
+    return C.totalDaLinha(it, decisoesAtuais.filter((d) => d.item_id === it.id), ri, moedaPorConvite);
+  };
+  const totaisLinha = {}; itens.forEach((it) => { totaisLinha[it.id] = totalLinhaDe(it); });
+  gettersMapa.total = (it) => { const t = totaisLinha[it.id]; if (!t) return null; const v = Object.values(t.porMoeda || {}).reduce((a, x) => a + x, 0); return v > 0 ? v : null; };
+  const previaLote = {}; let previaBRL = 0; let previaBRLok = true; let previaItens = 0;
+  itens.forEach((it) => {
+    const t = totaisLinha[it.id]; if (!t || t.tipo !== 'previa') return;
+    previaItens++; previaLote[t.moeda] = (previaLote[t.moeda] || 0) + t.subtotal;
+    const brl = C.paraReais(t.subtotal, t.moeda, cambioNum); if (brl == null) previaBRLok = false; else previaBRL += brl;
+  });
+  const nomeConvite = (cid) => { const cv = convites.find((x) => x.id === cid); return cv ? cv.fornecedor_nome : '—'; };
+  // ★ comprar tudo deste fornecedor: preenche a qtd. pedida nas linhas em que ele deu preço; não mexe em item já decidido com outro.
+  const comprarTudoDe = (cv) => {
+    const alvo = []; let jaComOutro = 0;
+    itens.forEach((it) => {
+      const qp = cvNum(it.quantidade_pedida); if (!(qp > 0)) return;
+      const r = respDe(cv.id, it.id); if (!r || !C.precoNaQuantidade(r.faixas, qp)) return;
+      if (decisoesAtuais.some((d) => d.item_id === it.id && d.convite_id !== cv.id)) { jaComOutro++; return; }
+      alvo.push(it);
+    });
+    if (!alvo.length) { window.toast?.(cv.fornecedor_nome + ' não tem preço em nenhum item livre deste lote.', 'warning'); return; }
+    setConfirmar({
+      titulo: 'Comprar tudo de ' + cv.fornecedor_nome + '?',
+      texto: 'Preencher a quantidade pedida de ' + alvo.length + ' item(ns) com ' + cv.fornecedor_nome + '.'
+        + (jaComOutro ? ' ' + jaComOutro + ' item(ns) já decidido(s) com outro fornecedor ficam como estão.' : '')
+        + ' Nada é gravado até você clicar em "Salvar decisões".',
+      rotulo: 'Preencher ' + alvo.length + ' item(ns)',
+      acao: async () => {
+        setQtd((p) => { const n = { ...p }; alvo.forEach((it) => { n[it.id + '|' + cv.id] = String(it.quantidade_pedida); }); return n; });
+        setSujo(true);
+      },
+    });
+  };
   const itensFiltrados = ordMapa.aplicar(itensBusca, gettersMapa);
   const itensVisiveis = itensFiltrados.slice(0, limite);
   // Título de coluna ordenável: ⇅ esmaecido quando inativa, ▲/▼ quando ativa (o ciclo de clique é o do useOrdenacao).
@@ -815,18 +852,19 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
           <span className="small muted">{itensFiltrados.length === itens.length ? itens.length + ' produto(s)' : itensFiltrados.length + ' de ' + itens.length + ' produto(s)'}</span>
         </div>
         <div className="table-wrap" style={{ overflow: 'auto', maxHeight: '75vh' }}>
-          <table className="t cv-mapa" style={{ width: 130 + 110 + 300 + 110 + convites.length * 200 + 110 + 110 }}>
+          <table className="t cv-mapa" style={{ width: 130 + 110 + 300 + 110 + convites.length * 200 + 110 + 110 + 170 }}>
             <colgroup>
               <col style={{ width: 130 }} /><col style={{ width: 110 }} /><col style={{ width: 300 }} /><col style={{ width: 110 }} />
               {convites.map((cv) => <col key={cv.id} style={{ width: 200 }} />)}
-              <col style={{ width: 110 }} /><col style={{ width: 110 }} />
+              <col style={{ width: 110 }} /><col style={{ width: 110 }} /><col style={{ width: 170 }} />
             </colgroup>
             <thead>
               <tr>
                 <th>Foto</th>{cvTh('codigo', 'Código')}{cvTh('descricao', 'Descrição')}{cvTh('qtd', 'Qtd. pedida', { className: 'text-right' })}
-                {convites.map((cv) => cvTh('f:' + cv.id, <><span style={{ fontWeight: 700 }}>{cv.fornecedor_nome}</span><div><span className="cv-moeda">{cv.moeda}</span></div></>, { key: cv.id, title: 'Ordenar pelo menor preço de ' + cv.fornecedor_nome }))}
+                {convites.map((cv) => cvTh('f:' + cv.id, <><span style={{ fontWeight: 700 }}>{cv.fornecedor_nome}</span><div><span className="cv-moeda">{cv.moeda}</span></div>{editavel && <div><button type="button" className="link-btn" style={{ fontSize: 11 }} title={'Preencher a quantidade pedida com ' + cv.fornecedor_nome + ' em todos os itens em que ele deu preço'} onClick={(e) => { e.stopPropagation(); comprarTudoDe(cv); }}>★ comprar tudo</button></div>}</>, { key: cv.id, title: 'Ordenar pelo menor preço de ' + cv.fornecedor_nome }))}
                 <th className="text-center" title="Marque se este item exige certificado: o fornecedor só consegue enviar o preço anexando o arquivo no link">Certificado</th>
                 {cvTh('comprar', 'Comprar', { className: 'text-right' })}
+                {cvTh('total', 'Total', { className: 'text-right', title: 'Preço unitário × quantidade. Em cinza: prévia (menor preço × qtd. pedida), ainda não decidido. Clique para ordenar.' })}
               </tr>
             </thead>
             <tbody>
@@ -907,6 +945,28 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
                       <b>{cvFmtNum(comprada)}</b>
                       {comprada > 0 && dif !== 0 && <div className="small" style={{ color: dif > 0 ? 'var(--vp-success, #15803d)' : 'var(--vp-amber-700, #b45309)' }}>{dif > 0 ? '+' : ''}{cvFmtNum(dif)} vs pedido</div>}
                     </td>
+                    <td className="text-right" style={{ whiteSpace: 'nowrap' }}>
+                      {(() => {
+                        const t = totaisLinha[it.id];
+                        if (!t) return <span className="muted">—</span>;
+                        if (t.tipo === 'previa') {
+                          const brl = C.paraReais(t.subtotal, t.moeda, cambioNum);
+                          return <div className="small" style={{ color: 'var(--fg3)', fontStyle: 'italic' }} title="Prévia: ainda não decidido. Menor preço para a qtd. pedida × qtd. pedida.">
+                            <div>{cvFmtMoeda(t.subtotal, t.moeda)}</div>
+                            <div>prévia: {cvFmtNum(t.qtd)} × {cvFmtMoeda(t.preco, t.moeda)}</div>
+                            <div style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>menor preço — {nomeConvite(t.convite_id)}</div>
+                            {brl != null && t.moeda !== 'BRL' && <div>≈ {cvFmtMoeda(brl, 'BRL')}</div>}
+                          </div>;
+                        }
+                        let brlTot = 0; let brlOk = true;
+                        t.linhas.forEach((l) => { const b = C.paraReais(l.subtotal, l.moeda, cambioNum); if (b == null) brlOk = false; else brlTot += b; });
+                        return <div>
+                          {Object.keys(t.porMoeda).map((m) => <div key={m}><b>{cvFmtMoeda(t.porMoeda[m], m)}</b></div>)}
+                          {t.linhas.map((l) => <div key={l.convite_id} className="small muted" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }} title={nomeConvite(l.convite_id)}>{l.semPreco ? <span style={{ color: '#b91c1c' }}>⚠ sem preço — </span> : cvFmtNum(l.qtd) + ' × ' + cvFmtMoeda(l.preco, l.moeda) + ' — '}{nomeConvite(l.convite_id)}</div>)}
+                          {brlOk && !t.linhas.every((l) => l.moeda === 'BRL') && <div className="small muted">≈ {cvFmtMoeda(brlTot, 'BRL')}</div>}
+                        </div>;
+                      })()}
+                    </td>
                   </tr>
                 );
               })}
@@ -918,6 +978,17 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
                   {convites.map((cv) => { const g = calc.porConvite[cv.id]; return <td key={cv.id}>{g ? <><b>{cvFmtMoeda(g.totalOriginal, cv.moeda)}</b>{g.totalBRL != null && cv.moeda !== 'BRL' && <div className="small muted">≈ {cvFmtMoeda(g.totalBRL, 'BRL')}</div>}</> : <span className="muted">—</span>}</td>; })}
                   <td />
                   <td className="text-right"><b>{calc.totalBRL != null ? cvFmtMoeda(calc.totalBRL, 'BRL') : (cambioNum > 0 ? '—' : 'informe o câmbio')}</b></td>
+                  <td className="text-right">
+                    <div className="small" style={{ fontWeight: 800, textTransform: 'uppercase', fontSize: 11 }}>Total decidido</div>
+                    <b>{calc.totalBRL != null ? cvFmtMoeda(calc.totalBRL, 'BRL') : (cambioNum > 0 ? '—' : 'informe o câmbio')}</b>
+                    {previaItens > 0 && (
+                      <div className="small" style={{ color: 'var(--fg3)', fontStyle: 'italic', marginTop: 6 }} title="Soma, nos itens ainda não decididos, do menor preço × qtd. pedida">
+                        prévia ({previaItens} sem decisão):
+                        {Object.keys(previaLote).map((m) => <div key={m}>{cvFmtMoeda(previaLote[m], m)}</div>)}
+                        {previaBRLok && cambioNum > 0 && <div>≈ {cvFmtMoeda(previaBRL, 'BRL')}</div>}
+                      </div>
+                    )}
+                  </td>
                 </tr>
               </tfoot>
             )}

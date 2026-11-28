@@ -90,3 +90,28 @@ test('cesta: só lote em rascunho aceita produto', () => {
   assert.equal(C.loteAceitaItens({ status: 'aprovado' }), false);
   assert.equal(C.loteAceitaItens(null), false);
 });
+
+test('total da linha: sem decisão mostra prévia = menor preço × qtd. pedida', () => {
+  const resp = { g: { faixas: [{ min: 1, preco: 2.1 }] }, n: { faixas: [{ min: 1, preco: 3.05 }] }, s: null };
+  const t = C.totalDaLinha({ quantidade_pedida: 40 }, [], resp, { g: 'USD', n: 'USD', s: 'USD' });
+  assert.equal(t.tipo, 'previa');
+  assert.equal(t.convite_id, 'g');
+  assert.equal(t.subtotal, 84);
+  assert.deepEqual(t.porMoeda, { USD: 84 });
+});
+
+test('total da linha: com decisão soma as partes, cada uma no preço da faixa da sua quantidade', () => {
+  const resp = { g: { faixas: [{ min: 1, preco: 2 }, { min: 30, preco: 1.5 }] }, n: { faixas: [{ min: 1, preco: 3 }] } };
+  const t = C.totalDaLinha({ quantidade_pedida: 40 }, [{ convite_id: 'g', quantidade: 30 }, { convite_id: 'n', quantidade: 10 }], resp, { g: 'USD', n: 'USD' });
+  assert.equal(t.tipo, 'decidido');
+  assert.equal(t.porMoeda.USD, 30 * 1.5 + 10 * 3);
+  assert.equal(t.linhas.length, 2);
+});
+
+test('total da linha: decisão sem preço entra zerada e marcada; sem preço nenhum → null', () => {
+  const t = C.totalDaLinha({ quantidade_pedida: 5 }, [{ convite_id: 'x', quantidade: 5 }], { x: null }, { x: 'USD' });
+  assert.equal(t.linhas[0].semPreco, true);
+  assert.equal(t.porMoeda.USD, 0);
+  assert.equal(C.totalDaLinha({ quantidade_pedida: 5 }, [], { x: null }, {}), null);
+  assert.equal(C.totalDaLinha({ quantidade_pedida: 0 }, [], { x: { faixas: [{ min: 1, preco: 2 }] } }, {}), null);
+});

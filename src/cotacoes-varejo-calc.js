@@ -85,6 +85,33 @@
     return { porConvite, totalBRL: totalValido ? totalBRL : null };
   }
 
+  /* Total da linha do mapa (preço unitário × quantidade).
+     Com decisão: soma de cada parte comprada (preço da faixa da quantidade daquela parte), por moeda.
+     Sem decisão: prévia = menor preço (para a qtd. pedida) × qtd. pedida. Sem preço nenhum → null.
+     respostasDoItem = { conviteId: resposta|null }; moedaPorConvite = { conviteId: 'USD'|'BRL'|… } */
+  function totalDaLinha(item, decisoesDoItem, respostasDoItem, moedaPorConvite) {
+    const decs = (decisoesDoItem || []).filter((d) => num(d && d.quantidade) > 0);
+    const moedaDe = (cid) => String((moedaPorConvite && moedaPorConvite[cid]) || 'USD').toUpperCase();
+    if (decs.length) {
+      const porMoeda = {}; const linhas = [];
+      decs.forEach((d) => {
+        const r = respostasDoItem && respostasDoItem[d.convite_id];
+        const p = precoNaQuantidade(r && r.faixas, d.quantidade);
+        const preco = p ? p.preco : 0; const qtd = num(d.quantidade); const subtotal = preco * qtd; const moeda = moedaDe(d.convite_id);
+        porMoeda[moeda] = (porMoeda[moeda] || 0) + subtotal;
+        linhas.push({ convite_id: d.convite_id, qtd, preco, subtotal, moeda, semPreco: !p });
+      });
+      return { tipo: 'decidido', porMoeda, linhas };
+    }
+    const qtd = num(item && item.quantidade_pedida);
+    if (!(qtd > 0)) return null;
+    const cid = melhorConvite(respostasDoItem, qtd);
+    if (!cid) return null;
+    const p = precoNaQuantidade(respostasDoItem[cid].faixas, qtd);
+    const moeda = moedaDe(cid);
+    return { tipo: 'previa', convite_id: cid, qtd, preco: p.preco, subtotal: p.preco * qtd, moeda, porMoeda: { [moeda]: p.preco * qtd } };
+  }
+
   /* Cesta (lote aberto): só lote em rascunho aceita produto; depois do 1º envio ao fornecedor ele fecha. */
   function loteAceitaItens(lote) { return !!lote && lote.status === 'rascunho'; }
 
@@ -102,5 +129,5 @@
     return { novos, ignorados };
   }
 
-  window.CotacoesVarejoCalc = { loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, paraReais, resumoItem, consolidarPorFornecedor };
+  window.CotacoesVarejoCalc = { loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, paraReais, resumoItem, consolidarPorFornecedor };
 }());
