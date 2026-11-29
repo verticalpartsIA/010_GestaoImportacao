@@ -148,3 +148,9 @@ test('data da PTAX: pega o dia do próprio boletim do Banco Central (não o dia 
   assert.equal(C.dataDaPtax(null), null);
   assert.equal(C.dataDaPtax('lixo'), null);
 });
+
+test('lotes em andamento: conta rascunho e em cotação; aprovado e cancelado ficam de fora', () => {
+  const r = C.lotesEmAndamento([{ status: 'rascunho' }, { status: 'em_cotacao' }, { status: 'em_cotacao' }, { status: 'aprovado' }, { status: 'cancelado' }, null]);
+  assert.deepEqual(r, { total: 3, rascunho: 1, emCotacao: 2 });
+  assert.deepEqual(C.lotesEmAndamento(undefined), { total: 0, rascunho: 0, emCotacao: 0 });
+});

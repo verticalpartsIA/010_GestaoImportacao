@@ -71,7 +71,7 @@ Nenhum. Os cartões **não** são clicáveis (diferente de 7.9, onde os cartões
 Carrega as quatro listas de uma vez; se alguma falhar, mostra tudo zerado (sem aviso). Sem Realtime, sem atualização automática: só ao abrir a tela.
 
 ### 7.1.7 Dados
-- **Lê:** `PIStore.listarTodas`, `RFQStore.listarTodas`, `IMSStore.listarTodas`, `EmbarquesImportacaoStore.listarTodas` (tabelas `pi_importacao`, `rfq_importacao`, `ims_importacao`, `embarques_importacao`). **Não grava nada.**
+- **Lê:** `PIStore.listarTodas`, `CotacoesVarejoStore.listarLotes` (desde 29/11/2026; antes `RFQStore.listarTodas`), `IMSStore.listarTodas`, `EmbarquesImportacaoStore.listarTodas` (tabelas `pi_importacao`, `rfq_importacao`, `ims_importacao`, `embarques_importacao`). **Não grava nada.**
 
 ### 7.1.8 Regras e armadilhas
 - **Falha de leitura vira "zero" em silêncio** (`catch → listas vazias`): um erro de rede mostra "0 P.I. abertas" como se não houvesse nenhuma (Art. 9). **Achado.**
@@ -81,7 +81,7 @@ Carrega as quatro listas de uma vez; se alguma falhar, mostra tudo zerado (sem a
 Nenhum teste de unidade nem e2e específico; a rota entra no teste de fumaça (`e2e/smoke.spec.js`, que abre toda rota de `KNOWN_ROUTES`) — **não rodei o e2e** (roda no CI). **Cenário de aceitação:** *Dado* 31 P.I. e 11 embarques no banco, *quando* abro o Painel, *então* os cartões mostram só os não concluídos. Sem teste automatizado que o prove.
 
 ### 7.1.10 Pendências e decisões
-- **Achado, sem correção:** o cartão **"RFQ abertas" só conta a RFQ antiga** (`rfq_importacao`, **0 linhas**). Os **20 lotes de cotação de varejo** (`iv_cotacao_lotes`) não entram: o Painel mostra "0" mesmo com cotação de varejo em andamento. **Conferido.** Decisão do Gelson: incluir os lotes?
+- **Resolvido em 29/11/2026 (decisão do Gelson; código local, **Não verificado** no navegador — só compilação do JSX e teste de `lotesEmAndamento`):** o cartão **"RFQ abertas"** passou a contar os **lotes de cotação em andamento** (`rascunho` e `em_cotacao`, via `CotacoesVarejoCalc.lotesEmAndamento`), com a legenda "N em cotação · M rascunho". Antes só contava a RFQ antiga (`rfq_importacao`, 0 linhas) e mostrava 0 com 20 lotes. Se a leitura dos lotes falhar, o cartão mostra **"—"** com "não consegui ler os lotes" (não 0) e os outros cartões seguem normais. A Análise de Preços (7.7) ainda lê a RFQ antiga. Cartões de Importação Varejo ficam para depois.
 - O Painel não mostra nada de **Importação Varejo** (sugestões, Dia D, ruptura).
 
 ### 7.1.11 Histórico
@@ -156,6 +156,8 @@ Taxas ("Adicionar Taxas", 29/09) e transferências entre P.I. (30/09) nasceram d
 ### 7.3.1 O que é
 O item do menu "RFQ" reúne **dois mundos**: (a) a **RFQ antiga** — cotação comparativa com fornecedores, itens e preços, com "vencedor" (tabela `rfq_importacao`, **0 linhas**); (b) a **lista dos lotes de varejo** (`COTV-xxxx`, vindos de 7.10) e o **lote aberto**, com abas de **tratativas por fornecedor**, **comparar e escolher vencedor** e **P.I. deste lote**. **Conferido** em `rfq.jsx`, `rfq-varejo.jsx`, `rfq-store.js`, `rfq-varejo-store.js`.
 
+**Atualização de 29/11/2026 (T01, decisão do Gelson; código local, **Não verificado** no navegador — só compilação e renderização no servidor):** a **RFQ antiga saiu da tela**. `RFQPage` mostra só a lista dos lotes COTV e o lote aberto: sumiram o botão "Nova RFQ", o formulário, a lista e o filtro de status da RFQ antiga. Nada foi apagado: a tabela `rfq_importacao` (**0 linhas**, conferido no banco em 29/11/2026), `rfq-store.js`, `RFQForm` e `RFQStore` continuam, e voltar é trocar `RFQ_ANTIGA_NA_TELA` para `true` em `rfq.jsx`.
+
 **Fora do escopo:** o portal público do fornecedor (7.10); o Inbox (módulo 1); a Tratativa do RFQ de **equipamento** (4.3).
 
 ### 7.3.2 Rota e arquivos
@@ -188,7 +190,7 @@ A lista de lotes é lida de `CotacoesVarejoStore.listarLotes` e recarrega ao ent
 Sem teste da RFQ antiga. Regras puras do lote em `cotacoes-varejo-calc.test.js` (7.10.9). Não rodei o e2e.
 
 ### 7.3.10 Pendências e decisões
-- Decidir o destino da **RFQ antiga** (manter, migrar para o mesmo fluxo do lote, ou retirar), já que o fluxo novo a substituiu na prática. **Pergunta ao Gelson.**
+- **Feito em 29/11/2026 (decisão do Gelson):** a RFQ antiga saiu da tela (ver 7.3.1). A Análise de Preços (7.7) passou a ler os lotes de cotação em 29/11/2026.
 - Resposta de fornecedor **por e-mail** ainda não preenche o mapa; só o portal (**Herdado**).
 
 ### 7.3.11 Histórico
@@ -345,36 +347,36 @@ Pente fino do rastreio em 06/10/2026 (mapa real com Leaflet, nunca simula, expor
 ## 7.7 Análise de Preços
 
 ### 7.7.1 O que é
-Comparativo de preço **por item**, montado com o histórico das **RFQ antigas**: agrupa pelo nome do item e lista fornecedor, valor unitário, RFQ e data, marcando o **menor preço**. **Conferido** em `gestao-importacao-painel.jsx`.
+Comparativo de preço **por produto**, montado com as **respostas dos lotes de cotação** (`iv_cotacao_respostas`): agrupa pelo **código** do produto e lista fornecedor, preço de **1 unidade**, prazo, MOQ, lote e data, marcando o **menor preço dentro da mesma moeda**. **Resolvido em 29/11/2026** (decisão do Gelson; código local, **Não verificado** no navegador — só compilação, renderização e testes da regra); antes lia só a RFQ antiga (`rfq_importacao`, 0 linhas) e ficava vazia. **Conferido** em `gestao-importacao-painel.jsx`, `analise-precos-calc.js`, `cotacoes-varejo-store.js` (`historicoDePrecos`).
 
 **Fora do escopo:** análise de lotes de varejo; custo e margem (módulo 5).
 
 ### 7.7.2 Rota e arquivos
-Rota `gi-analise-precos`; URL `/gestao-importacao/gi-analise-precos`; arquivo `gestao-importacao-painel.jsx` (`window.GIAnalisePrecosPage`). **Conferido.**
+Rota `gi-analise-precos`; URL `/gestao-importacao/gi-analise-precos`; arquivo `gestao-importacao-painel.jsx` (`window.GIAnalisePrecosPage`); regra pura em `analise-precos-calc.js` (`window.AnalisePrecosCalc`). **Conferido.**
 
 ### 7.7.3 Perfil e acesso
 Sem `restrict`, sem `temCapacidade`; alçada `gi-analise-precos`. **Conferido.**
 
 ### 7.7.4 O que a tela mostra
-Cabeçalho **Análise de Preços** / "Comparativo de preços por item, a partir do histórico de todas as RFQs."; busca "Buscar por nome do item…"; um cartão por item ("N cotação(ões) de preço registrada(s)") com tabela Fornecedor, Valor unitário ("· menor preço" em verde), RFQ, Data (colunas ordenáveis). Vazio: "Nenhuma RFQ cadastrada ainda — a análise usa o histórico de preços cotados nas RFQs."
+Cabeçalho **Análise de Preços** / "Preço de 1 unidade que cada fornecedor deu por produto, a partir das respostas dos lotes de cotação. O menor preço é marcado dentro da mesma moeda."; busca "Buscar por código ou descrição do produto…"; um cartão por produto ("CÓDIGO — descrição", "N cotação(ões) de 1 unidade" e, quando houver, "M resposta(s) sem preço para 1 un. (só faixas maiores)") com tabela Fornecedor ("· rodada N" quando passou da 1ª), Preço (1 un.) ("· menor preço" em verde), Prazo, MOQ, Lote, Data (colunas ordenáveis). Vazio: "Nenhuma resposta de fornecedor ainda — a análise usa os preços recebidos nos lotes de cotação."
 
 ### 7.7.5 Botões e controles
 Só a busca e a ordenação por coluna.
 
 ### 7.7.6 Comportamento
-Agrupa por nome (sem acento/maiúscula não tratados além de `toLowerCase`); considera só preços numéricos; o "menor preço" é o mínimo real, mesmo ordenando por outra coluna.
+Agrupa por **código** (maiúsculo); só entra a **faixa de 1 unidade** (`min` = 1); resposta cujas faixas começam acima de 1 não entra e é contada no cartão; resposta sem preço é ignorada; produto só com faixas maiores aparece só com a contagem. Nada é convertido de moeda: o "menor preço" vale por moeda. O mesmo fornecedor em lotes diferentes aparece em linhas separadas (é histórico). A **data** é a em que o fornecedor respondeu (`respondido_em` do convite; na falta, a última atualização da linha). Se o mesmo produto tem duas faixas de 1 unidade, vale a **menor**.
 
 ### 7.7.7 Dados
-Lê `RFQStore.listarTodas` (`rfq_importacao`). Não grava.
+Lê `iv_cotacao_respostas` com junção a item, convite e lote (`CotacoesVarejoStore.historicoDePrecos`, paginado por `.range()`); ignora item e convite removidos e lote cancelado. Não grava. **Conferido** no banco em 29/11/2026: 496 cotações de 1 unidade em 145 produtos e 23 respostas só com faixas maiores (SQL equivalente).
 
 ### 7.7.8 Regras e armadilhas
-Item com nome escrito de duas formas (acento, plural) vira dois grupos.
+Os preços de todos os fornecedores ficam visíveis a quem tem o menu `gi-analise-precos`; a trava é só no front (Art. 25). Moedas diferentes não se comparam entre si.
 
 ### 7.7.9 Testes
-Nenhum. **Cenário (sem teste):** *Dado* duas RFQ com o mesmo item "Rolete", *então* aparece um cartão com as duas cotações e a menor marcada.
+`analise-precos-calc.test.js` (faixa de 1 un., agrupamento por código, menor preço por moeda, resposta sem faixa de 1 un., busca). **Cenário:** *Dado* dois fornecedores com preço de 1 un. para VPEL-465, *então* um cartão com as duas cotações e a menor marcada.
 
 ### 7.7.10 Pendências e decisões
-**Achado, sem correção:** a tela **fica vazia hoje** (`rfq_importacao` tem **0 linhas**) e **não usa as 41 respostas** dos lotes de varejo (`iv_cotacao_respostas`), que são o histórico real de preço de importação. Decisão do Gelson: alimentar a análise com `iv_cotacao_respostas`?
+**Resolvido em 29/11/2026** (ver 7.7.1). Em aberto: mostrar também as faixas de quantidade maiores (decisão do Gelson: só 1 unidade por enquanto); converter moedas com a PTAX; filtro por fornecedor ou período.
 
 ### 7.7.11 Histórico
 Criada junto com o Painel (agosto/2026, **Herdado**); ordenação por coluna em 23/10/2026.
@@ -485,7 +487,7 @@ A lista dos **lotes de cotação** que o comprador pediu na Importação Varejo 
 **Fora do escopo:** a Requisição de Compra no Omie (só na compra direta de 7.9); o Cadastro de Fornecedores (3.2).
 
 ### 7.10.2 Rota e arquivos
-Rota `cotacoes-varejo`; URL `/logistica/cotacoes-varejo[/<lote>]` (com lote, **redireciona** para `/gestao-importacao/rfq-importacao/<lote>/comparar`). Portal público: `cotacao-varejo.html` + `src/cotacao-varejo-portal.jsx` (`/cotacao-varejo/<token>`). Arquivos: `src/cotacoes-varejo.jsx`, `-store.js`, `-calc.js`. **Conferido.**
+Rota `cotacoes-varejo`; URL `/logistica/cotacoes-varejo[/<lote>]` (com lote, **redireciona** para `/gestao-importacao/rfq-importacao/<lote>/comparar`). Portal público: `cotacao-varejo.html` + `src/cotacao-varejo-portal.jsx` (`/cotacao-varejo/<token>`). Arquivos: `src/cotacoes-varejo.jsx`, `-store.js`, `-calc.js` e, desde 29/11/2026, o mapa comparativo compacto em `src/cotacoes-varejo-mapa.jsx` (`window.CVMapaCompacto`, só apresentação) com a lógica pura em `src/cotacoes-varejo-mapa-calc.js` (`window.CVMapaCalc`). **Conferido** (código lido, 29/11/2026).
 
 ### 7.10.3 Perfil e acesso
 `PropostaStore.temCapacidade('cotacoes-varejo','criar')` libera as ações de gravação; **sem `criar` a página só lê**. Alçada `cotacoes-varejo`. Tabelas `iv_cotacao_*`, `fornecedor_avaliacoes`, `produto_fotos`, `produto_descricoes_exportacao`, `cambio_diario` **nascem fechadas** (só usuário ativo logado). O fornecedor fala só por funções com token. **Conferido.**
@@ -523,8 +525,10 @@ Em 7.10.4. Na aprovação: **Voltar** e o botão que confirma; **Cancelar lote**
 - Existem **duas avaliações de fornecedor**: `fornecedor_avaliacoes` (NPS 0–5, novo) e `fornecedores_avaliacoes` (nota única, tela Avaliações do cadastro). Não unificadas.
 - Texto de IA **nunca** é confiado sem revisão do comprador; a ficha colada **não é guardada**.
 
+**Mapa comparativo compacto (29/11/2026, pedido do Gelson a partir de prints da aba Comparar; desenho aprovado em protótipo `docs/superpowers/specs/2026-11-29-comparar-compacto-prototipo.html`; **Não verificado** no navegador — só compilação do JSX, renderização no servidor com dados de exemplo e testes da lógica):** a tabela da aba Comparar ficou em linha compacta (~64 px) em vez de ~265 px. **Fixas à esquerda:** Foto (miniatura com "+n"), Código, Descrição (2 linhas) e Qtd. pedida; **fixas à direita:** Comprar e Total. **Célula do fornecedor:** preço da faixa aplicada, prazo, número de faixas, campo de quantidade e ★, mais ícones 💬 (obs. do fornecedor), 📷 (fotos), 📎 (certificado), R2 (rodada) e ⚠ (vende a partir de N / preço sobe com a quantidade), todos com dica. **"detalhes ▾"** por linha abre faixas, histórico, fotos do fornecedor, obs. e a gestão de fotos e da "Obs. VerticalParts" do produto; o menu **⋯** guarda "Descrição em inglês", "Mover para outro lote" e "Remover do lote" (a lixeira e o ↪ saíram da coluna). **Filtros:** Todos, Sem decisão, Só com preço, Com obs. do fornecedor, Com aviso (`CVMapaCalc.FILTROS`/`itemPassa`). **Fornecedor sem preço em nenhum item fica recolhido** (caixa "recolher…" desmarcável) **só depois que algum outro já deu preço** (`convitesSemPreco`; antes de qualquer resposta todas as colunas aparecem). A faixa de preço, o menor preço, os totais, a prévia, a decisão e a gravação **não mudaram** (continuam em `CotacoesVarejoCalc`/`CotacoesVarejoStore`). O botão "★ comprar tudo" por fornecedor e a ordenação por coluna continuam. O total da linha mostra o detalhe por fornecedor só na dica (antes ficava escrito na célula).
+
 ### 7.10.9 Testes
-`cotacoes-varejo-calc.test.js` (faixas, preço na quantidade, ordem das faixas, a cesta: `itensParaAdicionar`, `loteAceitaItens`, e — 28/11/2026 — `totalDaLinha`: prévia, decisão dividida em faixas, decisão sem preço; `melhorConvite` com moedas misturadas, `valorOrdenavel`, `simboloMoeda` e — 29/11/2026 — `dataDaPtax`). `npm test` 1083/1083 em 09/11/2026. Não rodei o e2e. **Cenário:** *Dado* faixas 1–99 a US$ 10 e 100+ a US$ 8, *quando* compro 100, *então* o preço é US$ 8 (teste de `precoNaQuantidade`).
+`cotacoes-varejo-mapa-calc.test.js` (29/11/2026: resumo da célula, os cinco filtros e os fornecedores recolhíveis, inclusive o que tem decisão e nunca recolhe) e `cotacoes-varejo-calc.test.js` (faixas, preço na quantidade, ordem das faixas, a cesta: `itensParaAdicionar`, `loteAceitaItens`, e — 28/11/2026 — `totalDaLinha`: prévia, decisão dividida em faixas, decisão sem preço; `melhorConvite` com moedas misturadas, `valorOrdenavel`, `simboloMoeda` e — 29/11/2026 — `dataDaPtax`). `npm test` 1083/1083 em 09/11/2026. Não rodei o e2e. **Cenário:** *Dado* faixas 1–99 a US$ 10 e 100+ a US$ 8, *quando* compro 100, *então* o preço é US$ 8 (teste de `precoNaQuantidade`).
 
 **Origem do vendedor (17/11/2026):** item que veio de uma solicitação mostra, abaixo da descrição, "Pedido de <vendedor> (SOL-xxxx, qtd)" (lido de `iv_solicitacao_itens.lote_item_id`; falha de leitura = sem selo). A quantidade pedida salva no `onBlur` agora avisa "Quantidade de X salva." **Achado (Conferido no banco em 17/11/2026):** salvar só com quantidade, sem fornecedor, já funcionava (COTV-0036: 2 itens, 10 un. cada, 0 convites); o que faltava era o aviso e a origem do pedido. **Não verificado** (selo depende da migration).
 
@@ -536,7 +540,7 @@ Em 7.10.4. Na aprovação: **Voltar** e o botão que confirma; **Cancelar lote**
 Não testados com clique real (Herdado): criar lote → convidar → responder pelo portal → aprovar → P.I./Proforma; IA com ficha colada; NPS gravando; importar CSV. Em aberto: unificar NPS com `fornecedores_avaliacoes`; modo da IA sem memória; guardar a ficha por produto; Excel de verdade (hoje CSV); resposta por e-mail preencher o mapa; alerta de lote parado; foto do Omie.
 
 ### 7.10.11 Histórico
-Criada em 16/10/2026 como "cotação antes da compra" e reformulada em 25/10/2026 (aprovar gera P.I.). Spec completa em `docs/superpowers/specs/2026-10-25-rfq-importacao-vencedor-pi/`.
+Criada em 16/10/2026 como "cotação antes da compra" e reformulada em 25/10/2026 (aprovar gera P.I.). Spec completa em `docs/superpowers/specs/2026-10-25-rfq-importacao-vencedor-pi/`. Mapa comparativo compacto em 29/11/2026 (ver 7.10.8).
 
 ---
 
@@ -572,7 +576,7 @@ Lê/grava `pedidos_acompanhamento`; sem integração com Omie, P.I. ou Embarques
 Nenhum. Não rodei o e2e.
 
 ### 7.11.10 Pendências e decisões
-Decidir se a tela continua manual ou passa a ler os Pedidos de Compra do Omie (que já são lidos em 7.9).
+**Decidido pelo Gelson em 29/11/2026 (ainda não implementado, Não verificado):** a tela passa a **ler os Pedidos de Compra do Omie** (já sincronizados em 7.9), em leitura; o registro manual existente fica guardado. Pede spec (Specify→Clarify→Plan) antes de código: colunas, filtros e o que fazer com o 1 pedido manual.
 
 **Aba Solicitações (17/11/2026, em implementação; rota `/logistica/pedidos-acompanhamento/Solicitacoes`, aba padrão):** o vendedor envia em 7.9; aqui o **vendedor** acompanha as suas (editar/cancelar enquanto nada foi alocado; **corrigir e reenviar** se devolvida) e o **comprador** vê todas, marca itens e **aloca em cotação** (lote novo ou rascunho já aberto; produto repetido soma a quantidade), **devolve ao vendedor** (motivo obrigatório; vendedor recebe aviso) e **realoca** enquanto o lote for rascunho. Status: enviada → em análise → alocada | devolvida | cancelada. Dados: `iv_solicitacoes`, `iv_solicitacao_itens`, `iv_solicitacao_hist` (tabelas **fechadas**; só as funções `iv_solicitacao_*` gravam e conferem alçada). Aviso ao comprador na Central de Notificações. Arquivos: `solicitacoes-compra-calc.js` (regras, com teste), `-store.js`, `solicitacoes-compra.jsx`. As abas Nacional e Importação (planilha manual) **não mudaram**. Limite: a RLS isola por `solicitante_email` só para quem fala pelo app autenticado (depende da #571 para o resto). **Não verificado** (migration `20261117100000` ainda não aplicada; só a regra pura tem teste).
 

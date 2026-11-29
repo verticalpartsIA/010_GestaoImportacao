@@ -458,6 +458,8 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   const [npsMap, setNpsMap] = React.useState({});
   const [busca, setBusca] = React.useState('');
   const [limite, setLimite] = React.useState(50);
+  const [filtro, setFiltro] = React.useState('todos');   // filtro rápido do mapa (CVMapaCalc.FILTROS)
+  const snapFiltro = React.useRef(null);   // lista congelada do filtro: a linha não some enquanto o comprador digita a quantidade
   const ordMapa = window.useOrdenacao();   // ordenar o mapa clicando no título da coluna (antes de qualquer return)
   const [substituir, setSubstituir] = React.useState(null);   // convite que está sendo substituído
   const [subForn, setSubForn] = React.useState('');
@@ -723,7 +725,19 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       },
     });
   };
-  const itensFiltrados = ordMapa.aplicar(itensBusca, gettersMapa);
+  const melhorDe = (it) => { const ri = {}; convites.forEach((cv) => { ri[cv.id] = respDe(cv.id, it.id); }); return C.melhorConvite(ri, qtdRefDe(it), { moedas: moedaPorConvite, cambio: cambioNum }); };
+  // O filtro vale para a foto das decisões SALVAS (o `dados` carregado): digitar uma quantidade não tira a linha da tela no meio da digitação.
+  let idsFiltro = null;
+  if (filtro !== 'todos') {
+    const sn = snapFiltro.current;
+    if (sn && sn.filtro === filtro && sn.dados === dados) idsFiltro = sn.ids;
+    else {
+      idsFiltro = new Set(itens.filter((it) => window.CVMapaCalc.itemPassa(filtro, { comprada: qtdCompradaDe(it), qtdRef: qtdRefDe(it), resps: convites.map((cv) => respDe(cv.id, it.id)) })).map((it) => it.id));
+      snapFiltro.current = { filtro, dados, ids: idsFiltro };
+    }
+  }
+  const itensPorFiltro = idsFiltro ? itensBusca.filter((it) => idsFiltro.has(it.id)) : itensBusca;
+  const itensFiltrados = ordMapa.aplicar(itensPorFiltro, gettersMapa);
   const itensVisiveis = itensFiltrados.slice(0, limite);
   // Título de coluna ordenável: ⇅ esmaecido quando inativa, ▲/▼ quando ativa (o ciclo de clique é o do useOrdenacao).
   const cvTh = (chave, rotulo, props) => {
@@ -844,167 +858,13 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       )}
 
       <div style={{ height: 12 }} />
-      <Card title="Mapa comparativo" sub={convites.length ? 'Verde = menor preço para a quantidade em questão. ★ = comprar a quantidade pedida deste fornecedor.' : 'Convide fornecedores acima para montar o comparativo.'}>
-        <style>{[
-          '.cv-mapa{table-layout:fixed;border-collapse:separate;border-spacing:0}',
-          '.cv-mapa thead th{position:sticky;top:0;z-index:3;background:#111;color:#fff;border-bottom:3px solid var(--vp-yellow,#f6c000);padding:12px 10px;vertical-align:bottom;white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:12px;letter-spacing:.02em}',
-          '.cv-mapa thead th:hover{background:#222}',
-          '.cv-mapa thead th .cv-moeda{display:inline-block;margin-top:4px;padding:1px 7px;border-radius:10px;background:var(--vp-yellow,#f6c000);color:#111;font-size:10px;font-weight:700}',
-          '.cv-mapa tbody td{padding:12px 10px;vertical-align:top;border-bottom:1px solid var(--border,#e5e7eb);overflow-wrap:anywhere}',
-          '.cv-mapa tbody tr:nth-child(even) td{background:rgba(127,127,127,.05)}',
-          '.cv-mapa tbody tr:hover td{background:rgba(246,192,0,.10)}',
-          '.cv-mapa tfoot td{padding:12px 10px;background:rgba(246,192,0,.14);border-top:3px solid #111;vertical-align:top}',
-        ].join('')}</style>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
-          <input className="input" style={{ minWidth: 280 }} placeholder="Buscar produto por código ou descrição…" value={busca} onChange={(e) => { setBusca(e.target.value); setLimite(50); }} />
-          <span className="small muted">{itensFiltrados.length === itens.length ? itens.length + ' produto(s)' : itensFiltrados.length + ' de ' + itens.length + ' produto(s)'}</span>
-        </div>
-        <div className="table-wrap" style={{ overflow: 'auto', maxHeight: '75vh' }}>
-          <table className="t cv-mapa" style={{ width: 130 + 110 + 300 + 110 + convites.length * 200 + 110 + 110 + 170 }}>
-            <colgroup>
-              <col style={{ width: 130 }} /><col style={{ width: 110 }} /><col style={{ width: 300 }} /><col style={{ width: 110 }} />
-              {convites.map((cv) => <col key={cv.id} style={{ width: 200 }} />)}
-              <col style={{ width: 110 }} /><col style={{ width: 110 }} /><col style={{ width: 170 }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>Foto</th>{cvTh('codigo', 'Código')}{cvTh('descricao', 'Descrição')}{cvTh('qtd', 'Qtd. pedida', { className: 'text-right' })}
-                {convites.map((cv) => cvTh('f:' + cv.id, <><span style={{ fontWeight: 700 }}>{cv.fornecedor_nome}</span><div><span className="cv-moeda">{cv.moeda}</span></div>{editavel && <div><button type="button" className="link-btn" style={{ fontSize: 11 }} title={'Preencher a quantidade pedida com ' + cv.fornecedor_nome + ' em todos os itens em que ele deu preço'} onClick={(e) => { e.stopPropagation(); comprarTudoDe(cv); }}>★ comprar tudo</button></div>}</>, { key: cv.id, title: 'Ordenar pelo menor preço de ' + cv.fornecedor_nome }))}
-                <th className="text-center" title="Marque se este item exige certificado: o fornecedor só consegue enviar o preço anexando o arquivo no link">Certificado</th>
-                {cvTh('comprar', 'Comprar', { className: 'text-right' })}
-                {cvTh('total', 'Total', { className: 'text-right', title: 'Preço unitário × quantidade. Em cinza: prévia (menor preço × qtd. pedida), ainda não decidido. Clique para ordenar.' })}
-              </tr>
-            </thead>
-            <tbody>
-              {itensVisiveis.map((it) => {
-                const decs = decisoesAtuais.filter((d) => d.item_id === it.id);
-                const comprada = decs.reduce((a, d) => a + d.quantidade, 0);
-                const qtdRef = comprada > 0 ? comprada : cvNum(it.quantidade_pedida);
-                const respostasItem = {}; convites.forEach((cv) => { respostasItem[cv.id] = respDe(cv.id, it.id); });
-                const melhor = C.melhorConvite(respostasItem, qtdRef, { moedas: moedaPorConvite, cambio: cambioNum });
-                const dif = comprada - cvNum(it.quantidade_pedida);
-                return (
-                  <tr key={it.id}>
-                    <td>
-                      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', maxWidth: 190, marginBottom: 4 }}>
-                        {(it.fotos_manuais || []).map((u) => (
-                          <span key={u} style={{ position: 'relative' }}>
-                            <a href={u} target="_blank" rel="noopener noreferrer"><img src={u} alt={it.codigo + ' (manual)'} style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 6, border: '2px solid var(--vp-yellow, #f6c000)' }} /></a>
-                            {editavel && <button type="button" title="Remover esta foto" onClick={() => tirarFotoManual(it, u)} style={{ position: 'absolute', top: -6, right: -6, width: 18, height: 18, borderRadius: 9, border: 0, background: '#c00', color: '#fff', fontSize: 11, lineHeight: '18px', cursor: 'pointer', padding: 0 }}>×</button>}
-                          </span>
-                        ))}
-                      </div>
-                      {editavel && (it.fotos_manuais || []).length < S.MAX_FOTOS_MANUAIS && (
-                        <label className="small" style={{ cursor: 'pointer', display: 'inline-block', marginBottom: 4, color: 'var(--vp-info, #1d6fd1)' }} title="Até 5 fotos manuais por produto (o fornecedor vê junto com as do banco)">
-                          + foto manual ({(it.fotos_manuais || []).length}/{S.MAX_FOTOS_MANUAIS})
-                          <input type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={(e) => { addFotosManuais(it, e.target.files); e.target.value = ''; }} />
-                        </label>
-                      )}
-                      <div style={{ display: 'inline-flex', gap: 6, alignItems: 'flex-start' }}>
-                      <span style={{ position: 'relative', display: 'inline-block' }}>
-                      {editavel && it.foto_url && <button type="button" title="Remover esta foto do produto neste lote" aria-label={'Remover foto de ' + it.codigo} onClick={() => tirarFotoBanco(it, 'foto_url')} style={{ position: 'absolute', top: -6, right: -6, zIndex: 1, width: 18, height: 18, borderRadius: 9, border: 0, background: '#c00', color: '#fff', fontSize: 11, lineHeight: '18px', cursor: 'pointer', padding: 0 }}>×</button>}
-                      <label style={{ cursor: editavel ? 'pointer' : 'default' }} title={editavel ? 'Trocar a foto (fica no banco de fotos, nomeada pelo código)' : ''}>
-                        {it.foto_url ? <img src={it.foto_url} alt={it.codigo} style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 6 }} /> : <div style={{ width: 52, height: 52, border: '1px dashed var(--border, #ccc)', borderRadius: 6, display: 'grid', placeItems: 'center', fontSize: 10, color: 'var(--fg3)' }}>sem foto</div>}
-                        {editavel && <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => trocarFoto(it, e.target.files && e.target.files[0])} />}
-                      </label>
-                      </span>
-                      {it.foto_url2 && (
-                        <span style={{ position: 'relative', display: 'inline-block' }}>
-                          {editavel && <button type="button" title="Remover esta foto do produto neste lote" aria-label={'Remover 2ª foto de ' + it.codigo} onClick={() => tirarFotoBanco(it, 'foto_url2')} style={{ position: 'absolute', top: -6, right: -6, zIndex: 1, width: 18, height: 18, borderRadius: 9, border: 0, background: '#c00', color: '#fff', fontSize: 11, lineHeight: '18px', cursor: 'pointer', padding: 0 }}>×</button>}
-                          <img src={it.foto_url2} alt={it.codigo + ' (2)'} style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 6 }} />
-                        </span>
-                      )}
-                      </div>
-                    </td>
-                    <td className="mono">{it.codigo}</td>
-                    <td>
-                      {it.descricao && <div style={{ fontWeight: 600, lineHeight: 1.35, marginBottom: 4 }}>{it.descricao}</div>}
-                      {(origens[it.id] || []).length > 0 && (
-                        <div className="small" style={{ margin: '4px 0', color: 'var(--vp-info, #1d6fd1)', fontWeight: 700 }} title="Este produto veio de pedido(s) de vendedor (Pedidos › Solicitações)">
-                          👤 {origens[it.id].map((o) => 'Pedido de ' + o.vendedor + ' (' + o.numero + ', ' + o.quantidade + ')').join(' · ')}
-                        </div>
-                      )}
-                      {editavel
-                        ? <>
-                            <textarea key={it.obs_vp || ''} className="input" rows={(it.obs_vp || '').length > 90 ? 3 : 2} style={{ width: '100%', marginTop: 4, fontSize: 12, resize: 'vertical', boxSizing: 'border-box' }} placeholder="Obs. VerticalParts (o fornecedor lê no portal)" defaultValue={it.obs_vp || ''} onBlur={(e) => { if ((e.target.value || '') !== (it.obs_vp || '')) editarItem(it, 'obs_vp', e.target.value || null); }} />
-                            <button className="link-btn" onClick={() => setDescItem(it)} title="Descrição técnica em inglês (e português), com ajuda da IA">{it.obs_vp ? '✎ descrição em inglês' : '+ descrição em inglês (com IA)'}</button>
-                          </>
-                        : (it.obs_vp ? <div className="small muted" style={{ whiteSpace: 'pre-wrap' }}>{it.obs_vp}</div> : null)}
-                    </td>
-                    <td className="text-right">
-                      {(editavel || (aberto && meusItens.has(it.id)))
-                        ? <input className="input text-right" style={{ width: 80, ...(cvNum(it.quantidade_pedida) > 0 ? {} : { borderColor: '#d97706', background: '#fffbeb' }) }} placeholder="a definir" title={cvNum(it.quantidade_pedida) > 0 ? (editavel ? '' : 'Produto que você pediu: você pode alterar a quantidade') : 'Sem sugestão de compra: informe a quantidade que queremos cotar'} type="number" min="1" step="any" defaultValue={cvNum(it.quantidade_pedida) > 0 ? it.quantidade_pedida : ''} onBlur={(e) => { const v = cvNum(e.target.value); if (v > 0 && v !== cvNum(it.quantidade_pedida)) { if (editavel) editarItem(it, 'quantidade_pedida', v); else ajustarMinhaQtd(it, v); } }} />
-                        : cvFmtNum(it.quantidade_pedida)}
-                {editavel && lote.status === 'rascunho' && <div><button type="button" className="link-btn" title="Mover este produto para outro lote em rascunho (ou um lote novo)" onClick={() => setMoverIt(it)}>↪ mover</button></div>}
-                      {editavel && <div><button type="button" className="link-btn muted" title={(origens[it.id] || []).length > 0 && lote.status === 'rascunho' ? 'Devolver à fila de Solicitações' : 'Remover produto do lote'} aria-label={'Remover produto ' + it.codigo + ' do lote'} onClick={() => tirarItem(it)} style={{ display: 'inline-flex', padding: 4 }}><Icon.trash /></button></div>}
-                    </td>
-                    {convites.map((cv) => (
-                      <td key={cv.id}>
-                        <CVCelula resp={respDe(cv.id, it.id)} qtdRef={qtdRef} melhor={melhor === cv.id} editavel={editavel}
-                          valorQtd={qtd[it.id + '|' + cv.id]} onQtd={(v) => setQ(it.id, cv.id, v)} onTudo={() => setQ(it.id, cv.id, String(it.quantidade_pedida))} />
-                      </td>
-                    ))}
-                    <td className="text-center">
-                      {editavel
-                        ? <label className="small" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }} title="O fornecedor só consegue enviar o preço deste item anexando o certificado"><input type="checkbox" checked={!!it.exige_certificado} onChange={(e) => editarItem(it, 'exige_certificado', e.target.checked)} /> Exigir</label>
-                        : (it.exige_certificado ? <span className="small" style={{ color: 'var(--vp-amber-700, #b45309)' }}>📎 Exige</span> : <span className="small muted">—</span>)}
-                    </td>
-                    <td className="text-right" style={{ whiteSpace: 'nowrap' }}>
-                      <b>{cvFmtNum(comprada)}</b>
-                      {comprada > 0 && dif !== 0 && <div className="small" style={{ color: dif > 0 ? 'var(--vp-success, #15803d)' : 'var(--vp-amber-700, #b45309)' }}>{dif > 0 ? '+' : ''}{cvFmtNum(dif)} vs pedido</div>}
-                    </td>
-                    <td className="text-right" style={{ whiteSpace: 'nowrap' }}>
-                      {(() => {
-                        const t = totaisLinha[it.id];
-                        if (!t) return <span className="muted">—</span>;
-                        if (t.tipo === 'previa') {
-                          const brl = C.paraReais(t.subtotal, t.moeda, cambioNum);
-                          return <div className="small" style={{ color: 'var(--fg3)', fontStyle: 'italic' }} title="Prévia: ainda não decidido. Menor preço para a qtd. pedida × qtd. pedida.">
-                            <div>{cvFmtMoeda(t.subtotal, t.moeda)}</div>
-                            <div>prévia: {cvFmtNum(t.qtd)} × {cvFmtMoeda(t.preco, t.moeda)}</div>
-                            <div style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>menor preço — {nomeConvite(t.convite_id)}</div>
-                            {brl != null && t.moeda !== 'BRL' && <div>≈ {cvFmtMoeda(brl, 'BRL')}</div>}
-                          </div>;
-                        }
-                        let brlTot = 0; let brlOk = true;
-                        t.linhas.forEach((l) => { const b = C.paraReais(l.subtotal, l.moeda, cambioNum); if (b == null) brlOk = false; else brlTot += b; });
-                        return <div>
-                          {Object.keys(t.porMoeda).map((m) => <div key={m}><b>{cvFmtMoeda(t.porMoeda[m], m)}</b></div>)}
-                          {t.linhas.map((l) => <div key={l.convite_id} className="small muted" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }} title={nomeConvite(l.convite_id)}>{l.semPreco ? <span style={{ color: '#b91c1c' }}>⚠ sem preço — </span> : cvFmtNum(l.qtd) + ' × ' + cvFmtMoeda(l.preco, l.moeda) + ' — '}{nomeConvite(l.convite_id)}</div>)}
-                          {brlOk && !t.linhas.every((l) => l.moeda === 'BRL') && <div className="small muted">≈ {cvFmtMoeda(brlTot, 'BRL')}</div>}
-                        </div>;
-                      })()}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            {convites.length > 0 && (
-              <tfoot>
-                <tr>
-                  <td colSpan={4} style={{ fontWeight: 800, textTransform: 'uppercase', fontSize: 12 }}>Total por fornecedor</td>
-                  {convites.map((cv) => { const g = calc.porConvite[cv.id]; return <td key={cv.id}>{g ? <><b>{cvFmtMoeda(g.totalOriginal, cv.moeda)}</b>{g.totalBRL != null && cv.moeda !== 'BRL' && <div className="small muted">≈ {cvFmtMoeda(g.totalBRL, 'BRL')}</div>}</> : <span className="muted">—</span>}</td>; })}
-                  <td />
-                  <td className="text-right"><b>{calc.totalBRL != null ? cvFmtMoeda(calc.totalBRL, 'BRL') : (cambioNum > 0 ? '—' : 'PTAX indisponível')}</b></td>
-                  <td className="text-right">
-                    <div className="small" style={{ fontWeight: 800, textTransform: 'uppercase', fontSize: 11 }}>Total decidido</div>
-                    <b>{calc.totalBRL != null ? cvFmtMoeda(calc.totalBRL, 'BRL') : (cambioNum > 0 ? '—' : 'PTAX indisponível')}</b>
-                    {previaItens > 0 && (
-                      <div className="small" style={{ color: 'var(--fg3)', fontStyle: 'italic', marginTop: 6 }} title="Soma, nos itens ainda não decididos, do menor preço × qtd. pedida">
-                        prévia ({previaItens} sem decisão):
-                        {Object.keys(previaLote).map((m) => <div key={m}>{cvFmtMoeda(previaLote[m], m)}</div>)}
-                        {previaBRLok && cambioNum > 0 && <div>≈ {cvFmtMoeda(previaBRL, 'BRL')}</div>}
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
-        {itensFiltrados.length > itensVisiveis.length && (
-          <div style={{ textAlign: 'center', marginTop: 8 }}><Button variant="outline" size="sm" onClick={() => setLimite((l) => l + 50)}>Mostrar mais 50 ({itensFiltrados.length - itensVisiveis.length} restantes)</Button></div>
-        )}
+      <Card title="Mapa comparativo" sub={convites.length ? 'Verde = menor preço para a quantidade em questão. ★ = comprar a quantidade pedida deste fornecedor. "detalhes" abre faixas de preço, fotos e observações.' : 'Convide fornecedores acima para montar o comparativo.'}>
+        <window.CVMapaCompacto ctx={{
+          convites, itens, itensVisiveis, itensFiltrados, totalItens: itens.length, editavel, lote, aberto, meusItens, origens, qtd, calc, cambioNum, totaisLinha,
+          respDe, qtdCompradaDe, qtdRefDe, melhorDe, nomeConvite, S, previaItens, previaLote, previaBRL, previaBRLok,
+          busca, setBusca: (v) => { setBusca(v); setLimite(50); }, filtro, setFiltro: (v) => { setFiltro(v); setLimite(50); }, maisLinhas: () => setLimite((l) => l + 50),
+          cvTh, comprarTudoDe, setQ, setDescItem, setMoverIt, tirarItem, trocarFoto, addFotosManuais, tirarFotoManual, tirarFotoBanco, editarItem, ajustarMinhaQtd,
+        }} />
       </Card>
 
       {modalPedir && <CVModalPedirCotacao convites={convites} forn={forn} onClose={() => setModalPedir(false)} onEmail={enviarEmail} onZap={zap} onLink={copiarLink} onTodosEmail={enviarTodosEmail} enviandoTodos={enviandoTodos} cc={cc} onCc={setCc} />}
