@@ -190,7 +190,7 @@ A lista de lotes é lida de `CotacoesVarejoStore.listarLotes` e recarrega ao ent
 Sem teste da RFQ antiga. Regras puras do lote em `cotacoes-varejo-calc.test.js` (7.10.9). Não rodei o e2e.
 
 ### 7.3.10 Pendências e decisões
-- **Feito em 29/11/2026 (decisão do Gelson):** a RFQ antiga saiu da tela (ver 7.3.1). **Dependência aberta:** a **Análise de Preços** (7.7) ainda lê `RFQStore`/`rfq_importacao`; sem RFQ antiga ela nunca terá dados novos. **Pergunta ao Gelson:** a Análise de Preços passa a ler as respostas dos lotes COTV (`iv_cotacao_respostas`), ou fica como está?
+- **Feito em 29/11/2026 (decisão do Gelson):** a RFQ antiga saiu da tela (ver 7.3.1). A Análise de Preços (7.7) passou a ler os lotes de cotação em 29/11/2026.
 - Resposta de fornecedor **por e-mail** ainda não preenche o mapa; só o portal (**Herdado**).
 
 ### 7.3.11 Histórico
@@ -347,36 +347,36 @@ Pente fino do rastreio em 06/10/2026 (mapa real com Leaflet, nunca simula, expor
 ## 7.7 Análise de Preços
 
 ### 7.7.1 O que é
-Comparativo de preço **por item**, montado com o histórico das **RFQ antigas**: agrupa pelo nome do item e lista fornecedor, valor unitário, RFQ e data, marcando o **menor preço**. **Conferido** em `gestao-importacao-painel.jsx`.
+Comparativo de preço **por produto**, montado com as **respostas dos lotes de cotação** (`iv_cotacao_respostas`): agrupa pelo **código** do produto e lista fornecedor, preço de **1 unidade**, prazo, MOQ, lote e data, marcando o **menor preço dentro da mesma moeda**. **Resolvido em 29/11/2026** (decisão do Gelson; código local, **Não verificado** no navegador — só compilação, renderização e testes da regra); antes lia só a RFQ antiga (`rfq_importacao`, 0 linhas) e ficava vazia. **Conferido** em `gestao-importacao-painel.jsx`, `analise-precos-calc.js`, `cotacoes-varejo-store.js` (`historicoDePrecos`).
 
 **Fora do escopo:** análise de lotes de varejo; custo e margem (módulo 5).
 
 ### 7.7.2 Rota e arquivos
-Rota `gi-analise-precos`; URL `/gestao-importacao/gi-analise-precos`; arquivo `gestao-importacao-painel.jsx` (`window.GIAnalisePrecosPage`). **Conferido.**
+Rota `gi-analise-precos`; URL `/gestao-importacao/gi-analise-precos`; arquivo `gestao-importacao-painel.jsx` (`window.GIAnalisePrecosPage`); regra pura em `analise-precos-calc.js` (`window.AnalisePrecosCalc`). **Conferido.**
 
 ### 7.7.3 Perfil e acesso
 Sem `restrict`, sem `temCapacidade`; alçada `gi-analise-precos`. **Conferido.**
 
 ### 7.7.4 O que a tela mostra
-Cabeçalho **Análise de Preços** / "Comparativo de preços por item, a partir do histórico de todas as RFQs."; busca "Buscar por nome do item…"; um cartão por item ("N cotação(ões) de preço registrada(s)") com tabela Fornecedor, Valor unitário ("· menor preço" em verde), RFQ, Data (colunas ordenáveis). Vazio: "Nenhuma RFQ cadastrada ainda — a análise usa o histórico de preços cotados nas RFQs."
+Cabeçalho **Análise de Preços** / "Preço de 1 unidade que cada fornecedor deu por produto, a partir das respostas dos lotes de cotação. O menor preço é marcado dentro da mesma moeda."; busca "Buscar por código ou descrição do produto…"; um cartão por produto ("CÓDIGO — descrição", "N cotação(ões) de 1 unidade" e, quando houver, "M resposta(s) sem preço para 1 un. (só faixas maiores)") com tabela Fornecedor ("· rodada N" quando passou da 1ª), Preço (1 un.) ("· menor preço" em verde), Prazo, MOQ, Lote, Data (colunas ordenáveis). Vazio: "Nenhuma resposta de fornecedor ainda — a análise usa os preços recebidos nos lotes de cotação."
 
 ### 7.7.5 Botões e controles
 Só a busca e a ordenação por coluna.
 
 ### 7.7.6 Comportamento
-Agrupa por nome (sem acento/maiúscula não tratados além de `toLowerCase`); considera só preços numéricos; o "menor preço" é o mínimo real, mesmo ordenando por outra coluna.
+Agrupa por **código** (maiúsculo); só entra a **faixa de 1 unidade** (`min` = 1); resposta cujas faixas começam acima de 1 não entra e é contada no cartão; resposta sem preço é ignorada; produto só com faixas maiores aparece só com a contagem. Nada é convertido de moeda: o "menor preço" vale por moeda. O mesmo fornecedor em lotes diferentes aparece em linhas separadas (é histórico, com data = última atualização da resposta).
 
 ### 7.7.7 Dados
-Lê `RFQStore.listarTodas` (`rfq_importacao`). Não grava.
+Lê `iv_cotacao_respostas` com junção a item, convite e lote (`CotacoesVarejoStore.historicoDePrecos`, paginado por `.range()`); ignora item e convite removidos e lote cancelado. Não grava. **Conferido** no banco em 29/11/2026: 496 cotações de 1 unidade em 145 produtos e 23 respostas só com faixas maiores (SQL equivalente).
 
 ### 7.7.8 Regras e armadilhas
-Item com nome escrito de duas formas (acento, plural) vira dois grupos.
+Os preços de todos os fornecedores ficam visíveis a quem tem o menu `gi-analise-precos`; a trava é só no front (Art. 25). Moedas diferentes não se comparam entre si.
 
 ### 7.7.9 Testes
-Nenhum. **Cenário (sem teste):** *Dado* duas RFQ com o mesmo item "Rolete", *então* aparece um cartão com as duas cotações e a menor marcada.
+`analise-precos-calc.test.js` (faixa de 1 un., agrupamento por código, menor preço por moeda, resposta sem faixa de 1 un., busca). **Cenário:** *Dado* dois fornecedores com preço de 1 un. para VPEL-465, *então* um cartão com as duas cotações e a menor marcada.
 
 ### 7.7.10 Pendências e decisões
-**Achado, sem correção:** a tela **fica vazia hoje** (`rfq_importacao` tem **0 linhas**) e **não usa as 41 respostas** dos lotes de varejo (`iv_cotacao_respostas`), que são o histórico real de preço de importação. Decisão do Gelson: alimentar a análise com `iv_cotacao_respostas`?
+**Resolvido em 29/11/2026** (ver 7.7.1). Em aberto: mostrar também as faixas de quantidade maiores (decisão do Gelson: só 1 unidade por enquanto); converter moedas com a PTAX; filtro por fornecedor ou período.
 
 ### 7.7.11 Histórico
 Criada junto com o Painel (agosto/2026, **Herdado**); ordenação por coluna em 23/10/2026.

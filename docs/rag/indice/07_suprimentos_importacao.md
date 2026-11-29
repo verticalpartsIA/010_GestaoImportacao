@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/07_suprimentos_importacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fe50b5b`)
-- **Palavras:** 14264 · **blocos:** 288 · **seções com selo próprio:** 76 de 145
-- **Origem do selo dos blocos:** próprio 102 · da seção 71 · da seção-pai 0 · do cabeçalho 90 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
-- **Selo efetivo dos blocos:** Conferido 158 · Herdado 60 · Não verificado 45
+- **Palavras:** 14446 · **blocos:** 288 · **seções com selo próprio:** 77 de 145
+- **Origem do selo dos blocos:** próprio 103 · da seção 71 · da seção-pai 0 · do cabeçalho 89 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
+- **Selo efetivo dos blocos:** Conferido 156 · Herdado 60 · Não verificado 47
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -89,13 +89,13 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 7.6.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#7610-pendências-e-decisões` | 3 | Herdado (uniforme) | 1 | b1 |
 | 7.6.11 Histórico | `docs/modulos/07_suprimentos_importacao.md#7611-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 7.7 Análise de Preços | `docs/modulos/07_suprimentos_importacao.md#77-análise-de-preços` | 2 | — | 0 | — |
-| 7.7.1 O que é | `docs/modulos/07_suprimentos_importacao.md#771-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
+| 7.7.1 O que é | `docs/modulos/07_suprimentos_importacao.md#771-o-que-é` | 3 | Não verificado (misto (vale o mais fraco)) | 2 | b1 s1 |
 | 7.7.2 Rota e arquivos | `docs/modulos/07_suprimentos_importacao.md#772-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
 | 7.7.3 Perfil e acesso | `docs/modulos/07_suprimentos_importacao.md#773-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 7.7.4 O que a tela mostra | `docs/modulos/07_suprimentos_importacao.md#774-o-que-a-tela-mostra` | 3 | — | 1 | c1 |
 | 7.7.5 Botões e controles | `docs/modulos/07_suprimentos_importacao.md#775-botões-e-controles` | 3 | — | 1 | c1 |
 | 7.7.6 Comportamento | `docs/modulos/07_suprimentos_importacao.md#776-comportamento` | 3 | — | 1 | c1 |
-| 7.7.7 Dados | `docs/modulos/07_suprimentos_importacao.md#777-dados` | 3 | — | 1 | c1 |
+| 7.7.7 Dados | `docs/modulos/07_suprimentos_importacao.md#777-dados` | 3 | Conferido (uniforme) | 1 | b1 |
 | 7.7.8 Regras e armadilhas | `docs/modulos/07_suprimentos_importacao.md#778-regras-e-armadilhas` | 3 | — | 1 | c1 |
 | 7.7.9 Testes | `docs/modulos/07_suprimentos_importacao.md#779-testes` | 3 | — | 1 | c1 |
 | 7.7.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#7710-pendências-e-decisões` | 3 | — | 1 | c1 |

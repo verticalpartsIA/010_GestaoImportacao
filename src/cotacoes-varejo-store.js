@@ -588,8 +588,26 @@
     return { itens: n };
   }
 
+  /* Histórico de preços para a Análise de Preços: uma linha por resposta de fornecedor a um item de lote (só leitura).
+     Ignora item/convite removido e lote cancelado (filtrados aqui, não na consulta, p/ não depender de filtro em recurso aninhado).
+     Pagina por .range(): o PostgREST corta em 1.000 linhas sem avisar. */
+  async function historicoDePrecos() {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const sel = 'faixas, lead_time_dias, moq, rodada, updated_at, item:iv_cotacao_itens!inner(codigo, descricao, removido_em, lote:iv_cotacao_lotes!inner(numero, status)), convite:iv_cotacao_convites!inner(fornecedor_nome, moeda, removido_em)';
+    const PAG = 1000; const todas = [];
+    for (let de = 0; ; de += PAG) {
+      const { data, error } = await c.from('iv_cotacao_respostas').select(sel).order('id').range(de, de + PAG - 1);
+      if (error) throw error;
+      (data || []).forEach((r) => todas.push(r));
+      if (!data || data.length < PAG) break;
+    }
+    return todas
+      .filter((r) => r.item && r.convite && !r.item.removido_em && !r.convite.removido_em && r.item.lote && r.item.lote.status !== 'cancelado')
+      .map((r) => ({ codigo: r.item.codigo, descricao: r.item.descricao, fornecedor: r.convite.fornecedor_nome, moeda: r.convite.moeda, faixas: r.faixas, prazo: r.lead_time_dias, moq: r.moq, lote: r.item.lote.numero, data: r.updated_at, rodada: r.rodada }));
+  }
+
   window.CotacoesVarejoStore = {
-    MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
+    historicoDePrecos, MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
     portalUrl, codigosEmCotacao, listarLotes, obterLote, criarLote, adicionarItens, atualizarLote, atualizarItem, removerItem, moverItem, devolverItem, itensEditaveis, ajustarQuantidade, renomearLote, cancelarLote,
     obterDescricao, descricoesGuardadas, salvarDescricao, montarObsVP, aplicarDescricoesGuardadas, sugerirDescricaoIA, NPS_CRITERIOS, avaliarFornecedor, npsDosFornecedores, avaliacoesDoFornecedor, registrarCambioDia, fixarCambioCotacao, fornecedoresCadastrados, convidarFornecedor, removerConvite, substituirConvite, atualizarConvite, marcarEnviado, novaRodada,
     textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, fotosDoBanco, enviarFoto, resolverFotos,
