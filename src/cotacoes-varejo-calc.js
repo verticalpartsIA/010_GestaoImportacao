@@ -136,6 +136,12 @@
     return soma;
   }
 
+  /* Data (AAAA-MM-DD) da PTAX a partir do dataHoraCotacao do Banco Central ("2026-11-27 13:04:25.123"). Sem data válida → null. */
+  function dataDaPtax(timestamp) {
+    const m = String(timestamp || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? m[1] + '-' + m[2] + '-' + m[3] : null;
+  }
+
   /* Rótulo da moeda para exibir valores (RMB/CNY = ¥; o resto que não é BRL/EUR = US$). */
   function simboloMoeda(moeda) {
     const m = String(moeda || 'USD').toUpperCase();
@@ -162,5 +168,5 @@
     return { novos, ignorados };
   }
 
-  window.CotacoesVarejoCalc = { loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, paraReais, resumoItem, consolidarPorFornecedor };
+  window.CotacoesVarejoCalc = { loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor };
 }());

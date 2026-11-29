@@ -141,3 +141,10 @@ test('rótulo da moeda: RMB/CNY = ¥', () => {
   assert.equal(C.simboloMoeda('EUR'), '€');
   assert.equal(C.simboloMoeda('USD'), 'US$');
 });
+
+test('data da PTAX: pega o dia do próprio boletim do Banco Central (não o dia de hoje)', () => {
+  assert.equal(C.dataDaPtax('2026-11-27 13:04:25.123'), '2026-11-27');
+  assert.equal(C.dataDaPtax('2026-11-27T13:04:25'), '2026-11-27');
+  assert.equal(C.dataDaPtax(null), null);
+  assert.equal(C.dataDaPtax('lixo'), null);
+});

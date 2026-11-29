@@ -71,7 +71,7 @@ function InboxModalPrecoVarejo({ email, eu, onClose, onRegistrado }) {
           p[v.unidadeId].preco = String(Math.round(unit * 10000) / 10000);
         });
         setItens(lista); setExistentes(rs.data || []); setPrecos(p); setAchados(r.valores);
-        setMoeda(r.termos.moeda || convite.moeda || 'USD');
+        setMoeda('USD');   // cotação de varejo é sempre em dólar
         setConferi(false); setSubstituir(false);
       } catch (e) { if (vivo) setErro('Não consegui carregar os itens do lote: ' + (e.message || e)); }
     })();
@@ -129,7 +129,7 @@ function InboxModalPrecoVarejo({ email, eu, onClose, onRegistrado }) {
               {convite && (
                 <>
                   <label className="field" style={{ maxWidth: 160 }}><span className="field__label">Moeda</span>
-                    <select className="input" value={moeda} onChange={(e) => setMoeda(e.target.value)}>{['USD', 'EUR', 'CNY', 'BRL', 'RMB'].map((m) => <option key={m} value={m}>{m}</option>)}</select>
+                    <span className="input" style={{ display: 'inline-block' }}>USD</span>
                   </label>
                   <table className="t pcp-grid" style={{ width: '100%' }}>
                     <thead><tr><th>Código</th><th>Qtd.</th><th>Preço unit.</th><th>Prazo (d)</th><th>MOQ</th><th>Obs.</th></tr></thead>

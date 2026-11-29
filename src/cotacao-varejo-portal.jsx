@@ -37,7 +37,7 @@ function Portal() {
   const token = tokenDaUrl();
   const [dados, setDados] = useState(undefined);        // undefined = carregando, null = link inválido
   const [form, setForm] = useState({});
-  const [moeda, setMoeda] = useState('USD');
+  const moeda = 'USD';   // cotação de varejo é sempre em dólar (Gelson, 29/11/2026)
   const [enviando, setEnviando] = useState(false);
   const [feito, setFeito] = useState(false);
   const [erro, setErro] = useState(null);
@@ -50,7 +50,6 @@ function Portal() {
     sbc().rpc('public_ivc_obter', { p_token: token }).then(({ data, error }) => {
       if (error || !data) { setDados(null); return; }
       setDados(data);
-      setMoeda(data.convite.moeda || 'USD');
       const m = {}; (data.respostas || []).forEach((r) => { m[r.item_id] = r; });
       const f = {}; data.itens.forEach((i) => { f[i.id] = inicial(i, m[i.id]); });
       // Lote grande: o que foi digitado e ainda não enviado volta sozinho (guardado só neste navegador).
@@ -60,7 +59,6 @@ function Portal() {
         const salvo = JSON.parse(localStorage.getItem('ivc-rascunho:' + token) || 'null');
         if (salvo && salvo.v === 2 && salvo.rodada === data.convite.rodada && (salvo.respondido_em || null) === (data.convite.respondido_em || null)) {
           data.itens.forEach((i) => { const sv = salvo.form && salvo.form[i.id]; if (sv && Array.isArray(sv.f) && sv.f.length === NFAIXAS) f[i.id] = sv; });
-          if (salvo.moeda) setMoeda(salvo.moeda);
         }
       } catch (e) { /* sem rascunho */ }
       setForm(f);
@@ -267,7 +265,7 @@ function Portal() {
           </div>
         )}
         {aviso && <div style={{ background: '#e6f6ea', border: '1px solid #8bc79a', padding: 8, borderRadius: 8, marginBottom: 8, fontSize: 13 }}>{aviso}</div>}
-        <label>{T('Currency')}: <select value={moeda} onChange={(e) => setMoeda(e.target.value)} disabled={encerrado} style={{ ...inp, width: 'auto' }}><option value="USD">USD</option><option value="RMB">RMB (CNY)</option><option value="EUR">EUR</option><option value="BRL">BRL</option></select></label>
+        <span>{T('Currency')}: <b>USD</b></span>
       </div>
 
       <div style={{ overflow: 'auto', maxHeight: '82vh', background: '#fff', borderRadius: 12, border: '1px solid #e5e5e0' }}>
