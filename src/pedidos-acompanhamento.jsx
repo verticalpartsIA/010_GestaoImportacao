@@ -51,18 +51,26 @@ function PedidoForm({ initialData, isEdit, onSubmit, onCancel, saving }) {
   );
 }
 
+/* 29/11/2026 (decisão do Gelson, T03): a tela LÊ os Pedidos de Compra do Omie (cópias do PCP e da Importação Varejo, unidas por nº do pedido).
+   O cadastro manual (0 registros) saiu da tela; formulário, store e tabela ficam, e voltar é trocar esta constante para true. */
+const PEDIDOS_MANUAL_NA_TELA = false;
+const PED_SITUACOES = { pendente: ['Pendente', 'warning'], parcial: ['Parcial', 'info'], recebido: ['Recebido', 'success'] };
+
 function PedidosAcompanhamentoPage({ setRoute }) {
-  const [items, setItems] = React.useState(null);
+  const [items, setItems] = React.useState(PEDIDOS_MANUAL_NA_TELA ? null : []);   // cadastro manual (só com a constante ligada)
+  const [omie, setOmie] = React.useState(null);                                    // pedidos do Omie; null = carregando
+  const [erro, setErro] = React.useState(null);
   const [showForm, setShowForm] = React.useState(false);
   const [editing, setEditing] = React.useState(null);
-  /* 'Solicitacoes' = pedidos dos vendedores para o comprador alocar em cotação (nov/2026); Nacional/Importação = planilha manual de acompanhamento. */
+  /* 'Solicitacoes' = pedidos dos vendedores para o comprador alocar em cotação (nov/2026); Nacional/Importação = pedidos de compra do Omie. */
   const [tab, setTab] = window.useRouteTab('pedidos-acompanhamento', 'Solicitacoes', ['Solicitacoes', 'Nacional', 'Importação']);
   const [search, setSearch] = React.useState('');
   const [filterStatus, setFilterStatus] = React.useState('Todos');
   const [saving, setSaving] = React.useState(false);
 
-  const reload = React.useCallback(() => { window.PedidosAcompanhamentoStore.listarTodos().then(setItems).catch(() => setItems([])); }, []);
+  const reload = React.useCallback(() => { if (PEDIDOS_MANUAL_NA_TELA) window.PedidosAcompanhamentoStore.listarTodos().then(setItems).catch(() => setItems([])); }, []);
   React.useEffect(() => { reload(); }, [reload]);
+  React.useEffect(() => { window.PedidosAcompanhamentoStore.listarOmie().then((p) => { setOmie(p); setErro(null); }).catch((e) => { setErro((e && e.message) || String(e)); setOmie([]); }); }, []);
 
   const salvar = async (form) => {
     setSaving(true);
@@ -84,15 +92,16 @@ function PedidosAcompanhamentoPage({ setRoute }) {
   };
 
   const emSolicitacoes = tab === 'Solicitacoes';
-  if (items === null) return <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Carregando…</div>;
+  if (items === null || omie === null) return <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Carregando…</div>;
 
-  const doSetor = items.filter((p) => p.setor === tab);
+  const doSetor = omie.filter((p) => p.setor === tab);
   const filtered = doSetor.filter((p) => {
     const q = search.toLowerCase();
-    const matchSearch = !q || (p.numero_pedido || '').toLowerCase().includes(q) || (p.fornecedor || '').toLowerCase().includes(q) || (p.descricao || '').toLowerCase().includes(q);
-    const matchStatus = filterStatus === 'Todos' || p.status === filterStatus;
+    const matchSearch = !q || String(p.numero || '').toLowerCase().includes(q) || (p.fornecedorNome || '').toLowerCase().includes(q) || String(p.fornecedorCod || '').includes(q) || p.itens.some((i) => (i.codigo || '').toLowerCase().includes(q));
+    const matchStatus = filterStatus === 'Todos' || p.situacao === filterStatus;
     return matchSearch && matchStatus;
   });
+  const nomeFornecedor = (p) => p.fornecedorNome || (p.fornecedorCod ? 'Fornecedor Omie nº ' + p.fornecedorCod : '—');
 
   return (
     <div className="page fade-in">
@@ -100,14 +109,14 @@ function PedidosAcompanhamentoPage({ setRoute }) {
         <div className="page-head__l">
           <div className="page-head__eyebrow"><span className="vp-rule"/>Importação · Suprimentos</div>
           <h1 className="page-head__title">Pedidos</h1>
-          <p className="page-head__sub">Acompanhamento de status de pedidos de compra — Nacional e Importação.</p>
+          <p className="page-head__sub">Pedidos de compra lidos do Omie (PCP e Importação Varejo), separados em Nacional e Importação, e as solicitações dos vendedores.</p>
         </div>
         <div className="page-head__r">
-          {!emSolicitacoes && <Button variant="primary" icon="plus" onClick={() => { setEditing({ setor: tab }); setShowForm(true); }}>Novo pedido</Button>}
+          {PEDIDOS_MANUAL_NA_TELA && !emSolicitacoes && <Button variant="primary" icon="plus" onClick={() => { setEditing({ setor: tab }); setShowForm(true); }}>Novo pedido</Button>}
         </div>
       </div>
 
-      {showForm && !emSolicitacoes && (
+      {PEDIDOS_MANUAL_NA_TELA && showForm && !emSolicitacoes && (
         <div style={{ marginBottom: 20 }}>
           <PedidoForm initialData={editing && editing.id ? editing : { ...PED_EMPTY, setor: tab }} isEdit={!!(editing && editing.id)} saving={saving}
             onSubmit={salvar} onCancel={() => { setShowForm(false); setEditing(null); }}/>
@@ -116,42 +125,42 @@ function PedidosAcompanhamentoPage({ setRoute }) {
 
       <Tabs tabs={[
         { key: 'Solicitacoes', label: 'Solicitações' },
-        { key: 'Nacional', label: 'Nacional', count: items.filter((p) => p.setor === 'Nacional').length },
-        { key: 'Importação', label: 'Importação', count: items.filter((p) => p.setor === 'Importação').length },
+        { key: 'Nacional', label: 'Nacional', count: omie.filter((p) => p.setor === 'Nacional').length },
+        { key: 'Importação', label: 'Importação', count: omie.filter((p) => p.setor === 'Importação').length },
       ]} active={tab} onChange={setTab}/>
 
       {emSolicitacoes && <window.SolicitacoesCompraTab setRoute={setRoute}/>}
       <div style={{ display: emSolicitacoes ? 'none' : undefined }}>
+      {erro && <div className="alert danger" style={{ margin: '14px 0' }}><Icon.warning /><div><div className="alert__title">Não consegui ler os pedidos do Omie</div><div className="alert__sub">{erro}</div></div></div>}
+      <div className="small muted" style={{ margin: '10px 0' }}>Nacional × Importação vem do cadastro do fornecedor no Omie (exterior ou não). Quando esse dado não existe, o pedido fica em Nacional com o selo "não classificado".</div>
       <div className="row gap-2" style={{ margin: '14px 0' }}>
-        <input className="input" style={{ flex: 1 }} placeholder="Buscar por nº, fornecedor ou descrição…" value={search} onChange={(e) => setSearch(e.target.value)}/>
+        <input className="input" style={{ flex: 1 }} placeholder="Buscar por nº, fornecedor ou código do produto…" value={search} onChange={(e) => setSearch(e.target.value)}/>
         <select className="input" style={{ width: 180 }} value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
-          <option value="Todos">Todos os status</option>
-          {PED_STATUS.map((s) => <option key={s} value={s}>{s}</option>)}
+          <option value="Todos">Todas as situações</option>
+          {Object.keys(PED_SITUACOES).map((k) => <option key={k} value={k}>{PED_SITUACOES[k][0]}</option>)}
         </select>
       </div>
 
       <div className="table-wrap">
         <table className="t">
-          <thead><tr><th>Nº pedido</th><th>Fornecedor</th><th>Descrição</th><th>Status</th><th>Data pedido</th><th>Previsão</th><th>Valor</th><th></th></tr></thead>
+          <thead><tr><th>Nº pedido</th><th>Fornecedor</th><th>Itens</th><th>Situação</th><th>Data pedido</th><th>Previsão</th><th>Valor</th><th>Origem</th></tr></thead>
           <tbody>
-            {filtered.length === 0 && <tr><td colSpan={99} style={{ textAlign: 'center', padding: '48px 0', color: 'var(--fg3)', fontSize: 13 }}>Nenhum pedido encontrado.</td></tr>}
-            {filtered.map((p) => (
-              <tr key={p.id}>
-                <td className="mono">{p.numero_pedido || '—'}</td>
-                <td>{p.fornecedor || '—'}</td>
-                <td>{p.descricao || '—'}</td>
-                <td><StatusBadge status={p.status}/></td>
-                <td>{pedFmtDate(p.data_pedido)}</td>
-                <td>{pedFmtDate(p.data_prevista)}</td>
-                <td>{pedFmtMoeda(p.valor_total, p.moeda)}</td>
-                <td>
-                  <div className="row gap-1">
-                    <Button variant="ghost" size="sm" icon="edit" title="Editar" onClick={() => { setEditing(p); setShowForm(true); }}/>
-                    <Button variant="ghost" size="sm" icon="trash" title="Excluir" onClick={() => excluir(p)}/>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {filtered.length === 0 && !erro && <tr><td colSpan={99} style={{ textAlign: 'center', padding: '48px 0', color: 'var(--fg3)', fontSize: 13 }}>Nenhum pedido encontrado.</td></tr>}
+            {filtered.map((p) => {
+              const sit = PED_SITUACOES[p.situacao] || PED_SITUACOES.pendente;
+              return (
+                <tr key={p.numero}>
+                  <td className="mono">{p.numero}</td>
+                  <td>{nomeFornecedor(p)}{!p.classificado && <span className="small muted" title="O Omie não informa se este fornecedor é do exterior (cadastro ainda não sincronizado)"> · não classificado</span>}</td>
+                  <td title={p.itens.map((i) => i.codigo + ' × ' + i.qtde).join('\n')}>{p.itens.length}</td>
+                  <td><Badge variant={sit[1]}>{sit[0]}</Badge></td>
+                  <td>{pedFmtDate(p.dataPedido)}</td>
+                  <td>{pedFmtDate(p.previsao)}</td>
+                  <td>{p.valorTotal == null ? '—' : pedFmtMoeda(p.valorTotal, 'BRL')}</td>
+                  <td className="small muted">{p.origens.join(' + ')}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
