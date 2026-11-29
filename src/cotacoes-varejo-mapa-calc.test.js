@@ -1,0 +1,54 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+global.window = global.window || {};
+require('./cotacoes-varejo-calc.js');
+require('./cotacoes-varejo-mapa-calc.js');
+const M = window.CVMapaCalc;
+
+const resp = (faixas, extra) => ({ faixas, lead_time_dias: 15, rodada: 1, ...(extra || {}) });
+
+test('resumo da célula: sem faixa válida = sem preço', () => {
+  assert.equal(M.resumoCelula(null, 10).temPreco, false);
+  assert.equal(M.resumoCelula(resp([]), 10).temPreco, false);
+  assert.equal(M.resumoCelula(resp([{ min: 1, preco: 0 }]), 10).temPreco, false);
+});
+
+test('resumo da célula: usa a faixa da quantidade e traz prazo, obs, fotos e certificado', () => {
+  const r = M.resumoCelula(resp([{ min: 1, preco: 4 }, { min: 100, preco: 3 }], { obs: 'Identical', fotos_fornecedor: ['a', 'b'], certificado_url: 'x' }), 150);
+  assert.equal(r.preco, 3);
+  assert.equal(r.prazo, 15);
+  assert.equal(r.obs, 'Identical');
+  assert.equal(r.nFotos, 2);
+  assert.equal(r.certificado, true);
+  assert.equal(r.aviso, false);
+});
+
+test('resumo da célula: aviso quando abaixo do mínimo ou preço sobe com a quantidade', () => {
+  assert.equal(M.resumoCelula(resp([{ min: 100, preco: 2 }]), 40).aviso, true);
+  assert.equal(M.resumoCelula(resp([{ min: 1, preco: 3 }, { min: 100, preco: 4 }]), 150).aviso, true);
+});
+
+test('filtros: sem decisão, só com preço, com obs e com aviso', () => {
+  const com = resp([{ min: 1, preco: 5 }], { obs: 'ok' });
+  const sem = resp([]);
+  assert.equal(M.itemPassa('todos', { comprada: 0, qtdRef: 1, resps: [] }), true);
+  assert.equal(M.itemPassa('semdec', { comprada: 0, qtdRef: 1, resps: [com] }), true);
+  assert.equal(M.itemPassa('semdec', { comprada: 5, qtdRef: 5, resps: [com] }), false);
+  assert.equal(M.itemPassa('preco', { comprada: 0, qtdRef: 1, resps: [sem, null] }), false);
+  assert.equal(M.itemPassa('preco', { comprada: 0, qtdRef: 1, resps: [sem, com] }), true);
+  assert.equal(M.itemPassa('obs', { comprada: 0, qtdRef: 1, resps: [com] }), true);
+  assert.equal(M.itemPassa('obs', { comprada: 0, qtdRef: 1, resps: [resp([{ min: 1, preco: 5 }])] }), false);
+  assert.equal(M.itemPassa('aviso', { comprada: 0, qtdRef: 1, resps: [com] }), false);
+  assert.equal(M.itemPassa('aviso', { comprada: 0, qtdRef: 40, resps: [resp([{ min: 100, preco: 2 }])] }), true);
+});
+
+test('fornecedores recolhíveis: só quem não deu preço em nenhum item, e só depois que alguém respondeu', () => {
+  const convites = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const itens = [{ id: 1 }, { id: 2 }];
+  const mapa = { 'a|1': resp([{ min: 1, preco: 3 }]), 'b|2': resp([]) };
+  const respDe = (c, i) => mapa[c + '|' + i] || null;
+  assert.deepEqual(M.convitesSemPreco(convites, itens, respDe), ['b', 'c']);
+  assert.deepEqual(M.convitesSemPreco(convites, itens, () => null), []);   // ninguém respondeu: nada some
+});
