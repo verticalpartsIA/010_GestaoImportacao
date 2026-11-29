@@ -71,7 +71,7 @@ Nenhum. Os cartões **não** são clicáveis (diferente de 7.9, onde os cartões
 Carrega as quatro listas de uma vez; se alguma falhar, mostra tudo zerado (sem aviso). Sem Realtime, sem atualização automática: só ao abrir a tela.
 
 ### 7.1.7 Dados
-- **Lê:** `PIStore.listarTodas`, `RFQStore.listarTodas`, `IMSStore.listarTodas`, `EmbarquesImportacaoStore.listarTodas` (tabelas `pi_importacao`, `rfq_importacao`, `ims_importacao`, `embarques_importacao`). **Não grava nada.**
+- **Lê:** `PIStore.listarTodas`, `CotacoesVarejoStore.listarLotes` (desde 29/11/2026; antes `RFQStore.listarTodas`), `IMSStore.listarTodas`, `EmbarquesImportacaoStore.listarTodas` (tabelas `pi_importacao`, `rfq_importacao`, `ims_importacao`, `embarques_importacao`). **Não grava nada.**
 
 ### 7.1.8 Regras e armadilhas
 - **Falha de leitura vira "zero" em silêncio** (`catch → listas vazias`): um erro de rede mostra "0 P.I. abertas" como se não houvesse nenhuma (Art. 9). **Achado.**
@@ -81,7 +81,7 @@ Carrega as quatro listas de uma vez; se alguma falhar, mostra tudo zerado (sem a
 Nenhum teste de unidade nem e2e específico; a rota entra no teste de fumaça (`e2e/smoke.spec.js`, que abre toda rota de `KNOWN_ROUTES`) — **não rodei o e2e** (roda no CI). **Cenário de aceitação:** *Dado* 31 P.I. e 11 embarques no banco, *quando* abro o Painel, *então* os cartões mostram só os não concluídos. Sem teste automatizado que o prove.
 
 ### 7.1.10 Pendências e decisões
-- **Achado, sem correção:** o cartão **"RFQ abertas" só conta a RFQ antiga** (`rfq_importacao`, **0 linhas**). Os **20 lotes de cotação de varejo** (`iv_cotacao_lotes`) não entram: o Painel mostra "0" mesmo com cotação de varejo em andamento. **Conferido.** Decisão do Gelson: incluir os lotes?
+- **Resolvido em 29/11/2026 (decisão do Gelson; código local, **Não verificado** no navegador — só compilação do JSX e teste de `lotesEmAndamento`):** o cartão **"RFQ abertas"** passou a contar os **lotes de cotação em andamento** (`rascunho` e `em_cotacao`, via `CotacoesVarejoCalc.lotesEmAndamento`), com a legenda "N em cotação · M rascunho". Antes só contava a RFQ antiga (`rfq_importacao`, 0 linhas) e mostrava 0 com 20 lotes. Falha ao ler os lotes mostra 0 sem derrubar os outros cartões. A Análise de Preços (7.7) ainda lê a RFQ antiga. Cartões de Importação Varejo ficam para depois.
 - O Painel não mostra nada de **Importação Varejo** (sugestões, Dia D, ruptura).
 
 ### 7.1.11 Histórico
@@ -188,7 +188,7 @@ A lista de lotes é lida de `CotacoesVarejoStore.listarLotes` e recarrega ao ent
 Sem teste da RFQ antiga. Regras puras do lote em `cotacoes-varejo-calc.test.js` (7.10.9). Não rodei o e2e.
 
 ### 7.3.10 Pendências e decisões
-- Decidir o destino da **RFQ antiga** (manter, migrar para o mesmo fluxo do lote, ou retirar), já que o fluxo novo a substituiu na prática. **Pergunta ao Gelson.**
+- **Decidido pelo Gelson em 29/11/2026 (ainda não implementado, Não verificado):** **retirar a RFQ antiga da tela**, deixando só os lotes COTV. Nada é apagado: tabela `rfq_importacao`, `rfq.jsx` e `rfq-store.js` ficam (Art. 27); a retirada é reversível. Antes de mexer, conferir quem ainda lê `RFQStore` (o Painel, 7.1) e o menu/alçada `rfq-importacao`.
 - Resposta de fornecedor **por e-mail** ainda não preenche o mapa; só o portal (**Herdado**).
 
 ### 7.3.11 Histórico
@@ -574,7 +574,7 @@ Lê/grava `pedidos_acompanhamento`; sem integração com Omie, P.I. ou Embarques
 Nenhum. Não rodei o e2e.
 
 ### 7.11.10 Pendências e decisões
-Decidir se a tela continua manual ou passa a ler os Pedidos de Compra do Omie (que já são lidos em 7.9).
+**Decidido pelo Gelson em 29/11/2026 (ainda não implementado, Não verificado):** a tela passa a **ler os Pedidos de Compra do Omie** (já sincronizados em 7.9), em leitura; o registro manual existente fica guardado. Pede spec (Specify→Clarify→Plan) antes de código: colunas, filtros e o que fazer com o 1 pedido manual.
 
 **Aba Solicitações (17/11/2026, em implementação; rota `/logistica/pedidos-acompanhamento/Solicitacoes`, aba padrão):** o vendedor envia em 7.9; aqui o **vendedor** acompanha as suas (editar/cancelar enquanto nada foi alocado; **corrigir e reenviar** se devolvida) e o **comprador** vê todas, marca itens e **aloca em cotação** (lote novo ou rascunho já aberto; produto repetido soma a quantidade), **devolve ao vendedor** (motivo obrigatório; vendedor recebe aviso) e **realoca** enquanto o lote for rascunho. Status: enviada → em análise → alocada | devolvida | cancelada. Dados: `iv_solicitacoes`, `iv_solicitacao_itens`, `iv_solicitacao_hist` (tabelas **fechadas**; só as funções `iv_solicitacao_*` gravam e conferem alçada). Aviso ao comprador na Central de Notificações. Arquivos: `solicitacoes-compra-calc.js` (regras, com teste), `-store.js`, `solicitacoes-compra.jsx`. As abas Nacional e Importação (planilha manual) **não mudaram**. Limite: a RLS isola por `solicitante_email` só para quem fala pelo app autenticado (depende da #571 para o resto). **Não verificado** (migration `20261117100000` ainda não aplicada; só a regra pura tem teste).
 

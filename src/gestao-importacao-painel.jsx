@@ -1,7 +1,7 @@
 /* ============================================================
    gestao-importacao-painel.jsx — Gestão Importação · Painel & Análise de Preços
    Duas telas de leitura, sem tabela nova: agregam dados que já existem em
-   pi_importacao / rfq_importacao / ims_importacao / embarques_importacao.
+   pi_importacao / iv_cotacao_lotes / ims_importacao / embarques_importacao.
    ============================================================ */
 
 /* ---------- Painel ---------- */
@@ -11,15 +11,15 @@ function GIPainelPage() {
   React.useEffect(() => {
     Promise.all([
       window.PIStore.listarTodas(),
-      window.RFQStore.listarTodas(),
+      window.CotacoesVarejoStore.listarLotes().catch(() => []),   // RFQ = lotes de cotação (a RFQ antiga saiu da tela, 29/11/2026)
       window.IMSStore.listarTodas(),
       window.EmbarquesImportacaoStore.listarTodas(),
-    ]).then(([pis, rfqs, ims, embarques]) => setDados({ pis, rfqs, ims, embarques })).catch(() => setDados({ pis: [], rfqs: [], ims: [], embarques: [] }));
+    ]).then(([pis, lotes, ims, embarques]) => setDados({ pis, lotes, ims, embarques })).catch(() => setDados({ pis: [], lotes: [], ims: [], embarques: [] }));
   }, []);
 
   if (dados === null) return <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Carregando…</div>;
 
-  const { pis, rfqs, ims, embarques } = dados;
+  const { pis, lotes, ims, embarques } = dados;
   const pisAbertas = pis.filter((p) => !['Concluída', 'Cancelada'].includes(p.status));
   const valorPisAbertasPorMoeda = {};
   pisAbertas.forEach((p) => {
@@ -29,7 +29,7 @@ function GIPainelPage() {
   const subPisAbertas = Object.keys(valorPisAbertasPorMoeda).length
     ? Object.entries(valorPisAbertasPorMoeda).map(([moeda, v]) => window.PIStore.fmtMoeda(v, moeda)).join(' + ')
     : window.PIStore.fmtMoeda(0, 'USD');
-  const rfqsAbertas = rfqs.filter((r) => r.status === 'Aberta' || r.status === 'Em análise');
+  const rfqsAbertas = window.CotacoesVarejoCalc.lotesEmAndamento(lotes);
   const imsPendentes = ims.filter((s) => s.aprovado === false && !s.arquivado);
   const imsAtrasados = ims.filter((s) => window.IMSStore.estaAtrasado(s));
   const embarquesAtivos = embarques.filter((e) => e.status_etapa !== 'Concluído' && !e.arquivado);
@@ -42,13 +42,13 @@ function GIPainelPage() {
         <div className="page-head__l">
           <div className="page-head__eyebrow"><span className="vp-rule"/>Importação · Gestão Importação</div>
           <h1 className="page-head__title">Painel</h1>
-          <p className="page-head__sub">Visão geral de P.I., RFQ, IMS e Embarques.</p>
+          <p className="page-head__sub">Visão geral de P.I., RFQ (lotes de cotação), IMS e Embarques.</p>
         </div>
       </div>
 
       <div className="grid-4" style={{ marginBottom: 20 }}>
         <KPI label="P.I. abertas" value={pisAbertas.length} sub={subPisAbertas} icon="fileText"/>
-        <KPI label="RFQ abertas" value={rfqsAbertas.length} sub="aguardando/analisando" icon="fileSearch"/>
+        <KPI label="RFQ abertas" value={rfqsAbertas.total} sub={rfqsAbertas.total ? `${rfqsAbertas.emCotacao} em cotação · ${rfqsAbertas.rascunho} rascunho` : 'nenhum lote em andamento'} icon="fileSearch"/>
         <KPI label="IMS pendentes" value={imsPendentes.length} sub={imsAtrasados.length ? `${imsAtrasados.length} atrasada(s)` : 'nenhuma atrasada'} icon="package"/>
         <KPI label="Embarques ativos" value={embarquesAtivos.length} sub="em andamento" icon="ship"/>
       </div>

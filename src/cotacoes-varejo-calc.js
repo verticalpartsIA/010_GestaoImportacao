@@ -168,5 +168,13 @@
     return { novos, ignorados };
   }
 
-  window.CotacoesVarejoCalc = { loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor };
+  /* Lotes de cotação ainda em andamento (rascunho ou em cotação) — é o que o Painel da Gestão Importação conta como "RFQ abertas". */
+  function lotesEmAndamento(lotes) {
+    const l = Array.isArray(lotes) ? lotes : [];
+    const rascunho = l.filter((x) => x && x.status === 'rascunho').length;
+    const emCotacao = l.filter((x) => x && x.status === 'em_cotacao').length;
+    return { total: rascunho + emCotacao, rascunho, emCotacao };
+  }
+
+  window.CotacoesVarejoCalc = { lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor };
 }());
