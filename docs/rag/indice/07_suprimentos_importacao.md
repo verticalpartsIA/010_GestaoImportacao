@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/07_suprimentos_importacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fe50b5b`)
-- **Palavras:** 14181 · **blocos:** 287 · **seções com selo próprio:** 76 de 145
-- **Origem do selo dos blocos:** próprio 102 · da seção 70 · da seção-pai 0 · do cabeçalho 90 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
-- **Selo efetivo dos blocos:** Conferido 159 · Herdado 59 · Não verificado 44
+- **Palavras:** 14264 · **blocos:** 288 · **seções com selo próprio:** 76 de 145
+- **Origem do selo dos blocos:** próprio 102 · da seção 71 · da seção-pai 0 · do cabeçalho 90 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
+- **Selo efetivo dos blocos:** Conferido 158 · Herdado 60 · Não verificado 45
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -41,7 +41,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 7.2.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#7210-pendências-e-decisões` | 3 | Conferido (uniforme) | 3 | b1 s2 |
 | 7.2.11 Histórico | `docs/modulos/07_suprimentos_importacao.md#7211-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 7.3 RFQ | `docs/modulos/07_suprimentos_importacao.md#73-rfq` | 2 | — | 0 | — |
-| 7.3.1 O que é | `docs/modulos/07_suprimentos_importacao.md#731-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
+| 7.3.1 O que é | `docs/modulos/07_suprimentos_importacao.md#731-o-que-é` | 3 | Não verificado (misto (vale o mais fraco)) | 3 | b2 s1 |
 | 7.3.2 Rota e arquivos | `docs/modulos/07_suprimentos_importacao.md#732-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 7.3.3 Perfil e acesso | `docs/modulos/07_suprimentos_importacao.md#733-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 7.3.4 O que a tela mostra | `docs/modulos/07_suprimentos_importacao.md#734-o-que-a-tela-mostra` | 3 | — | 1 | c1 |
@@ -50,7 +50,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 7.3.7 Dados | `docs/modulos/07_suprimentos_importacao.md#737-dados` | 3 | — | 1 | c1 |
 | 7.3.8 Regras e armadilhas | `docs/modulos/07_suprimentos_importacao.md#738-regras-e-armadilhas` | 3 | Herdado (uniforme) | 3 | b1 s2 |
 | 7.3.9 Testes | `docs/modulos/07_suprimentos_importacao.md#739-testes` | 3 | — | 1 | c1 |
-| 7.3.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#7310-pendências-e-decisões` | 3 | Não verificado (misto (vale o mais fraco)) | 2 | b2 |
+| 7.3.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#7310-pendências-e-decisões` | 3 | Herdado (uniforme) | 2 | b1 s1 |
 | 7.3.11 Histórico | `docs/modulos/07_suprimentos_importacao.md#7311-histórico` | 3 | — | 1 | c1 |
 | 7.4 IMS | `docs/modulos/07_suprimentos_importacao.md#74-ims` | 2 | — | 0 | — |
 | 7.4.1 O que é | `docs/modulos/07_suprimentos_importacao.md#741-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |

@@ -156,6 +156,8 @@ Taxas ("Adicionar Taxas", 29/09) e transferências entre P.I. (30/09) nasceram d
 ### 7.3.1 O que é
 O item do menu "RFQ" reúne **dois mundos**: (a) a **RFQ antiga** — cotação comparativa com fornecedores, itens e preços, com "vencedor" (tabela `rfq_importacao`, **0 linhas**); (b) a **lista dos lotes de varejo** (`COTV-xxxx`, vindos de 7.10) e o **lote aberto**, com abas de **tratativas por fornecedor**, **comparar e escolher vencedor** e **P.I. deste lote**. **Conferido** em `rfq.jsx`, `rfq-varejo.jsx`, `rfq-store.js`, `rfq-varejo-store.js`.
 
+**Atualização de 29/11/2026 (T01, decisão do Gelson; código local, **Não verificado** no navegador — só compilação e renderização no servidor):** a **RFQ antiga saiu da tela**. `RFQPage` mostra só a lista dos lotes COTV e o lote aberto: sumiram o botão "Nova RFQ", o formulário, a lista e o filtro de status da RFQ antiga. Nada foi apagado: a tabela `rfq_importacao` (**0 linhas**, conferido no banco em 29/11/2026), `rfq-store.js`, `RFQForm` e `RFQStore` continuam, e voltar é trocar `RFQ_ANTIGA_NA_TELA` para `true` em `rfq.jsx`.
+
 **Fora do escopo:** o portal público do fornecedor (7.10); o Inbox (módulo 1); a Tratativa do RFQ de **equipamento** (4.3).
 
 ### 7.3.2 Rota e arquivos
@@ -188,7 +190,7 @@ A lista de lotes é lida de `CotacoesVarejoStore.listarLotes` e recarrega ao ent
 Sem teste da RFQ antiga. Regras puras do lote em `cotacoes-varejo-calc.test.js` (7.10.9). Não rodei o e2e.
 
 ### 7.3.10 Pendências e decisões
-- **Decidido pelo Gelson em 29/11/2026 (ainda não implementado, Não verificado):** **retirar a RFQ antiga da tela**, deixando só os lotes COTV. Nada é apagado: tabela `rfq_importacao`, `rfq.jsx` e `rfq-store.js` ficam (Art. 27); a retirada é reversível. Antes de mexer, conferir quem ainda lê `RFQStore` (o Painel, 7.1) e o menu/alçada `rfq-importacao`.
+- **Feito em 29/11/2026 (decisão do Gelson):** a RFQ antiga saiu da tela (ver 7.3.1). **Dependência aberta:** a **Análise de Preços** (7.7) ainda lê `RFQStore`/`rfq_importacao`; sem RFQ antiga ela nunca terá dados novos. **Pergunta ao Gelson:** a Análise de Preços passa a ler as respostas dos lotes COTV (`iv_cotacao_respostas`), ou fica como está?
 - Resposta de fornecedor **por e-mail** ainda não preenche o mapa; só o portal (**Herdado**).
 
 ### 7.3.11 Histórico
