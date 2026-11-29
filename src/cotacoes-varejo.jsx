@@ -459,6 +459,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   const [busca, setBusca] = React.useState('');
   const [limite, setLimite] = React.useState(50);
   const [filtro, setFiltro] = React.useState('todos');   // filtro rápido do mapa (CVMapaCalc.FILTROS)
+  const snapFiltro = React.useRef(null);   // lista congelada do filtro: a linha não some enquanto o comprador digita a quantidade
   const ordMapa = window.useOrdenacao();   // ordenar o mapa clicando no título da coluna (antes de qualquer return)
   const [substituir, setSubstituir] = React.useState(null);   // convite que está sendo substituído
   const [subForn, setSubForn] = React.useState('');
@@ -725,7 +726,17 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
     });
   };
   const melhorDe = (it) => { const ri = {}; convites.forEach((cv) => { ri[cv.id] = respDe(cv.id, it.id); }); return C.melhorConvite(ri, qtdRefDe(it), { moedas: moedaPorConvite, cambio: cambioNum }); };
-  const itensPorFiltro = filtro === 'todos' ? itensBusca : itensBusca.filter((it) => window.CVMapaCalc.itemPassa(filtro, { comprada: qtdCompradaDe(it), qtdRef: qtdRefDe(it), resps: convites.map((cv) => respDe(cv.id, it.id)) }));
+  // O filtro vale para a foto das decisões SALVAS (o `dados` carregado): digitar uma quantidade não tira a linha da tela no meio da digitação.
+  let idsFiltro = null;
+  if (filtro !== 'todos') {
+    const sn = snapFiltro.current;
+    if (sn && sn.filtro === filtro && sn.dados === dados) idsFiltro = sn.ids;
+    else {
+      idsFiltro = new Set(itens.filter((it) => window.CVMapaCalc.itemPassa(filtro, { comprada: qtdCompradaDe(it), qtdRef: qtdRefDe(it), resps: convites.map((cv) => respDe(cv.id, it.id)) })).map((it) => it.id));
+      snapFiltro.current = { filtro, dados, ids: idsFiltro };
+    }
+  }
+  const itensPorFiltro = idsFiltro ? itensBusca.filter((it) => idsFiltro.has(it.id)) : itensBusca;
   const itensFiltrados = ordMapa.aplicar(itensPorFiltro, gettersMapa);
   const itensVisiveis = itensFiltrados.slice(0, limite);
   // Título de coluna ordenável: ⇅ esmaecido quando inativa, ▲/▼ quando ativa (o ciclo de clique é o do useOrdenacao).

@@ -114,7 +114,9 @@ function CVMapaCompacto({ ctx }) {
   const [recolher, setRecolher] = React.useState(true);
   const alternar = (id) => setAbertos((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
-  const semPreco = recolher ? M.convitesSemPreco(convites, ctx.itens, ctx.respDe) : [];
+  const comDecisao = new Set(Object.keys(qtd).filter((k) => cvNum(qtd[k]) > 0).map((k) => k.split('|')[1]));
+  const recolhiveis = M.convitesSemPreco(convites, ctx.itens, ctx.respDe, comDecisao);
+  const semPreco = recolher ? recolhiveis : [];
   const cols = convites.filter((cv) => !semPreco.includes(cv.id));
   const nCols = 4 + cols.length + 3;
   const larg = CVM_W.foto + CVM_W.cod + CVM_W.desc + CVM_W.qtd + cols.length * CVM_W.forn + CVM_W.cert + CVM_W.comprar + CVM_W.total;
@@ -161,7 +163,7 @@ function CVMapaCompacto({ ctx }) {
         {M.FILTROS.map((f) => <button key={f.id} type="button" className={'cvm-chip' + (ctx.filtro === f.id ? ' on' : '')} onClick={() => ctx.setFiltro(f.id)}>{f.rotulo}</button>)}
         <span className="small muted">{itensFiltrados.length === totalItens ? totalItens + ' produto(s)' : itensFiltrados.length + ' de ' + totalItens + ' produto(s)'}</span>
       </div>
-      {M.convitesSemPreco(convites, ctx.itens, ctx.respDe).length > 0 && (
+      {recolhiveis.length > 0 && (
         <label className="small muted" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', marginBottom: 8, cursor: 'pointer' }}>
           <input type="checkbox" checked={recolher} onChange={(e) => setRecolher(e.target.checked)} />
           recolher fornecedores que ainda não deram preço em nenhum item

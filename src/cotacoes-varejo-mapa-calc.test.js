@@ -52,3 +52,11 @@ test('fornecedores recolhíveis: só quem não deu preço em nenhum item, e só 
   assert.deepEqual(M.convitesSemPreco(convites, itens, respDe), ['b', 'c']);
   assert.deepEqual(M.convitesSemPreco(convites, itens, () => null), []);   // ninguém respondeu: nada some
 });
+
+test('fornecedor com quantidade decidida nunca é recolhido, mesmo sem preço', () => {
+  const convites = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const itens = [{ id: 1 }];
+  const respDe = (c) => (c === 'a' ? resp([{ min: 1, preco: 3 }]) : null);
+  assert.deepEqual(M.convitesSemPreco(convites, itens, respDe, new Set(['b'])), ['c']);
+  assert.deepEqual(M.convitesSemPreco(convites, itens, respDe, new Set(['b', 'c'])), []);
+});

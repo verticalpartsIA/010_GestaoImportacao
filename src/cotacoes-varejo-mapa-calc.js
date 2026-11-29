@@ -48,9 +48,9 @@
     return true;
   }
 
-  /* Fornecedores que podem ficar recolhidos: nenhum preço em nenhum item — mas só quando OUTRO fornecedor já deu preço
+  /* Fornecedores que podem ficar recolhidos (`comDecisao` = Set de convite_id com quantidade decidida, que ficam sempre visíveis): nenhum preço em nenhum item — mas só quando OUTRO fornecedor já deu preço
      (antes de qualquer resposta, todos estão "sem preço" e nenhum coluna pode sumir). `respDe(convite_id, item_id)`. */
-  function convitesSemPreco(convites, itens, respDe) {
+  function convitesSemPreco(convites, itens, respDe, comDecisao) {
     const tem = {};
     convites.forEach((cv) => {
       tem[cv.id] = itens.some((it) => {
@@ -59,7 +59,9 @@
       });
     });
     if (!convites.some((cv) => tem[cv.id])) return [];
-    return convites.filter((cv) => !tem[cv.id]).map((cv) => cv.id);
+    // quem já tem quantidade decidida nunca é recolhido: a coluna some, mas a quantidade continuaria somada sem como vê-la
+    const decidido = comDecisao || new Set();
+    return convites.filter((cv) => !tem[cv.id] && !decidido.has(cv.id)).map((cv) => cv.id);
   }
 
   window.CVMapaCalc = { FILTROS, resumoCelula, itemPassa, convitesSemPreco };
