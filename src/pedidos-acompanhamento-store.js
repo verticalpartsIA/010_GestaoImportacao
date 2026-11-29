@@ -60,5 +60,28 @@
     });
   }
 
-  window.PedidosAcompanhamentoStore = { listarTodos, criar, atualizar, remover };
+  /* Pedidos de Compra do Omie (só leitura): une as cópias do PCP e da Importação Varejo (ver PedidosOmieCalc).
+     Pagina por .range(): o PostgREST corta em 1.000 linhas sem avisar. Falha de leitura LANÇA — a tela avisa, não mostra lista vazia. */
+  async function _lerTudo(c, tabela, colunas, ordem) {   // `ordem` = colunas que identificam a linha: a paginação por .range() exige ordem estável
+    const PAG = 1000; const todas = [];
+    for (let de = 0; ; de += PAG) {
+      let q = c.from(tabela).select(colunas); ordem.forEach((col) => { q = q.order(col, { ascending: true }); });
+      const { data, error } = await q.range(de, de + PAG - 1);
+      if (error) throw new Error(tabela + ': ' + (error.message || error));
+      (data || []).forEach((r) => todas.push(r));
+      if (!data || data.length < PAG) break;
+    }
+    return todas;
+  }
+  async function listarOmie() {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const [pcp, varejo, forn] = await Promise.all([
+      _lerTudo(c, 'pcp_compras_itens', 'numero_pedido, codigo, quantidade, qtde_recebida, situacao, fornecedor_cod, data_pedido, data_previsao, valor_total', ['numero_pedido', 'codigo', 'item_id']),
+      _lerTudo(c, 'importacao_varejo_pedidos_hist', 'pedido, codigo, qtde, qtde_recebida, fornecedor_codigo_omie, data_pedido, data_previsao', ['pedido', 'codigo']),
+      c.from('importacao_varejo_fornecedor').select('fornecedor_codigo_omie, fornecedor_nome, fornecedor_exterior').not('fornecedor_codigo_omie', 'is', null).then(({ data, error }) => { if (error) throw new Error('importacao_varejo_fornecedor: ' + (error.message || error)); return data || []; }),
+    ]);
+    return window.PedidosOmieCalc.unirPedidos(pcp, varejo, forn);
+  }
+
+  window.PedidosAcompanhamentoStore = { listarTodos, listarOmie, criar, atualizar, remover };
 }());

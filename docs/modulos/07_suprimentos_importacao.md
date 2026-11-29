@@ -547,36 +547,36 @@ Criada em 16/10/2026 como "cotação antes da compra" e reformulada em 25/10/202
 ## 7.11 Pedidos
 
 ### 7.11.1 O que é
-Cadastro **manual** de acompanhamento de pedidos de compra, separado em **Nacional** e **Importação**: número, fornecedor, descrição, status, datas e valor. **Conferido** em `pedidos-acompanhamento.jsx` (157 linhas) e `pedidos-acompanhamento-store.js`. Tabela `pedidos_acompanhamento`: **1 linha**.
+**Resolvido em 29/11/2026** (decisão do Gelson; código local, **Não verificado** no navegador — só compilação, renderização com dados de exemplo e testes da regra): a tela mostra os **Pedidos de Compra do Omie**, separados em **Nacional** e **Importação**: número, fornecedor, itens, situação (pendente, parcial, recebido), datas e valor. Une as duas cópias já sincronizadas (PCP e Importação Varejo) por nº do pedido. Antes era um cadastro manual (`pedidos_acompanhamento`, **0 linhas** conferido em 29/11/2026). **Conferido** em `pedidos-acompanhamento.jsx`, `pedidos-acompanhamento-store.js` (`listarOmie`) e `pedidos-omie-calc.js`.
 
 **Fora do escopo:** o Pedido de Compra do Omie (lido por 7.9); as compras internas do Almoxarifado (`pedidos_compra_varejo`, módulo 12); o "Pedido a Fornecedor" do Catálogo (7.8) e o RFQ de equipamento (4.3).
 
 ### 7.11.2 Rota e arquivos
-Rota `pedidos-acompanhamento`; URL `/logistica/pedidos-acompanhamento[/Nacional|Importação]` (a aba vai na URL). Arquivos `pedidos-acompanhamento.jsx`, `-store.js`. **Conferido.**
+Rota `pedidos-acompanhamento`; URL `/logistica/pedidos-acompanhamento[/Nacional|Importação]` (a aba vai na URL). Arquivos `pedidos-acompanhamento.jsx`, `-store.js` e a regra pura `pedidos-omie-calc.js` (`window.PedidosOmieCalc`). **Conferido.**
 
 ### 7.11.3 Perfil e acesso
 Sem `temCapacidade`; alçada `pedidos-acompanhamento`; tabela aberta ao público (com DELETE). **Conferido.**
 
 ### 7.11.4 O que a tela mostra
-Cabeçalho "IMPORTAÇÃO · SUPRIMENTOS" / **Pedidos** / "Acompanhamento de status de pedidos de compra — Nacional e Importação."; abas **Nacional** e **Importação** (com contagem); busca "Buscar por nº, fornecedor ou descrição…" e filtro de status (Aberto, Em andamento, Recebido, Cancelado); tabela Nº pedido, Fornecedor, Descrição, Status, Data pedido, Previsão, Valor. Formulário "Novo pedido": Nº do pedido, Setor, Status, Fornecedor, Valor total, Moeda (BRL, USD, EUR, CNY, GBP), Data do pedido, Data prevista, Data de recebimento, Descrição, Observações.
+Cabeçalho "IMPORTAÇÃO · SUPRIMENTOS" / **Pedidos** / "Pedidos de compra lidos do Omie (PCP e Importação Varejo), separados em Nacional e Importação, e as solicitações dos vendedores."; abas **Solicitações**, **Nacional** e **Importação** (com contagem); aviso sobre como se separa Nacional × Importação; busca "Buscar por nº, fornecedor ou código do produto…" e filtro de situação (Pendente, Parcial, Recebido); tabela Nº pedido, Fornecedor (nome ou "Fornecedor Omie nº <código>", com "· não classificado" quando o Omie não diz se é do exterior), Itens (a dica lista código × quantidade), Situação, Data pedido, Previsão, Valor, Origem (PCP, Varejo ou as duas).
 
 ### 7.11.5 Botões e controles
-**Novo pedido** (já com o setor da aba); por linha **Editar** e **Excluir** (`confirm`); **Cancelar**, **Criar pedido** / **Salvar alterações**.
+Só a busca, o filtro de situação e as abas. **Sem** Novo, Editar e Excluir: o cadastro manual saiu da tela (`PEDIDOS_MANUAL_NA_TELA = false` em `pedidos-acompanhamento.jsx`; formulário e store continuam no código e voltam trocando a constante para `true`).
 
 ### 7.11.6 Comportamento
-Nada é calculado nem emite evento; é uma planilha dentro do sistema. O formulário e o editar **não** ficam na URL.
+Pedido nas duas cópias aparece uma vez (vale o do PCP: valor e situação; os itens se unem por código). **Situação**: recebido = todos os itens receberam a quantidade; parcial = algum recebeu; pendente = nenhum. **Nacional × Importação:** `exterior = true` no cadastro do fornecedor no Omie (`importacao_varejo_fornecedor.fornecedor_exterior`) = Importação; senão Nacional, e sem essa informação o pedido fica em Nacional com o selo "não classificado". Valor só existe na cópia do PCP ("—" nos demais). Nada é gravado nem emite evento.
 
 ### 7.11.7 Dados
-Lê/grava `pedidos_acompanhamento`; sem integração com Omie, P.I. ou Embarques.
+Lê `pcp_compras_itens`, `importacao_varejo_pedidos_hist` e `importacao_varejo_fornecedor` (paginado por `.range()` com ordem estável); não grava. Falha de leitura vira aviso na tela (não lista vazia). **Atenção (achado da revisão do PR #1479, 29/11/2026):** `importacao_varejo_pedidos_hist` tinha RLS ligada e **nenhuma política**, então o navegador lia 0 linhas sem erro e escondia os pedidos do varejo; a migration `20261129150000_pedidos_hist_leitura.sql` dá leitura a usuário autenticado e ativo (**vale só depois de aplicada no banco, com "Confirmo"**; sem ela a tela mostra só os pedidos do PCP). **Conferido** no banco (acesso de serviço, que ignora a RLS) em 29/11/2026: 41 pedidos no PCP e 80 no varejo, 4 em comum → **117 pedidos**; nome de fornecedor resolvido só para 3 de 21 fornecedores do PCP e 22 de 40 do varejo.
 
 ### 7.11.8 Regras e armadilhas
-`remover` é `DELETE` físico, sem log. Três coisas se chamam "pedido" no sistema (esta tela, `pedidos_compra_varejo` e os pedidos de venda do PCP): confunde. **Achados.**
+Três coisas se chamam "pedido" no sistema (esta tela, `pedidos_compra_varejo` e os pedidos de venda do PCP): confunde. **Limite:** o cadastro de fornecedores não tem o código do Omie, então muitos pedidos ficam "Nacional / não classificado" até o nome e o "exterior" dos demais fornecedores serem sincronizados. A situação do pedido que só existe na cópia do varejo é **derivada** das quantidades recebidas, não vem do Omie.
 
 ### 7.11.9 Testes
-Nenhum. Não rodei o e2e.
+`pedidos-omie-calc.test.js` (união das cópias, situação, setor, valor e exterior). **Cenário:** *Dado* um pedido com fornecedor do exterior, *então* aparece na aba Importação com o nome; sem a informação, em Nacional com "não classificado".
 
 ### 7.11.10 Pendências e decisões
-**Decidido pelo Gelson em 29/11/2026 (ainda não implementado, Não verificado):** a tela passa a **ler os Pedidos de Compra do Omie** (já sincronizados em 7.9), em leitura; o registro manual existente fica guardado. Pede spec (Specify→Clarify→Plan) antes de código: colunas, filtros e o que fazer com o 1 pedido manual.
+**Feito em 29/11/2026** (ver 7.11.1). Em aberto: sincronizar o nome e o "exterior" dos fornecedores que faltam (exige mudar a Edge Function de sincronização do Omie, com "Confirmo"); valor dos pedidos que só existem na cópia do varejo; itens abertos por pedido; mostrar os pedidos de compra feitos à mão se algum dia voltarem a ser necessários.
 
 **Aba Solicitações (17/11/2026, em implementação; rota `/logistica/pedidos-acompanhamento/Solicitacoes`, aba padrão):** o vendedor envia em 7.9; aqui o **vendedor** acompanha as suas (editar/cancelar enquanto nada foi alocado; **corrigir e reenviar** se devolvida) e o **comprador** vê todas, marca itens e **aloca em cotação** (lote novo ou rascunho já aberto; produto repetido soma a quantidade), **devolve ao vendedor** (motivo obrigatório; vendedor recebe aviso) e **realoca** enquanto o lote for rascunho. Status: enviada → em análise → alocada | devolvida | cancelada. Dados: `iv_solicitacoes`, `iv_solicitacao_itens`, `iv_solicitacao_hist` (tabelas **fechadas**; só as funções `iv_solicitacao_*` gravam e conferem alçada). Aviso ao comprador na Central de Notificações. Arquivos: `solicitacoes-compra-calc.js` (regras, com teste), `-store.js`, `solicitacoes-compra.jsx`. As abas Nacional e Importação (planilha manual) **não mudaram**. Limite: a RLS isola por `solicitante_email` só para quem fala pelo app autenticado (depende da #571 para o resto). **Não verificado** (migration `20261117100000` ainda não aplicada; só a regra pura tem teste).
 
