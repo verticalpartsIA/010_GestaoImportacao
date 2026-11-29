@@ -593,7 +593,7 @@
      Pagina por .range(): o PostgREST corta em 1.000 linhas sem avisar. */
   async function historicoDePrecos() {
     const c = sb(); if (!c) throw new Error('Supabase não carregado');
-    const sel = 'faixas, lead_time_dias, moq, rodada, updated_at, item:iv_cotacao_itens!inner(codigo, descricao, removido_em, lote:iv_cotacao_lotes!inner(numero, status)), convite:iv_cotacao_convites!inner(fornecedor_nome, moeda, removido_em)';
+    const sel = 'faixas, lead_time_dias, moq, rodada, updated_at, item:iv_cotacao_itens!inner(codigo, descricao, removido_em, lote:iv_cotacao_lotes!inner(numero, status)), convite:iv_cotacao_convites!inner(fornecedor_nome, moeda, removido_em, respondido_em)';
     const PAG = 1000; const todas = [];
     for (let de = 0; ; de += PAG) {
       const { data, error } = await c.from('iv_cotacao_respostas').select(sel).order('id').range(de, de + PAG - 1);
@@ -603,7 +603,7 @@
     }
     return todas
       .filter((r) => r.item && r.convite && !r.item.removido_em && !r.convite.removido_em && r.item.lote && r.item.lote.status !== 'cancelado')
-      .map((r) => ({ codigo: r.item.codigo, descricao: r.item.descricao, fornecedor: r.convite.fornecedor_nome, moeda: r.convite.moeda, faixas: r.faixas, prazo: r.lead_time_dias, moq: r.moq, lote: r.item.lote.numero, data: r.updated_at, rodada: r.rodada }));
+      .map((r) => ({ codigo: r.item.codigo, descricao: r.item.descricao, fornecedor: r.convite.fornecedor_nome, moeda: r.convite.moeda, faixas: r.faixas, prazo: r.lead_time_dias, moq: r.moq, lote: r.item.lote.numero, data: r.convite.respondido_em || r.updated_at, rodada: r.rodada }));
   }
 
   window.CotacoesVarejoStore = {

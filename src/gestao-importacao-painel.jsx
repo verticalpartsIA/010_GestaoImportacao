@@ -11,10 +11,10 @@ function GIPainelPage() {
   React.useEffect(() => {
     Promise.all([
       window.PIStore.listarTodas(),
-      window.CotacoesVarejoStore.listarLotes().catch(() => []),   // RFQ = lotes de cotação (a RFQ antiga saiu da tela, 29/11/2026)
+      window.CotacoesVarejoStore.listarLotes().catch(() => null),   // RFQ = lotes de cotação (a RFQ antiga saiu da tela, 29/11/2026); null = não consegui ler (o cartão avisa, não mostra 0)
       window.IMSStore.listarTodas(),
       window.EmbarquesImportacaoStore.listarTodas(),
-    ]).then(([pis, lotes, ims, embarques]) => setDados({ pis, lotes, ims, embarques })).catch(() => setDados({ pis: [], lotes: [], ims: [], embarques: [] }));
+    ]).then(([pis, lotes, ims, embarques]) => setDados({ pis, lotes, ims, embarques })).catch(() => setDados({ pis: [], lotes: null, ims: [], embarques: [] }));
   }, []);
 
   if (dados === null) return <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Carregando…</div>;
@@ -29,7 +29,7 @@ function GIPainelPage() {
   const subPisAbertas = Object.keys(valorPisAbertasPorMoeda).length
     ? Object.entries(valorPisAbertasPorMoeda).map(([moeda, v]) => window.PIStore.fmtMoeda(v, moeda)).join(' + ')
     : window.PIStore.fmtMoeda(0, 'USD');
-  const rfqsAbertas = window.CotacoesVarejoCalc.lotesEmAndamento(lotes);
+  const rfqsAbertas = lotes === null ? null : window.CotacoesVarejoCalc.lotesEmAndamento(lotes);
   const imsPendentes = ims.filter((s) => s.aprovado === false && !s.arquivado);
   const imsAtrasados = ims.filter((s) => window.IMSStore.estaAtrasado(s));
   const embarquesAtivos = embarques.filter((e) => e.status_etapa !== 'Concluído' && !e.arquivado);
@@ -48,7 +48,7 @@ function GIPainelPage() {
 
       <div className="grid-4" style={{ marginBottom: 20 }}>
         <KPI label="P.I. abertas" value={pisAbertas.length} sub={subPisAbertas} icon="fileText"/>
-        <KPI label="RFQ abertas" value={rfqsAbertas.total} sub={rfqsAbertas.total ? `${rfqsAbertas.emCotacao} em cotação · ${rfqsAbertas.rascunho} rascunho` : 'nenhum lote em andamento'} icon="fileSearch"/>
+        <KPI label="RFQ abertas" value={rfqsAbertas === null ? '—' : rfqsAbertas.total} sub={rfqsAbertas === null ? 'não consegui ler os lotes' : (rfqsAbertas.total ? `${rfqsAbertas.emCotacao} em cotação · ${rfqsAbertas.rascunho} rascunho` : 'nenhum lote em andamento')} icon="fileSearch"/>
         <KPI label="IMS pendentes" value={imsPendentes.length} sub={imsAtrasados.length ? `${imsAtrasados.length} atrasada(s)` : 'nenhuma atrasada'} icon="package"/>
         <KPI label="Embarques ativos" value={embarquesAtivos.length} sub="em andamento" icon="ship"/>
       </div>

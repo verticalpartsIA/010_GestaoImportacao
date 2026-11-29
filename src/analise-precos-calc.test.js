@@ -46,3 +46,8 @@ test('busca por código ou descrição', () => {
   assert.equal(A.agruparPorProduto(l, 'zzz').length, 0);
   assert.equal(A.agruparPorProduto(null).length, 0);
 });
+
+test('faixa de 1 un. repetida: vale a menor, não a que veio primeiro', () => {
+  assert.equal(A.precoUmaUnidade([{ min: 1, preco: 20 }, { min: 1, preco: 18 }, { min: 100, preco: 15 }]), 18);
+  assert.equal(A.precoUmaUnidade([{ min: 1, preco: 18 }, { min: 1, preco: 20 }]), 18);
+});

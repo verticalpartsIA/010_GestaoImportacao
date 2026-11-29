@@ -10,11 +10,11 @@
 
   function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 
-  /* Preço da faixa de 1 unidade (min = 1) ou null. `faixas` = [{ min, preco }] vindas do banco, em qualquer ordem. */
+  /* Preço da faixa de 1 unidade (min = 1; se vier repetida, a menor) ou null. `faixas` = [{ min, preco }] vindas do banco, em qualquer ordem. */
   function precoUmaUnidade(faixas) {
     const l = Array.isArray(faixas) ? faixas : [];
-    const f = l.find((x) => x && Math.max(1, num(x.min) || 1) === 1 && num(x.preco) > 0);
-    return f ? num(f.preco) : null;
+    const precos = l.filter((x) => x && Math.max(1, num(x.min) || 1) === 1 && num(x.preco) > 0).map((x) => num(x.preco));
+    return precos.length ? Math.min(...precos) : null;   // faixa de 1 un. repetida (erro de digitação): vale a menor, não a que veio primeiro
   }
 
   function temAlgumPreco(faixas) {

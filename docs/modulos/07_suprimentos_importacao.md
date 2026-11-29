@@ -81,7 +81,7 @@ Carrega as quatro listas de uma vez; se alguma falhar, mostra tudo zerado (sem a
 Nenhum teste de unidade nem e2e específico; a rota entra no teste de fumaça (`e2e/smoke.spec.js`, que abre toda rota de `KNOWN_ROUTES`) — **não rodei o e2e** (roda no CI). **Cenário de aceitação:** *Dado* 31 P.I. e 11 embarques no banco, *quando* abro o Painel, *então* os cartões mostram só os não concluídos. Sem teste automatizado que o prove.
 
 ### 7.1.10 Pendências e decisões
-- **Resolvido em 29/11/2026 (decisão do Gelson; código local, **Não verificado** no navegador — só compilação do JSX e teste de `lotesEmAndamento`):** o cartão **"RFQ abertas"** passou a contar os **lotes de cotação em andamento** (`rascunho` e `em_cotacao`, via `CotacoesVarejoCalc.lotesEmAndamento`), com a legenda "N em cotação · M rascunho". Antes só contava a RFQ antiga (`rfq_importacao`, 0 linhas) e mostrava 0 com 20 lotes. Falha ao ler os lotes mostra 0 sem derrubar os outros cartões. A Análise de Preços (7.7) ainda lê a RFQ antiga. Cartões de Importação Varejo ficam para depois.
+- **Resolvido em 29/11/2026 (decisão do Gelson; código local, **Não verificado** no navegador — só compilação do JSX e teste de `lotesEmAndamento`):** o cartão **"RFQ abertas"** passou a contar os **lotes de cotação em andamento** (`rascunho` e `em_cotacao`, via `CotacoesVarejoCalc.lotesEmAndamento`), com a legenda "N em cotação · M rascunho". Antes só contava a RFQ antiga (`rfq_importacao`, 0 linhas) e mostrava 0 com 20 lotes. Se a leitura dos lotes falhar, o cartão mostra **"—"** com "não consegui ler os lotes" (não 0) e os outros cartões seguem normais. A Análise de Preços (7.7) ainda lê a RFQ antiga. Cartões de Importação Varejo ficam para depois.
 - O Painel não mostra nada de **Importação Varejo** (sugestões, Dia D, ruptura).
 
 ### 7.1.11 Histórico
@@ -364,7 +364,7 @@ Cabeçalho **Análise de Preços** / "Preço de 1 unidade que cada fornecedor de
 Só a busca e a ordenação por coluna.
 
 ### 7.7.6 Comportamento
-Agrupa por **código** (maiúsculo); só entra a **faixa de 1 unidade** (`min` = 1); resposta cujas faixas começam acima de 1 não entra e é contada no cartão; resposta sem preço é ignorada; produto só com faixas maiores aparece só com a contagem. Nada é convertido de moeda: o "menor preço" vale por moeda. O mesmo fornecedor em lotes diferentes aparece em linhas separadas (é histórico, com data = última atualização da resposta).
+Agrupa por **código** (maiúsculo); só entra a **faixa de 1 unidade** (`min` = 1); resposta cujas faixas começam acima de 1 não entra e é contada no cartão; resposta sem preço é ignorada; produto só com faixas maiores aparece só com a contagem. Nada é convertido de moeda: o "menor preço" vale por moeda. O mesmo fornecedor em lotes diferentes aparece em linhas separadas (é histórico). A **data** é a em que o fornecedor respondeu (`respondido_em` do convite; na falta, a última atualização da linha). Se o mesmo produto tem duas faixas de 1 unidade, vale a **menor**.
 
 ### 7.7.7 Dados
 Lê `iv_cotacao_respostas` com junção a item, convite e lote (`CotacoesVarejoStore.historicoDePrecos`, paginado por `.range()`); ignora item e convite removidos e lote cancelado. Não grava. **Conferido** no banco em 29/11/2026: 496 cotações de 1 unidade em 145 produtos e 23 respostas só com faixas maiores (SQL equivalente).
