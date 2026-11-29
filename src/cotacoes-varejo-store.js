@@ -282,12 +282,15 @@
     return 'We would like to proceed with the items below from quotation ' + lote.numero + '. Please send us the Proforma Invoice (PI) with final prices, payment terms, Incoterm, production/delivery time and bank details.\n\n'
       + 'Items:\n' + linhas;
   }
-  async function aprovarLote(dados) {
+  /* A conversão para R$ usa a PTAX de compra informada pela tela no momento da aprovação (regra do Gelson, 29/11/2026:
+     sempre USD e sempre a PTAX atualizada). O dólar fixado no 1º envio (lote.cambio_usd_brl) fica só como referência. */
+  async function aprovarLote(dados, ptax) {
     const c = sb(); if (!c) throw new Error('Supabase não carregado');
     const { lote, itens, convites, decisoes, respostas, respostasMap } = dados;
     if (lote.status === 'aprovado') throw new Error('Este lote já foi aprovado.');
     if (!window.PIStore || !window.PIStore.criarRascunhoDeLote) throw new Error('O módulo de P.I. não carregou — recarregue a página.');
-    const cambio = Number(lote.cambio_usd_brl) || 0;
+    const cambio = Number(ptax && ptax.valor) || 0;
+    if (!(cambio > 0)) throw new Error('PTAX do dia indisponível — tente aprovar de novo em instantes.');
     const calc = window.CotacoesVarejoCalc.consolidarPorFornecedor(itens, decisoes, respostasMap, convites, cambio);
     const ids = Object.keys(calc.porConvite);
     if (!ids.length) throw new Error('Escolha ao menos um fornecedor vencedor com quantidade.');
@@ -304,7 +307,7 @@
           lote, convite: conv, ordem: convites.findIndex((x) => x.id === cid) + 1, cambioLote: cambio, cambioResposta: dolar ? dolar.cambio_resposta : null,
           itens: g.itens.map((i) => ({ codigo: i.codigo, descricao: i.descricao, quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })),
         });
-        const reg = { convite_id: cid, fornecedor: conv.fornecedor_nome, pi_id: pi.id, pi_numero: pi.numero_pi, itens: g.itens.length, em: new Date().toISOString() };
+        const reg = { convite_id: cid, fornecedor: conv.fornecedor_nome, pi_id: pi.id, pi_numero: pi.numero_pi, itens: g.itens.length, em: new Date().toISOString(), ptax: cambio, ptax_em: (ptax && ptax.timestamp) || null };
         // "Comprado": a sugestão abate o que foi aprovado até a previsão de chegada (editável na Importação Varejo).
         try {
           const u = usuario(); const previsao = window.ImportacaoVarejoStore.previsaoPadrao(new Date());
@@ -436,10 +439,12 @@
 
   /* ---------- Dólar do dia ---------- */
   function hojeISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  /* Guarda a PTAX do dia (1 linha por dia); a resposta do fornecedor herda o último valor gravado por trigger no banco. */
-  async function registrarCambioDia(valor, fonte) {
+  /* Guarda a PTAX de compra (1 linha por dia, no dia da PRÓPRIA PTAX — sábado não ganha linha com a PTAX de sexta);
+     a resposta do fornecedor herda o último valor gravado por trigger no banco. */
+  async function registrarCambioDia(valor, timestampPtax) {
     const c = sb(); if (!c || !(Number(valor) > 0)) return;
-    try { await c.from('cambio_diario').upsert({ dia: hojeISO(), usd_brl: Number(valor), fonte: fonte || 'awesomeapi', registrado_por: usuario().email || null }, { onConflict: 'dia', ignoreDuplicates: true }); }
+    const dia = (window.CotacoesVarejoCalc && window.CotacoesVarejoCalc.dataDaPtax(timestampPtax)) || hojeISO();
+    try { await c.from('cambio_diario').upsert({ dia, usd_brl: Number(valor), fonte: 'ptax', registrado_por: usuario().email || null }, { onConflict: 'dia', ignoreDuplicates: true }); }
     catch (e) { console.warn('[CotacoesVarejo] câmbio do dia não registrado', e); }
   }
   /* No 1º envio do lote, fixa o dólar da cotação (o informado no lote, senão a PTAX do dia). Só preenche uma vez. */
@@ -576,7 +581,7 @@
       n++;
     }
     const patch = { status: 'respondido', respondido_em: new Date().toISOString(), updated_at: new Date().toISOString() };
-    if (['USD', 'EUR', 'BRL', 'RMB', 'CNY'].includes(String(moeda || '').toUpperCase())) patch.moeda = String(moeda).toUpperCase();
+    patch.moeda = 'USD';   // cotação de varejo é sempre em dólar (Gelson, 29/11/2026)
     const { error: ec } = await c.from('iv_cotacao_convites').update(patch).eq('id', convite.id);
     if (ec) throw ec;
     if (window.VPLog) window.VPLog.registrar({ modulo: 'Cotações de Varejo', acao: 'Registrou resposta do fornecedor recebida por e-mail', alvo: convite.fornecedor_nome, alvo_id: convite.id, detalhe: { lote: lote.numero, itens: n, email_id: emailId || null, por: por || null, substituiu: !!(jaTem && substituir) } });

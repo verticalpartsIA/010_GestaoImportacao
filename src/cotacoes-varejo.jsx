@@ -168,16 +168,19 @@ function CVCelula({ resp, qtdRef, melhor, editavel, valorQtd, onQtd, onTudo }) {
 }
 
 /* ---------- Modal: aprovar o vencedor e pedir a P.I. ---------- */
-function CVModalAprovar({ resumo, cambio, onClose, onConfirmar, enviando }) {
+function CVModalAprovar({ resumo, cambio, ptaxEm, onClose, onConfirmar, enviando }) {
   const nomes = Object.keys(resumo.porConvite);
   return (
     <Modal title="Aprovar o vencedor e pedir a P.I." onClose={onClose} width={720}
       footer={<>
         <Button variant="ghost" onClick={onClose} disabled={enviando}>Voltar</Button>
-        <Button variant="primary" icon="send" onClick={onConfirmar} disabled={enviando}>{enviando ? 'Enviando…' : 'Confirmar — é o martelo'}</Button>
+        <Button variant="primary" icon="send" onClick={onConfirmar} disabled={enviando || !(cambio > 0)} title={cambio > 0 ? '' : 'Sem a PTAX do dia não dá para aprovar'}>{enviando ? 'Enviando…' : 'Confirmar — é o martelo'}</Button>
       </>}>
       <div className="stack" style={{ gap: 12 }}>
-        <p className="small">Será criada <b>1 P.I. em rascunho por fornecedor vencedor</b> (em Gestão Importação › P.I.), com os itens, quantidades e preços decididos abaixo, e enviaremos ao fornecedor, na tratativa, o <b>pedido de Proforma Invoice</b> em português, inglês e chinês. Os itens passam a constar como "Comprado" na Importação Varejo. <b>Nada vai ao Omie.</b> Depois de aprovado o lote não muda mais.{cambio > 0 ? ' Dólar da cotação: R$ ' + cvFmtNum(cambio) + '.' : ''}</p>
+        <p className="small">Será criada <b>1 P.I. em rascunho por fornecedor vencedor</b> (em Gestão Importação › P.I.), com os itens, quantidades e preços decididos abaixo, e enviaremos ao fornecedor, na tratativa, o <b>pedido de Proforma Invoice</b> em português, inglês e chinês. Os itens passam a constar como "Comprado" na Importação Varejo. <b>Nada vai ao Omie.</b> Depois de aprovado o lote não muda mais.</p>
+        {cambio > 0
+          ? <p className="small"><b>Dólar usado: PTAX de compra (Banco Central) R$ {Number(cambio).toFixed(4).replace('.', ',')}</b>{ptaxEm ? ' · cotação de ' + cvFmtData(ptaxEm) : ''}. Ela é buscada de novo no momento em que você confirma.</p>
+          : <div className="alert warning"><Icon.warning /><div><div className="alert__title">PTAX indisponível agora</div><div className="alert__sub">Não consegui buscar a PTAX no Banco Central. Sem ela a aprovação fica bloqueada — tente de novo em instantes.</div></div></div>}
         {nomes.map((cid) => {
           const g = resumo.porConvite[cid];
           return (
@@ -190,7 +193,7 @@ function CVModalAprovar({ resumo, cambio, onClose, onConfirmar, enviando }) {
             </div>
           );
         })}
-        <p className="small" style={{ textAlign: 'right', fontWeight: 800 }}>Total do lote: {resumo.totalBRL != null ? cvFmtMoeda(resumo.totalBRL, 'BRL') : 'informe o câmbio'}</p>
+        <p className="small" style={{ textAlign: 'right', fontWeight: 800 }}>Total do lote: {resumo.totalBRL != null ? cvFmtMoeda(resumo.totalBRL, 'BRL') : 'PTAX indisponível'}</p>
       </div>
     </Modal>
   );
@@ -436,7 +439,8 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   const [dados, setDados] = React.useState(null);
   const [erro, setErro] = React.useState(null);
   const [qtd, setQtd] = React.useState({});            // 'item|convite' -> texto
-  const [cambio, setCambio] = React.useState('');
+  const [ptax, setPtax] = React.useState(null);        // { valor, timestamp } — PTAX de compra mais recente (Banco Central)
+  const [ptaxErro, setPtaxErro] = React.useState(null);
   const [forn, setForn] = React.useState([]);
   const [novoForn, setNovoForn] = React.useState('');
   const [podeGerenciar, setPodeGerenciar] = React.useState(false);
@@ -476,20 +480,22 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       setDados(d);
       const m = {}; d.decisoes.forEach((x) => { m[x.item_id + '|' + x.convite_id] = String(x.quantidade); });
       setQtd(m); setSujo(false);
-      setCambio((c) => c || (d.lote.cambio_usd_brl ? String(d.lote.cambio_usd_brl) : ''));
       return d;
     } catch (e) { setErro(e.message || String(e)); }
   }, [loteId]);
   React.useEffect(() => { carregar(); }, [carregar]);
 
-  // Câmbio sugerido (USD/BRL do dia) quando o lote ainda não tem um.
-  React.useEffect(() => {
-    if (!dados || !window.CambioAPI) return;
-    window.CambioAPI.buscarUsdBrl().then((r) => {
-      S.registrarCambioDia(r.valor);   // a resposta do fornecedor herda o dólar do dia (trigger no banco)
-      if (!dados.lote.cambio_usd_brl) setCambio((c) => c || String(Number(r.valor).toFixed(4)));
-    }).catch(() => {});
-  }, [dados && dados.lote.id]);
+  // Dólar do mapa = SEMPRE a PTAX de compra mais recente do Banco Central (Gelson, 29/11/2026). Nada de valor digitado ou congelado.
+  const buscarPtax = React.useCallback(async () => {
+    if (!window.CambioAPI) { setPtaxErro('módulo de câmbio não carregou'); return null; }
+    try {
+      const r = await window.CambioAPI.buscarUsdBrl();
+      setPtax(r); setPtaxErro(null);
+      S.registrarCambioDia(r.valor, r.timestamp);   // a resposta do fornecedor herda o dólar do dia (trigger no banco)
+      return r;
+    } catch (e) { setPtaxErro((e && e.message) || String(e)); return null; }
+  }, []);
+  React.useEffect(() => { if (dados) buscarPtax(); }, [dados && dados.lote.id]);
 
   const carregarNps = React.useCallback(() => { S.npsDosFornecedores().then(setNpsMap).catch(() => {}); }, []);
   React.useEffect(() => { carregarNps(); }, [carregarNps]);
@@ -513,7 +519,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
 
   const decisoesAtuais = [];
   Object.keys(qtd).forEach((k) => { const [item_id, convite_id] = k.split('|'); if (cvNum(qtd[k]) > 0) decisoesAtuais.push({ item_id, convite_id, quantidade: cvNum(qtd[k]) }); });
-  const cambioNum = cvNum(String(cambio).replace(',', '.'));
+  const cambioNum = ptax ? cvNum(ptax.valor) : 0;
   const calc = C.consolidarPorFornecedor(itens, decisoesAtuais, respostasMap, convites, cambioNum);
   const resumoModal = { totalBRL: calc.totalBRL, porConvite: {} };
   Object.keys(calc.porConvite).forEach((cid) => { const cv = convites.find((x) => x.id === cid); resumoModal.porConvite[cid] = { ...calc.porConvite[cid], nome: cv.fornecedor_nome, moeda: cv.moeda }; });
@@ -523,7 +529,6 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
     setSalvando(true);
     try {
       await S.salvarDecisoes(lote.id, decisoesAtuais);
-      if (cambioNum > 0 && cambioNum !== Number(lote.cambio_usd_brl || 0)) await S.atualizarLote(lote.id, { cambio_usd_brl: cambioNum, cambio_cotacao_em: new Date().toISOString(), cambio_fonte: 'informado' });
       if (!silencioso) window.toast?.('Decisões salvas.', 'success');
       await carregar();
     } catch (e) { window.toast?.('Erro ao salvar: ' + (e.message || e), 'error'); throw e; }
@@ -653,8 +658,10 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
     setAprovando(true);
     try {
       await salvar(true);
+      const p = await buscarPtax();   // PTAX do momento da aprovação
+      if (!p) throw new Error('PTAX do dia indisponível no Banco Central — tente de novo em instantes.');
       const d = await S.obterLote(lote.id);
-      const res = await S.aprovarLote(d);
+      const res = await S.aprovarLote(d, p);
       if (res.erros.length) window.toast?.('Atenção: ' + res.erros.join(' | ') + (res.completo ? '' : ' — corrija e aprove de novo; o que já foi criado não se repete.'), 'warning');
       else window.toast?.('Lote aprovado. P.I. em rascunho criada(s): ' + res.requisicoes.map((r) => r.pi_numero).join(', ') + '. Acompanhe a Proforma na RFQ Importação.', 'success');
       setModalAprovar(false); await carregar();
@@ -764,7 +771,12 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
 
       <Card title="Fornecedores convidados" sub="Só fornecedores já cadastrados em Cadastros › Fornecedores. Cada um recebe um link próprio e nunca vê os preços dos outros.">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-          {lote.cambio_usd_brl && <div className="small" style={{ flexBasis: '100%' }}><b>Dólar da cotação:</b> R$ {Number(lote.cambio_usd_brl).toFixed(4).replace('.', ',')}{lote.cambio_cotacao_em ? ' · fixado em ' + cvFmtData(lote.cambio_cotacao_em) : ' · ainda não fixado (fixa no 1º envio)'}{lote.cambio_fonte === 'ptax' ? ' · PTAX do dia' : lote.cambio_fonte === 'informado' ? ' · informado por você' : ''}</div>}
+          <div className="small" style={{ flexBasis: '100%' }}>
+            {ptax
+              ? <><b>Dólar usado nas contas: PTAX de compra (Banco Central) R$ {Number(ptax.valor).toFixed(4).replace('.', ',')}</b>{ptax.timestamp ? ' · cotação de ' + cvFmtData(ptax.timestamp) : ''}</>
+              : <span style={{ color: 'var(--vp-amber-700, #b45309)' }}><b>PTAX indisponível agora</b>{ptaxErro ? ' (' + ptaxErro + ')' : ''} — totais em R$ não calculados. <button type="button" className="link-btn" onClick={buscarPtax}>tentar de novo</button></span>}
+            {lote.cambio_usd_brl && <div className="muted">Dólar quando a cotação foi enviada: R$ {Number(lote.cambio_usd_brl).toFixed(4).replace('.', ',')}{lote.cambio_cotacao_em ? ' (' + cvFmtData(lote.cambio_cotacao_em) + ')' : ''}{ptax && Number(lote.cambio_usd_brl) > 0 ? ' · PTAX de hoje ' + ((ptax.valor / Number(lote.cambio_usd_brl) - 1) * 100 >= 0 ? '+' : '') + ((ptax.valor / Number(lote.cambio_usd_brl) - 1) * 100).toFixed(1).replace('.', ',') + '%' : ''} — só referência, não entra nas contas.</div>}
+          </div>
           {convites.length === 0 && <span className="small muted">Nenhum fornecedor convidado ainda.</span>}
           {convites.map((cv) => {
             const s = CV_STATUS_CONVITE[cv.status] || CV_STATUS_CONVITE.rascunho;
@@ -802,10 +814,6 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
             </select>
             <Button variant="outline" size="sm" onClick={convidar} disabled={!novoForn}>Convidar</Button>
             <button className="link-btn" onClick={() => { if (setRoute) { setRoute('cadastro-fornecedores'); return; } try { window.VpRouter.navigate('cadastro-fornecedores'); window.dispatchEvent(new PopStateEvent('popstate')); } catch (e) { window.location.href = '/cadastros/cadastro-fornecedores'; } }} title="Fornecedor novo precisa existir no cadastro antes de entrar no lote">+ Cadastrar novo fornecedor</button>
-            <div className="spacer" style={{ flex: 1 }} />
-            <label className="small">Câmbio USD/BRL do lote&nbsp;
-              <input className="input text-right" style={{ width: 90 }} value={cambio} onChange={(e) => { setCambio(e.target.value); setSujo(true); }} />
-            </label>
           </div>
         )}
       </Card>
@@ -977,10 +985,10 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
                   <td colSpan={4} style={{ fontWeight: 800, textTransform: 'uppercase', fontSize: 12 }}>Total por fornecedor</td>
                   {convites.map((cv) => { const g = calc.porConvite[cv.id]; return <td key={cv.id}>{g ? <><b>{cvFmtMoeda(g.totalOriginal, cv.moeda)}</b>{g.totalBRL != null && cv.moeda !== 'BRL' && <div className="small muted">≈ {cvFmtMoeda(g.totalBRL, 'BRL')}</div>}</> : <span className="muted">—</span>}</td>; })}
                   <td />
-                  <td className="text-right"><b>{calc.totalBRL != null ? cvFmtMoeda(calc.totalBRL, 'BRL') : (cambioNum > 0 ? '—' : 'informe o câmbio')}</b></td>
+                  <td className="text-right"><b>{calc.totalBRL != null ? cvFmtMoeda(calc.totalBRL, 'BRL') : (cambioNum > 0 ? '—' : 'PTAX indisponível')}</b></td>
                   <td className="text-right">
                     <div className="small" style={{ fontWeight: 800, textTransform: 'uppercase', fontSize: 11 }}>Total decidido</div>
-                    <b>{calc.totalBRL != null ? cvFmtMoeda(calc.totalBRL, 'BRL') : (cambioNum > 0 ? '—' : 'informe o câmbio')}</b>
+                    <b>{calc.totalBRL != null ? cvFmtMoeda(calc.totalBRL, 'BRL') : (cambioNum > 0 ? '—' : 'PTAX indisponível')}</b>
                     {previaItens > 0 && (
                       <div className="small" style={{ color: 'var(--fg3)', fontStyle: 'italic', marginTop: 6 }} title="Soma, nos itens ainda não decididos, do menor preço × qtd. pedida">
                         prévia ({previaItens} sem decisão):
@@ -1019,7 +1027,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
           </div>
         </Modal>
       )}
-      {modalAprovar && <CVModalAprovar resumo={resumoModal} cambio={cambioNum} enviando={aprovando} onClose={() => setModalAprovar(false)} onConfirmar={aprovar} />}
+      {modalAprovar && <CVModalAprovar resumo={resumoModal} cambio={cambioNum} ptaxEm={ptax && ptax.timestamp} enviando={aprovando} onClose={() => setModalAprovar(false)} onConfirmar={aprovar} />}
     </div>
   );
 }
