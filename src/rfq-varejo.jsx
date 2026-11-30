@@ -182,12 +182,12 @@ function RVTratativa({ lote, convite, itens, respostas, editavel }) {
 }
 
 /* ---------- Aba P.I.: as P.I. em rascunho nascidas da aprovação do lote + andamento da Proforma ---------- */
-function RFQVarejoPIs({ lote, dados }) {
+function RFQVarejoPIs({ lote, dados, onRecarregar }) {
   const [reenv, setReenv] = React.useState(null);
   const reenviar = async (cid) => {
     if (!window.confirm('Reenviar o pedido de Proforma, em inglês, para este fornecedor?')) return;
     setReenv(cid);
-    try { const r = await window.CotacoesVarejoStore.reenviarProforma(dados, cid); window.toast?.(r.__email && r.__email.ok ? 'Pedido de Proforma reenviado em inglês.' : 'Registrado na tratativa, mas o e-mail não saiu: ' + ((r.__email && r.__email.motivo) || '')); }
+    try { const r = await window.CotacoesVarejoStore.reenviarProforma(dados, cid); window.toast?.(r.__email && r.__email.ok ? 'Pedido de Proforma reenviado em inglês.' : 'Registrado na tratativa, mas o e-mail não saiu: ' + ((r.__email && r.__email.motivo) || '')); if (onRecarregar) onRecarregar(); }
     catch (e) { window.alert('Não consegui reenviar: ' + ((e && e.message) || e)); }
     setReenv(null);
   };
@@ -285,7 +285,7 @@ function RFQVarejoDetalhe({ loteId, onVoltar }) {
         </div>
       </div>
       {abas}
-      {aba === 'pi' ? <RFQVarejoPIs lote={lote} dados={dados} /> : todos.length === 0 ? (
+      {aba === 'pi' ? <RFQVarejoPIs lote={lote} dados={dados} onRecarregar={carregar} /> : todos.length === 0 ? (
         <Card title="Fornecedores"><div className="small muted">Nenhum fornecedor foi convidado neste lote ainda. Convide e peça a cotação na aba <a href={'/gestao-importacao/rfq-importacao/' + lote.id + '/comparar'} onClick={(e) => { e.preventDefault(); setConviteSel('comparar'); }}>Comparar e escolher vencedor</a>.</div></Card>
       ) : (
         <>
