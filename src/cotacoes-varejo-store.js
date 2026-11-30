@@ -276,11 +276,36 @@
      que foi decidido em "Comprado" (a sugestão da Importação Varejo deixa de pedir de novo) e manda ao fornecedor, na tratativa,
      o pedido de Proforma Invoice em inglês. NADA vai ao Omie. Cada fornecedor processado é gravado em lote.requisicoes na hora
      ({convite_id, fornecedor, pi_id, pi_numero…}): se um falhar, aprovar de novo PULA os já feitos (nunca duplica). */
+  /* O fornecedor lê em inglês: 1º bloco da descrição do item (obs_vp = inglês primeiro, depois PT). Sem ela, ou se parecer português, o item é "sem inglês". */
+  function descricaoEn(it) { return String((it && it.obs_vp) || '').split(/\n\s*\n/)[0].replace(/\s+/g, ' ').trim(); }
+  function itensSemIngles(g, itens) {
+    return g.itens.filter((i) => { const d = descricaoEn(itens.find((x) => x.codigo === i.codigo)); return !d || /[áàâãéêíóôõúç]/i.test(d) || /\b(para|elevador|esteira|escada|botão)\b/i.test(d); }).map((i) => i.codigo);
+  }
   function textoProforma(lote, conv, g, itens) {
     const un = (cod) => { const it = itens.find((x) => x.codigo === cod); return (it && it.unidade) || 'pcs'; };
-    const linhas = g.itens.map((i) => '- ' + i.codigo + ' — ' + (i.descricao || '') + ' — ' + i.quantidade + ' ' + un(i.codigo) + ' × ' + i.preco + ' ' + conv.moeda).join('\n');
+    const linhas = g.itens.map((i) => '- ' + i.codigo + ' — ' + descricaoEn(itens.find((x) => x.codigo === i.codigo)) + ' — ' + i.quantidade + ' ' + un(i.codigo) + ' × ' + i.preco + ' ' + conv.moeda).join('\n');
     return 'We would like to proceed with the items below from quotation ' + lote.numero + '. Please send us the Proforma Invoice (PI) with final prices, payment terms, Incoterm, production/delivery time and bank details.\n\n'
       + 'Items:\n' + linhas;
+  }
+  /* Reenvia o pedido de Proforma (em inglês) de um fornecedor vencedor de lote já aprovado. Não envia se algum item estiver sem descrição em inglês. */
+  async function reenviarProforma(dados, conviteId) {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const { lote, itens, convites, decisoes, respostasMap } = dados;
+    const conv = convites.find((x) => x.id === conviteId); if (!conv) throw new Error('Fornecedor não encontrado no lote.');
+    const regAntigo = (lote.requisicoes || []).find((r) => r.convite_id === conviteId);
+    const calc = window.CotacoesVarejoCalc.consolidarPorFornecedor(itens, decisoes, respostasMap, convites, Number(regAntigo && regAntigo.ptax) || 1);
+    const g = calc.porConvite[conviteId]; if (!g) throw new Error('Este fornecedor não tem itens vencedores.');
+    const sem = itensSemIngles(g, itens);
+    if (sem.length) throw new Error('Estes itens estão sem descrição em inglês (campo "Obs. VerticalParts"): ' + sem.join(', ') + '. Preencha e tente de novo.');
+    const msg = 'Resend — this replaces our previous request for quotation ' + lote.numero + ' (item descriptions are now in English). Please do not issue a second proforma.\n\n' + textoProforma(lote, conv, g, itens);
+    const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: msg });
+    // Relê o lote antes de gravar (a cópia da tela pode estar velha) e confere o erro.
+    const { data: fresco, error: eL } = await c.from('iv_cotacao_lotes').select('requisicoes').eq('id', lote.id).single();
+    if (eL) throw new Error('E-mail enviado, mas não consegui ler o lote para registrar o reenvio: ' + eL.message);
+    const regs = (fresco.requisicoes || []).map((x) => (x.convite_id === conviteId ? { ...x, proforma: r.__email && r.__email.ok ? 'enviada' : 'so_registrada' } : x));
+    const { error: eU } = await c.from('iv_cotacao_lotes').update({ requisicoes: regs, updated_at: new Date().toISOString() }).eq('id', lote.id);
+    if (eU) throw new Error('E-mail enviado, mas não consegui registrar o reenvio no lote: ' + eU.message + ' (não clique de novo).');
+    return r;
   }
   /* A conversão para R$ usa a PTAX de compra informada pela tela no momento da aprovação (regra do Gelson, 29/11/2026:
      sempre USD e sempre a PTAX atualizada). O dólar fixado no 1º envio (lote.cambio_usd_brl) fica só como referência. */
@@ -317,6 +342,8 @@
         // Pedido de Proforma ao fornecedor (tratativa + e-mail). Falha não desfaz a P.I.
         try {
           if (!window.RFQVarejoStore) throw new Error('módulo de tratativas não carregou');
+          const sem = itensSemIngles(g, itens);
+          if (sem.length) throw new Error('itens sem descrição em inglês: ' + sem.join(', ') + ' — preencha "Obs. VerticalParts" e use "Reenviar pedido de Proforma (EN)" na aba P.I.');
           const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: textoProforma(lote, conv, g, itens) });
           reg.proforma = r.__email && r.__email.ok ? 'enviada' : 'so_registrada';
           if (reg.proforma === 'so_registrada') erros.push(conv.fornecedor_nome + ': pedido de Proforma só ficou registrado na tratativa (' + (r.__email && r.__email.motivo || 'e-mail não enviado') + ').');
@@ -610,6 +637,6 @@
     historicoDePrecos, MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
     portalUrl, codigosEmCotacao, listarLotes, obterLote, criarLote, adicionarItens, atualizarLote, atualizarItem, removerItem, moverItem, devolverItem, itensEditaveis, ajustarQuantidade, renomearLote, cancelarLote,
     obterDescricao, descricoesGuardadas, salvarDescricao, montarObsVP, aplicarDescricoesGuardadas, sugerirDescricaoIA, NPS_CRITERIOS, avaliarFornecedor, npsDosFornecedores, avaliacoesDoFornecedor, registrarCambioDia, fixarCambioCotacao, fornecedoresCadastrados, convidarFornecedor, removerConvite, substituirConvite, atualizarConvite, marcarEnviado, novaRodada,
-    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, fotosDoBanco, enviarFoto, resolverFotos,
+    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, reenviarProforma, fotosDoBanco, enviarFoto, resolverFotos,
   };
 }());
