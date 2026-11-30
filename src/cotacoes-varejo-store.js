@@ -281,11 +281,30 @@
   function itensSemIngles(g, itens) {
     return g.itens.filter((i) => { const d = descricaoEn(itens.find((x) => x.codigo === i.codigo)); return !d || /[áàâãéêíóôõúç]/i.test(d) || /\b(para|elevador|esteira|escada|botão)\b/i.test(d); }).map((i) => i.codigo);
   }
+  const INTRO_PROFORMA = (lote) => 'We would like to proceed with the items below from quotation ' + lote.numero + '. Please send us the Proforma Invoice (PI) with final prices, payment terms, Incoterm, production/delivery time and bank details.';
+  function linhasProforma(conv, g, itens) {
+    return g.itens.map((i) => {
+      const it = itens.find((x) => x.codigo === i.codigo); const q = Number(i.quantidade) || 0; const pr = Number(i.preco) || 0;
+      return { codigo: i.codigo, desc: descricaoEn(it), qtd: q, un: (it && it.unidade) || 'pcs', preco: pr, total: q * pr };
+    });
+  }
+  const fmtN = (n, d, max) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: max == null ? d : max });
+  /* Texto simples (registro da tratativa e reserva do e-mail). */
   function textoProforma(lote, conv, g, itens) {
-    const un = (cod) => { const it = itens.find((x) => x.codigo === cod); return (it && it.unidade) || 'pcs'; };
-    const linhas = g.itens.map((i) => '- ' + i.codigo + ' — ' + descricaoEn(itens.find((x) => x.codigo === i.codigo)) + ' — ' + i.quantidade + ' ' + un(i.codigo) + ' × ' + i.preco + ' ' + conv.moeda).join('\n');
-    return 'We would like to proceed with the items below from quotation ' + lote.numero + '. Please send us the Proforma Invoice (PI) with final prices, payment terms, Incoterm, production/delivery time and bank details.\n\n'
-      + 'Items:\n' + linhas;
+    const linhas = linhasProforma(conv, g, itens).map((l) => '- ' + l.codigo + ' — ' + l.desc + ' — ' + l.qtd + ' ' + l.un + ' × ' + l.preco + ' ' + conv.moeda).join('\n');
+    return INTRO_PROFORMA(lote) + '\n\n' + 'Items:\n' + linhas;
+  }
+  /* Tabela do e-mail (formato planilha): Code · Description · Qty · Unit · Unit price · Total. */
+  function tabelaProforma(lote, conv, g, itens) {
+    const L = linhasProforma(conv, g, itens); const m = conv.moeda || 'USD';
+    const total = L.reduce((a, l) => a + l.total, 0);
+    return {
+      intro: INTRO_PROFORMA(lote),
+      colunas: ['Code', 'Description', 'Qty', 'Unit', 'Unit price (' + m + ')', 'Total (' + m + ')'],
+      alinhaDireita: [2, 4, 5],
+      linhas: L.map((l) => [l.codigo, l.desc, fmtN(l.qtd, 0, 3), l.un, fmtN(l.preco, 2), fmtN(l.total, 2)]),
+      rodape: ['', '', '', '', 'TOTAL (' + m + ')', fmtN(total, 2)],
+    };
   }
   /* Reenvia o pedido de Proforma (em inglês) de um fornecedor vencedor de lote já aprovado. Não envia se algum item estiver sem descrição em inglês. */
   async function reenviarProforma(dados, conviteId) {
@@ -297,8 +316,9 @@
     const g = calc.porConvite[conviteId]; if (!g) throw new Error('Este fornecedor não tem itens vencedores.');
     const sem = itensSemIngles(g, itens);
     if (sem.length) throw new Error('Estes itens estão sem descrição em inglês (campo "Obs. VerticalParts"): ' + sem.join(', ') + '. Preencha e tente de novo.');
-    const msg = 'Resend — this replaces our previous request for quotation ' + lote.numero + ' (item descriptions are now in English). Please do not issue a second proforma.\n\n' + textoProforma(lote, conv, g, itens);
-    const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: msg });
+    const aviso = 'Resend — this replaces our previous request for quotation ' + lote.numero + ' (item descriptions are now in English). Please do not issue a second proforma.';
+    const tab = tabelaProforma(lote, conv, g, itens); tab.intro = aviso + '\n\n' + tab.intro;
+    const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: aviso + '\n\n' + textoProforma(lote, conv, g, itens), tabela: tab });
     // Relê o lote antes de gravar (a cópia da tela pode estar velha) e confere o erro.
     const { data: fresco, error: eL } = await c.from('iv_cotacao_lotes').select('requisicoes').eq('id', lote.id).single();
     if (eL) throw new Error('E-mail enviado, mas não consegui ler o lote para registrar o reenvio: ' + eL.message);
@@ -344,7 +364,7 @@
           if (!window.RFQVarejoStore) throw new Error('módulo de tratativas não carregou');
           const sem = itensSemIngles(g, itens);
           if (sem.length) throw new Error('itens sem descrição em inglês: ' + sem.join(', ') + ' — preencha "Obs. VerticalParts" e use "Reenviar pedido de Proforma (EN)" na aba P.I.');
-          const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: textoProforma(lote, conv, g, itens) });
+          const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: textoProforma(lote, conv, g, itens), tabela: tabelaProforma(lote, conv, g, itens) });
           reg.proforma = r.__email && r.__email.ok ? 'enviada' : 'so_registrada';
           if (reg.proforma === 'so_registrada') erros.push(conv.fornecedor_nome + ': pedido de Proforma só ficou registrado na tratativa (' + (r.__email && r.__email.motivo || 'e-mail não enviado') + ').');
         } catch (e) { reg.proforma = 'falhou'; erros.push(conv.fornecedor_nome + ': P.I. criada, mas o pedido de Proforma não saiu (' + ((e && e.message) || e) + ').'); }
@@ -637,6 +657,6 @@
     historicoDePrecos, MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
     portalUrl, codigosEmCotacao, listarLotes, obterLote, criarLote, adicionarItens, atualizarLote, atualizarItem, removerItem, moverItem, devolverItem, itensEditaveis, ajustarQuantidade, renomearLote, cancelarLote,
     obterDescricao, descricoesGuardadas, salvarDescricao, montarObsVP, aplicarDescricoesGuardadas, sugerirDescricaoIA, NPS_CRITERIOS, avaliarFornecedor, npsDosFornecedores, avaliacoesDoFornecedor, registrarCambioDia, fixarCambioCotacao, fornecedoresCadastrados, convidarFornecedor, removerConvite, substituirConvite, atualizarConvite, marcarEnviado, novaRodada,
-    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, reenviarProforma, fotosDoBanco, enviarFoto, resolverFotos,
+    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, reenviarProforma, tabelaProforma, itensSemIngles, fotosDoBanco, enviarFoto, resolverFotos,
   };
 }());

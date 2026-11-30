@@ -69,7 +69,24 @@
   }
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br/>');
 
-  async function enviar({ lote, convite, mensagem, anexos, cc } = {}) {
+  const escH = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  function htmlComTabela({ lote, autor, tabela, linksAnexos, link }) {
+    const dir = new Set(tabela.alinhaDireita || []);
+    const td = (v, i, extra) => '<td style="border:1px solid #cfcfcf;padding:5px 8px;' + (dir.has(i) ? 'text-align:right;white-space:nowrap;' : '') + (extra || '') + '">' + escH(v) + '</td>';
+    const th = tabela.colunas.map((c, i) => '<th style="border:1px solid #cfcfcf;padding:6px 8px;background:#f2c200;color:#111;text-align:' + (dir.has(i) ? 'right' : 'left') + '">' + escH(c) + '</th>').join('');
+    const corpo = tabela.linhas.map((l, n) => '<tr style="background:' + (n % 2 ? '#fafafa' : '#fff') + '">' + l.map((v, i) => td(v, i)).join('') + '</tr>').join('');
+    const rod = tabela.rodape ? '<tr style="background:#eee;font-weight:bold">' + tabela.rodape.map((v, i) => td(v, i, 'font-weight:bold;')).join('') + '</tr>' : '';
+    const anex = (linksAnexos || []).map((a) => '<li><a href="' + escH(a.url) + '">' + escH(a.nome) + '</a></li>').join('');
+    return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#111">'
+      + '<p style="color:#555;margin:0 0 8px">Message about request for quotation ' + escH(lote.numero) + '</p>'
+      + '<p style="margin:0 0 10px"><b>' + escH(autor) + ':</b></p>'
+      + '<p style="margin:0 0 12px;white-space:pre-wrap">' + escH(tabela.intro) + '</p>'
+      + '<table style="border-collapse:collapse;font-size:13px;width:100%"><thead><tr>' + th + '</tr></thead><tbody>' + corpo + rod + '</tbody></table>'
+      + (anex ? '<p><b>Attachments:</b></p><ul>' + anex + '</ul>' : '')
+      + '<p style="margin-top:14px">You can reply directly to this e-mail.' + (link ? '<br/>Quotation portal: <a href="' + escH(link) + '">' + escH(link) + '</a>' : '') + '</p></div>';
+  }
+
+  async function enviar({ lote, convite, mensagem, anexos, cc, tabela } = {}) {
     const c = sb(); if (!c) throw new Error('Sem conexão com o banco.');
     if (!lote || !convite) throw new Error('Lote ou fornecedor não informado.');
     const texto = (mensagem || '').trim();
@@ -91,8 +108,10 @@
       const corpo = 'Message about request for quotation ' + lote.numero + '\n\n'
         + autor + ':\n' + (texto || '(attachments only)') + '\n' + (linksAnexos ? '\nAttachments:\n' + linksAnexos + '\n' : '')
         + '\nYou can reply directly to this e-mail.' + (link ? '\nQuotation portal: ' + link : '');
+      // Com "tabela" o e-mail sai em HTML (itens em formato de planilha); o texto simples segue como reserva.
+      const html = tabela ? htmlComTabela({ lote, autor, tabela, linksAnexos: anexos, link }) : undefined;
       const r = window.EmailEnvioHelper
-        ? await window.EmailEnvioHelper.tentarEnviarDireto({ to: destinos.join(', '), cc, subject: 'Request for Quotation ' + lote.numero + ' — VerticalParts', text: corpo, referenciaTipo: 'cotacao_varejo', referenciaId: convite.id })
+        ? await window.EmailEnvioHelper.tentarEnviarDireto({ to: destinos.join(', '), cc, subject: 'Request for Quotation ' + lote.numero + ' — VerticalParts', text: corpo, html, referenciaTipo: 'cotacao_varejo', referenciaId: convite.id })
         : { enviouDireto: false };
       if (r.enviouDireto) aviso = { ok: true, para: destinos, motivo: null };
       else {
@@ -114,5 +133,5 @@
     return { nome: file.name, url: data.publicUrl, tipo: file.type, tamanho: file.size, path };
   }
 
-  window.RFQVarejoStore = { listarPorConvite, listarEmails, eventosDoConvite, mudancasDePreco, enviar, uploadAnexo };
+  window.RFQVarejoStore = { htmlComTabela, listarPorConvite, listarEmails, eventosDoConvite, mudancasDePreco, enviar, uploadAnexo };
 }());
