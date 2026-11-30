@@ -288,7 +288,7 @@
       return { codigo: i.codigo, desc: descricaoEn(it), qtd: q, un: (it && it.unidade) || 'pcs', preco: pr, total: q * pr };
     });
   }
-  const fmtN = (n, d) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmtN = (n, d, max) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: max == null ? d : max });
   /* Texto simples (registro da tratativa e reserva do e-mail). */
   function textoProforma(lote, conv, g, itens) {
     const linhas = linhasProforma(conv, g, itens).map((l) => '- ' + l.codigo + ' — ' + l.desc + ' — ' + l.qtd + ' ' + l.un + ' × ' + l.preco + ' ' + conv.moeda).join('\n');
@@ -302,7 +302,7 @@
       intro: INTRO_PROFORMA(lote),
       colunas: ['Code', 'Description', 'Qty', 'Unit', 'Unit price (' + m + ')', 'Total (' + m + ')'],
       alinhaDireita: [2, 4, 5],
-      linhas: L.map((l) => [l.codigo, l.desc, fmtN(l.qtd, 0), l.un, fmtN(l.preco, 2), fmtN(l.total, 2)]),
+      linhas: L.map((l) => [l.codigo, l.desc, fmtN(l.qtd, 0, 3), l.un, fmtN(l.preco, 2), fmtN(l.total, 2)]),
       rodape: ['', '', '', '', 'TOTAL (' + m + ')', fmtN(total, 2)],
     };
   }
@@ -657,6 +657,6 @@
     historicoDePrecos, MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
     portalUrl, codigosEmCotacao, listarLotes, obterLote, criarLote, adicionarItens, atualizarLote, atualizarItem, removerItem, moverItem, devolverItem, itensEditaveis, ajustarQuantidade, renomearLote, cancelarLote,
     obterDescricao, descricoesGuardadas, salvarDescricao, montarObsVP, aplicarDescricoesGuardadas, sugerirDescricaoIA, NPS_CRITERIOS, avaliarFornecedor, npsDosFornecedores, avaliacoesDoFornecedor, registrarCambioDia, fixarCambioCotacao, fornecedoresCadastrados, convidarFornecedor, removerConvite, substituirConvite, atualizarConvite, marcarEnviado, novaRodada,
-    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, reenviarProforma, fotosDoBanco, enviarFoto, resolverFotos,
+    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, reenviarProforma, tabelaProforma, itensSemIngles, fotosDoBanco, enviarFoto, resolverFotos,
   };
 }());

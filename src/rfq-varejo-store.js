@@ -133,5 +133,5 @@
     return { nome: file.name, url: data.publicUrl, tipo: file.type, tamanho: file.size, path };
   }
 
-  window.RFQVarejoStore = { listarPorConvite, listarEmails, eventosDoConvite, mudancasDePreco, enviar, uploadAnexo };
+  window.RFQVarejoStore = { htmlComTabela, listarPorConvite, listarEmails, eventosDoConvite, mudancasDePreco, enviar, uploadAnexo };
 }());
