@@ -278,12 +278,25 @@
      ({convite_id, fornecedor, pi_id, pi_numero…}): se um falhar, aprovar de novo PULA os já feitos (nunca duplica). */
   function textoProforma(lote, conv, g, itens) {
     const un = (cod) => { const it = itens.find((x) => x.codigo === cod); return (it && it.unidade) || 'pcs'; };
-    const linhas = g.itens.map((i) => '- ' + i.codigo + ' — ' + (i.descricao || '') + ' — ' + i.quantidade + ' ' + un(i.codigo) + ' × ' + i.preco + ' ' + conv.moeda).join('\n');
+    // O fornecedor lê em inglês: usa o 1º bloco da descrição do item (obs_vp = inglês primeiro, depois PT); sem ela, o cadastro.
+    const en = (cod) => { const it = itens.find((x) => x.codigo === cod); const b = String((it && it.obs_vp) || '').split(/\n\s*\n/)[0].replace(/\s+/g, ' ').trim(); return b || (it && it.descricao) || ''; };
+    const linhas = g.itens.map((i) => '- ' + i.codigo + ' — ' + en(i.codigo) + ' — ' + i.quantidade + ' ' + un(i.codigo) + ' × ' + i.preco + ' ' + conv.moeda).join('\n');
     return 'We would like to proceed with the items below from quotation ' + lote.numero + '. Please send us the Proforma Invoice (PI) with final prices, payment terms, Incoterm, production/delivery time and bank details.\n\n'
       + 'Items:\n' + linhas;
   }
   /* A conversão para R$ usa a PTAX de compra informada pela tela no momento da aprovação (regra do Gelson, 29/11/2026:
      sempre USD e sempre a PTAX atualizada). O dólar fixado no 1º envio (lote.cambio_usd_brl) fica só como referência. */
+  /* Reenvia o pedido de Proforma (em inglês) de um fornecedor vencedor de lote já aprovado. */
+  async function reenviarProforma(dados, conviteId) {
+    const { lote, itens, convites, decisoes, respostasMap } = dados;
+    const conv = convites.find((x) => x.id === conviteId); if (!conv) throw new Error('Fornecedor não encontrado no lote.');
+    const reg = (lote.requisicoes || []).find((r) => r.convite_id === conviteId);
+    const calc = window.CotacoesVarejoCalc.consolidarPorFornecedor(itens, decisoes, respostasMap, convites, Number(reg && reg.ptax) || 1);
+    const g = calc.porConvite[conviteId]; if (!g) throw new Error('Este fornecedor não tem itens vencedores.');
+    const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: textoProforma(lote, conv, g, itens) });
+    if (reg) { reg.proforma = r.__email && r.__email.ok ? 'enviada' : 'so_registrada'; await sb().from('iv_cotacao_lotes').update({ requisicoes: lote.requisicoes, updated_at: new Date().toISOString() }).eq('id', lote.id); }
+    return r;
+  }
   async function aprovarLote(dados, ptax) {
     const c = sb(); if (!c) throw new Error('Supabase não carregado');
     const { lote, itens, convites, decisoes, respostas, respostasMap } = dados;
@@ -610,6 +623,6 @@
     historicoDePrecos, MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
     portalUrl, codigosEmCotacao, listarLotes, obterLote, criarLote, adicionarItens, atualizarLote, atualizarItem, removerItem, moverItem, devolverItem, itensEditaveis, ajustarQuantidade, renomearLote, cancelarLote,
     obterDescricao, descricoesGuardadas, salvarDescricao, montarObsVP, aplicarDescricoesGuardadas, sugerirDescricaoIA, NPS_CRITERIOS, avaliarFornecedor, npsDosFornecedores, avaliacoesDoFornecedor, registrarCambioDia, fixarCambioCotacao, fornecedoresCadastrados, convidarFornecedor, removerConvite, substituirConvite, atualizarConvite, marcarEnviado, novaRodada,
-    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, fotosDoBanco, enviarFoto, resolverFotos,
+    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, reenviarProforma, fotosDoBanco, enviarFoto, resolverFotos,
   };
 }());

@@ -88,7 +88,7 @@
     if (destinos.length) {
       const link = window.CotacoesVarejoStore ? window.CotacoesVarejoStore.portalUrl(convite.token) : null;
       const linksAnexos = (anexos || []).map((a) => '- ' + a.nome + ': ' + a.url).join('\n');
-      const corpo = 'Message about request for quotation ' + lote.numero + ' / Mensagem sobre a cotação ' + lote.numero + ' / 关于询价单 ' + lote.numero + ' 的消息\n\n'
+      const corpo = 'Message about request for quotation ' + lote.numero + '\n\n'
         + autor + ':\n' + (texto || '(attachments only)') + '\n' + (linksAnexos ? '\nAttachments:\n' + linksAnexos + '\n' : '')
         + '\nYou can reply directly to this e-mail.' + (link ? '\nQuotation portal: ' + link : '');
       const r = window.EmailEnvioHelper
