@@ -726,6 +726,29 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
     });
   };
   const melhorDe = (it) => { const ri = {}; convites.forEach((cv) => { ri[cv.id] = respDe(cv.id, it.id); }); return C.melhorConvite(ri, qtdRefDe(it), { moedas: moedaPorConvite, cambio: cambioNum }); };
+  // Menor preço: a quantidade pedida vai para o fornecedor mais barato (mesma regra do verde da tela) e as dos demais são zeradas. Nada é gravado até "Salvar decisões".
+  const aplicarPlanoMenor = (plano) => {
+    setQtd((p) => {
+      const n = { ...p };
+      plano.forEach((x) => { x.zerar.forEach((cid) => { delete n[x.itemId + '|' + cid]; }); n[x.itemId + '|' + x.conviteId] = String(x.qtd); });
+      return n;
+    });
+    setSujo(true);
+  };
+  const planoMenor = (lista, soSemDecisao) => window.CVMapaCalc.planoMenorPreco(lista, { convites, melhorDe, qtdCompradaDe, soSemDecisao });
+  const escolherMenorPreco = (it) => {
+    const pl = planoMenor([it], false);
+    if (!pl.length) { window.toast?.('Nenhum fornecedor deu preço para ' + it.codigo + ', ou o item está sem quantidade pedida.', 'warning'); return; }
+    const venc = nomeConvite(pl[0].conviteId);
+    if (qtdCompradaDe(it) > 0) {
+      setConfirmar({ titulo: 'Trocar a decisão de ' + it.codigo + '?', texto: 'O item já tem quantidade decidida. Ela será trocada pela quantidade pedida (' + cvFmtNum(pl[0].qtd) + ') com o menor preço: ' + venc + '. Nada é gravado até você clicar em "Salvar decisões".', rotulo: 'Trocar para ' + venc, acao: async () => aplicarPlanoMenor(pl) });
+    } else aplicarPlanoMenor(pl);
+  };
+  const menorPrecoEmTodos = () => {
+    const pl = planoMenor(itens, true);
+    if (!pl.length) { window.toast?.('Não há item sem decisão com preço e quantidade pedida.', 'warning'); return; }
+    setConfirmar({ titulo: 'Menor preço em todos os itens sem decisão?', texto: 'A quantidade pedida de ' + pl.length + ' item(ns) vai para o fornecedor mais barato de cada um. Itens já decididos ficam como estão. Nada é gravado até você clicar em "Salvar decisões".', rotulo: 'Preencher ' + pl.length + ' item(ns)', acao: async () => aplicarPlanoMenor(pl) });
+  };
   // O filtro vale para a foto das decisões SALVAS (o `dados` carregado): digitar uma quantidade não tira a linha da tela no meio da digitação.
   let idsFiltro = null;
   if (filtro !== 'todos') {
@@ -863,7 +886,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
           convites, itens, itensVisiveis, itensFiltrados, totalItens: itens.length, editavel, lote, aberto, meusItens, origens, qtd, calc, cambioNum, totaisLinha,
           respDe, qtdCompradaDe, qtdRefDe, melhorDe, nomeConvite, S, previaItens, previaLote, previaBRL, previaBRLok,
           busca, setBusca: (v) => { setBusca(v); setLimite(50); }, filtro, setFiltro: (v) => { setFiltro(v); setLimite(50); }, maisLinhas: () => setLimite((l) => l + 50),
-          cvTh, comprarTudoDe, setQ, setDescItem, setMoverIt, tirarItem, trocarFoto, addFotosManuais, tirarFotoManual, tirarFotoBanco, editarItem, ajustarMinhaQtd,
+          cvTh, comprarTudoDe, escolherMenorPreco, menorPrecoEmTodos, setQ, setDescItem, setMoverIt, tirarItem, trocarFoto, addFotosManuais, tirarFotoManual, tirarFotoBanco, editarItem, ajustarMinhaQtd,
         }} />
       </Card>
 

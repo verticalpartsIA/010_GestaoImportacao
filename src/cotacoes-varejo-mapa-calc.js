@@ -64,5 +64,22 @@
     return convites.filter((cv) => !tem[cv.id] && !decidido.has(cv.id)).map((cv) => cv.id);
   }
 
-  window.CVMapaCalc = { FILTROS, resumoCelula, itemPassa, convitesSemPreco };
+  /* Plano do botão "menor preço": para cada item COM preço (melhorDe devolve o convite vencedor), a quantidade pedida vai para esse fornecedor e as
+     quantidades dos demais são zeradas. `soSemDecisao` = não mexe em item que já tem quantidade decidida. Item sem quantidade pedida (> 0) é pulado. */
+  function planoMenorPreco(itens, opc) {
+    const o = opc || {};
+    const ids = (o.convites || []).map((cv) => cv.id);
+    const plano = [];
+    (itens || []).forEach((it) => {
+      const qp = Number(it.quantidade_pedida);
+      if (!(qp > 0)) return;
+      if (o.soSemDecisao && Number(o.qtdCompradaDe(it)) > 0) return;
+      const venc = o.melhorDe(it);
+      if (!venc) return;
+      plano.push({ itemId: it.id, conviteId: venc, qtd: qp, zerar: ids.filter((id) => id !== venc) });
+    });
+    return plano;
+  }
+
+  window.CVMapaCalc = { FILTROS, resumoCelula, itemPassa, convitesSemPreco, planoMenorPreco };
 })();

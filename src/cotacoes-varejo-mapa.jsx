@@ -6,7 +6,9 @@
    Usa as funções globais de cotacoes-varejo.jsx (cvFmtMoeda, cvFmtNum, cvNum, CVCelula) — este arquivo carrega DEPOIS dele.
    ============================================================ */
 
-const CVM_W = { foto: 56, cod: 84, desc: 270, qtd: 96, forn: 150, cert: 64, comprar: 96, total: 170 };
+const CVM_W = { foto: 56, cod: 84, desc: 270, qtd: 96, forn: 150, cert: 64, comprar: 110, total: 170 };
+const CVM_FORN_COMPACTA = 225;   // linha compacta: preço/prazo e quantidade/★/ícones lado a lado
+function cvmLerCompacta() { try { return localStorage.getItem('cvm_linhas') !== 'confortavel'; } catch (e) { return true; } }
 const CVM_L = { foto: 0, cod: CVM_W.foto, desc: CVM_W.foto + CVM_W.cod, qtd: CVM_W.foto + CVM_W.cod + CVM_W.desc };
 
 function CVMFotoPrincipal({ it }) {
@@ -34,7 +36,7 @@ function CVMCelula({ resp, qtdRef, melhor, editavel, valorQtd, onQtd, onTudo }) 
   const avisoTxt = [r.abaixoMin ? 'Vende a partir de ' + cvFmtNum(r.min) + ' un.' : null, r.foraDeOrdem ? 'O preço sobe com a quantidade (de ' + r.foraDeOrdem.de.preco + ' para ' + r.foraDeOrdem.para.preco + '). Confirme com o fornecedor.' : null].filter(Boolean).join('\n');
   return (
     <div className={'cvm-cell' + (melhor ? ' cvm-best' : '')}>
-      <div className="cvm-p"><b>{cvFmtMoeda(r.preco, resp._moeda)}</b> <span>{r.prazo ? r.prazo + ' d' : '— d'}{r.nFaixas > 1 ? ' · ' + r.nFaixas + ' faixas' : ''}</span></div>
+      <div className="cvm-p"><b>{cvFmtMoeda(r.preco, resp._moeda)}</b>{melhor && <em className="cvm-menor" title="Menor preço para a quantidade em questão">menor</em>} <span>{r.prazo ? r.prazo + ' d' : '— d'}{r.nFaixas > 1 ? ' · ' + r.nFaixas + ' faixas' : ''}</span></div>
       <div className="cvm-r">
         {editavel && <><input className="input text-right cvm-q" type="number" min="0" step="any" placeholder="qtd" value={valorQtd ?? ''} onChange={(e) => onQtd(e.target.value)} />
           <button type="button" className="cvm-star" title="Comprar a quantidade pedida deste fornecedor" onClick={onTudo}>★</button></>}
@@ -112,6 +114,9 @@ function CVMapaCompacto({ ctx }) {
   const [abertos, setAbertos] = React.useState(() => new Set());
   const [menu, setMenu] = React.useState(null);
   const [recolher, setRecolher] = React.useState(true);
+  const [compacta, setCompacta] = React.useState(cvmLerCompacta);
+  const trocarLinhas = () => setCompacta((c) => { const n = !c; try { localStorage.setItem('cvm_linhas', n ? 'compacta' : 'confortavel'); } catch (e) { /* sem armazenamento: vale só nesta tela */ } return n; });
+  const wf = compacta ? CVM_FORN_COMPACTA : CVM_W.forn;
   const alternar = (id) => setAbertos((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const comDecisao = new Set(Object.keys(qtd).filter((k) => cvNum(qtd[k]) > 0).map((k) => k.split('|')[1]));
@@ -119,7 +124,7 @@ function CVMapaCompacto({ ctx }) {
   const semPreco = recolher ? recolhiveis : [];
   const cols = convites.filter((cv) => !semPreco.includes(cv.id));
   const nCols = 4 + cols.length + 3;
-  const larg = CVM_W.foto + CVM_W.cod + CVM_W.desc + CVM_W.qtd + cols.length * CVM_W.forn + CVM_W.cert + CVM_W.comprar + CVM_W.total;
+  const larg = CVM_W.foto + CVM_W.cod + CVM_W.desc + CVM_W.qtd + cols.length * wf + CVM_W.cert + CVM_W.comprar + CVM_W.total;
   const sl = (k, extra) => ({ left: CVM_L[k], ...(extra || {}) });
 
   return (
@@ -155,12 +160,20 @@ function CVMapaCompacto({ ctx }) {
         '.cvm-det__forn{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}',
         '.cvm-det__card{border:1px solid var(--border,#e5e7eb);border-radius:6px;padding:6px 8px;background:#fff}',
         '.cvm tfoot td{padding:10px 8px;background:#fff7d6;border-top:3px solid #111;vertical-align:top}',
+        '.cvm-menor{font-style:normal;font-size:9px;font-weight:800;text-transform:uppercase;background:#15803d;color:#fff;border-radius:8px;padding:0 5px;margin-left:4px}',
+        '.cvm-c tbody td{height:44px;padding:3px 8px}',
+        '.cvm-c .cvm-foto,.cvm-c .cvm-foto img,.cvm-c .cvm-semfoto{width:32px;height:32px}',
+        '.cvm-c .cvm-desc{-webkit-line-clamp:1}',
+        '.cvm-c .cvm-cell{flex-direction:row;align-items:center;justify-content:space-between;gap:6px}',
+        '.cvm-c .cvm-acoes{margin-top:0}',
         '.cvm-chip{border:1px solid var(--border,#e5e7eb);background:var(--surface,#fff);border-radius:16px;padding:3px 10px;cursor:pointer;font-size:12px}.cvm-chip.on{background:#111;color:#fff;border-color:#111}',
       ].join('')}</style>
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
         <input className="input" style={{ minWidth: 280 }} placeholder="Buscar produto por código ou descrição…" value={ctx.busca} onChange={(e) => ctx.setBusca(e.target.value)} />
         {M.FILTROS.map((f) => <button key={f.id} type="button" className={'cvm-chip' + (ctx.filtro === f.id ? ' on' : '')} onClick={() => ctx.setFiltro(f.id)}>{f.rotulo}</button>)}
+        <button type="button" className="cvm-chip" onClick={trocarLinhas} title="Alterna a altura das linhas da tabela">Linhas: {compacta ? 'compactas' : 'confortáveis'}</button>
+        {editavel && <button type="button" className="cvm-chip" onClick={ctx.menorPrecoEmTodos} title="Preenche a quantidade pedida no fornecedor mais barato de cada item ainda sem decisão">Menor preço nos sem decisão</button>}
         <span className="small muted">{itensFiltrados.length === totalItens ? totalItens + ' produto(s)' : itensFiltrados.length + ' de ' + totalItens + ' produto(s)'}</span>
       </div>
       {recolhiveis.length > 0 && (
@@ -172,10 +185,10 @@ function CVMapaCompacto({ ctx }) {
       )}
 
       <div className="table-wrap" style={{ overflow: 'auto', maxHeight: '75vh' }}>
-        <table className="t cvm" style={{ width: larg }}>
+        <table className={'t cvm' + (compacta ? ' cvm-c' : '')} style={{ width: larg }}>
           <colgroup>
             <col style={{ width: CVM_W.foto }} /><col style={{ width: CVM_W.cod }} /><col style={{ width: CVM_W.desc }} /><col style={{ width: CVM_W.qtd }} />
-            {cols.map((cv) => <col key={cv.id} style={{ width: CVM_W.forn }} />)}
+            {cols.map((cv) => <col key={cv.id} style={{ width: wf }} />)}
             <col style={{ width: CVM_W.cert }} /><col style={{ width: CVM_W.comprar }} /><col style={{ width: CVM_W.total }} />
           </colgroup>
           <thead>
@@ -235,6 +248,7 @@ function CVMapaCompacto({ ctx }) {
                     <td className="text-center">{it.exige_certificado ? <span className="small" style={{ color: 'var(--vp-amber-700,#b45309)' }} title="Exige certificado">📎</span> : <span className="small muted">—</span>}</td>
                     <td className="cvm-s cvm-edge-r text-right" style={{ right: CVM_W.total, whiteSpace: 'nowrap' }}>
                       <b>{cvFmtNum(comprada)}</b>
+                      {editavel && <button type="button" className="cvm-star" style={{ marginLeft: 6 }} disabled={!mel} title={mel ? 'Menor preço: ' + ctx.nomeConvite(mel) + ' — preenche a quantidade pedida e zera os outros' : 'Ninguém deu preço para este item'} onClick={() => ctx.escolherMenorPreco(it)}>🏷</button>}
                       {comprada > 0 && dif !== 0 && <div className="small" style={{ color: dif > 0 ? 'var(--vp-success,#15803d)' : 'var(--vp-amber-700,#b45309)' }}>{dif > 0 ? '+' : ''}{cvFmtNum(dif)} vs pedido</div>}
                     </td>
                     <td className="cvm-s text-right" style={{ right: 0, whiteSpace: 'nowrap' }}>

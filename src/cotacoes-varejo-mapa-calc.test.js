@@ -60,3 +60,18 @@ test('fornecedor com quantidade decidida nunca é recolhido, mesmo sem preço', 
   assert.deepEqual(M.convitesSemPreco(convites, itens, respDe, new Set(['b'])), ['c']);
   assert.deepEqual(M.convitesSemPreco(convites, itens, respDe, new Set(['b', 'c'])), []);
 });
+
+test('planoMenorPreco: quantidade pedida no vencedor, zera os demais, pula item sem preço, sem qtd pedida e (opcional) já decidido', () => {
+  const M = window.CVMapaCalc;
+  const convites = [{ id: 'A' }, { id: 'B' }, { id: 'C' }];
+  const itens = [{ id: 1, quantidade_pedida: 10 }, { id: 2, quantidade_pedida: 5 }, { id: 3, quantidade_pedida: 0 }, { id: 4, quantidade_pedida: 7 }];
+  const melhor = { 1: 'B', 2: null, 3: 'A', 4: 'C' };
+  const decidido = { 4: 7 };
+  const base = { convites, melhorDe: (it) => melhor[it.id], qtdCompradaDe: (it) => decidido[it.id] || 0 };
+  const todos = M.planoMenorPreco(itens, { ...base, soSemDecisao: false });
+  assert.deepEqual(todos.map((p) => p.itemId), [1, 4]);
+  assert.deepEqual(todos[0], { itemId: 1, conviteId: 'B', qtd: 10, zerar: ['A', 'C'] });
+  const semDec = M.planoMenorPreco(itens, { ...base, soSemDecisao: true });
+  assert.deepEqual(semDec.map((p) => p.itemId), [1]);
+  assert.deepEqual(M.planoMenorPreco(null, base), []);
+});
