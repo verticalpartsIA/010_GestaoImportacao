@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Protótipo — Mapa comparativo compacto (RFQ)</title>
+<style>
+:root{--y:#f6c000;--bd:#e5e7eb;--mut:#6b7280;--ok:rgba(34,160,90,.13)}
+*{box-sizing:border-box}body{margin:0;font:13px/1.35 system-ui,sans-serif;color:#111;background:#fafafa}
+header{padding:12px 16px;background:#fff;border-bottom:1px solid var(--bd)}
+header b{font-size:15px}.note{color:var(--mut);font-size:12px;margin-top:2px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px}
+.bar input{padding:7px 10px;border:1px solid var(--bd);border-radius:6px;min-width:260px}
+.chip{border:1px solid var(--bd);background:#fff;border-radius:16px;padding:4px 10px;cursor:pointer;font-size:12px}
+.chip.on{background:#111;color:#fff;border-color:#111}
+.wrap{margin:0 16px 16px;overflow:auto;max-height:78vh;border:1px solid var(--bd);background:#fff;border-radius:8px}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed}
+th{position:sticky;top:0;z-index:5;background:#111;color:#fff;border-bottom:3px solid var(--y);padding:8px;font-size:12px;text-align:left;vertical-align:bottom}
+th small{display:inline-block;background:var(--y);color:#111;border-radius:9px;padding:0 6px;font-size:10px;font-weight:700}
+td{padding:6px 8px;border-bottom:1px solid var(--bd);vertical-align:middle;height:62px;background:#fff}
+tr:hover td{background:#fffbe6}
+.sl{position:sticky;z-index:4}.sr{position:sticky;z-index:4}
+th.sl,th.sr{z-index:7}
+.l1{left:0}.l2{left:56px}.l3{left:130px}.l4{left:400px;border-right:2px solid #ccc}
+.r1{right:170px;border-left:2px solid #ccc}.r2{right:0}
+.th{width:40px;height:40px;border-radius:5px;background:#e8eaed;display:grid;place-items:center;font-size:9px;color:var(--mut);position:relative}
+.th i{position:absolute;right:-5px;bottom:-5px;background:var(--y);border-radius:8px;font-style:normal;font-size:9px;padding:0 4px;font-weight:700}
+.desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600}
+.mono{font-family:ui-monospace,monospace;font-size:12px}
+.q{width:64px;padding:4px 6px;border:1px solid var(--bd);border-radius:5px;text-align:right}
+.cell{display:flex;flex-direction:column;gap:3px;padding:3px 5px;border-radius:6px}
+.cell.best{background:var(--ok)}.cell .p{font-weight:700;font-size:13px}.cell .p span{font-weight:400;color:var(--mut);font-size:11px}
+.cell .r{display:flex;gap:4px;align-items:center}.cell .r .q{width:58px}
+.ic{font-size:11px;cursor:help}.none{color:#bbb;text-align:center}
+.star{border:0;background:none;cursor:pointer;font-size:14px}
+.btn{border:1px solid var(--bd);background:#fff;border-radius:5px;padding:2px 7px;cursor:pointer;font-size:11px}
+.det td{height:auto;background:#fffdf0;padding:10px 16px}
+.det .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.det .c{border:1px solid var(--bd);border-radius:6px;padding:6px 8px;background:#fff}
+.obs{background:rgba(246,192,0,.18);border-left:3px solid var(--y);padding:3px 6px;margin-top:4px;border-radius:3px}
+.tot{font-size:12px;text-align:right}.tot b{font-size:13px}
+.muted{color:var(--mut)}
+</style></head><body>
+<header><b>Protótipo estático — Mapa comparativo compacto</b>
+<div class="note">Dados de exemplo tirados dos seus prints. Não grava nada e não mexe no sistema. Teste: rolar para a direita (colunas do produto e totais ficam fixos), "detalhes ▾", filtros, recolher fornecedores sem preço.</div></header>
+<div class="bar">
+<input id="busca" placeholder="Buscar produto por código ou descrição…">
+<span class="chip on" data-f="todos">Todos</span><span class="chip" data-f="semdec">Sem decisão</span>
+<span class="chip" data-f="obs">Com obs. do fornecedor</span><span class="chip" data-f="aviso">Com aviso</span><span class="chip" data-f="preco">Só com preço</span>
+<label class="note"><input type="checkbox" id="rec" checked> recolher fornecedores sem nenhum preço</label>
+<span class="note" id="cont"></span></div>
+<div class="wrap"><table id="t"></table></div>
+<script>
+const F=[{n:'GUANGZHOU DEYSSE ELEVATOR',m:'USD'},{n:'SHAANXI SANJIN ELEVATOR FIT',m:'USD'},{n:'SHANGHAI ELESPARES INDUSTRY',m:'USD'},{n:'Ningbo Senchen Mechanical & E',m:'USD'},{n:'SHANGHAI DIDI ESCALATOR ANI',m:'USD'},{n:'SUNNY ELEVATOR',m:'USD'}];
+const base=[['VPEL-465','Corrediça de Contrapeso para Guia de Elevador (16mm) - Ref.: H15',20,[[17.2,'—'],19,35,null,null,null],'Identical'],
+['VPEL-466','Corrediça de Contrapeso para Guia de Elevador (5mm) - Ref.: H14',200,[3.5,5,5.5,[4.67,'15 d'],null,null],'Identical'],
+['VPEL-467','Sapata de Guia de Cabine 10mm - Ref.: H16',50,[8.9,null,9.4,12,null,null],''],
+['VPEL-468','Roldana de Limitador de Velocidade 200mm',10,[null,24.9,38.33,31,null,null],'Identical.']];
+const D=[];for(let i=0;i<32;i++){const b=base[i%4];D.push({c:'VPEL-'+(465+i),d:b[1].replace(/\d+mm/,(i+5)+'mm'),q:b[2],p:b[3].map(x=>x==null?null:(Array.isArray(x)?{v:x[0],d:x[1]}:{v:+(x*(1+(i%5)*.03)).toFixed(2),d:'—'})),o:b[4],dec:i%3==0?{}:null});}
+let filtro='todos',busca='',aberto=new Set(),buy={};
+const fm=v=>'US$ '+v.toFixed(2).replace('.',',');
+function vis(){return F.map((f,j)=>({...f,j,sem:!D.some(r=>r.p[j])})).filter(f=>!(rec.checked&&f.sem))}
+function best(r){let m=null,bj=-1;r.p.forEach((x,j)=>{if(x&&(m==null||x.v<m)){m=x.v;bj=j}});return bj}
+function render(){
+const cols=vis(),sem=F.length-cols.length;
+let h='<colgroup><col style="width:56px"><col style="width:74px"><col style="width:270px"><col style="width:90px">'+cols.map(()=>'<col style="width:150px">').join('')+'<col style="width:60px"><col style="width:100px"><col style="width:170px"></colgroup>';
+h+='<thead><tr><th class="sl l1"></th><th class="sl l2">Código</th><th class="sl l3">Descrição</th><th class="sl l4">Qtd. pedida</th>'+cols.map(f=>'<th title="'+f.n+'">'+f.n.slice(0,22)+'<br><small>'+f.m+'</small> <a style="font-size:10px;cursor:pointer;color:var(--y)">★ tudo</a></th>').join('')+'<th>Cert.</th><th class="sr r1">Comprar</th><th class="sr r2">Total</th></tr></thead><tbody>';
+const rows=D.filter(r=>(!busca||(r.c+r.d).toLowerCase().includes(busca))&&(filtro=='todos'||(filtro=='semdec'&&!buy[r.c])||(filtro=='obs'&&r.o)||(filtro=='aviso'&&r.p.some(x=>x&&x.v>30))||(filtro=='preco'&&r.p.some(x=>x))));
+rows.forEach(r=>{const b=best(r),q=buy[r.c]||0,tot=b>=0?r.q*r.p[b].v:null;
+h+='<tr><td class="sl l1"><div class="th">foto<i>2</i></div></td><td class="sl l2 mono">'+r.c+'</td><td class="sl l3"><div class="desc" title="'+r.d+'">'+r.d+'</div><button class="btn" data-d="'+r.c+'">detalhes '+(aberto.has(r.c)?'▴':'▾')+'</button> <button class="btn" title="Obs. VP, descrição em inglês, mover, remover">⋯</button></td><td class="sl l4"><input class="q" value="'+r.q+'"></td>';
+cols.forEach(f=>{const x=r.p[f.j];h+='<td>'+(x?'<div class="cell'+(f.j==b?' best':'')+'"><div class="p">'+fm(x.v)+' <span>'+x.d+'</span></div><div class="r"><input class="q" placeholder="qtd"><button class="star" title="Comprar a quantidade pedida">★</button>'+(r.o?'<span class="ic" title="Obs. do fornecedor: '+r.o+'">💬</span>':'')+'<span class="ic" title="Foto do fornecedor">📷</span>'+(x.v>30?'<span class="ic" title="Preço sobe com a quantidade — confira">⚠</span>':'')+'</div></div>':'<div class="none">—</div>')+'</td>'});
+h+='<td style="text-align:center"><input type="checkbox" title="Exigir certificado"></td><td class="sr r1" style="text-align:right"><b>'+q+'</b></td><td class="sr r2 tot">'+(tot!=null?'<b>'+fm(tot)+'</b><div class="muted" title="Prévia: menor preço — '+F[b].n+'">prévia · '+F[b].n.slice(0,16)+'…</div>':'—')+'</td></tr>';
+if(aberto.has(r.c))h+='<tr class="det"><td colspan="'+(cols.length+7)+'"><div class="g">'+F.map((f,j)=>{const x=r.p[j];return '<div class="c"><b>'+f.n.slice(0,26)+'</b><br>'+(x?fm(x.v)+' un. · faixa ≥ 100: '+fm(x.v*.92)+' · prazo '+x.d+(r.o?'<div class="obs"><b>Obs. do fornecedor:</b> '+r.o+'</div>':'')+'<div class="muted">rodada 1 · 1 foto · sem certificado</div>':'<span class="muted">sem preço</span>')+'</div>'}).join('')+'</div></td></tr>'});
+document.getElementById('t').innerHTML=h+'</tbody>';
+t.style.width=(56+74+270+90+cols.length*150+60+100+170)+'px';
+cont.textContent=rows.length+' de '+D.length+' produto(s)'+(sem?' · '+sem+' fornecedor(es) sem resposta recolhido(s)':'');}
+document.addEventListener('click',e=>{const d=e.target.dataset;if(d.d){aberto.has(d.d)?aberto.delete(d.d):aberto.add(d.d);render()}if(d.f){filtro=d.f;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c==e.target));render()}});
+busca_=document.getElementById('busca');busca_.oninput=()=>{busca=busca_.value.toLowerCase();render()};rec.onchange=render;render();
+</script></body></html>

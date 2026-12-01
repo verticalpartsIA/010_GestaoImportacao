@@ -90,3 +90,67 @@ test('cesta: só lote em rascunho aceita produto', () => {
   assert.equal(C.loteAceitaItens({ status: 'aprovado' }), false);
   assert.equal(C.loteAceitaItens(null), false);
 });
+
+test('total da linha: sem decisão mostra prévia = menor preço × qtd. pedida', () => {
+  const resp = { g: { faixas: [{ min: 1, preco: 2.1 }] }, n: { faixas: [{ min: 1, preco: 3.05 }] }, s: null };
+  const t = C.totalDaLinha({ quantidade_pedida: 40 }, [], resp, { g: 'USD', n: 'USD', s: 'USD' });
+  assert.equal(t.tipo, 'previa');
+  assert.equal(t.convite_id, 'g');
+  assert.equal(t.subtotal, 84);
+  assert.deepEqual(t.porMoeda, { USD: 84 });
+});
+
+test('total da linha: com decisão soma as partes, cada uma no preço da faixa da sua quantidade', () => {
+  const resp = { g: { faixas: [{ min: 1, preco: 2 }, { min: 30, preco: 1.5 }] }, n: { faixas: [{ min: 1, preco: 3 }] } };
+  const t = C.totalDaLinha({ quantidade_pedida: 40 }, [{ convite_id: 'g', quantidade: 30 }, { convite_id: 'n', quantidade: 10 }], resp, { g: 'USD', n: 'USD' });
+  assert.equal(t.tipo, 'decidido');
+  assert.equal(t.porMoeda.USD, 30 * 1.5 + 10 * 3);
+  assert.equal(t.linhas.length, 2);
+});
+
+test('total da linha: decisão sem preço entra zerada e marcada; sem preço nenhum → null', () => {
+  const t = C.totalDaLinha({ quantidade_pedida: 5 }, [{ convite_id: 'x', quantidade: 5 }], { x: null }, { x: 'USD' });
+  assert.equal(t.linhas[0].semPreco, true);
+  assert.equal(t.porMoeda.USD, 0);
+  assert.equal(C.totalDaLinha({ quantidade_pedida: 5 }, [], { x: null }, {}), null);
+  assert.equal(C.totalDaLinha({ quantidade_pedida: 0 }, [], { x: { faixas: [{ min: 1, preco: 2 }] } }, {}), null);
+});
+
+test('menor preço com moedas misturadas compara em R$ pelo câmbio; sem câmbio não aponta vencedor', () => {
+  const resp = { u: { faixas: [{ min: 1, preco: 2 }] }, b: { faixas: [{ min: 1, preco: 9 }] } };
+  const moedas = { u: 'USD', b: 'BRL' };
+  assert.equal(C.melhorConvite(resp, 10), 'u', 'sem moedas = comportamento antigo (número cru)');
+  assert.equal(C.melhorConvite(resp, 10, { moedas, cambio: 5 }), 'b', 'US$ 2 = R$ 10 > R$ 9');
+  assert.equal(C.melhorConvite(resp, 10, { moedas, cambio: 4 }), 'u', 'US$ 2 = R$ 8 < R$ 9');
+  assert.equal(C.melhorConvite(resp, 10, { moedas, cambio: 0 }), null);
+  assert.equal(C.melhorConvite({ u: resp.u, r: { faixas: [{ min: 1, preco: 1 }] } }, 10, { moedas: { u: 'USD', r: 'RMB' }, cambio: 5 }), null, 'RMB não converte');
+  assert.equal(C.melhorConvite({ u: resp.u, x: { faixas: [{ min: 1, preco: 1 }] } }, 10, { moedas: { u: 'USD', x: 'USD' } }), 'x', 'mesma moeda compara direto, sem câmbio');
+});
+
+test('ordenar total: uma moeda = valor; misturadas = R$; sem câmbio = null', () => {
+  assert.equal(C.valorOrdenavel({ porMoeda: { USD: 84 } }, 0), 84);
+  assert.equal(C.valorOrdenavel({ porMoeda: { USD: 10, BRL: 5 } }, 5), 55);
+  assert.equal(C.valorOrdenavel({ porMoeda: { USD: 10, RMB: 5 } }, 5), null);
+  assert.equal(C.valorOrdenavel(null, 5), null);
+});
+
+test('rótulo da moeda: RMB/CNY = ¥', () => {
+  assert.equal(C.simboloMoeda('RMB'), '¥');
+  assert.equal(C.simboloMoeda('cny'), '¥');
+  assert.equal(C.simboloMoeda('BRL'), 'R$');
+  assert.equal(C.simboloMoeda('EUR'), '€');
+  assert.equal(C.simboloMoeda('USD'), 'US$');
+});
+
+test('data da PTAX: pega o dia do próprio boletim do Banco Central (não o dia de hoje)', () => {
+  assert.equal(C.dataDaPtax('2026-11-27 13:04:25.123'), '2026-11-27');
+  assert.equal(C.dataDaPtax('2026-11-27T13:04:25'), '2026-11-27');
+  assert.equal(C.dataDaPtax(null), null);
+  assert.equal(C.dataDaPtax('lixo'), null);
+});
+
+test('lotes em andamento: conta rascunho e em cotação; aprovado e cancelado ficam de fora', () => {
+  const r = C.lotesEmAndamento([{ status: 'rascunho' }, { status: 'em_cotacao' }, { status: 'em_cotacao' }, { status: 'aprovado' }, { status: 'cancelado' }, null]);
+  assert.deepEqual(r, { total: 3, rascunho: 1, emCotacao: 2 });
+  assert.deepEqual(C.lotesEmAndamento(undefined), { total: 0, rascunho: 0, emCotacao: 0 });
+});

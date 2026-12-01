@@ -39,13 +39,25 @@
     return { preco: fx[0].preco, min: fx[0].min, abaixoMin: true };
   }
 
-  /* Menor preço entre os fornecedores para a quantidade Q. respostas = { conviteId: resposta|undefined } → conviteId|null */
-  function melhorConvite(respostas, qtd) {
-    let melhor = null; let melhorPreco = Infinity;
+  /* Menor preço entre os fornecedores para a quantidade Q. respostas = { conviteId: resposta|undefined } → conviteId|null
+     opts = { moedas: { conviteId: 'USD'|… }, cambio } (opcional). Moedas diferentes não se comparam pelo número cru:
+     se todas as cotações estão na mesma moeda, compara direto; se misturam, compara em R$ (paraReais com o câmbio do lote);
+     se alguma não dá para converter (sem câmbio, ou RMB/EUR), não aponta vencedor (null). Sem opts = comportamento antigo. */
+  function melhorConvite(respostas, qtd, opts) {
+    const moedas = (opts && opts.moedas) || null;
+    const cands = [];
     Object.keys(respostas || {}).forEach((cid) => {
       const p = precoNaQuantidade(respostas[cid] && respostas[cid].faixas, qtd);
-      if (p && p.preco < melhorPreco) { melhorPreco = p.preco; melhor = cid; }
+      if (p) cands.push({ cid, preco: p.preco, moeda: String((moedas && moedas[cid]) || 'USD').toUpperCase() });
     });
+    if (!cands.length) return null;
+    const misturadas = !!moedas && new Set(cands.map((c) => c.moeda)).size > 1;
+    let melhor = null; let melhorValor = Infinity;
+    for (const c of cands) {
+      const v = misturadas ? paraReais(c.preco, c.moeda, opts && opts.cambio) : c.preco;
+      if (v == null) return null;
+      if (v < melhorValor) { melhorValor = v; melhor = c.cid; }
+    }
     return melhor;
   }
 
@@ -85,6 +97,60 @@
     return { porConvite, totalBRL: totalValido ? totalBRL : null };
   }
 
+  /* Total da linha do mapa (preço unitário × quantidade).
+     Com decisão: soma de cada parte comprada (preço da faixa da quantidade daquela parte), por moeda.
+     Sem decisão: prévia = menor preço (para a qtd. pedida) × qtd. pedida. Sem preço nenhum → null.
+     respostasDoItem = { conviteId: resposta|null }; moedaPorConvite = { conviteId: 'USD'|'BRL'|… } */
+  function totalDaLinha(item, decisoesDoItem, respostasDoItem, moedaPorConvite, cambio) {
+    const decs = (decisoesDoItem || []).filter((d) => num(d && d.quantidade) > 0);
+    const moedaDe = (cid) => String((moedaPorConvite && moedaPorConvite[cid]) || 'USD').toUpperCase();
+    if (decs.length) {
+      const porMoeda = {}; const linhas = [];
+      decs.forEach((d) => {
+        const r = respostasDoItem && respostasDoItem[d.convite_id];
+        const p = precoNaQuantidade(r && r.faixas, d.quantidade);
+        const preco = p ? p.preco : 0; const qtd = num(d.quantidade); const subtotal = preco * qtd; const moeda = moedaDe(d.convite_id);
+        porMoeda[moeda] = (porMoeda[moeda] || 0) + subtotal;
+        linhas.push({ convite_id: d.convite_id, qtd, preco, subtotal, moeda, semPreco: !p });
+      });
+      return { tipo: 'decidido', porMoeda, linhas };
+    }
+    const qtd = num(item && item.quantidade_pedida);
+    if (!(qtd > 0)) return null;
+    const cid = melhorConvite(respostasDoItem, qtd, { moedas: moedaPorConvite, cambio });
+    if (!cid) return null;
+    const p = precoNaQuantidade(respostasDoItem[cid].faixas, qtd);
+    const moeda = moedaDe(cid);
+    return { tipo: 'previa', convite_id: cid, qtd, preco: p.preco, subtotal: p.preco * qtd, moeda, porMoeda: { [moeda]: p.preco * qtd } };
+  }
+
+  /* Valor do total da linha para ORDENAR: uma moeda só = o próprio valor; moedas misturadas = soma em R$ pelo câmbio;
+     sem como converter → null (vai ao fim). */
+  function valorOrdenavel(total, cambio) {
+    if (!total || !total.porMoeda) return null;
+    const ms = Object.keys(total.porMoeda).filter((m) => total.porMoeda[m] > 0);
+    if (!ms.length) return null;
+    if (ms.length === 1) return total.porMoeda[ms[0]];
+    let soma = 0;
+    for (const m of ms) { const v = paraReais(total.porMoeda[m], m, cambio); if (v == null) return null; soma += v; }
+    return soma;
+  }
+
+  /* Data (AAAA-MM-DD) da PTAX a partir do dataHoraCotacao do Banco Central ("2026-11-27 13:04:25.123"). Sem data válida → null. */
+  function dataDaPtax(timestamp) {
+    const m = String(timestamp || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? m[1] + '-' + m[2] + '-' + m[3] : null;
+  }
+
+  /* Rótulo da moeda para exibir valores (RMB/CNY = ¥; o resto que não é BRL/EUR = US$). */
+  function simboloMoeda(moeda) {
+    const m = String(moeda || 'USD').toUpperCase();
+    if (m === 'BRL') return 'R$';
+    if (m === 'EUR') return '€';
+    if (m === 'RMB' || m === 'CNY') return '¥';
+    return 'US$';
+  }
+
   /* Cesta (lote aberto): só lote em rascunho aceita produto; depois do 1º envio ao fornecedor ele fecha. */
   function loteAceitaItens(lote) { return !!lote && lote.status === 'rascunho'; }
 
@@ -102,5 +168,13 @@
     return { novos, ignorados };
   }
 
-  window.CotacoesVarejoCalc = { loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, paraReais, resumoItem, consolidarPorFornecedor };
+  /* Lotes de cotação ainda em andamento (rascunho ou em cotação) — é o que o Painel da Gestão Importação conta como "RFQ abertas". */
+  function lotesEmAndamento(lotes) {
+    const l = Array.isArray(lotes) ? lotes : [];
+    const rascunho = l.filter((x) => x && x.status === 'rascunho').length;
+    const emCotacao = l.filter((x) => x && x.status === 'em_cotacao').length;
+    return { total: rascunho + emCotacao, rascunho, emCotacao };
+  }
+
+  window.CotacoesVarejoCalc = { lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor };
 }());

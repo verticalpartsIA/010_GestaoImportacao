@@ -29,13 +29,13 @@
     return lim.length ? lim : undefined;
   }
 
-  async function tentarEnviarDireto({ to, cc, subject, text, numeroCotacao, referenciaTipo, referenciaId, attachments } = {}) {
+  async function tentarEnviarDireto({ to, cc, subject, text, html, numeroCotacao, referenciaTipo, referenciaId, attachments } = {}) {
     const sb = window.__VP_SB && window.__VP_SB.sb;
     if (!sb) return { enviouDireto: false };
     try {
       const { data: emailData, error: emailError } = await sb.functions.invoke('send-email', {
         body: {
-          to, subject, text,
+          to, subject, text, html,
           cc: normalizarLista(cc),
           numeroCotacao: numeroCotacao ?? undefined,
           referenciaTipo, referenciaId, attachments,

@@ -276,18 +276,66 @@
      que foi decidido em "Comprado" (a sugestão da Importação Varejo deixa de pedir de novo) e manda ao fornecedor, na tratativa,
      o pedido de Proforma Invoice em inglês. NADA vai ao Omie. Cada fornecedor processado é gravado em lote.requisicoes na hora
      ({convite_id, fornecedor, pi_id, pi_numero…}): se um falhar, aprovar de novo PULA os já feitos (nunca duplica). */
-  function textoProforma(lote, conv, g, itens) {
-    const un = (cod) => { const it = itens.find((x) => x.codigo === cod); return (it && it.unidade) || 'pcs'; };
-    const linhas = g.itens.map((i) => '- ' + i.codigo + ' — ' + (i.descricao || '') + ' — ' + i.quantidade + ' ' + un(i.codigo) + ' × ' + i.preco + ' ' + conv.moeda).join('\n');
-    return 'We would like to proceed with the items below from quotation ' + lote.numero + '. Please send us the Proforma Invoice (PI) with final prices, payment terms, Incoterm, production/delivery time and bank details.\n\n'
-      + 'Items:\n' + linhas;
+  /* O fornecedor lê em inglês: 1º bloco da descrição do item (obs_vp = inglês primeiro, depois PT). Sem ela, ou se parecer português, o item é "sem inglês". */
+  function descricaoEn(it) { return String((it && it.obs_vp) || '').split(/\n\s*\n/)[0].replace(/\s+/g, ' ').trim(); }
+  function itensSemIngles(g, itens) {
+    return g.itens.filter((i) => { const d = descricaoEn(itens.find((x) => x.codigo === i.codigo)); return !d || /[áàâãéêíóôõúç]/i.test(d) || /\b(para|elevador|esteira|escada|botão)\b/i.test(d); }).map((i) => i.codigo);
   }
-  async function aprovarLote(dados) {
+  const INTRO_PROFORMA = (lote) => 'We would like to proceed with the items below from quotation ' + lote.numero + '. Please send us the Proforma Invoice (PI) with final prices, payment terms, Incoterm, production/delivery time and bank details.';
+  function linhasProforma(conv, g, itens) {
+    return g.itens.map((i) => {
+      const it = itens.find((x) => x.codigo === i.codigo); const q = Number(i.quantidade) || 0; const pr = Number(i.preco) || 0;
+      return { codigo: i.codigo, desc: descricaoEn(it), qtd: q, un: (it && it.unidade) || 'pcs', preco: pr, total: q * pr };
+    });
+  }
+  const fmtN = (n, d, max) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: max == null ? d : max });
+  /* Texto simples (registro da tratativa e reserva do e-mail). */
+  function textoProforma(lote, conv, g, itens) {
+    const linhas = linhasProforma(conv, g, itens).map((l) => '- ' + l.codigo + ' — ' + l.desc + ' — ' + l.qtd + ' ' + l.un + ' × ' + l.preco + ' ' + conv.moeda).join('\n');
+    return INTRO_PROFORMA(lote) + '\n\n' + 'Items:\n' + linhas;
+  }
+  /* Tabela do e-mail (formato planilha): Code · Description · Qty · Unit · Unit price · Total. */
+  function tabelaProforma(lote, conv, g, itens) {
+    const L = linhasProforma(conv, g, itens); const m = conv.moeda || 'USD';
+    const total = L.reduce((a, l) => a + l.total, 0);
+    return {
+      intro: INTRO_PROFORMA(lote),
+      colunas: ['Code', 'Description', 'Qty', 'Unit', 'Unit price (' + m + ')', 'Total (' + m + ')'],
+      alinhaDireita: [2, 4, 5],
+      linhas: L.map((l) => [l.codigo, l.desc, fmtN(l.qtd, 0, 3), l.un, fmtN(l.preco, 2), fmtN(l.total, 2)]),
+      rodape: ['', '', '', '', 'TOTAL (' + m + ')', fmtN(total, 2)],
+    };
+  }
+  /* Reenvia o pedido de Proforma (em inglês) de um fornecedor vencedor de lote já aprovado. Não envia se algum item estiver sem descrição em inglês. */
+  async function reenviarProforma(dados, conviteId) {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const { lote, itens, convites, decisoes, respostasMap } = dados;
+    const conv = convites.find((x) => x.id === conviteId); if (!conv) throw new Error('Fornecedor não encontrado no lote.');
+    const regAntigo = (lote.requisicoes || []).find((r) => r.convite_id === conviteId);
+    const calc = window.CotacoesVarejoCalc.consolidarPorFornecedor(itens, decisoes, respostasMap, convites, Number(regAntigo && regAntigo.ptax) || 1);
+    const g = calc.porConvite[conviteId]; if (!g) throw new Error('Este fornecedor não tem itens vencedores.');
+    const sem = itensSemIngles(g, itens);
+    if (sem.length) throw new Error('Estes itens estão sem descrição em inglês (campo "Obs. VerticalParts"): ' + sem.join(', ') + '. Preencha e tente de novo.');
+    const aviso = 'Resend — this replaces our previous request for quotation ' + lote.numero + ' (item descriptions are now in English). Please do not issue a second proforma.';
+    const tab = tabelaProforma(lote, conv, g, itens); tab.intro = aviso + '\n\n' + tab.intro;
+    const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: aviso + '\n\n' + textoProforma(lote, conv, g, itens), tabela: tab });
+    // Relê o lote antes de gravar (a cópia da tela pode estar velha) e confere o erro.
+    const { data: fresco, error: eL } = await c.from('iv_cotacao_lotes').select('requisicoes').eq('id', lote.id).single();
+    if (eL) throw new Error('E-mail enviado, mas não consegui ler o lote para registrar o reenvio: ' + eL.message);
+    const regs = (fresco.requisicoes || []).map((x) => (x.convite_id === conviteId ? { ...x, proforma: r.__email && r.__email.ok ? 'enviada' : 'so_registrada' } : x));
+    const { error: eU } = await c.from('iv_cotacao_lotes').update({ requisicoes: regs, updated_at: new Date().toISOString() }).eq('id', lote.id);
+    if (eU) throw new Error('E-mail enviado, mas não consegui registrar o reenvio no lote: ' + eU.message + ' (não clique de novo).');
+    return r;
+  }
+  /* A conversão para R$ usa a PTAX de compra informada pela tela no momento da aprovação (regra do Gelson, 29/11/2026:
+     sempre USD e sempre a PTAX atualizada). O dólar fixado no 1º envio (lote.cambio_usd_brl) fica só como referência. */
+  async function aprovarLote(dados, ptax) {
     const c = sb(); if (!c) throw new Error('Supabase não carregado');
     const { lote, itens, convites, decisoes, respostas, respostasMap } = dados;
     if (lote.status === 'aprovado') throw new Error('Este lote já foi aprovado.');
     if (!window.PIStore || !window.PIStore.criarRascunhoDeLote) throw new Error('O módulo de P.I. não carregou — recarregue a página.');
-    const cambio = Number(lote.cambio_usd_brl) || 0;
+    const cambio = Number(ptax && ptax.valor) || 0;
+    if (!(cambio > 0)) throw new Error('PTAX do dia indisponível — tente aprovar de novo em instantes.');
     const calc = window.CotacoesVarejoCalc.consolidarPorFornecedor(itens, decisoes, respostasMap, convites, cambio);
     const ids = Object.keys(calc.porConvite);
     if (!ids.length) throw new Error('Escolha ao menos um fornecedor vencedor com quantidade.');
@@ -304,7 +352,7 @@
           lote, convite: conv, ordem: convites.findIndex((x) => x.id === cid) + 1, cambioLote: cambio, cambioResposta: dolar ? dolar.cambio_resposta : null,
           itens: g.itens.map((i) => ({ codigo: i.codigo, descricao: i.descricao, quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })),
         });
-        const reg = { convite_id: cid, fornecedor: conv.fornecedor_nome, pi_id: pi.id, pi_numero: pi.numero_pi, itens: g.itens.length, em: new Date().toISOString() };
+        const reg = { convite_id: cid, fornecedor: conv.fornecedor_nome, pi_id: pi.id, pi_numero: pi.numero_pi, itens: g.itens.length, em: new Date().toISOString(), ptax: cambio, ptax_em: (ptax && ptax.timestamp) || null };
         // "Comprado": a sugestão abate o que foi aprovado até a previsão de chegada (editável na Importação Varejo).
         try {
           const u = usuario(); const previsao = window.ImportacaoVarejoStore.previsaoPadrao(new Date());
@@ -314,7 +362,9 @@
         // Pedido de Proforma ao fornecedor (tratativa + e-mail). Falha não desfaz a P.I.
         try {
           if (!window.RFQVarejoStore) throw new Error('módulo de tratativas não carregou');
-          const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: textoProforma(lote, conv, g, itens) });
+          const sem = itensSemIngles(g, itens);
+          if (sem.length) throw new Error('itens sem descrição em inglês: ' + sem.join(', ') + ' — preencha "Obs. VerticalParts" e use "Reenviar pedido de Proforma (EN)" na aba P.I.');
+          const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: textoProforma(lote, conv, g, itens), tabela: tabelaProforma(lote, conv, g, itens) });
           reg.proforma = r.__email && r.__email.ok ? 'enviada' : 'so_registrada';
           if (reg.proforma === 'so_registrada') erros.push(conv.fornecedor_nome + ': pedido de Proforma só ficou registrado na tratativa (' + (r.__email && r.__email.motivo || 'e-mail não enviado') + ').');
         } catch (e) { reg.proforma = 'falhou'; erros.push(conv.fornecedor_nome + ': P.I. criada, mas o pedido de Proforma não saiu (' + ((e && e.message) || e) + ').'); }
@@ -436,10 +486,12 @@
 
   /* ---------- Dólar do dia ---------- */
   function hojeISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  /* Guarda a PTAX do dia (1 linha por dia); a resposta do fornecedor herda o último valor gravado por trigger no banco. */
-  async function registrarCambioDia(valor, fonte) {
+  /* Guarda a PTAX de compra (1 linha por dia, no dia da PRÓPRIA PTAX — sábado não ganha linha com a PTAX de sexta);
+     a resposta do fornecedor herda o último valor gravado por trigger no banco. */
+  async function registrarCambioDia(valor, timestampPtax) {
     const c = sb(); if (!c || !(Number(valor) > 0)) return;
-    try { await c.from('cambio_diario').upsert({ dia: hojeISO(), usd_brl: Number(valor), fonte: fonte || 'awesomeapi', registrado_por: usuario().email || null }, { onConflict: 'dia', ignoreDuplicates: true }); }
+    const dia = (window.CotacoesVarejoCalc && window.CotacoesVarejoCalc.dataDaPtax(timestampPtax)) || hojeISO();
+    try { await c.from('cambio_diario').upsert({ dia, usd_brl: Number(valor), fonte: 'ptax', registrado_por: usuario().email || null }, { onConflict: 'dia', ignoreDuplicates: true }); }
     catch (e) { console.warn('[CotacoesVarejo] câmbio do dia não registrado', e); }
   }
   /* No 1º envio do lote, fixa o dólar da cotação (o informado no lote, senão a PTAX do dia). Só preenche uma vez. */
@@ -576,17 +628,35 @@
       n++;
     }
     const patch = { status: 'respondido', respondido_em: new Date().toISOString(), updated_at: new Date().toISOString() };
-    if (['USD', 'EUR', 'BRL', 'RMB', 'CNY'].includes(String(moeda || '').toUpperCase())) patch.moeda = String(moeda).toUpperCase();
+    patch.moeda = 'USD';   // cotação de varejo é sempre em dólar (Gelson, 29/11/2026)
     const { error: ec } = await c.from('iv_cotacao_convites').update(patch).eq('id', convite.id);
     if (ec) throw ec;
     if (window.VPLog) window.VPLog.registrar({ modulo: 'Cotações de Varejo', acao: 'Registrou resposta do fornecedor recebida por e-mail', alvo: convite.fornecedor_nome, alvo_id: convite.id, detalhe: { lote: lote.numero, itens: n, email_id: emailId || null, por: por || null, substituiu: !!(jaTem && substituir) } });
     return { itens: n };
   }
 
+  /* Histórico de preços para a Análise de Preços: uma linha por resposta de fornecedor a um item de lote (só leitura).
+     Ignora item/convite removido e lote cancelado (filtrados aqui, não na consulta, p/ não depender de filtro em recurso aninhado).
+     Pagina por .range(): o PostgREST corta em 1.000 linhas sem avisar. */
+  async function historicoDePrecos() {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const sel = 'faixas, lead_time_dias, moq, rodada, updated_at, item:iv_cotacao_itens!inner(codigo, descricao, removido_em, lote:iv_cotacao_lotes!inner(numero, status)), convite:iv_cotacao_convites!inner(fornecedor_nome, moeda, removido_em, respondido_em)';
+    const PAG = 1000; const todas = [];
+    for (let de = 0; ; de += PAG) {
+      const { data, error } = await c.from('iv_cotacao_respostas').select(sel).order('id').range(de, de + PAG - 1);
+      if (error) throw error;
+      (data || []).forEach((r) => todas.push(r));
+      if (!data || data.length < PAG) break;
+    }
+    return todas
+      .filter((r) => r.item && r.convite && !r.item.removido_em && !r.convite.removido_em && r.item.lote && r.item.lote.status !== 'cancelado')
+      .map((r) => ({ codigo: r.item.codigo, descricao: r.item.descricao, fornecedor: r.convite.fornecedor_nome, moeda: r.convite.moeda, faixas: r.faixas, prazo: r.lead_time_dias, moq: r.moq, lote: r.item.lote.numero, data: r.convite.respondido_em || r.updated_at, rodada: r.rodada }));
+  }
+
   window.CotacoesVarejoStore = {
-    MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
+    historicoDePrecos, MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
     portalUrl, codigosEmCotacao, listarLotes, obterLote, criarLote, adicionarItens, atualizarLote, atualizarItem, removerItem, moverItem, devolverItem, itensEditaveis, ajustarQuantidade, renomearLote, cancelarLote,
     obterDescricao, descricoesGuardadas, salvarDescricao, montarObsVP, aplicarDescricoesGuardadas, sugerirDescricaoIA, NPS_CRITERIOS, avaliarFornecedor, npsDosFornecedores, avaliacoesDoFornecedor, registrarCambioDia, fixarCambioCotacao, fornecedoresCadastrados, convidarFornecedor, removerConvite, substituirConvite, atualizarConvite, marcarEnviado, novaRodada,
-    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, fotosDoBanco, enviarFoto, resolverFotos,
+    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, reenviarProforma, tabelaProforma, itensSemIngles, fotosDoBanco, enviarFoto, resolverFotos,
   };
 }());

@@ -2125,11 +2125,13 @@ function EmailInbox({ setRoute, setSubsel, subsel }) {
     setEnviandoResposta(true);
     try {
       const sb = window.__VP_SB.sb;
-      let to, subject, text;
+      let to, subject, text, html;
       if (modoCompose === 'encaminhar') {
         to = destinatarioEncaminhar.trim();
         subject = /^fwd:/i.test(active.subject || '') ? active.subject : `Fwd: ${active.subject || ''}`;
         text = `${respostaTexto}\n\n---------- Mensagem encaminhada ----------\nDe: ${active.fromName || active.from} <${active.from}>\nAssunto: ${active.subject}\n\n${active.preview || ''}`;
+        /* 01/12/2026 (Gelson: "Confirmo"): o encaminhamento leva o HTML original (tabelas, formatação); sem HTML, segue só o texto. */
+        if (active.html) html = inboxHtmlEncaminhado(respostaTexto, active);
       } else if (modoCompose === 'responder-todos') {
         const todos = [active.from, ...(active.to || []), ...(active.cc || [])]
           .map((e) => String(e).toLowerCase())
@@ -2156,7 +2158,7 @@ function EmailInbox({ setRoute, setSubsel, subsel }) {
       const refForn = modoCompose !== 'encaminhar' ? await inboxRefCotacaoFornecedor(sb, active) : null;
       const { data, error } = await sb.functions.invoke('send-email', {
         body: {
-          to, subject, text,
+          to, subject, text, html,
           cc: window.EmailEnvioHelper ? window.EmailEnvioHelper.normalizarLista(ccResposta) : undefined,
           numeroCotacao: numeroEfetivo,
           referenciaTipo: refForn ? 'tratativa_cotacao' : (numeroEfetivo != null ? 'resposta_inbox' : undefined),
@@ -2856,6 +2858,20 @@ function EmailNovoModal({ onClose, onEnviado, inicial }) {
    um iframe sandboxed (sandbox="" desativa script/form/popup — é a forma
    segura de renderizar HTML de terceiro, o fornecedor pode mandar
    qualquer coisa no corpo do e-mail) com fallback pro texto puro. */
+/* Monta o HTML do encaminhamento: o texto digitado, o cabeçalho da mensagem original e o corpo HTML original (sem script/iframe/handlers). */
+function inboxHtmlEncaminhado(resposta, active) {
+  const esc = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const limpo = String(active.html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<(iframe|object|embed)[\s\S]*?(<\/\1>|\/>)/gi, '')
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;white-space:pre-wrap">' + esc(resposta) + '</div>'
+    + '<hr style="margin:14px 0;border:0;border-top:1px solid #ccc"/>'
+    + '<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#555">---------- Mensagem encaminhada ----------<br/>De: ' + esc((active.fromName || active.from) + ' <' + active.from + '>') + '<br/>Assunto: ' + esc(active.subject) + '</div><br/>'
+    + limpo;
+}
+window.inboxHtmlEncaminhado = inboxHtmlEncaminhado;
+
 function EmailBody({ active }) {
   if (!active) return null;
   if (active.html) {
