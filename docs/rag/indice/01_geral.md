@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/01_geral.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fd5cf97`)
-- **Palavras:** 25178 · **blocos:** 511 · **seções com selo próprio:** 14 de 75
-- **Origem do selo dos blocos:** próprio 37 · da seção 125 · da seção-pai 0 · do cabeçalho 305 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 44
-- **Selo efetivo dos blocos:** Conferido 402 · Herdado 6 · Não verificado 59
+- **Palavras:** 25263 · **blocos:** 512 · **seções com selo próprio:** 15 de 75
+- **Origem do selo dos blocos:** próprio 38 · da seção 131 · da seção-pai 0 · do cabeçalho 299 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 44
+- **Selo efetivo dos blocos:** Conferido 396 · Herdado 6 · Não verificado 66
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -70,7 +70,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 1.5.2 Rota e arquivos | `docs/modulos/01_geral.md#152-rota-e-arquivos` | 3 | — | 5 | c5 |
 | 1.5.3 Perfil e acesso | `docs/modulos/01_geral.md#153-perfil-e-acesso` | 3 | Conferido (uniforme) | 5 | b1 s4 |
 | 1.5.4 O que a tela mostra | `docs/modulos/01_geral.md#154-o-que-a-tela-mostra` | 3 | — | 7 | c7 |
-| 1.5.5 Botões e controles | `docs/modulos/01_geral.md#155-botões-e-controles` | 3 | — | 6 | c6 |
+| 1.5.5 Botões e controles | `docs/modulos/01_geral.md#155-botões-e-controles` | 3 | Não verificado (misto (vale o mais fraco)) | 7 | b1 s6 |
 | 1.5.6 Comportamento | `docs/modulos/01_geral.md#156-comportamento` | 3 | — | 9 | c9 |
 | 1.5.7 Dados — o que lê e o que grava | `docs/modulos/01_geral.md#157-dados--o-que-lê-e-o-que-grava` | 3 | — | 5 | c5 |
 | 1.5.8 Regras e armadilhas | `docs/modulos/01_geral.md#158-regras-e-armadilhas` | 3 | — | 25 | c25 |
