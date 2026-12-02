@@ -104,6 +104,28 @@ test.describe('Portal do fornecedor › certificado', () => {
     expect(enviado.corpo.p_respostas[0].tem_certificado).toBe(true);
   });
 
+  /* Achado do Codex (PR #1490): rascunho local antigo (tem:false) não pode apagar o "declarado" que o servidor já tem. */
+  test('rascunho local antigo não apaga o declarado por e-mail', async ({ page }) => {
+    await page.addInitScript(() => {
+      const form = { i1: { f: [{ min: '1', preco: '2' }], lt: '45', tem: false, declarado: false, cert: null, obs: '', foto: '', fotos: [] } };
+      Object.keys(localStorage).filter((k) => k.startsWith('ivc-rascunho:')).forEach((k) => localStorage.removeItem(k));
+      window.__rascunho = JSON.stringify({ v: 2, rodada: 1, respondido_em: null, moeda: 'USD', form });
+    });
+    // o token é gerado dentro de abrirComResposta; o rascunho é gravado por qualquer token via interceptação do getItem
+    await page.addInitScript(() => {
+      const get = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (k) { return String(k).startsWith('ivc-rascunho:') ? window.__rascunho : get.call(this, k); };
+    });
+    const enviado = await abrirComResposta(page, { tem_certificado: true, compromisso_certificado_em: null });
+    await expect(page.getByLabel('I have the certificate')).not.toBeChecked();
+    await expect(page.getByText('Declared by e-mail')).toBeVisible();
+    await expect(page.locator('input[placeholder="USD"]').first()).toHaveValue('2');   // o resto do rascunho continua valendo
+    page.on('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: /Send quotation/i }).click();
+    await expect(page.getByText('Thank you! Your quotation was received.')).toBeVisible();
+    expect('tem_certificado' in enviado.corpo.p_respostas[0]).toBe(false);
+  });
+
   test('aceite já gravado no portal: caixa vem marcada e sem aviso', async ({ page }) => {
     await abrirComResposta(page, { tem_certificado: true, compromisso_certificado_em: '2026-12-02T12:00:00Z' });
     await expect(page.getByLabel('I have the certificate')).toBeChecked();

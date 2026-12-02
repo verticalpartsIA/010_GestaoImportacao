@@ -59,7 +59,7 @@ function Portal() {
         // (senão é um rascunho velho de uma versão já enviada/renegociada). Vale também para item já respondido (edição ainda não enviada).
         const salvo = JSON.parse(localStorage.getItem('ivc-rascunho:' + token) || 'null');
         if (salvo && salvo.v === 2 && salvo.rodada === data.convite.rodada && (salvo.respondido_em || null) === (data.convite.respondido_em || null)) {
-          data.itens.forEach((i) => { const sv = salvo.form && salvo.form[i.id]; if (sv && Array.isArray(sv.f) && sv.f.length === NFAIXAS) f[i.id] = { ...f[i.id], ...sv }; });
+          data.itens.forEach((i) => { const sv = salvo.form && salvo.form[i.id]; if (sv && Array.isArray(sv.f) && sv.f.length === NFAIXAS) f[i.id] = { ...f[i.id], ...sv, ...(f[i.id].declarado && !sv.tem ? { tem: false, declarado: true } : {}) }; });
         }
       } catch (e) { /* sem rascunho */ }
       setForm(f);
