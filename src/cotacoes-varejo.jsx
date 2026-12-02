@@ -150,7 +150,7 @@ function CVCelula({ resp, qtdRef, melhor, editavel, valorQtd, onQtd, onTudo }) {
         </div>
       )}
       {resp && resp.tem_certificado && (
-        <div className="small" style={{ margin: '4px 0', color: '#15803d' }}>✔ Fornecedor sinalizou que tem o certificado{resp.compromisso_certificado_em ? ' (compromisso aceito em ' + cvFmtData(resp.compromisso_certificado_em) + ')' : ''}.</div>
+        <div className="small" style={{ margin: '4px 0', color: '#15803d' }}>✔ Fornecedor sinalizou que tem o certificado{resp.compromisso_certificado_em ? ' (compromisso aceito em ' + cvFmtData(resp.compromisso_certificado_em) + ')' : ' — sem o aceite do portal (declarado por e-mail ou anterior ao aceite)'}.</div>
       )}
       {resp && resp.certificado_url && (
         <div className="small" style={{ margin: '4px 0' }}>📎 <a href={resp.certificado_url} target="_blank" rel="noopener noreferrer" title="Certificado enviado pelo fornecedor">{resp.certificado_nome || 'certificado'}</a></div>

@@ -53,7 +53,7 @@ function InboxModalPrecoVarejo({ email, eu, onClose, onRegistrado }) {
       try {
         const c = window.__VP_SB.sb;
         const [it, rs] = await Promise.all([
-          c.from('iv_cotacao_itens').select('id, codigo, descricao, unidade, quantidade_pedida, ordem').eq('lote_id', convite.lote_id).is('removido_em', null).order('ordem').order('codigo'),
+          c.from('iv_cotacao_itens').select('id, codigo, descricao, unidade, quantidade_pedida, ordem, exige_certificado').eq('lote_id', convite.lote_id).is('removido_em', null).order('ordem').order('codigo'),
           c.from('iv_cotacao_respostas').select('*').eq('convite_id', convite.id),
         ]);
         if (it.error) throw it.error;
@@ -63,7 +63,7 @@ function InboxModalPrecoVarejo({ email, eu, onClose, onRegistrado }) {
         const r = window.InboxPreco.extrair(corpo, unidades, { minValor: 0.01 });
         const base = {}; (rs.data || []).forEach((x) => { base[x.item_id] = x; });
         const p = {};
-        lista.forEach((x) => { const e = base[x.id]; p[x.id] = { preco: '', lt: e && e.lead_time_dias != null ? String(e.lead_time_dias) : '', moq: e && e.moq != null ? String(e.moq) : '', obs: (e && e.obs) || '' }; });
+        lista.forEach((x) => { const e = base[x.id]; p[x.id] = { cert: !!(e && e.tem_certificado), preco: '', lt: e && e.lead_time_dias != null ? String(e.lead_time_dias) : '', moq: e && e.moq != null ? String(e.moq) : '', obs: (e && e.obs) || '' }; });
         r.valores.forEach((v) => {
           if (!v.unidadeId || !p[v.unidadeId] || p[v.unidadeId].preco !== '') return;
           const q = (unidades.find((u) => u.unidade_id === v.unidadeId) || {}).quantidade || 1;
@@ -90,10 +90,11 @@ function InboxModalPrecoVarejo({ email, eu, onClose, onRegistrado }) {
     try {
       const respostas = itens.map((i) => {
         const x = precos[i.id] || {};
-        return { item_id: i.id, preco: numero(x.preco), lead_time_dias: x.lt === '' ? null : numero(x.lt), moq: x.moq === '' ? null : numero(x.moq), obs: x.obs || '' };
+        return { item_id: i.id, tem_certificado: i.exige_certificado ? !!x.cert : undefined, preco: numero(x.preco), lead_time_dias: x.lt === '' ? null : numero(x.lt), moq: x.moq === '' ? null : numero(x.moq), obs: x.obs || '' };
       });
       const r = await S.registrarRespostaPorEmail(convite, respostas, { emailId: email.id, por: eu, moeda, substituir });
-      window.toast?.('Resposta registrada no mapa do lote (' + r.itens + ' item(ns)).', 'success');
+      const semCert = itens.filter((i) => i.exige_certificado && numero((precos[i.id] || {}).preco) > 0 && !(precos[i.id] || {}).cert).length;
+      window.toast?.('Resposta registrada no mapa do lote (' + r.itens + ' item(ns)).' + (semCert ? ' Atenção: ' + semCert + ' item(ns) exigem certificado e não foram marcados como "disse que tem".' : ''), semCert ? 'warning' : 'success');
       onRegistrado && onRegistrado(); onClose();
     } catch (e) { window.toast?.('Não consegui registrar: ' + (e.message || e), 'error'); }
     finally { setSalvando(false); }
@@ -132,7 +133,7 @@ function InboxModalPrecoVarejo({ email, eu, onClose, onRegistrado }) {
                     <span className="input" style={{ display: 'inline-block' }}>USD</span>
                   </label>
                   <table className="t pcp-grid" style={{ width: '100%' }}>
-                    <thead><tr><th>Código</th><th>Qtd.</th><th>Preço unit.</th><th>Prazo (d)</th><th>MOQ</th><th>Obs.</th></tr></thead>
+                    <thead><tr><th>Código</th><th>Qtd.</th><th>Preço unit.</th><th>Prazo (d)</th><th>MOQ</th><th>Certificado</th><th>Obs.</th></tr></thead>
                     <tbody>
                       {itens.map((i) => { const x = precos[i.id] || {}; return (
                         <tr key={i.id}>
@@ -141,6 +142,9 @@ function InboxModalPrecoVarejo({ email, eu, onClose, onRegistrado }) {
                           <td><input className="input" style={{ maxWidth: 110 }} inputMode="decimal" value={x.preco || ''} onChange={(e) => set(i.id, 'preco', e.target.value)} placeholder="0,00"/></td>
                           <td><input className="input" style={{ maxWidth: 70 }} inputMode="numeric" value={x.lt || ''} onChange={(e) => set(i.id, 'lt', e.target.value)}/></td>
                           <td><input className="input" style={{ maxWidth: 80 }} inputMode="decimal" value={x.moq || ''} onChange={(e) => set(i.id, 'moq', e.target.value)}/></td>
+                          <td>{i.exige_certificado
+                            ? <label className="small" style={{ display: 'flex', gap: 4, alignItems: 'center' }} title="Exige certificado. Marque se o fornecedor escreveu no e-mail que tem. Fica registrado como declarado por e-mail (sem o aceite do portal)."><input type="checkbox" checked={!!x.cert} onChange={(e) => set(i.id, 'cert', e.target.checked)}/> disse que tem</label>
+                            : <span className="small muted">—</span>}</td>
                           <td><input className="input" value={x.obs || ''} onChange={(e) => set(i.id, 'obs', e.target.value)}/></td>
                         </tr>
                       ); })}

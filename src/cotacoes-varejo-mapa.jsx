@@ -42,7 +42,7 @@ function CVMCelula({ resp, qtdRef, melhor, editavel, valorQtd, onQtd, onTudo }) 
           <button type="button" className="cvm-star" title="Comprar a quantidade pedida deste fornecedor" onClick={onTudo}>★</button></>}
         {r.obs && <span className="cvm-ic" title={'Obs. do fornecedor: ' + r.obs}>💬</span>}
         {r.nFotos > 0 && <span className="cvm-ic" title={r.nFotos + ' foto(s) do fornecedor — veja em "detalhes"'}>📷</span>}
-        {r.temCertificado && <span className="cvm-ic" style={{ color: '#15803d', fontWeight: 700 }} title={'Fornecedor sinalizou que TEM o certificado' + (resp.compromisso_certificado_em ? ' (compromisso aceito em ' + new Date(resp.compromisso_certificado_em).toLocaleDateString('pt-BR') + ')' : '') + '. Cobrar o envio após a aprovação e o pagamento inicial.'}>✔ cert.</span>}
+        {r.temCertificado && <span className="cvm-ic" style={{ color: r.compromissoEm ? '#15803d' : '#b45309', fontWeight: 700 }} title={r.compromissoEm ? 'Fornecedor sinalizou que TEM o certificado (compromisso aceito em ' + new Date(r.compromissoEm).toLocaleDateString('pt-BR') + '). Cobrar o envio após a aprovação e o pagamento inicial.' : 'Certificado declarado sem o aceite do portal (por e-mail ou anterior ao aceite). Cobrar o envio após a aprovação e o pagamento inicial.'}>{r.compromissoEm ? '✔ cert.' : '✔ cert.*'}</span>}
         {r.certificado && <a className="cvm-ic" href={resp.certificado_url} target="_blank" rel="noopener noreferrer" title={'Certificado: ' + (resp.certificado_nome || 'abrir')}>📎</a>}
         {r.rodada > 1 && <span className="cvm-ic cvm-rod" title={'Rodada ' + r.rodada + ' de negociação'}>R{r.rodada}</span>}
         {r.aviso && <span className="cvm-ic cvm-warn" title={avisoTxt}>⚠</span>}

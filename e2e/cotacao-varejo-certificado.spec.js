@@ -47,4 +47,25 @@ test.describe('Portal do fornecedor › certificado', () => {
     expect(enviado.p_respostas[0].tem_certificado).toBe(true);
     expect(enviado.p_respostas[0].certificado_url).toBeNull();
   });
+
+  test('planilha com has_certificate=yes abre o pop-up de compromisso; Cancel não marca e I agree marca', async ({ page }) => {
+    await page.route('**/rest/v1/rpc/public_ivc_obter', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DADOS) }));
+    await page.route('**/rest/v1/rpc/public_ivc_visualizado', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: 'null' }));
+    await page.route('**/rest/v1/rpc/public_ivc_tratativas_listar', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await page.goto('/cotacao-varejo/e2e-token-planilha');
+    await expect(page.getByText('Certificate required', { exact: true })).toBeVisible({ timeout: 60_000 });
+    const csv = 'ref,description,qty_needed,unit,certificate_required,has_certificate,unit_price,lead_time_days,remarks\r\nABC-1,Bolt,10,pcs,yes,yes,2.5,30,\r\n';
+    const enviar = () => page.locator('input[type=file]').first().setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    const caixa = page.getByLabel('I have the certificate');
+
+    await enviar();
+    await expect(page.getByText('Certificate commitment')).toBeVisible();
+    await expect(page.getByText('Items: ABC-1')).toHaveCount(0);   // 1 item só: sem a lista
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(caixa).not.toBeChecked();
+
+    await enviar();
+    await page.getByRole('button', { name: 'I agree' }).click();
+    await expect(caixa).toBeChecked();
+  });
 });

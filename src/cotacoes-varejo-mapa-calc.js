@@ -33,6 +33,7 @@
       nFotos: Array.isArray(resp.fotos_fornecedor) ? resp.fotos_fornecedor.length : 0,
       certificado: !!resp.certificado_url,
       temCertificado: !!resp.tem_certificado,
+      compromissoEm: resp.compromisso_certificado_em || null,   // sem data = declarado por e-mail ou anterior ao aceite no portal
       rodada: Number(resp.rodada) || 1,
       nFaixas: faixas.length,
     };

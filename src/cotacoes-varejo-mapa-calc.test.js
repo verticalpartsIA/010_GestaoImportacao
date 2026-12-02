@@ -82,3 +82,8 @@ test('resumo da célula: "tem certificado" sinalizado pelo fornecedor aparece me
   assert.equal(r.certificado, false);
   assert.equal(M.resumoCelula(resp([{ min: 1, preco: 4 }], {}), 10).temCertificado, false);
 });
+
+test('resumo da célula: compromissoEm só existe quando o aceite do portal foi gravado', () => {
+  assert.equal(M.resumoCelula(resp([{ min: 1, preco: 4 }], { tem_certificado: true, compromisso_certificado_em: '2026-12-02T12:00:00Z' }), 10).compromissoEm, '2026-12-02T12:00:00Z');
+  assert.equal(M.resumoCelula(resp([{ min: 1, preco: 4 }], { tem_certificado: true }), 10).compromissoEm, null);
+});
