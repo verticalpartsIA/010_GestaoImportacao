@@ -32,6 +32,7 @@
       obs: resp.obs ? String(resp.obs) : '',
       nFotos: Array.isArray(resp.fotos_fornecedor) ? resp.fotos_fornecedor.length : 0,
       certificado: !!resp.certificado_url,
+      temCertificado: !!resp.tem_certificado,
       rodada: Number(resp.rodada) || 1,
       nFaixas: faixas.length,
     };

@@ -75,3 +75,10 @@ test('planoMenorPreco: quantidade pedida no vencedor, zera os demais, pula item 
   assert.deepEqual(semDec.map((p) => p.itemId), [1]);
   assert.deepEqual(M.planoMenorPreco(null, base), []);
 });
+
+test('resumo da célula: "tem certificado" sinalizado pelo fornecedor aparece mesmo sem arquivo anexado', () => {
+  const r = M.resumoCelula(resp([{ min: 1, preco: 4 }], { tem_certificado: true }), 10);
+  assert.equal(r.temCertificado, true);
+  assert.equal(r.certificado, false);
+  assert.equal(M.resumoCelula(resp([{ min: 1, preco: 4 }], {}), 10).temCertificado, false);
+});

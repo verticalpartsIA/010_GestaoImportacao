@@ -149,6 +149,9 @@ function CVCelula({ resp, qtdRef, melhor, editavel, valorQtd, onQtd, onTudo }) {
           {resp.fotos_fornecedor.map((u) => <a key={u} href={u} target="_blank" rel="noopener noreferrer"><img src={u} alt="foto do fornecedor" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--border, #ccc)' }} /></a>)}
         </div>
       )}
+      {resp && resp.tem_certificado && (
+        <div className="small" style={{ margin: '4px 0', color: '#15803d' }}>✔ Fornecedor sinalizou que tem o certificado{resp.compromisso_certificado_em ? ' (compromisso aceito em ' + cvFmtData(resp.compromisso_certificado_em) + ')' : ''}.</div>
+      )}
       {resp && resp.certificado_url && (
         <div className="small" style={{ margin: '4px 0' }}>📎 <a href={resp.certificado_url} target="_blank" rel="noopener noreferrer" title="Certificado enviado pelo fornecedor">{resp.certificado_nome || 'certificado'}</a></div>
       )}
@@ -177,7 +180,7 @@ function CVModalAprovar({ resumo, cambio, ptaxEm, onClose, onConfirmar, enviando
         <Button variant="primary" icon="send" onClick={onConfirmar} disabled={enviando || !(cambio > 0)} title={cambio > 0 ? '' : 'Sem a PTAX do dia não dá para aprovar'}>{enviando ? 'Enviando…' : 'Confirmar — é o martelo'}</Button>
       </>}>
       <div className="stack" style={{ gap: 12 }}>
-        <p className="small">Será criada <b>1 P.I. em rascunho por fornecedor vencedor</b> (em Gestão Importação › P.I.), com os itens, quantidades e preços decididos abaixo, e enviaremos ao fornecedor, na tratativa, o <b>pedido de Proforma Invoice</b> em português, inglês e chinês. Os itens passam a constar como "Comprado" na Importação Varejo. <b>Nada vai ao Omie.</b> Depois de aprovado o lote não muda mais.</p>
+        <p className="small">Será criada <b>1 P.I. em rascunho por fornecedor vencedor</b> (em Gestão Importação › P.I.), com os itens, quantidades e preços decididos abaixo, e enviaremos ao fornecedor, na tratativa, o <b>pedido de Proforma Invoice</b> em português, inglês e chinês. Os itens passam a constar como "Comprado" na Importação Varejo. <b>Nada vai ao Omie.</b> Depois de aprovado, quantidades e fornecedor ainda podem ser ajustados pelo botão "Ajustar pedido aprovado" (enquanto as P.I. forem rascunho).</p>
         {cambio > 0
           ? <p className="small"><b>Dólar usado: PTAX de compra (Banco Central) R$ {Number(cambio).toFixed(4).replace('.', ',')}</b>{ptaxEm ? ' · cotação de ' + cvFmtData(ptaxEm) : ''}. Ela é buscada de novo no momento em que você confirma.</p>
           : <div className="alert warning"><Icon.warning /><div><div className="alert__title">PTAX indisponível agora</div><div className="alert__sub">Não consegui buscar a PTAX no Banco Central. Sem ela a aprovação fica bloqueada — tente de novo em instantes.</div></div></div>}
@@ -194,6 +197,41 @@ function CVModalAprovar({ resumo, cambio, ptaxEm, onClose, onConfirmar, enviando
           );
         })}
         <p className="small" style={{ textAlign: 'right', fontWeight: 800 }}>Total do lote: {resumo.totalBRL != null ? cvFmtMoeda(resumo.totalBRL, 'BRL') : 'PTAX indisponível'}</p>
+      </div>
+    </Modal>
+  );
+}
+
+/* ---------- Modal: conferir e aplicar o ajuste do pedido já aprovado ---------- */
+function CVModalAjuste({ info, convites, onClose, onAplicar, aplicando }) {
+  const { plano } = info;
+  const nome = (cid) => { const cv = convites.find((x) => x.id === cid); return cv ? cv.fornecedor_nome : cid; };
+  const [reenviar, setReenviar] = React.useState({});
+  const afetados = plano.alterados.concat(plano.novos);
+  React.useEffect(() => { const m = {}; afetados.forEach((cid) => { m[cid] = true; }); setReenviar(m); }, []);
+  const mudou = plano.alterados.length + plano.novos.length + plano.removidos.length;
+  const linha = (titulo, ids, cor) => ids.length ? <div key={titulo}><b style={{ color: cor }}>{titulo}:</b> {ids.map(nome).join(', ')}</div> : null;
+  return (
+    <Modal title="Ajustar o pedido já aprovado" onClose={onClose} width={680}
+      footer={<>
+        <Button variant="ghost" onClick={onClose} disabled={aplicando}>Voltar</Button>
+        <Button variant="primary" icon="check" onClick={() => onAplicar(Object.keys(reenviar).filter((k) => reenviar[k]))} disabled={aplicando || !mudou}>{aplicando ? 'Aplicando…' : 'Aplicar ajustes'}</Button>
+      </>}>
+      <div className="stack" style={{ gap: 10 }}>
+        {!mudou && !plano.bloqueados.length && <p className="small">Nada mudou em relação às P.I. já criadas.</p>}
+        {mudou > 0 && <div className="small stack" style={{ gap: 4 }}>
+          {linha('P.I. em rascunho que serão ATUALIZADAS (itens/quantidades/preços)', plano.alterados, 'var(--vp-amber-700,#b45309)')}
+          {linha('Fornecedores NOVOS (será criada P.I. em rascunho)', plano.novos, 'var(--vp-success,#15803d)')}
+          {linha('Fornecedores que SAÍRAM (a P.I. em rascunho será EXCLUÍDA)', plano.removidos, 'var(--vp-danger,#b91c1c)')}
+        </div>}
+        {plano.bloqueados.length > 0 && <div className="alert warning"><Icon.warning /><div><div className="alert__title">Não serão mexidos pelo sistema</div>
+          <div className="alert__sub">{plano.bloqueados.map((b) => <div key={b.convite_id}><b>{nome(b.convite_id)}:</b> {b.motivo}</div>)}</div></div></div>}
+        <p className="small">O "Comprado" da Importação Varejo é acertado junto; quando não der para achar a linha antiga com certeza, o sistema avisa e você ajusta lá. <b>Nada vai ao Omie.</b></p>
+        {afetados.length > 0 && <div style={{ border: '1px solid var(--border, #e5e7eb)', borderRadius: 8, padding: '8px 10px' }}>
+          <div className="small"><b>Avisar o fornecedor:</b> reenviar o pedido de Proforma (em inglês, dizendo que substitui o anterior) — <b>isto manda e-mail de verdade</b>.</div>
+          {afetados.map((cid) => <label key={cid} className="small" style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4, cursor: 'pointer' }}><input type="checkbox" checked={!!reenviar[cid]} onChange={(e) => setReenviar((p) => ({ ...p, [cid]: e.target.checked }))} /> {nome(cid)}{plano.novos.includes(cid) ? ' (pedido novo)' : ' (pedido atualizado)'}</label>)}
+        </div>}
+        {plano.removidos.length > 0 && <p className="small muted">Fornecedor que saiu do pedido não recebe aviso automático: avise na tratativa dele (RFQ Importação).</p>}
       </div>
     </Modal>
   );
@@ -447,6 +485,9 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   const [salvando, setSalvando] = React.useState(false);
   const [aprovando, setAprovando] = React.useState(false);
   const [modalAprovar, setModalAprovar] = React.useState(false);
+  const [ajustando, setAjustando] = React.useState(false);       // lote aprovado em modo de ajuste (quantidade / fornecedor por item)
+  const [infoAjuste, setInfoAjuste] = React.useState(null);      // plano do ajuste aguardando conferência
+  const [aplicandoAj, setAplicandoAj] = React.useState(false);
   const [confirmar, setConfirmar] = React.useState(null);   // { titulo, texto, rotulo, acao }
   const [modalPedir, setModalPedir] = React.useState(false);
   const [enviandoTodos, setEnviandoTodos] = React.useState(false);
@@ -516,6 +557,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   const { lote, itens, convites, respostasMap } = dados;
   const aberto = lote.status === 'rascunho' || lote.status === 'em_cotacao';
   const editavel = podeGerenciar && aberto;
+  const editaDecisao = editavel || (podeGerenciar && lote.status === 'aprovado' && ajustando);
   const st = CV_STATUS_LOTE[lote.status] || CV_STATUS_LOTE.rascunho;
   const respDe = (cid, iid) => { const r = respostasMap[cid + '|' + iid]; const cv = convites.find((x) => x.id === cid); return r ? { ...r, _moeda: cv && cv.moeda } : null; };
 
@@ -530,7 +572,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   const salvar = async (silencioso) => {
     setSalvando(true);
     try {
-      await S.salvarDecisoes(lote.id, decisoesAtuais);
+      await S.salvarDecisoes(lote.id, decisoesAtuais, { pedidoAprovado: ajustando });
       if (!silencioso) window.toast?.('Decisões salvas.', 'success');
       await carregar();
     } catch (e) { window.toast?.('Erro ao salvar: ' + (e.message || e), 'error'); throw e; }
@@ -654,6 +696,49 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
         : 'Tirar ' + item.codigo + ' deste lote? Ele sai do mapa e da cotação; as respostas já dadas pelos fornecedores ficam guardadas no histórico.',
       acao: async () => { if (lote.status === 'rascunho') await S.devolverItem(item.id); else await S.removerItem(item.id); await carregar(); },
     });
+  };
+
+  /* Baixar o pedido para dupla conferência (Excel / PDF): o que está nas células do mapa agora (inclusive o ainda não salvo). */
+  const baixarPedido = async (formato) => {
+    try {
+      const linhas = C.linhasDoPedido(itens, decisoesAtuais, respostasMap, convites);
+      if (!linhas.length) { window.toast?.('Ainda não há quantidades decididas para baixar.', 'warning'); return; }
+      if (sujo) window.toast?.('Atenção: o arquivo inclui quantidades que você ainda não salvou.', 'warning');
+      if (formato === 'xlsx') await window.CotacoesVarejoExport.baixarExcel(lote, linhas); else window.CotacoesVarejoExport.baixarPDF(lote, linhas);
+    } catch (e) { window.toast?.('Não consegui gerar o arquivo: ' + ((e && e.message) || e), 'error'); }
+  };
+
+  /* Ajuste do pedido aprovado: salva as decisões, compara com as P.I. rascunho e mostra o que vai mudar antes de aplicar. */
+  const revisarAjuste = async () => {
+    setAplicandoAj(true);
+    try {
+      await salvar(true);
+      const p = await buscarPtax();
+      if (!p) throw new Error('PTAX do dia indisponível no Banco Central — tente de novo em instantes.');
+      const d = await S.obterLote(lote.id);
+      const info = await S.planejarAjuste(d, p);
+      setInfoAjuste({ ...info, dados: d, ptax: p });
+    } catch (e) { window.toast?.('Erro ao conferir o ajuste: ' + (e.message || e), 'error'); }
+    finally { setAplicandoAj(false); }
+  };
+  const aplicarAjuste = async (reenviarIds) => {
+    setAplicandoAj(true);
+    try {
+      const res = await S.aplicarAjuste(infoAjuste.dados, infoAjuste.ptax);
+      const avisos = res.avisos.slice();
+      if (reenviarIds && reenviarIds.length) {
+        const d2 = await S.obterLote(lote.id);
+        for (const cid of reenviarIds) {
+          const novo = res.plano.novos.includes(cid);
+          try { await S.reenviarProforma(d2, cid, { ajuste: novo ? 'novo' : 'atualizado' }); }
+          catch (e) { avisos.push('Proforma de ' + ((convites.find((x) => x.id === cid) || {}).fornecedor_nome || cid) + ' não saiu: ' + ((e && e.message) || e) + ' — use "Reenviar pedido de Proforma" na aba P.I.'); }
+        }
+      }
+      if (avisos.length) window.toast?.('Ajustes aplicados, com avisos: ' + avisos.join(' | '), 'warning');
+      else window.toast?.('Pedido ajustado: ' + res.feitos.alterados.length + ' P.I. atualizada(s), ' + res.feitos.novos.length + ' nova(s), ' + res.feitos.removidos.length + ' excluída(s).', 'success');
+      setInfoAjuste(null); setAjustando(false); await carregar();
+    } catch (e) { window.toast?.('Erro ao aplicar o ajuste: ' + (e.message || e), 'error'); }
+    finally { setAplicandoAj(false); }
   };
 
   const aprovar = async () => {
@@ -795,6 +880,11 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
         <div className="page-head__r">
           <Button variant="outline" onClick={onVoltar}>← Lotes</Button>
           {editavel && sujo && <Button variant="outline" icon="check" onClick={() => salvar(false)} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar decisões'}</Button>}
+          {decisoesAtuais.length > 0 && <Button variant="outline" onClick={() => baixarPedido('xlsx')} title="Planilha com o pedido por fornecedor, para conferir item a item">Baixar Excel</Button>}
+          {decisoesAtuais.length > 0 && <Button variant="outline" onClick={() => baixarPedido('pdf')} title="PDF do pedido por fornecedor, para imprimir e conferir">Baixar PDF</Button>}
+          {podeGerenciar && lote.status === 'aprovado' && !ajustando && <Button variant="outline" icon="edit" onClick={() => setAjustando(true)} title="Mudar quantidades ou trocar o fornecedor de um item mesmo depois de aprovado">Ajustar pedido aprovado</Button>}
+          {ajustando && <Button variant="primary" icon="check" onClick={revisarAjuste} disabled={aplicandoAj || salvando}>{aplicandoAj ? 'Conferindo…' : 'Revisar e aplicar ajustes'}</Button>}
+          {ajustando && <Button variant="ghost" onClick={() => { setAjustando(false); carregar(); }} disabled={aplicandoAj}>Cancelar ajuste</Button>}
           {editavel && <Button variant={convites.some((c) => c.status !== 'rascunho') ? 'outline' : 'primary'} icon="send" onClick={() => { if (!travaQtd()) setModalPedir(true); }} disabled={!convites.length} title={convites.length ? '' : 'Convide ao menos um fornecedor abaixo'}>Pedir cotação ao fornecedor</Button>}
           {editavel && <Button variant={convites.some((c) => c.status !== 'rascunho') ? 'primary' : 'outline'} icon="check" onClick={() => setModalAprovar(true)} disabled={!decisoesAtuais.length} title={decisoesAtuais.length ? '' : 'Só depois que os fornecedores responderem e você digitar as quantidades a comprar'}>Aprovar vencedor e pedir P.I.</Button>}
           {editavel && <Button variant="ghost" onClick={cancelarLoteConfirmado}>Cancelar lote</Button>}
@@ -803,7 +893,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
 
       {lote.status === 'aprovado' && (
         <div className="alert success" style={{ marginBottom: 16 }}><Icon.check /><div><div className="alert__title">Lote aprovado em {cvFmtData(lote.aprovado_em)}</div>
-          <div className="alert__sub">{(lote.requisicoes || []).map((r) => r.pi_numero ? r.fornecedor + ' → P.I. em rascunho ' + r.pi_numero + ' (' + r.itens + ' itens' + (r.proforma === 'enviada' ? ', Proforma pedida' : r.proforma ? ', Proforma: ver tratativa' : '') + ')' : r.fornecedor + ' → requisição ' + r.req_omie + ' (' + r.itens + ' itens)').join(' · ') || '—'}</div></div></div>
+          <div className="alert__sub">{(lote.requisicoes || []).filter((r) => !r.cancelado).map((r) => r.pi_numero ? r.fornecedor + ' → P.I. em rascunho ' + r.pi_numero + ' (' + r.itens + ' itens' + (r.proforma_desatualizada ? ', Proforma desatualizada — reenvie' : r.proforma === 'enviada' ? ', Proforma pedida' : r.proforma ? ', Proforma: ver tratativa' : '') + ')' : r.fornecedor + ' → requisição ' + r.req_omie + ' (' + r.itens + ' itens)').join(' · ') || '—'}</div></div></div>
       )}
 
       <Card title="Fornecedores convidados" sub="Só fornecedores já cadastrados em Cadastros › Fornecedores. Cada um recebe um link próprio e nunca vê os preços dos outros.">
@@ -883,13 +973,14 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       <div style={{ height: 12 }} />
       <Card title="Mapa comparativo" sub={convites.length ? 'Verde = menor preço para a quantidade em questão. ★ = comprar a quantidade pedida deste fornecedor. "detalhes" abre faixas de preço, fotos e observações.' : 'Convide fornecedores acima para montar o comparativo.'}>
         <window.CVMapaCompacto ctx={{
-          convites, itens, itensVisiveis, itensFiltrados, totalItens: itens.length, editavel, lote, aberto, meusItens, origens, qtd, calc, cambioNum, totaisLinha,
+          convites, itens, itensVisiveis, itensFiltrados, totalItens: itens.length, editavel, editaDecisao, lote, aberto, meusItens, origens, qtd, calc, cambioNum, totaisLinha,
           respDe, qtdCompradaDe, qtdRefDe, melhorDe, nomeConvite, S, previaItens, previaLote, previaBRL, previaBRLok,
           busca, setBusca: (v) => { setBusca(v); setLimite(50); }, filtro, setFiltro: (v) => { setFiltro(v); setLimite(50); }, maisLinhas: () => setLimite((l) => l + 50),
           cvTh, comprarTudoDe, escolherMenorPreco, menorPrecoEmTodos, setQ, setDescItem, setMoverIt, tirarItem, trocarFoto, addFotosManuais, tirarFotoManual, tirarFotoBanco, editarItem, ajustarMinhaQtd,
         }} />
       </Card>
 
+      {infoAjuste && <CVModalAjuste info={infoAjuste} convites={convites} onClose={() => setInfoAjuste(null)} onAplicar={aplicarAjuste} aplicando={aplicandoAj} />}
       {modalPedir && <CVModalPedirCotacao convites={convites} forn={forn} onClose={() => setModalPedir(false)} onEmail={enviarEmail} onZap={zap} onLink={copiarLink} onTodosEmail={enviarTodosEmail} enviandoTodos={enviandoTodos} cc={cc} onCc={setCc} />}
       {confirmar && <CVModalConfirmar cfg={confirmar} onClose={() => setConfirmar(null)} />}
       {moverIt && <CVModalMover item={moverIt} loteAtualId={lote.id} onClose={() => setMoverIt(null)}

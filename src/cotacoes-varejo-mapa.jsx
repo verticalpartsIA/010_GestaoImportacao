@@ -42,6 +42,7 @@ function CVMCelula({ resp, qtdRef, melhor, editavel, valorQtd, onQtd, onTudo }) 
           <button type="button" className="cvm-star" title="Comprar a quantidade pedida deste fornecedor" onClick={onTudo}>★</button></>}
         {r.obs && <span className="cvm-ic" title={'Obs. do fornecedor: ' + r.obs}>💬</span>}
         {r.nFotos > 0 && <span className="cvm-ic" title={r.nFotos + ' foto(s) do fornecedor — veja em "detalhes"'}>📷</span>}
+        {r.temCertificado && <span className="cvm-ic" style={{ color: '#15803d', fontWeight: 700 }} title={'Fornecedor sinalizou que TEM o certificado' + (resp.compromisso_certificado_em ? ' (compromisso aceito em ' + new Date(resp.compromisso_certificado_em).toLocaleDateString('pt-BR') + ')' : '') + '. Cobrar o envio após a aprovação e o pagamento inicial.'}>✔ cert.</span>}
         {r.certificado && <a className="cvm-ic" href={resp.certificado_url} target="_blank" rel="noopener noreferrer" title={'Certificado: ' + (resp.certificado_nome || 'abrir')}>📎</a>}
         {r.rodada > 1 && <span className="cvm-ic cvm-rod" title={'Rodada ' + r.rodada + ' de negociação'}>R{r.rodada}</span>}
         {r.aviso && <span className="cvm-ic cvm-warn" title={avisoTxt}>⚠</span>}
@@ -110,7 +111,7 @@ function CVMDetalhes({ it, ctx, colSpan }) {
 
 function CVMapaCompacto({ ctx }) {
   const M = window.CVMapaCalc; const C = window.CotacoesVarejoCalc;
-  const { convites, itensVisiveis, itensFiltrados, totalItens, editavel, lote, aberto, meusItens, origens, qtd, calc, cambioNum, totaisLinha } = ctx;
+  const { convites, itensVisiveis, itensFiltrados, totalItens, editavel, editaDecisao, lote, aberto, meusItens, origens, qtd, calc, cambioNum, totaisLinha } = ctx;
   const [abertos, setAbertos] = React.useState(() => new Set());
   const [menu, setMenu] = React.useState(null);
   const [recolher, setRecolher] = React.useState(true);
@@ -177,7 +178,7 @@ function CVMapaCompacto({ ctx }) {
         <input className="input" style={{ minWidth: 280 }} placeholder="Buscar produto por código ou descrição…" value={ctx.busca} onChange={(e) => ctx.setBusca(e.target.value)} />
         {M.FILTROS.map((f) => <button key={f.id} type="button" className={'cvm-chip' + (ctx.filtro === f.id ? ' on' : '')} onClick={() => ctx.setFiltro(f.id)}>{f.rotulo}</button>)}
         <button type="button" className="cvm-chip" onClick={trocarLinhas} title="Alterna a altura das linhas da tabela">Linhas: {compacta ? 'compactas' : 'confortáveis'}</button>
-        {editavel && <button type="button" className="cvm-chip" onClick={ctx.menorPrecoEmTodos} title="Preenche a quantidade pedida no fornecedor mais barato de cada item ainda sem decisão">Menor preço nos sem decisão</button>}
+        {editaDecisao && <button type="button" className="cvm-chip" onClick={ctx.menorPrecoEmTodos} title="Preenche a quantidade pedida no fornecedor mais barato de cada item ainda sem decisão">Menor preço nos sem decisão</button>}
         <span className="small muted">{itensFiltrados.length === totalItens ? totalItens + ' produto(s)' : itensFiltrados.length + ' de ' + totalItens + ' produto(s)'}</span>
       </div>
       {recolhiveis.length > 0 && (
@@ -201,7 +202,7 @@ function CVMapaCompacto({ ctx }) {
               {ctx.cvTh('codigo', 'Código', { className: 'cvm-s', style: sl('cod') })}
               {ctx.cvTh('descricao', 'Descrição', { className: 'cvm-s', style: sl('desc') })}
               {ctx.cvTh('qtd', 'Qtd. pedida', { className: 'cvm-s cvm-edge-l text-right', style: sl('qtd') })}
-              {cols.map((cv) => ctx.cvTh('f:' + cv.id, <><span style={{ fontWeight: 700 }}>{cv.fornecedor_nome}</span><div><span className="cv-moeda">{cv.moeda}</span></div>{editavel && <div><button type="button" className="link-btn" style={{ fontSize: 11 }} title={'Preencher a quantidade pedida com ' + cv.fornecedor_nome + ' em todos os itens em que ele deu preço'} onClick={(e) => { e.stopPropagation(); ctx.comprarTudoDe(cv); }}>★ comprar tudo</button></div>}</>, { key: cv.id, title: cv.fornecedor_nome + ' — clique para ordenar pelo menor preço' }))}
+              {cols.map((cv) => ctx.cvTh('f:' + cv.id, <><span style={{ fontWeight: 700 }}>{cv.fornecedor_nome}</span><div><span className="cv-moeda">{cv.moeda}</span></div>{editaDecisao && <div><button type="button" className="link-btn" style={{ fontSize: 11 }} title={'Preencher a quantidade pedida com ' + cv.fornecedor_nome + ' em todos os itens em que ele deu preço'} onClick={(e) => { e.stopPropagation(); ctx.comprarTudoDe(cv); }}>★ comprar tudo</button></div>}</>, { key: cv.id, title: cv.fornecedor_nome + ' — clique para ordenar pelo menor preço' }))}
               <th className="text-center" title="Marque (em detalhes) se o item exige certificado">Cert.</th>
               {ctx.cvTh('comprar', 'Comprar', { className: 'cvm-s cvm-edge-r text-right', style: { right: CVM_W.total } })}
               {ctx.cvTh('total', 'Total', { className: 'cvm-s text-right', style: { right: 0 }, title: 'Preço unitário × quantidade. Em cinza: prévia (menor preço × qtd. pedida), ainda não decidido. Clique para ordenar.' })}
@@ -245,14 +246,14 @@ function CVMapaCompacto({ ctx }) {
                     </td>
                     {cols.map((cv) => (
                       <td key={cv.id}>
-                        <CVMCelula resp={ctx.respDe(cv.id, it.id)} qtdRef={qtdRef} melhor={mel === cv.id} editavel={editavel}
+                        <CVMCelula resp={ctx.respDe(cv.id, it.id)} qtdRef={qtdRef} melhor={mel === cv.id} editavel={editaDecisao}
                           valorQtd={qtd[it.id + '|' + cv.id]} onQtd={(v) => ctx.setQ(it.id, cv.id, v)} onTudo={() => ctx.setQ(it.id, cv.id, String(it.quantidade_pedida))} />
                       </td>
                     ))}
                     <td className="text-center">{it.exige_certificado ? <span className="small" style={{ color: 'var(--vp-amber-700,#b45309)' }} title="Exige certificado">📎</span> : <span className="small muted">—</span>}</td>
                     <td className="cvm-s cvm-edge-r text-right" style={{ right: CVM_W.total, whiteSpace: 'nowrap' }}>
                       <b>{cvFmtNum(comprada)}</b>
-                      {editavel && <button type="button" className="cvm-star" style={{ marginLeft: 6 }} disabled={!mel} title={mel ? 'Menor preço: ' + ctx.nomeConvite(mel) + ' — preenche a quantidade pedida e zera os outros' : 'Ninguém deu preço para este item'} onClick={() => ctx.escolherMenorPreco(it)}>🏷</button>}
+                      {editaDecisao && <button type="button" className="cvm-star" style={{ marginLeft: 6 }} disabled={!mel} title={mel ? 'Menor preço: ' + ctx.nomeConvite(mel) + ' — preenche a quantidade pedida e zera os outros' : 'Ninguém deu preço para este item'} onClick={() => ctx.escolherMenorPreco(it)}>🏷</button>}
                       {comprada > 0 && dif !== 0 && <div className="small" style={{ color: dif > 0 ? 'var(--vp-success,#15803d)' : 'var(--vp-amber-700,#b45309)' }}>{dif > 0 ? '+' : ''}{cvFmtNum(dif)} vs pedido</div>}
                     </td>
                     <td className="cvm-s text-right" style={{ right: 0, whiteSpace: 'nowrap' }}>

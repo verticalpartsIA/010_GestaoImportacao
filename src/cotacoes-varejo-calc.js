@@ -176,5 +176,60 @@
     return { total: rascunho + emCotacao, rascunho, emCotacao };
   }
 
-  window.CotacoesVarejoCalc = { lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor };
+
+  /* ---------- Ajuste do pedido DEPOIS de aprovado (quantidade / troca de fornecedor) ---------- */
+  const cod = (x) => String(x || '').trim().toUpperCase();
+  /* A P.I. rascunho nascida do lote só pode ser mexida pelo sistema enquanto continua rascunho automático e com o número provisório. */
+  function piRascunhoEditavel(pi) {
+    return !!(pi && pi.producao && pi.producao.rascunho_auto && String(pi.numero_pi || '').startsWith('RASCUNHO-'));
+  }
+  /* itensPI = pi_importacao.itens ([{codigo_produto, quantidade, valor_unitario}]); itensNovos = consolidarPorFornecedor().porConvite[x].itens ([{codigo, quantidade, preco}]). */
+  function mesmosItens(itensPI, itensNovos) {
+    const a = {}; (itensPI || []).forEach((i) => { a[cod(i.codigo_produto)] = { q: num(i.quantidade), p: num(i.valor_unitario) }; });
+    const b = {}; (itensNovos || []).forEach((i) => { b[cod(i.codigo)] = { q: num(i.quantidade), p: num(i.preco) }; });
+    const ka = Object.keys(a); const kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    return ka.every((k) => b[k] && Math.abs(a[k].q - b[k].q) < 1e-9 && Math.abs(a[k].p - b[k].p) < 1e-6);
+  }
+  /* requisicoes = lote.requisicoes; pisPorId = { piId: pi_importacao|null }; porConvite = consolidarPorFornecedor().porConvite.
+     → { novos:[convite_id], alterados:[...], removidos:[...], iguais:[...], bloqueados:[{convite_id, motivo}] } */
+  function planoAjuste(requisicoes, pisPorId, porConvite) {
+    const plano = { novos: [], alterados: [], removidos: [], iguais: [], bloqueados: [] };
+    const ativos = (requisicoes || []).filter((r) => r && r.pi_id && !r.cancelado);
+    const jaTem = new Set(ativos.map((r) => r.convite_id));
+    ativos.forEach((r) => {
+      const g = porConvite && porConvite[r.convite_id]; const pi = pisPorId && pisPorId[r.pi_id];
+      if (g && pi && mesmosItens(pi.itens, g.itens)) { plano.iguais.push(r.convite_id); return; }
+      if (!pi) { plano.bloqueados.push({ convite_id: r.convite_id, motivo: 'A P.I. ' + (r.pi_numero || '') + ' não foi encontrada (foi excluída?).' }); return; }
+      if (!piRascunhoEditavel(pi)) { plano.bloqueados.push({ convite_id: r.convite_id, motivo: 'A P.I. ' + (pi.numero_pi || r.pi_numero || '') + ' já foi confirmada (número real). Ajuste os itens direto na P.I.' }); return; }
+      if (g) plano.alterados.push(r.convite_id); else plano.removidos.push(r.convite_id);
+    });
+    Object.keys(porConvite || {}).forEach((cid) => { if (!jaTem.has(cid)) plano.novos.push(cid); });
+    return plano;
+  }
+  /* Acha, entre as linhas abertas de "Comprado", a que nasceu da aprovação (mesmo código e quantidade, origem manual, criada perto da aprovação).
+     Só devolve a linha se houver exatamente UMA candidata; senão null (o ajuste manual fica com a pessoa). */
+  function acharCompradoDoLote(linhas, codigo, quantidade, aprovadoEm, janelaHoras) {
+    const t0 = aprovadoEm ? new Date(aprovadoEm).getTime() : NaN; const jan = (janelaHoras || 6) * 3600000;
+    const c = (linhas || []).filter((l) => !l.recebido && l.origem !== 'requisicao' && cod(l.codigo) === cod(codigo) && Math.abs(num(l.quantidade) - num(quantidade)) < 1e-9
+      && (isNaN(t0) || Math.abs(new Date(l.criado_em).getTime() - t0) <= jan));
+    return c.length === 1 ? c[0] : null;
+  }
+  /* Linhas para conferir/baixar o pedido: [{fornecedor, moeda, codigo, descricao, unidade, quantidade, preco, total, certificado}] ordenadas por fornecedor e código. */
+  function linhasDoPedido(itens, decisoes, respostasMap, convites) {
+    const itemPorId = {}; (itens || []).forEach((i) => { itemPorId[i.id] = i; });
+    const convPorId = {}; (convites || []).forEach((c) => { convPorId[c.id] = c; });
+    const out = [];
+    (decisoes || []).forEach((d) => {
+      const it = itemPorId[d.item_id]; const cv = convPorId[d.convite_id]; const q = num(d.quantidade); if (!it || !cv || !(q > 0)) return;
+      const r = respostasMap && respostasMap[d.convite_id + '|' + d.item_id];
+      const p = precoNaQuantidade(r && r.faixas, q); const preco = p ? p.preco : 0;
+      out.push({ fornecedor: cv.fornecedor_nome || '', moeda: String(cv.moeda || 'USD').toUpperCase(), codigo: it.codigo, descricao: it.descricao || '', unidade: it.unidade || '', quantidade: q, preco, total: preco * q,
+        prazo: r && r.lead_time_dias != null ? r.lead_time_dias : null, exige_certificado: !!it.exige_certificado, tem_certificado: !!(r && (r.tem_certificado || r.certificado_url)), semPreco: !p });
+    });
+    out.sort((a, b) => a.fornecedor.localeCompare(b.fornecedor) || String(a.codigo).localeCompare(String(b.codigo)));
+    return out;
+  }
+
+  window.CotacoesVarejoCalc = { lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido };
 }());

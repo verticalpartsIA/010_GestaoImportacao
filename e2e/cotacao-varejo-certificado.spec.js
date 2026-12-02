@@ -1,0 +1,50 @@
+'use strict';
+/* Portal do fornecedor (Cotações de Varejo): item que exige certificado ganha a caixa "I have the certificate".
+   Marcar abre o pop-up de compromisso (em inglês); só "I agree" confirma; o envio leva tem_certificado.
+   Supabase simulado: as RPCs do portal são respondidas aqui (nada toca produção). */
+const { test, expect } = require('./fixtures');
+
+const DADOS = {
+  convite: { id: 'c1', fornecedor_nome: 'Fornecedor Teste', moeda: 'USD', status: 'enviado', rodada: 1, respondido_em: null },
+  lote: { numero: 'COTV-TESTE', status: 'em_cotacao', encerrado: false },
+  itens: [{ id: 'i1', codigo: 'ABC-1', descricao: 'Bolt', unidade: 'pcs', quantidade: 10, obs_vp: null, foto_url: null, foto_url2: null, fotos_manuais: [], exige_certificado: true }],
+  respostas: [],
+};
+
+test.describe('Portal do fornecedor › certificado', () => {
+  test('marcar "tenho o certificado" abre o pop-up e o envio leva o aceite', async ({ page }) => {
+    let enviado = null;
+    await page.route('**/rest/v1/rpc/public_ivc_obter', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DADOS) }));
+    await page.route('**/rest/v1/rpc/public_ivc_responder', (r) => { enviado = JSON.parse(r.request().postData() || '{}'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, itens: 1 }) }); });
+    await page.route('**/rest/v1/rpc/public_ivc_visualizado', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: 'null' }));
+    await page.route('**/rest/v1/rpc/public_ivc_tratativas_listar', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await page.goto('/cotacao-varejo/e2e-token-certificado');
+
+    await expect(page.getByText('Certificate required', { exact: true })).toBeVisible({ timeout: 60_000 });
+    await page.locator('input[placeholder="USD"]').first().fill('2.5');
+
+    // sem sinalizar: o envio é recusado na tela
+    page.on('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: /Send quotation/i }).click();
+    await expect(page.getByText(/Certificate: please tick/)).toBeVisible();
+    expect(enviado).toBeNull();
+
+    // marcar abre o pop-up com o texto de compromisso; cancelar desmarca
+    const caixa = page.getByLabel('I have the certificate');
+    await caixa.click();
+    await expect(page.getByText('By confirming that you possess the required certificate, you agree to provide it to VerticalParts.', { exact: false })).toBeVisible();
+    await expect(page.getByText('Failure to provide the certificate may result in the cancellation of your purchase, even if your quote has already been approved.')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(caixa).not.toBeChecked();
+
+    // aceitar confirma
+    await caixa.click();
+    await page.getByRole('button', { name: 'I agree' }).click();
+    await expect(caixa).toBeChecked();
+
+    await page.getByRole('button', { name: /Send quotation/i }).click();
+    await expect(page.getByText('Thank you! Your quotation was received.')).toBeVisible();
+    expect(enviado.p_respostas[0].tem_certificado).toBe(true);
+    expect(enviado.p_respostas[0].certificado_url).toBeNull();
+  });
+});
