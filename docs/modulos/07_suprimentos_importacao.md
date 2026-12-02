@@ -8,7 +8,7 @@
 >
 > **Escopo do módulo:** as **onze** telas do grupo "Suprimentos & Importação" do menu (`NAV_GROUPS` em `shell.jsx`, subtítulo "Siscomex & Compras"): sob o subtítulo **Gestão Importação** — Painel, P.I., RFQ, IMS, Embarques, Rastreio Marítimo, Análise de Preços, Catálogo Siscomex — e, fora do subtítulo, **Importação Varejo**, **Cotações de Varejo** e **Pedidos**. O Detalhe de Embarque (`importacao-detail`) e o Mapa de navios (`importacao-rastreamento`) não têm item de menu: pertencem ao 7.6. **Não são deste módulo:** o Almoxarifado e as "compras internas" (`pedidos-varejo-store.js`, tabela `pedidos_compra_varejo`, módulo 12); o Kanban "Solicitações NCM" (`ncm-kanban`, `ncm-detail`, rotas `/engenharia/…`, módulo 8); o Inbox e o envio de e-mail (módulo 1, área blindada); a Tratativa com o fornecedor de equipamento (4.3); a Precificação (5.2).
 >
-> **Onde moram arquivos do módulo que não têm nome óbvio (Conferido):** o Rastreio Marítimo, o Detalhe de Embarque e o Mapa de navios estão **dentro de `logistica.jsx`** (`ImportacaoPage`, `ImportacaoDetail`, `ImportacaoRastreamento`); o Painel e a Análise de Preços dividem `gestao-importacao-painel.jsx`; o Catálogo Siscomex e o Kanban NCM dividem `ncm-catalogo.jsx`; a lista de lotes de varejo da RFQ vive em `rfq-varejo.jsx`, e o mapa comparativo em `cotacoes-varejo.jsx`.
+> **Onde moram arquivos do módulo que não têm nome óbvio (Conferido):** o Rastreio Marítimo, o Detalhe de Embarque e o Mapa de navios moram em `embarques-logistica.jsx` (`ImportacaoPage`, `ImportacaoDetail`, `ModalNovoEmbarque`) e `rastreio-maritimo.jsx` (`ImportacaoRastreamento`, mapas), **movidos de `logistica.jsx` em 30/11/2026** (cópia fiel; `logistica.jsx` ficou só com o Inbox, área blindada); o Painel e a Análise de Preços dividem `gestao-importacao-painel.jsx`; o Catálogo Siscomex e o Kanban NCM dividem `ncm-catalogo.jsx`; a lista de lotes de varejo da RFQ vive em `rfq-varejo.jsx`, e o mapa comparativo em `cotacoes-varejo.jsx`.
 
 ## Como esta numeração funciona
 - A regra de numeração (móvel, como cláusula de contrato) e os 11 temas de cada tela moram **uma vez só**, em `docs/modulos/01_geral.md`. Aqui vale a mesma: módulo = **7**; telas filhas = **7.1 a 7.11**, na ordem do menu; o conteúdo comum fica na **Parte comum** (PC-), sem número de tela.
@@ -303,12 +303,12 @@ Conectividade entre as abas em três ondas (30–31/10/2026, spec `2026-10-30-em
 ## 7.6 Rastreio Marítimo
 
 ### 7.6.1 O que é
-A visão **logística** dos embarques em trânsito: lista com ETA e progresso, abas de documentos e aduana, o **Detalhe do embarque** (linha do tempo, posição do navio, aduana, datas) e o **Mapa de navios**. Lê o espelho `embarques`, atualizado pelo robô `ais-sync` (rastreio Sinay/Safecube). **Conferido** em `logistica.jsx` (`ImportacaoPage` linha 323, `ImportacaoDetail` 591, `ImportacaoRastreamento` 970).
+A visão **logística** dos embarques em trânsito: lista com ETA e progresso, abas de documentos e aduana, o **Detalhe do embarque** (linha do tempo, posição do navio, aduana, datas) e o **Mapa de navios**. Lê o espelho `embarques`, atualizado pelo robô `ais-sync` (rastreio Sinay/Safecube). **Conferido** em `embarques-logistica.jsx` (`ImportacaoPage`, `ImportacaoDetail`) e `rastreio-maritimo.jsx` (`ImportacaoRastreamento`); antes de 30/11/2026 estavam em `logistica.jsx`.
 
 **Fora do escopo:** o cadastro do embarque (7.5); o Inbox.
 
 ### 7.6.2 Rota e arquivos
-Rotas `importacao` (`/gestao-importacao/importacao[/embarques|documentos|aduana]`), `importacao-detail` (`/gestao-importacao/importacao-detail/<id>`, **busca no banco pelo id**) e `importacao-rastreamento` (`/gestao-importacao/importacao-rastreamento`). Item de menu "Rastreio Marítimo". Arquivos: `src/logistica.jsx` (e `ais-sync` em `supabase/functions/ais-sync`). **Conferido** (`MAPA_DE_ROTAS.md`).
+Rotas `importacao` (`/gestao-importacao/importacao[/embarques|documentos|aduana]`), `importacao-detail` (`/gestao-importacao/importacao-detail/<id>`, **busca no banco pelo id**) e `importacao-rastreamento` (`/gestao-importacao/importacao-rastreamento`). Item de menu "Rastreio Marítimo". Arquivos: `src/embarques-logistica.jsx` e `src/rastreio-maritimo.jsx` (e `ais-sync` em `supabase/functions/ais-sync`). **Conferido** (`MAPA_DE_ROTAS.md`).
 
 ### 7.6.3 Perfil e acesso
 Sem `restrict`/`RESTRICTED`/`temCapacidade`; alçada `importacao`. `embarques` é **aberta ao público** (PC-6). **Conferido.**
@@ -334,7 +334,7 @@ Lê `embarques`, `dossier_obra` (cliente/obra), `cotacoes_elevador_fornecedor` (
 - ETA vencida **e** ETA adiada contam como "atraso" no filtro "Atrasados".
 
 ### 7.6.9 Testes
-Sem teste de unidade da tela. As funções `rt*` (ETA, atraso) estão no próprio `logistica.jsx`, sem teste. Não rodei o e2e. **Cenário (sem teste):** *Dado* ETA anterior à data de hoje e embarque não entregue, *então* aparece "ETA vencida há N dia(s)".
+Sem teste de unidade da tela. As funções `rt*` (ETA, atraso) estão no próprio `rastreio-maritimo.jsx`, sem teste. Não rodei o e2e. **Cenário (sem teste):** *Dado* ETA anterior à data de hoje e embarque não entregue, *então* aparece "ETA vencida há N dia(s)".
 
 ### 7.6.10 Pendências e decisões
 Atualizar a sobreposição entre esta tela, o Detalhe e o formulário de Embarques (7.5): a "Fase 2 da reorganização" citada no menu **não foi resolvida** (**Herdado**, comentário em `shell.jsx`). Habilitar ou retirar o botão "Email fornecedor".
