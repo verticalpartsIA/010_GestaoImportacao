@@ -224,7 +224,7 @@
       const it = itemPorId[d.item_id]; const cv = convPorId[d.convite_id]; const q = num(d.quantidade); if (!it || !cv || !(q > 0)) return;
       const r = respostasMap && respostasMap[d.convite_id + '|' + d.item_id];
       const p = precoNaQuantidade(r && r.faixas, q); const preco = p ? p.preco : 0;
-      out.push({ fornecedor: cv.fornecedor_nome || '', moeda: String(cv.moeda || 'USD').toUpperCase(), codigo: it.codigo, descricao: it.descricao || '', unidade: it.unidade || '', quantidade: q, preco, total: preco * q,
+      out.push({ fornecedor: cv.fornecedor_nome || '', moeda: String(cv.moeda || 'USD').toUpperCase(), codigo: it.codigo, descricao: it.descricao || '', unidade: it.unidade || '', medida: num(it.medida) > 0 ? num(it.medida) : null, medida_unidade: num(it.medida) > 0 ? (it.medida_unidade || 'm') : '', quantidade: q, preco, total: preco * q,
         prazo: r && r.lead_time_dias != null ? r.lead_time_dias : null, exige_certificado: !!it.exige_certificado, tem_certificado: !!(r && (r.tem_certificado || r.certificado_url)), semPreco: !p });
     });
     out.sort((a, b) => a.fornecedor.localeCompare(b.fornecedor) || String(a.codigo).localeCompare(String(b.codigo)));

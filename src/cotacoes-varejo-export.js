@@ -15,6 +15,7 @@
     });
   }
 
+  function textoMedida(l) { return l.medida > 0 ? l.medida.toLocaleString('pt-BR') + ' ' + (l.medida_unidade || 'm') : ''; }
   function textoCert(l) {
     if (l.tem_certificado) return 'Sim (sinalizou)';
     if (l.exige_certificado) return 'Exige — ainda não sinalizou';
@@ -53,27 +54,27 @@
     const wb = new ExcelJS.Workbook(); wb.creator = 'VP Gestão'; wb.created = new Date();
     const grupos = porFornecedor(linhas);
     const usados = new Set(['geral']);
-    const cab = ['Fornecedor', 'Moeda', 'Código', 'Descrição', 'Un.', 'Quantidade', 'Preço unit.', 'Total', 'Prazo (dias)', 'Certificado'];
-    const largura = [30, 8, 16, 52, 7, 12, 13, 15, 12, 26];
+    const cab = ['Fornecedor', 'Moeda', 'Código', 'Descrição', 'Un.', 'Quantidade', 'Medida por peça', 'Preço unit. (por peça)', 'Total', 'Prazo (dias)', 'Certificado'];
+    const largura = [30, 8, 16, 52, 7, 12, 14, 14, 15, 12, 26];
     const estiloCab = (ws) => {
       ws.columns = cab.map((h, i) => ({ header: h, width: largura[i] }));
       const r = ws.getRow(1); r.font = { bold: true }; r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFDE68A' } };
       ws.views = [{ state: 'frozen', ySplit: 1 }]; ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cab.length } };
     };
     const addLinha = (ws, l) => {
-      const row = ws.addRow([l.fornecedor, l.moeda, l.codigo, l.descricao, l.unidade, l.quantidade, l.semPreco ? null : l.preco, l.semPreco ? null : l.total, l.prazo, textoCert(l)]);
-      row.getCell(6).numFmt = '#,##0.###'; row.getCell(7).numFmt = '#,##0.0000'; row.getCell(8).numFmt = '#,##0.00';
-      if (l.semPreco) { row.getCell(7).value = 'sem preço'; row.getCell(7).font = { color: { argb: 'FFB91C1C' } }; }
+      const row = ws.addRow([l.fornecedor, l.moeda, l.codigo, l.descricao, l.unidade, l.quantidade, textoMedida(l), l.semPreco ? null : l.preco, l.semPreco ? null : l.total, l.prazo, textoCert(l)]);
+      row.getCell(6).numFmt = '#,##0.###'; row.getCell(8).numFmt = '#,##0.0000'; row.getCell(9).numFmt = '#,##0.00';
+      if (l.semPreco) { row.getCell(8).value = 'sem preço'; row.getCell(8).font = { color: { argb: 'FFB91C1C' } }; }
     };
     const wsG = wb.addWorksheet('Geral'); estiloCab(wsG);
     (linhas || []).forEach((l) => addLinha(wsG, l));
     wsG.addRow([]);
     const tm = totaisPorMoeda(grupos);
-    Object.keys(tm).forEach((m) => { const r = wsG.addRow(['TOTAL ' + m, m, '', '', '', '', '', tm[m]]); r.font = { bold: true }; r.getCell(8).numFmt = '#,##0.00'; });
+    Object.keys(tm).forEach((m) => { const r = wsG.addRow(['TOTAL ' + m, m, '', '', '', '', '', '', tm[m]]); r.font = { bold: true }; r.getCell(9).numFmt = '#,##0.00'; });
     grupos.forEach((g) => {
       const ws = wb.addWorksheet(nomeAba(g.fornecedor, usados)); estiloCab(ws);
       g.linhas.forEach((l) => addLinha(ws, l));
-      ws.addRow([]); const r = ws.addRow(['TOTAL ' + g.moeda, g.moeda, '', '', '', '', '', g.total]); r.font = { bold: true }; r.getCell(8).numFmt = '#,##0.00';
+      ws.addRow([]); const r = ws.addRow(['TOTAL ' + g.moeda, g.moeda, '', '', '', '', '', '', g.total]); r.font = { bold: true }; r.getCell(9).numFmt = '#,##0.00';
     });
     const buf = await wb.xlsx.writeBuffer();
     baixarBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nomeArquivo(lote, 'xlsx'));
@@ -85,7 +86,7 @@
     const J = window.jspdf && window.jspdf.jsPDF; if (!J) throw new Error('O gerador de PDF não carregou — recarregue a página.');
     const doc = new J({ orientation: 'landscape', unit: 'mm', format: 'a4' });
     const W = 297; const H = 210; const M = 10; const topo = 18; const base = H - 12;
-    const cols = [{ t: 'Código', w: 30 }, { t: 'Descrição', w: 120 }, { t: 'Un.', w: 12 }, { t: 'Quantidade', w: 25, r: true }, { t: 'Preço unit.', w: 28, r: true }, { t: 'Total', w: 32, r: true }, { t: 'Certificado', w: 30 }];
+    const cols = [{ t: 'Código', w: 30 }, { t: 'Descrição', w: 100 }, { t: 'Un.', w: 12 }, { t: 'Quantidade', w: 22, r: true }, { t: 'Medida/peça', w: 23, r: true }, { t: 'Preço unit.', w: 28, r: true }, { t: 'Total', w: 32, r: true }, { t: 'Certificado', w: 30 }];
     let y = topo; let pag = 1;
     const grupos = porFornecedor(linhas);
     const cabPag = () => {
@@ -109,7 +110,7 @@
         const desc = doc.splitTextToSize(String(l.descricao || ''), cols[1].w - 2); const alt = Math.max(5, desc.length * 3.6 + 1.5);
         if (y + alt > base) { novaPag(); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(g.fornecedor + ' (continuação)', M, y); y += 5; cabTab(); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); }
         let x = M + 1;
-        const celulas = [String(l.codigo), desc, String(l.unidade || ''), fmt(l.quantidade, 0), l.semPreco ? 'sem preço' : fmt(l.preco, 4), l.semPreco ? '—' : fmt(l.total, 2), textoCert(l)];
+        const celulas = [String(l.codigo), desc, String(l.unidade || ''), fmt(l.quantidade, 0), textoMedida(l) || '—', l.semPreco ? 'sem preço' : fmt(l.preco, 4), l.semPreco ? '—' : fmt(l.total, 2), textoCert(l)];
         celulas.forEach((v, i) => { const c = cols[i]; doc.text(v, c.r ? x + c.w - 2 : x, y, c.r ? { align: 'right' } : undefined); x += c.w; });
         doc.setDrawColor(220); doc.line(M, y + alt - 3.4, W - M, y + alt - 3.4); y += alt;
       });
@@ -122,5 +123,5 @@
     doc.save(nomeArquivo(lote, 'pdf'));
   }
 
-  window.CotacoesVarejoExport = { baixarExcel, baixarPDF, porFornecedor, totaisPorMoeda, textoCert, nomeArquivo };
+  window.CotacoesVarejoExport = { baixarExcel, baixarPDF, porFornecedor, totaisPorMoeda, textoCert, textoMedida, nomeArquivo };
 })();

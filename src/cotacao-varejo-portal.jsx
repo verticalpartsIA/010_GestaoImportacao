@@ -143,7 +143,7 @@ function Portal() {
   };
 
   /* Planilha (CSV abre no Excel): baixa com os nossos itens, o fornecedor preenche e importa de volta — sem digitar item por item. */
-  const CSV_COLS = ['ref', 'description', 'qty_needed', 'unit', 'certificate_required', 'has_certificate', 'unit_price', 'lead_time_days', 'remarks'];
+  const CSV_COLS = ['ref', 'description', 'qty_needed', 'unit', 'piece_size', 'piece_size_unit', 'certificate_required', 'has_certificate', 'unit_price', 'lead_time_days', 'remarks'];
   const temCertTxt = (i, x) => (i.exige_certificado ? (x && x.tem ? 'yes' : 'no') : '');
   const csvCel = (v) => { const s = v == null ? '' : String(v); return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   /* Excel (.xlsx) com a foto de cada item embutida: o trader pode encaminhar o arquivo à fábrica sem perder a referência visual. ExcelJS 4.4.0 (cdnjs), carregado só quando o fornecedor pede o Excel. */
@@ -166,7 +166,7 @@ function Portal() {
     try {
       const EJ = await carregarExcelJS();
       const wb = new EJ.Workbook(); const ws = wb.addWorksheet('Quotation');
-      const cols = [['photo', 20], ['ref', 18], ['description', 48], ['qty_needed', 11], ['unit', 8], ['certificate_required', 12], ['has_certificate', 12], ['unit_price', 12], ['lead_time_days', 12], ['remarks', 30], ['photo_url', 30]];
+      const cols = [['photo', 20], ['ref', 18], ['description', 48], ['qty_needed', 11], ['unit', 8], ['piece_size', 11], ['piece_size_unit', 11], ['certificate_required', 12], ['has_certificate', 12], ['unit_price', 12], ['lead_time_days', 12], ['remarks', 30], ['photo_url', 30]];
       ws.columns = cols.map(([header, width]) => ({ header, key: header, width }));
       /* Título com espaços no fim: se o fornecedor usar "ajustar largura da coluna" no Excel, a coluna A não encolhe e as fotos não passam por cima do ref. */
       ws.getCell('A1').value = 'photo' + ' '.repeat(20);
@@ -176,7 +176,7 @@ function Portal() {
       for (let k = 0; k < urls.length; k += 6) await Promise.all(urls.slice(k, k + 6).map(async (u) => { const im = await baixarImagem(u); if (im) cache[u] = { id: wb.addImage({ buffer: im.buffer, extension: im.extension }), w: im.w, h: im.h }; }));
       itens.forEach((i, idx) => {
         const x = form[i.id] || inicial(i, null); const u = fotoDe(i);
-        const row = ws.addRow({ photo: '', ref: i.codigo, description: descricaoEN(i), qty_needed: i.quantidade, unit: unidadeEN(i.unidade), certificate_required: i.exige_certificado ? 'yes' : 'no', has_certificate: temCertTxt(i, x), unit_price: x.f[0].preco === '' ? null : Number(String(x.f[0].preco).replace(',', '.')) || x.f[0].preco, lead_time_days: x.lt === '' ? null : Number(x.lt) || x.lt, remarks: x.obs, photo_url: u });
+        const row = ws.addRow({ photo: '', ref: i.codigo, description: descricaoEN(i), qty_needed: i.quantidade, unit: unidadeEN(i.unidade), piece_size: i.medida != null ? Number(i.medida) : '', piece_size_unit: i.medida != null ? (i.medida_unidade || 'm') : '', certificate_required: i.exige_certificado ? 'yes' : 'no', has_certificate: temCertTxt(i, x), unit_price: x.f[0].preco === '' ? null : Number(String(x.f[0].preco).replace(',', '.')) || x.f[0].preco, lead_time_days: x.lt === '' ? null : Number(x.lt) || x.lt, remarks: x.obs, photo_url: u });
         row.height = 80; row.alignment = { vertical: 'middle', wrapText: true };
         if (u && cache[u]) {
           /* Foto centralizada na célula A, tamanho fixo e proporção original (caixa 135 × 97 px dentro de 145 × 107). Posição em EMU exato (o ExcelJS erra posição fracionada). */
@@ -194,7 +194,7 @@ function Portal() {
   const unidadeEN = (u) => { const k = String(u || '').trim().toUpperCase(); return UNID_EN[k] || String(u || '').trim(); };
   const descricaoEN = (i) => String(i.obs_vp || '').trim() || i.descricao || '';
   const baixarPlanilha = () => {
-    const linhas = itens.map((i) => { const x = form[i.id] || inicial(i, null); return [i.codigo, descricaoEN(i), i.quantidade, unidadeEN(i.unidade), i.exige_certificado ? 'yes' : 'no', temCertTxt(i, x), x.f[0].preco, x.lt, x.obs]; });
+    const linhas = itens.map((i) => { const x = form[i.id] || inicial(i, null); return [i.codigo, descricaoEN(i), i.quantidade, unidadeEN(i.unidade), i.medida != null ? Number(i.medida) : '', i.medida != null ? (i.medida_unidade || 'm') : '', i.exige_certificado ? 'yes' : 'no', temCertTxt(i, x), x.f[0].preco, x.lt, x.obs]; });
     const csv = '\ufeff' + [CSV_COLS].concat(linhas).map((r) => r.map(csvCel).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = lote.numero + '-quotation.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
@@ -296,7 +296,7 @@ function Portal() {
                   <td style={td}><div style={{ display: 'flex', gap: 6 }}>{[i.foto_url, i.foto_url2].concat(i.fotos_manuais || []).filter(Boolean).map((u, k) => <a key={k} href={u} target="_blank" rel="noopener noreferrer" title="Click to enlarge"><img src={u} alt={i.codigo} style={{ width: 96, height: 96, objectFit: 'contain', background: '#fff', border: '1px solid #e5e5df', borderRadius: 6 }} /></a>)}{!i.foto_url && !(i.fotos_manuais || []).length && <div style={{ width: 64, height: 64, background: '#f0f0ec', borderRadius: 6 }} />}</div></td>
                   <td style={{ ...td, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{i.codigo}</td>
                   <td style={{ ...td, maxWidth: 260 }}>{i.descricao}{i.obs_vp && <div style={{ fontSize: 12, color: '#8a6d00', marginTop: 4, whiteSpace: 'pre-wrap' }}><b>VerticalParts:</b> {i.obs_vp}</div>}</td>
-                  <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}><b>{Number(i.quantidade).toLocaleString('en-US')}</b> {i.unidade || T('pcs')}<div style={{ fontSize: 10, color: '#666' }}>{T('we need')}</div></td>
+                  <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}><b>{Number(i.quantidade).toLocaleString('en-US')}</b> {i.unidade || T('pcs')}{i.medida != null && <div style={{ fontWeight: 700, color: '#92400e' }} title={T('Size of EACH piece. Quote the price per piece.')}>× {Number(i.medida).toLocaleString('en-US')} {i.medida_unidade || 'm'} {T('each')}</div>}<div style={{ fontSize: 10, color: '#666' }}>{T('we need')}</div></td>
                   <td style={{ ...td, minWidth: 130 }}>
                     <input style={{ ...inp, width: 110 }} inputMode="decimal" placeholder={moeda} value={x.f[0].preco} disabled={encerrado} onChange={(e) => setFaixa(i.id, 0, 'preco', e.target.value)} />
                   </td>
