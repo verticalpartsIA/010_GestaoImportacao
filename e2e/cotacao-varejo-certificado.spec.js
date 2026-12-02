@@ -68,4 +68,45 @@ test.describe('Portal do fornecedor › certificado', () => {
     await page.getByRole('button', { name: 'I agree' }).click();
     await expect(caixa).toBeChecked();
   });
+
+  /* Achado do Codex (PR #1489): certificado declarado por e-mail NÃO vem marcado no portal; o aceite formal só vale pelo pop-up. */
+  async function abrirComResposta(page, resposta) {
+    const dados = { ...DADOS, respostas: [{ item_id: 'i1', faixas: [{ min: 1, preco: 2 }], lead_time_dias: 30, ...resposta }] };
+    const enviado = { corpo: null };
+    await page.route('**/rest/v1/rpc/public_ivc_obter', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados) }));
+    await page.route('**/rest/v1/rpc/public_ivc_responder', (r) => { enviado.corpo = JSON.parse(r.request().postData() || '{}'); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, itens: 1 }) }); });
+    await page.route('**/rest/v1/rpc/public_ivc_visualizado', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: 'null' }));
+    await page.route('**/rest/v1/rpc/public_ivc_tratativas_listar', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await page.goto('/cotacao-varejo/e2e-token-aceite-' + Math.random().toString(16).slice(2, 8));
+    await expect(page.getByText('Certificate required', { exact: true })).toBeVisible({ timeout: 60_000 });
+    return enviado;
+  }
+
+  test('declarado por e-mail: caixa desmarcada com aviso; reenviar sem confirmar não altera o certificado', async ({ page }) => {
+    const enviado = await abrirComResposta(page, { tem_certificado: true, compromisso_certificado_em: null });
+    await expect(page.getByLabel('I have the certificate')).not.toBeChecked();
+    await expect(page.getByText('Declared by e-mail')).toBeVisible();
+    page.on('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: /Send quotation/i }).click();
+    await expect(page.getByText('Thank you! Your quotation was received.')).toBeVisible();
+    expect('tem_certificado' in enviado.corpo.p_respostas[0]).toBe(false);   // campo omitido: o servidor mantém o declarado
+  });
+
+  test('declarado por e-mail: marcar e aceitar o pop-up envia tem_certificado=true (o servidor carimba o aceite)', async ({ page }) => {
+    const enviado = await abrirComResposta(page, { tem_certificado: true, compromisso_certificado_em: null });
+    await page.getByLabel('I have the certificate').click();
+    await page.getByRole('button', { name: 'I agree' }).click();
+    await expect(page.getByLabel('I have the certificate')).toBeChecked();
+    await expect(page.getByText('Declared by e-mail')).toHaveCount(0);
+    page.on('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: /Send quotation/i }).click();
+    await expect(page.getByText('Thank you! Your quotation was received.')).toBeVisible();
+    expect(enviado.corpo.p_respostas[0].tem_certificado).toBe(true);
+  });
+
+  test('aceite já gravado no portal: caixa vem marcada e sem aviso', async ({ page }) => {
+    await abrirComResposta(page, { tem_certificado: true, compromisso_certificado_em: '2026-12-02T12:00:00Z' });
+    await expect(page.getByLabel('I have the certificate')).toBeChecked();
+    await expect(page.getByText('Declared by e-mail')).toHaveCount(0);
+  });
 });

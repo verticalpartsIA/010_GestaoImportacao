@@ -19,7 +19,7 @@ function sbc() { return window.__VP_SB.sb; }
 function inicial(item, resp) {
   const f = ((resp && resp.faixas) || []).slice(0, NFAIXAS).map((x) => ({ min: '1', preco: String(x.preco) }));
   while (f.length < NFAIXAS) f.push({ min: f.length === 0 ? '1' : '', preco: '' });
-  return { f, lt: resp && resp.lead_time_dias != null ? String(resp.lead_time_dias) : '', tem: !!(resp && resp.tem_certificado), cert: (resp && resp.certificado_url) ? { url: resp.certificado_url, nome: resp.certificado_nome || 'certificate' } : null, obs: (resp && resp.obs) || '', foto: (resp && resp.foto_fornecedor) || '', fotos: (resp && Array.isArray(resp.fotos_fornecedor)) ? resp.fotos_fornecedor : [] };
+  return { f, lt: resp && resp.lead_time_dias != null ? String(resp.lead_time_dias) : '', tem: !!(resp && resp.tem_certificado && resp.compromisso_certificado_em), declarado: !!(resp && resp.tem_certificado && !resp.compromisso_certificado_em), cert: (resp && resp.certificado_url) ? { url: resp.certificado_url, nome: resp.certificado_nome || 'certificate' } : null, obs: (resp && resp.obs) || '', foto: (resp && resp.foto_fornecedor) || '', fotos: (resp && Array.isArray(resp.fotos_fornecedor)) ? resp.fotos_fornecedor : [] };
 }
 function num(v) { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; }
 /* Preço que SOBE quando a quantidade sobe (provável erro de digitação, ex.: 3,70 → 37). Só avisa. */
@@ -122,10 +122,10 @@ function Portal() {
     const respostas = itens.map((i) => {
       const x = form[i.id];
       const faixas = x.f.filter((r) => num(r.preco) > 0).map((r) => ({ min: Math.max(1, num(r.min) || 1), preco: num(r.preco) }));
-      return { item_id: i.id, faixas, lead_time_dias: x.lt === '' ? null : Math.round(num(x.lt)), obs: x.obs, foto_fornecedor: x.foto, fotos_fornecedor: x.fotos, certificado_url: x.cert ? x.cert.url : null, certificado_nome: x.cert ? x.cert.nome : null, ...(i.exige_certificado ? { tem_certificado: !!x.tem } : {}) };
+      return { item_id: i.id, faixas, lead_time_dias: x.lt === '' ? null : Math.round(num(x.lt)), obs: x.obs, foto_fornecedor: x.foto, fotos_fornecedor: x.fotos, certificado_url: x.cert ? x.cert.url : null, certificado_nome: x.cert ? x.cert.nome : null, ...(i.exige_certificado && (x.tem || !x.declarado) ? { tem_certificado: !!x.tem } : {}) };
     }).filter((r) => r.faixas.length || r.lead_time_dias != null || r.obs || r.certificado_url || r.tem_certificado || (r.fotos_fornecedor || []).length);
     if (!respostas.length) { setErro(T('Fill in at least one price.')); setEnviando(false); return; }
-    const semCert = itens.filter((i) => i.exige_certificado && form[i.id] && form[i.id].f.some((r) => num(r.preco) > 0) && !form[i.id].cert && !form[i.id].tem);
+    const semCert = itens.filter((i) => i.exige_certificado && form[i.id] && form[i.id].f.some((r) => num(r.preco) > 0) && !form[i.id].cert && !form[i.id].tem && !form[i.id].declarado);
     if (semCert.length) { setErro(T('Certificate: please tick "I have the certificate" for ' + semCert.map((i) => i.codigo).join(', ') + ' before sending.')); setEnviando(false); return; }
     const fora = itens.filter((i) => form[i.id] && faixasForaDeOrdem(form[i.id].f));
     if (fora.length && !window.confirm(T('The price goes UP with quantity for: ' + fora.map((i) => i.codigo).join(', ') + '. Normally a larger quantity has a lower or equal price. Send anyway?'))) { setEnviando(false); return; }
@@ -311,6 +311,7 @@ function Portal() {
                         <label style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6, cursor: encerrado ? 'default' : 'pointer', fontWeight: 600 }}>
                           <input type="checkbox" checked={!!x.tem} disabled={encerrado} onChange={(e) => { if (e.target.checked) setCertFila([i.id]); else set(i.id, 'tem', false); }} /> {T('I have the certificate')}
                         </label>
+                        {x.declarado && !x.tem && !x.cert && <div style={{ fontSize: 11, color: '#8a6d00', marginBottom: 6 }}>{T('Declared by e-mail — tick the box above to confirm your commitment.')}</div>}
                         {x.cert ? (
                           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                             <a href={x.cert.url} target="_blank" rel="noopener noreferrer" style={{ wordBreak: 'break-all' }}>{x.cert.nome}</a>
