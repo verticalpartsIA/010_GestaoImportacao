@@ -709,9 +709,11 @@
     for (const r of respostas) {
       const preco = Number(r.preco) || 0;
       const faixas = preco > 0 ? [{ min: 1, preco }] : [];
-      if (!faixas.length && r.lead_time_dias == null && r.moq == null && !r.obs) continue;
+      if (!faixas.length && r.lead_time_dias == null && r.moq == null && !r.obs && r.tem_certificado !== true) continue;
       const ex = porItem[r.item_id];
       const linha = { faixas, lead_time_dias: r.lead_time_dias == null ? null : Math.round(r.lead_time_dias), moq: r.moq == null ? null : r.moq, obs: r.obs ? String(r.obs).slice(0, 2000) : null, rodada: convite.rodada || 1, updated_at: new Date().toISOString() };
+      /* Certificado declarado por e-mail: marca tem_certificado SEM a data de aceite (só o portal, com o pop-up, grava compromisso_certificado_em). Desmarcar não apaga o que já estava marcado. */
+      if (r.tem_certificado === true) linha.tem_certificado = true;
       if (ex) {
         const hist = ((convite.rodada || 1) > (ex.rodada || 1) && Array.isArray(ex.faixas) && ex.faixas.length)
           ? (ex.historico || []).concat([{ rodada: ex.rodada, faixas: ex.faixas, lead_time_dias: ex.lead_time_dias, moq: ex.moq, em: ex.updated_at }]) : (ex.historico || []);

@@ -231,5 +231,21 @@
     return out;
   }
 
-  window.CotacoesVarejoCalc = { lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido };
+
+  /* Planilha do portal (CSV/Excel já lida em linhas; 1ª linha = cabeçalho): ids dos itens que EXIGEM certificado e vêm com
+     has_certificate = yes. Nunca marca direto: o portal abre o pop-up de compromisso para a pessoa confirmar. Item que não exige é ignorado. */
+  function itensParaConfirmarCertificado(rows, itens) {
+    const cab = ((rows && rows[0]) || []).map((h) => String(h).trim().toLowerCase());
+    const cRef = cab.indexOf('ref'); const cCert = cab.indexOf('has_certificate');
+    if (cRef < 0 || cCert < 0) return [];
+    const out = [];
+    (rows || []).slice(1).forEach((r) => {
+      const it = (itens || []).find((i) => String(i.codigo).toUpperCase() === String(r[cRef] == null ? '' : r[cRef]).trim().toUpperCase());
+      if (!it || !it.exige_certificado) return;
+      if (/^(yes|y|sim|true|1)$/i.test(String(r[cCert] == null ? '' : r[cCert]).trim()) && !out.includes(it.id)) out.push(it.id);
+    });
+    return out;
+  }
+
+  window.CotacoesVarejoCalc = { lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
 }());

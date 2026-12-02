@@ -202,3 +202,11 @@ test('linhas do pedido: uma por fornecedor/item com preço da faixa e total', ()
   assert.equal(L.length, 2); assert.equal(L[0].codigo, 'A1'); assert.equal(L[1].preco, 1.5); assert.equal(L[1].total, 150);
   assert.equal(L[1].tem_certificado, true); assert.equal(L[1].moeda, 'USD');
 });
+
+test('planilha do portal: só item que EXIGE certificado com has_certificate=yes pede confirmação (nunca marca direto)', () => {
+  const itens = [{ id: 'a', codigo: 'AAA', exige_certificado: true }, { id: 'b', codigo: 'BBB', exige_certificado: false }, { id: 'c', codigo: 'CCC', exige_certificado: true }, { id: 'd', codigo: 'DDD', exige_certificado: true }];
+  const rows = [['ref', 'description', 'has_certificate'], ['aaa', 'x', 'YES'], ['BBB', 'x', 'yes'], ['CCC', 'x', 'no'], ['DDD', 'x', ''], ['ZZZ', 'x', 'yes'], ['AAA', 'repetido', 'yes']];
+  assert.deepEqual(C.itensParaConfirmarCertificado(rows, itens), ['a']);
+  assert.deepEqual(C.itensParaConfirmarCertificado([['ref', 'unit_price'], ['AAA', '1']], itens), []);   // planilha antiga, sem a coluna
+  assert.deepEqual(C.itensParaConfirmarCertificado([], itens), []);
+});
