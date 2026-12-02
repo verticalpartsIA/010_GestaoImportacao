@@ -14,7 +14,7 @@
 - O 1º segmento (**módulo**) vem do `BREADCRUMB_MAP` do `shell.jsx` via `MODULE_SLUG` do `router.js`; só o 2º segmento (a rota) decide o que abre.
 - A **aba padrão** deixa a URL limpa (sem o último segmento). Aba inválida na URL cai na padrão.
 - Abas entram na URL com `window.useRouteTab(rota, padrão, [válidas], comId?)` (em `router.js`).
-- Rotas no roteador: **93** · itens de menu: **78** · telas com abas na URL: **18**.
+- Rotas no roteador: **93** · itens de menu: **78** · telas com abas na URL: **19**.
 
 ## Verificações automáticas
 
@@ -156,7 +156,7 @@
 
 | Item do menu | Rota | Endereço | Abas (padrão em **negrito**) | Detalhe por id |
 |---|---|---|---|---|
-| Pedidos com Quadro | `quadros-pedidos` | `/quadros-de-comando/quadros-pedidos` | — | — |
+| Pedidos com Quadro | `quadros-pedidos` | `/quadros-de-comando/quadros-pedidos[/<aba>]` | **ativos**, arquivados | — |
 | Separação PV QC | `quadros-separacao` | `/quadros-de-comando/quadros-separacao` | — | — |
 | Separação FAB QC | `quadros-separacao-fab` | `/quadros-de-comando/quadros-separacao-fab` | — | — |
 | Fabricação QC | `evolucao-fabricacao` | `/quadros-de-comando/evolucao-fabricacao` | — | — |
@@ -200,10 +200,10 @@ Navegação por `setRoute("destino")` com destino fixo no código. (Destinos cal
 | (? em central-documentos.jsx) | (acionado por um handler — ver o código) | `rh-homologacao` | `/rh/rh-homologacao` | `central-documentos.jsx:86` |
 | (App em app.jsx) | (acionado por um handler — ver o código) | `dashboard` | `/geral/dashboard` | `app.jsx:353` |
 | (CardContratoInstalador em dossier-obra.jsx) | Abrir no Jurídico → | `contrato-instalador` | `/juridico/contrato-instalador` | `dossier-obra.jsx:600` |
-| (CVDetalhe em cotacoes-varejo.jsx) | (acionado por um handler — ver o código) | `cadastro-fornecedores` | `/cadastros/cadastro-fornecedores` | `cotacoes-varejo.jsx:666` |
+| (CVDetalhe em cotacoes-varejo.jsx) | (acionado por um handler — ver o código) | `cadastro-fornecedores` | `/cadastros/cadastro-fornecedores` | `cotacoes-varejo.jsx:853` |
 | (CVLista em cotacoes-varejo.jsx) | Ir para Importação Varejo | `compras` | `/logistica/compras` | `cotacoes-varejo.jsx:60` |
 | (DetalheView em solicitacoes-produto.jsx) | (acionado por um handler — ver o código) | `ficha-tecnica` | `/engenharia/ficha-tecnica` | `solicitacoes-produto.jsx:955` |
-| (FtGenerator em ficha-tecnica.jsx) | (acionado por um handler — ver o código) | `solicitacoes-produto` | `/engenharia/solicitacoes-produto` | `ficha-tecnica.jsx:598` |
+| (FtGenerator em ficha-tecnica.jsx) | (acionado por um handler — ver o código) | `solicitacoes-produto` | `/engenharia/solicitacoes-produto` | `ficha-tecnica.jsx:618` |
 | (irParaContratoInstalador em pagamentos-instalador.jsx) | (acionado por um handler — ver o código) | `contrato-instalador` | `/juridico/contrato-instalador` | `pagamentos-instalador.jsx:22` |
 | (LeadDetailView em comercial.jsx) | (acionado por um handler — ver o código) | `dossier-obra` | `/engenharia/dossier-obra` | `comercial.jsx:1205` |
 | (LeadDetailView em comercial.jsx) | (acionado por um handler — ver o código) | `dossier-obra` | `/engenharia/dossier-obra` | `comercial.jsx:1221` |
@@ -239,18 +239,18 @@ Navegação por `setRoute("destino")` com destino fixo no código. (Destinos cal
 | formulario-elevador, formulario-escada, formulario-esteira | (acionado por um handler — ver o código) | `controle-cotacoes` | `/comercial/controle-cotacoes` | `formulario-elevador.jsx:2233` |
 | formulario-elevador, formulario-escada, formulario-esteira | (acionado por um handler — ver o código) | `formularios` | `/comercial/formularios` | `formulario-elevador.jsx:2231` |
 | formulario-quadro-comando | (acionado por um handler — ver o código) | `formularios` | `/comercial/formularios` | `quadro-comando.jsx:1203` |
-| importacao | (acionado por um handler — ver o código) | `importacao-detail` | `/gestao-importacao/importacao-detail` | `logistica.jsx:496` |
-| importacao | (acionado por um handler — ver o código) | `importacao-detail` | `/gestao-importacao/importacao-detail` | `logistica.jsx:547` |
-| importacao | (acionado por um handler — ver o código) | `importacao-detail` | `/gestao-importacao/importacao-detail` | `logistica.jsx:572` |
-| importacao | Mapa de navios | `importacao-rastreamento` | `/gestao-importacao/importacao-rastreamento` | `logistica.jsx:407` |
-| importacao | Inbox | `inbox` | `/geral/inbox` | `logistica.jsx:406` |
-| importacao-detail | Ver no Financeiro | `financeiro` | `/adm-financeiro/financeiro` | `logistica.jsx:845` |
-| importacao-detail | (acionado por um handler — ver o código) | `importacao` | `/gestao-importacao/importacao` | `logistica.jsx:656` |
-| importacao-detail | Voltar para Importação | `importacao` | `/gestao-importacao/importacao` | `logistica.jsx:661` |
-| importacao-rastreamento | Voltar para Importação | `importacao` | `/gestao-importacao/importacao` | `logistica.jsx:1066` |
-| importacao-rastreamento | Abrir embarque | `importacao-detail` | `/gestao-importacao/importacao-detail` | `logistica.jsx:1178` |
-| inbox | Voltar | `dashboard` | `/geral/dashboard` | `logistica.jsx:2401` |
-| inbox | (acionado por um handler — ver o código) | `linha-do-tempo` | `/engenharia/linha-do-tempo` | `logistica.jsx:2109` |
+| importacao | (acionado por um handler — ver o código) | `importacao-detail` | `/gestao-importacao/importacao-detail` | `embarques-logistica.jsx:498` |
+| importacao | (acionado por um handler — ver o código) | `importacao-detail` | `/gestao-importacao/importacao-detail` | `embarques-logistica.jsx:549` |
+| importacao | (acionado por um handler — ver o código) | `importacao-detail` | `/gestao-importacao/importacao-detail` | `embarques-logistica.jsx:574` |
+| importacao | Mapa de navios | `importacao-rastreamento` | `/gestao-importacao/importacao-rastreamento` | `embarques-logistica.jsx:409` |
+| importacao | Inbox | `inbox` | `/geral/inbox` | `embarques-logistica.jsx:408` |
+| importacao-detail | Ver no Financeiro | `financeiro` | `/adm-financeiro/financeiro` | `embarques-logistica.jsx:847` |
+| importacao-detail | (acionado por um handler — ver o código) | `importacao` | `/gestao-importacao/importacao` | `embarques-logistica.jsx:658` |
+| importacao-detail | Voltar para Importação | `importacao` | `/gestao-importacao/importacao` | `embarques-logistica.jsx:663` |
+| importacao-rastreamento | Voltar para Importação | `importacao` | `/gestao-importacao/importacao` | `rastreio-maritimo.jsx:218` |
+| importacao-rastreamento | Abrir embarque | `importacao-detail` | `/gestao-importacao/importacao-detail` | `rastreio-maritimo.jsx:330` |
+| inbox | Voltar | `dashboard` | `/geral/dashboard` | `logistica.jsx:880` |
+| inbox | (acionado por um handler — ver o código) | `linha-do-tempo` | `/engenharia/linha-do-tempo` | `logistica.jsx:586` |
 | instalacao | (acionado por um handler — ver o código) | `dossier-obra` | `/engenharia/dossier-obra` | `operacoes.jsx:850` |
 | juridico | (acionado por um handler — ver o código) | `contrato-editor` | `/juridico/contrato-editor` | `operacoes.jsx:361` |
 | juridico | (acionado por um handler — ver o código) | `contrato-venda-equipamentos` | `/juridico/contrato-venda-equipamentos` | `operacoes.jsx:359` |
@@ -279,6 +279,7 @@ São abas de formulário/modal, filtros, modos de visualização e passos de ass
 | Onde | Componente | Estado | Valor inicial | Rotas que o exibem |
 |---|---|---|---|---|
 | `analise-tecnica.jsx:7` | AnaliseTecnicaWizard | `step` | `0` | (modal/componente interno) |
+| `boletos-avisos.jsx:151` | BoletosAvisosPage | `painel` | `{ casos: [], tratativas: [], e` | `boletos-avisos` |
 | `comercial.jsx:660` | LeadsPage | `view` | `"lista"` | `leads` |
 | `cotacoes-fornecedor.jsx:76` | CotacoesFornecedorPage | `tab` | `'todos'` | `cotacoes-fornecedor` |
 | `decisoes.jsx:306` | DecisoesPage | `modoAdmin` | `false` | `decisoes` |
@@ -289,12 +290,12 @@ São abas de formulário/modal, filtros, modos de visualização e passos de ass
 | `ims.jsx:75` | IMSForm | `tab` | `'identificacao'` | `ims-importacao` |
 | `ims.jsx:342` | IMSPage | `activeTab` | `'todos'` | `ims-importacao` |
 | `lista-fios.jsx:46` | ListaFiosView | `aba` | `'fios'` | (modal/componente interno) |
-| `logistica.jsx:1927` | EmailInbox | `modoCompose` | `'responder'` | `inbox` |
+| `logistica.jsx:404` | EmailInbox | `modoCompose` | `'responder'` | `inbox` |
 | `ncm-catalogo.jsx:574` | NcmKanbanPage | `view` | `"kanban"` | `ncm-kanban` |
 | `pi.jsx:451` | PIForm | `tab` | `'id'` | `pi-importacao` |
 | `precificacao-elevador.jsx:551` | ModalAcrescentarEquipamento | `modo` | `grupos.length ? 'identico' : '` | (modal/componente interno) |
 | `precificacao-memoria.jsx:46` | PZMemoriaCalculo | `aba` | `'resumo'` | (modal/componente interno) |
-| `proposta-form.jsx:1432` | S_Conteudo | `aba` | `null` | (modal/componente interno) |
+| `proposta-form.jsx:1437` | S_Conteudo | `aba` | `null` | (modal/componente interno) |
 | `recibo-instalador-app.jsx:62` | ReciboApp | `modo` | `'assinar'` | (modal/componente interno) |
 | `rfq.jsx:22` | RFQForm | `modoGlobal` | `!!(initialData && initialData.` | `rfq-importacao` |
 | `solicitacoes-compra.jsx:18` | SCModalAlocar | `modo` | `'novo'` | (modal/componente interno) |
