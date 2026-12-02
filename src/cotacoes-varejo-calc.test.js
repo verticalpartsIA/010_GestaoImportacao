@@ -154,3 +154,51 @@ test('lotes em andamento: conta rascunho e em cotação; aprovado e cancelado fi
   assert.deepEqual(r, { total: 3, rascunho: 1, emCotacao: 2 });
   assert.deepEqual(C.lotesEmAndamento(undefined), { total: 0, rascunho: 0, emCotacao: 0 });
 });
+
+test('ajuste pós-aprovação: P.I. só é mexida se ainda for rascunho automático com número provisório', () => {
+  assert.equal(C.piRascunhoEditavel({ numero_pi: 'RASCUNHO-COTV-0027-1', producao: { rascunho_auto: true } }), true);
+  assert.equal(C.piRascunhoEditavel({ numero_pi: 'SCVP260101', producao: { rascunho_auto: true } }), false);
+  assert.equal(C.piRascunhoEditavel({ numero_pi: 'RASCUNHO-X', producao: { rascunho_auto: false } }), false);
+  assert.equal(C.piRascunhoEditavel(null), false);
+});
+
+test('ajuste pós-aprovação: plano separa novo, alterado, removido, igual e bloqueado', () => {
+  const pi = (n, itens, extra) => ({ numero_pi: n, producao: { rascunho_auto: true }, itens, ...extra });
+  const reqs = [
+    { convite_id: 'A', pi_id: 'p1', pi_numero: 'RASCUNHO-1' }, { convite_id: 'B', pi_id: 'p2', pi_numero: 'RASCUNHO-2' },
+    { convite_id: 'C', pi_id: 'p3', pi_numero: 'RASCUNHO-3' }, { convite_id: 'D', pi_id: 'p4', pi_numero: 'SCVP1' }, { convite_id: 'E', pi_id: 'p5', cancelado: true },
+  ];
+  const pis = {
+    p1: pi('RASCUNHO-1', [{ codigo_produto: 'X1', quantidade: 10, valor_unitario: 2 }]),
+    p2: pi('RASCUNHO-2', [{ codigo_produto: 'X2', quantidade: 5, valor_unitario: 3 }]),
+    p3: pi('RASCUNHO-3', [{ codigo_produto: 'X3', quantidade: 1, valor_unitario: 1 }]),
+    p4: pi('SCVP1', [{ codigo_produto: 'X4', quantidade: 1, valor_unitario: 1 }]),
+  };
+  const por = {
+    A: { itens: [{ codigo: 'x1', quantidade: 10, preco: 2 }] },          // igual
+    B: { itens: [{ codigo: 'X2', quantidade: 8, preco: 3 }] },           // quantidade mudou
+    D: { itens: [{ codigo: 'X4', quantidade: 9, preco: 1 }] },           // P.I. confirmada → bloqueia
+    F: { itens: [{ codigo: 'X9', quantidade: 1, preco: 1 }] },           // fornecedor novo
+  };                                                                      // C saiu (removido)
+  const r = C.planoAjuste(reqs, pis, por);
+  assert.deepEqual(r.iguais, ['A']); assert.deepEqual(r.alterados, ['B']); assert.deepEqual(r.removidos, ['C']);
+  assert.deepEqual(r.novos, ['F']); assert.equal(r.bloqueados.length, 1); assert.equal(r.bloqueados[0].convite_id, 'D');
+});
+
+test('ajuste pós-aprovação: "Comprado" só é achado se houver exatamente uma linha candidata', () => {
+  const ap = '2026-11-20T12:00:00Z';
+  const L = (id, q, em, extra) => ({ id, codigo: 'ABC', quantidade: q, criado_em: em, recebido: false, origem: 'manual', ...extra });
+  assert.equal(C.acharCompradoDoLote([L(1, 10, '2026-11-20T12:01:00Z')], 'abc', 10, ap).id, 1);
+  assert.equal(C.acharCompradoDoLote([L(1, 10, '2026-11-20T12:01:00Z'), L(2, 10, '2026-11-20T12:02:00Z')], 'ABC', 10, ap), null);
+  assert.equal(C.acharCompradoDoLote([L(1, 10, '2026-11-01T12:00:00Z')], 'ABC', 10, ap), null);
+  assert.equal(C.acharCompradoDoLote([L(1, 11, '2026-11-20T12:01:00Z')], 'ABC', 10, ap), null);
+});
+
+test('linhas do pedido: uma por fornecedor/item com preço da faixa e total', () => {
+  const itens = [{ id: 'i1', codigo: 'B1', descricao: 'Bolt', unidade: 'pcs', exige_certificado: true }, { id: 'i2', codigo: 'A1', descricao: 'Axle' }];
+  const convs = [{ id: 'c1', fornecedor_nome: 'Zeta', moeda: 'usd' }];
+  const resp = { 'c1|i1': { faixas: [{ min: 1, preco: 2 }, { min: 100, preco: 1.5 }], tem_certificado: true }, 'c1|i2': { faixas: [{ min: 1, preco: 4 }] } };
+  const L = C.linhasDoPedido(itens, [{ item_id: 'i1', convite_id: 'c1', quantidade: 100 }, { item_id: 'i2', convite_id: 'c1', quantidade: 3 }, { item_id: 'i2', convite_id: 'c1', quantidade: 0 }], resp, convs);
+  assert.equal(L.length, 2); assert.equal(L[0].codigo, 'A1'); assert.equal(L[1].preco, 1.5); assert.equal(L[1].total, 150);
+  assert.equal(L[1].tem_certificado, true); assert.equal(L[1].moeda, 'USD');
+});

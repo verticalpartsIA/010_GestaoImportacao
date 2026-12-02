@@ -19,7 +19,7 @@ function sbc() { return window.__VP_SB.sb; }
 function inicial(item, resp) {
   const f = ((resp && resp.faixas) || []).slice(0, NFAIXAS).map((x) => ({ min: '1', preco: String(x.preco) }));
   while (f.length < NFAIXAS) f.push({ min: f.length === 0 ? '1' : '', preco: '' });
-  return { f, lt: resp && resp.lead_time_dias != null ? String(resp.lead_time_dias) : '', cert: (resp && resp.certificado_url) ? { url: resp.certificado_url, nome: resp.certificado_nome || 'certificate' } : null, obs: (resp && resp.obs) || '', foto: (resp && resp.foto_fornecedor) || '', fotos: (resp && Array.isArray(resp.fotos_fornecedor)) ? resp.fotos_fornecedor : [] };
+  return { f, lt: resp && resp.lead_time_dias != null ? String(resp.lead_time_dias) : '', tem: !!(resp && resp.tem_certificado), cert: (resp && resp.certificado_url) ? { url: resp.certificado_url, nome: resp.certificado_nome || 'certificate' } : null, obs: (resp && resp.obs) || '', foto: (resp && resp.foto_fornecedor) || '', fotos: (resp && Array.isArray(resp.fotos_fornecedor)) ? resp.fotos_fornecedor : [] };
 }
 function num(v) { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; }
 /* Preço que SOBE quando a quantidade sobe (provável erro de digitação, ex.: 3,70 → 37). Só avisa. */
@@ -42,6 +42,7 @@ function Portal() {
   const [feito, setFeito] = useState(false);
   const [erro, setErro] = useState(null);
   const [subindo, setSubindo] = useState(null);
+  const [certItem, setCertItem] = useState(null);   // item cujo compromisso de certificado está no pop-up
   const [busca, setBusca] = useState('');
   const [aviso, setAviso] = useState(null);
   const [gerando, setGerando] = useState(false);
@@ -58,7 +59,7 @@ function Portal() {
         // (senão é um rascunho velho de uma versão já enviada/renegociada). Vale também para item já respondido (edição ainda não enviada).
         const salvo = JSON.parse(localStorage.getItem('ivc-rascunho:' + token) || 'null');
         if (salvo && salvo.v === 2 && salvo.rodada === data.convite.rodada && (salvo.respondido_em || null) === (data.convite.respondido_em || null)) {
-          data.itens.forEach((i) => { const sv = salvo.form && salvo.form[i.id]; if (sv && Array.isArray(sv.f) && sv.f.length === NFAIXAS) f[i.id] = sv; });
+          data.itens.forEach((i) => { const sv = salvo.form && salvo.form[i.id]; if (sv && Array.isArray(sv.f) && sv.f.length === NFAIXAS) f[i.id] = { ...f[i.id], ...sv }; });
         }
       } catch (e) { /* sem rascunho */ }
       setForm(f);
@@ -121,11 +122,11 @@ function Portal() {
     const respostas = itens.map((i) => {
       const x = form[i.id];
       const faixas = x.f.filter((r) => num(r.preco) > 0).map((r) => ({ min: Math.max(1, num(r.min) || 1), preco: num(r.preco) }));
-      return { item_id: i.id, faixas, lead_time_dias: x.lt === '' ? null : Math.round(num(x.lt)), obs: x.obs, foto_fornecedor: x.foto, fotos_fornecedor: x.fotos, certificado_url: x.cert ? x.cert.url : null, certificado_nome: x.cert ? x.cert.nome : null };
-    }).filter((r) => r.faixas.length || r.lead_time_dias != null || r.obs || r.certificado_url || (r.fotos_fornecedor || []).length);
+      return { item_id: i.id, faixas, lead_time_dias: x.lt === '' ? null : Math.round(num(x.lt)), obs: x.obs, foto_fornecedor: x.foto, fotos_fornecedor: x.fotos, certificado_url: x.cert ? x.cert.url : null, certificado_nome: x.cert ? x.cert.nome : null, ...(i.exige_certificado ? { tem_certificado: !!x.tem } : {}) };
+    }).filter((r) => r.faixas.length || r.lead_time_dias != null || r.obs || r.certificado_url || r.tem_certificado || (r.fotos_fornecedor || []).length);
     if (!respostas.length) { setErro(T('Fill in at least one price.')); setEnviando(false); return; }
-    const semCert = itens.filter((i) => i.exige_certificado && form[i.id] && form[i.id].f.some((r) => num(r.preco) > 0) && !form[i.id].cert);
-    if (semCert.length) { setErro(T('Certificate required: please attach the certificate for ' + semCert.map((i) => i.codigo).join(', ') + ' before sending.')); setEnviando(false); return; }
+    const semCert = itens.filter((i) => i.exige_certificado && form[i.id] && form[i.id].f.some((r) => num(r.preco) > 0) && !form[i.id].cert && !form[i.id].tem);
+    if (semCert.length) { setErro(T('Certificate: please tick "I have the certificate" for ' + semCert.map((i) => i.codigo).join(', ') + ' before sending.')); setEnviando(false); return; }
     const fora = itens.filter((i) => form[i.id] && faixasForaDeOrdem(form[i.id].f));
     if (fora.length && !window.confirm(T('The price goes UP with quantity for: ' + fora.map((i) => i.codigo).join(', ') + '. Normally a larger quantity has a lower or equal price. Send anyway?'))) { setEnviando(false); return; }
     const semFoto = respostas.filter((r) => r.faixas.length && !(r.fotos_fornecedor || []).length).length;
@@ -133,7 +134,7 @@ function Portal() {
     const { data, error } = await sbc().rpc('public_ivc_responder', { p_token: token, p_respostas: respostas, p_moeda: moeda });
     setEnviando(false);
     if (error || !data || !data.ok) {
-      if (error && /certificado_obrigatorio/.test(error.message || '')) { setErro(T('Certificate required: attach the certificate of every item marked "Certificate required" that has a price.')); return; }
+      if (error && /certificado_obrigatorio/.test(error.message || '')) { setErro(T('Certificate: tick "I have the certificate" for every item marked "Certificate required" that has a price.')); return; }
       setErro(data && data.erro === 'cotacao_encerrada' ? T('This quotation is closed.') : T('Could not save. Try again.'));
       return;
     }
@@ -251,7 +252,7 @@ function Portal() {
       {encerrado && <div style={{ background: '#fdecec', border: '1px solid #e49a9a', padding: 14, borderRadius: 10, marginTop: 14 }}><b>{T('This quotation is closed.')}</b></div>}
 
       <p style={{ fontSize: 13, lineHeight: 1.5, margin: '14px 2px' }}>
-        {T('Enter the UNIT price of each item. The "Qty" column is how many we need. Enter the price of ONE piece; the total is calculated for the quantity we need. Lead time in days. Items marked "Certificate required" need their certificate attached before you send.')}
+        {T('Enter the UNIT price of each item. The "Qty" column is how many we need. Enter the price of ONE piece; the total is calculated for the quantity we need. Lead time in days. For items marked "Certificate required", tick "I have the certificate" (you can send the certificate later, as agreed; attaching it now is optional).')}
       </p>
 
       <div style={{ margin: '0 0 10px', fontSize: 13 }}>
@@ -303,6 +304,9 @@ function Portal() {
                     {!i.exige_certificado ? <span style={{ fontSize: 12, color: '#888' }}>{T('Not required')}</span> : (
                       <div style={{ fontSize: 12 }}>
                         <div style={{ color: '#b45309', fontWeight: 700, marginBottom: 4 }}>{T('Certificate required')}</div>
+                        <label style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6, cursor: encerrado ? 'default' : 'pointer', fontWeight: 600 }}>
+                          <input type="checkbox" checked={!!x.tem} disabled={encerrado} onChange={(e) => { if (e.target.checked) setCertItem(i.id); else set(i.id, 'tem', false); }} /> {T('I have the certificate')}
+                        </label>
                         {x.cert ? (
                           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                             <a href={x.cert.url} target="_blank" rel="noopener noreferrer" style={{ wordBreak: 'break-all' }}>{x.cert.nome}</a>
@@ -310,7 +314,7 @@ function Portal() {
                           </div>
                         ) : (!encerrado && (
                           <label style={{ display: 'inline-block', padding: '5px 10px', border: '1px dashed #b45309', borderRadius: 6, cursor: 'pointer', background: '#fffbeb' }}>
-                            {subindo === 'cert:' + i.id ? '…' : T('Attach certificate')}
+                            {subindo === 'cert:' + i.id ? '…' : T('Attach certificate (optional)')}
                             <input type="file" accept="application/pdf,image/*" style={{ display: 'none' }} disabled={subindo === 'cert:' + i.id} onChange={(e) => { addCert(i.id, e.target.files && e.target.files[0]); e.target.value = ''; }} />
                           </label>
                         ))}
@@ -354,6 +358,19 @@ function Portal() {
         </div>
       )}
       <Mensagens token={token} encerrado={encerrado} />
+      {certItem && (
+        <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.55)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div style={{ background: '#fff', borderRadius: 12, maxWidth: 520, width: '100%', padding: 22, borderTop: '5px solid #f6c000', boxShadow: '0 10px 40px rgba(0,0,0,.35)' }}>
+            <h2 style={{ margin: '0 0 10px', fontSize: 17 }}>{T('Certificate commitment')}</h2>
+            <p style={{ fontSize: 14, lineHeight: 1.55, margin: '0 0 10px' }}>{T('By confirming that you possess the required certificate, you agree to provide it to VerticalParts. Please note that the purchase can only be finalized once the certificate has been received and validated.')}</p>
+            <p style={{ fontSize: 14, lineHeight: 1.55, margin: '0 0 16px' }}>{T('Failure to provide the certificate may result in the cancellation of your purchase, even if your quote has already been approved.')}</p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button type="button" onClick={() => setCertItem(null)} style={{ background: '#fff', border: '1px solid #bbb', padding: '8px 18px', borderRadius: 8, cursor: 'pointer' }}>{T('Cancel')}</button>
+              <button type="button" onClick={() => { set(certItem, 'tem', true); setCertItem(null); }} style={{ background: '#f6c000', border: 0, padding: '8px 18px', fontWeight: 800, borderRadius: 8, cursor: 'pointer' }}>{T('I agree')}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

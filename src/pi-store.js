@@ -336,8 +336,39 @@
     return data;
   }
 
+
+  /* Ajuste do pedido aprovado (Cotações de Varejo): troca só os ITENS de uma P.I. que ainda é rascunho automático com número
+     provisório. Mantém tudo o mais (taxas, pagamentos, anexos). P.I. já confirmada/alterada à mão → recusa (a pessoa edita na P.I.). */
+  async function atualizarItensDeRascunhoDeLote(id, itens, nota) {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const { data: pi, error: e0 } = await c.from('pi_importacao').select('id, numero_pi, producao, taxas, moeda, observacoes').eq('id', id).maybeSingle();
+    if (e0) throw e0;
+    if (!pi) throw new Error('P.I. não encontrada.');
+    if (!ehRascunhoAutomatico(pi) || !String(pi.numero_pi || '').startsWith(PREFIXO_RASCUNHO)) throw new Error('A P.I. ' + pi.numero_pi + ' já foi confirmada — ajuste os itens direto nela.');
+    const linhas = await Promise.all((itens || []).map(async (i) => {
+      let p = null; try { p = await buscarProdutoPorCodigo(i.codigo); } catch (e) { /* segue sem cadastro */ }
+      const q = Number(i.quantidade) || 0; const v = Number(i.preco) || 0;
+      return { descricao_produto: i.descricao || (p && p.descricao) || '', codigo_produto: i.codigo, quantidade: q, unidade_medida: (p && p.unidade) || i.unidade || 'un', ncm: (p && p.ncm) || '', valor_unitario: v, valor_total: q * v };
+    }));
+    const sub = calcTotalGeral(linhas);
+    const total = sub + calcTotalTaxas(pi.taxas || [], sub, pi.moeda || 'USD');
+    const obs = (pi.observacoes ? pi.observacoes + '\n' : '') + (nota || '');
+    const { error } = await c.from('pi_importacao').update({ itens: linhas, valor_total: total, observacoes: obs || null, updated_at: new Date().toISOString() }).eq('id', id);
+    if (error) throw error;
+    if (window.VPLog) window.VPLog.registrar({ modulo: 'P.I.', acao: 'Ajustou itens da P.I. em rascunho (pedido do lote reaberto)', alvo: pi.numero_pi, alvo_id: id, detalhe: { itens: linhas.length } });
+  }
+  async function removerRascunhoDeLote(id) {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const { data: pi, error: e0 } = await c.from('pi_importacao').select('id, numero_pi, producao, embarque_id').eq('id', id).maybeSingle();
+    if (e0) throw e0;
+    if (!pi) return;
+    if (!ehRascunhoAutomatico(pi) || !String(pi.numero_pi || '').startsWith(PREFIXO_RASCUNHO) || pi.embarque_id) throw new Error('A P.I. ' + pi.numero_pi + ' já foi confirmada ou vinculada a embarque — exclua/ajuste direto nela.');
+    await remover(id);
+    if (window.VPLog) window.VPLog.registrar({ modulo: 'P.I.', acao: 'Excluiu P.I. em rascunho (fornecedor saiu do pedido do lote)', alvo: pi.numero_pi, alvo_id: id });
+  }
+
   window.PIStore = {
-    criarRascunhoDeLote, buscarProdutoPorCodigo, criarRascunhoAutomatico, sincronizarRascunhosAutomaticos, ehRascunhoAutomatico,
+    criarRascunhoDeLote, atualizarItensDeRascunhoDeLote, removerRascunhoDeLote, buscarProdutoPorCodigo, criarRascunhoAutomatico, sincronizarRascunhosAutomaticos, ehRascunhoAutomatico,
     listarTodas, obter, criar, atualizar, remover, vincularEmbarque,
     uploadAnexoProducao, removerAnexoProducao,
     calcItemTotal, calcTotalGeral, somaPagamentosAdicionais, fmtMoeda,
