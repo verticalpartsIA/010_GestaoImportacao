@@ -6,18 +6,18 @@
 >
 > **Fonte da verdade:** o código e o banco, conferidos em 31/10/2026 (`origin/main` `fe50b5b`). **Conferido** = lido no código ou consultado no banco (só SELECT) nesta data; **Herdado** = veio do `CLAUDE.md`, de uma spec ou do documento de outro módulo e **não** foi reconferido; **Não verificado** = não consegui conferir (e o texto diz). Sem selo vale como Não verificado.
 >
-> **Escopo do módulo:** as **onze** telas do grupo "Suprimentos & Importação" do menu (`NAV_GROUPS` em `shell.jsx`, subtítulo "Siscomex & Compras"): sob o subtítulo **Gestão Importação** — Painel, P.I., RFQ, IMS, Embarques, Rastreio Marítimo, Análise de Preços, Catálogo Siscomex — e, fora do subtítulo, **Importação Varejo**, **Cotações de Varejo** e **Pedidos**. O Detalhe de Embarque (`importacao-detail`) e o Mapa de navios (`importacao-rastreamento`) não têm item de menu: pertencem ao 7.6. **Não são deste módulo:** o Almoxarifado e as "compras internas" (`pedidos-varejo-store.js`, tabela `pedidos_compra_varejo`, módulo 12); o Kanban "Solicitações NCM" (`ncm-kanban`, `ncm-detail`, rotas `/engenharia/…`, módulo 8); o Inbox e o envio de e-mail (módulo 1, área blindada); a Tratativa com o fornecedor de equipamento (4.3); a Precificação (5.2).
+> **Escopo do módulo:** as **doze** telas do grupo "Suprimentos & Importação" do menu (`NAV_GROUPS` em `shell.jsx`, subtítulo "Siscomex & Compras"): sob o subtítulo **Gestão Importação** — Painel, P.I., RFQ, IMS, Embarques, **Embarques Aéreo (7.12, em especificação desde 03/12/2026)**, Rastreio Marítimo, Análise de Preços, Catálogo Siscomex — e, fora do subtítulo, **Importação Varejo**, **Cotações de Varejo** e **Pedidos**. O Detalhe de Embarque (`importacao-detail`) e o Mapa de navios (`importacao-rastreamento`) não têm item de menu: pertencem ao 7.6. **Não são deste módulo:** o Almoxarifado e as "compras internas" (`pedidos-varejo-store.js`, tabela `pedidos_compra_varejo`, módulo 12); o Kanban "Solicitações NCM" (`ncm-kanban`, `ncm-detail`, rotas `/engenharia/…`, módulo 8); o Inbox e o envio de e-mail (módulo 1, área blindada); a Tratativa com o fornecedor de equipamento (4.3); a Precificação (5.2).
 >
 > **Onde moram arquivos do módulo que não têm nome óbvio (Conferido):** o Rastreio Marítimo, o Detalhe de Embarque e o Mapa de navios estão **dentro de `logistica.jsx`** (`ImportacaoPage`, `ImportacaoDetail`, `ImportacaoRastreamento`); o Painel e a Análise de Preços dividem `gestao-importacao-painel.jsx`; o Catálogo Siscomex e o Kanban NCM dividem `ncm-catalogo.jsx`; a lista de lotes de varejo da RFQ vive em `rfq-varejo.jsx`, e o mapa comparativo em `cotacoes-varejo.jsx`.
 
 ## Como esta numeração funciona
-- A regra de numeração (móvel, como cláusula de contrato) e os 11 temas de cada tela moram **uma vez só**, em `docs/modulos/01_geral.md`. Aqui vale a mesma: módulo = **7**; telas filhas = **7.1 a 7.11**, na ordem do menu; o conteúdo comum fica na **Parte comum** (PC-), sem número de tela.
+- A regra de numeração (móvel, como cláusula de contrato) e os 11 temas de cada tela moram **uma vez só**, em `docs/modulos/01_geral.md`. Aqui vale a mesma: módulo = **7**; telas filhas = **7.1 a 7.12**, na ordem do menu (**exceção registrada em 03/12/2026:** a 7.12 Embarques Aéreo aparece no menu logo depois da 7.5, mas foi numerada no fim para não renumerar 7.6–7.11 e as referências de outros documentos; a decisão de mover é do Gelson); o conteúdo comum fica na **Parte comum** (PC-), sem número de tela.
 - **Tudo o que é janela, aba, gaveta ou assistente de uma tela pertence a ela.** Na 7.2 estão as quatro abas do formulário e a janela de vínculo com o embarque; na 7.5 as sete abas do formulário e o bloco de cotações de frete; na 7.6 o Detalhe do embarque e o Mapa de navios; na 7.10 o mapa comparativo e a aprovação.
 - Mudou algo? Escreva no tema certo da tela e **reescreva o Índice e o Glossário** na mesma sessão.
 
 ## Índice
 7. **Suprimentos & Importação**
-   7.1 Painel · 7.2 P.I. · 7.3 RFQ · 7.4 IMS · 7.5 Embarques · 7.6 Rastreio Marítimo (Detalhe e Mapa de navios) · 7.7 Análise de Preços · 7.8 Catálogo Siscomex · 7.9 Importação Varejo · 7.10 Cotações de Varejo · 7.11 Pedidos
+   7.1 Painel · 7.2 P.I. · 7.3 RFQ · 7.4 IMS · 7.5 Embarques · 7.6 Rastreio Marítimo (Detalhe e Mapa de navios) · 7.7 Análise de Preços · 7.8 Catálogo Siscomex · 7.9 Importação Varejo · 7.10 Cotações de Varejo · 7.11 Pedidos · 7.12 Embarques Aéreo
    &nbsp;&nbsp;&nbsp;Cada tela tem os temas: x.1 O que é · x.2 Rota e arquivos · x.3 Perfil e acesso · x.4 O que a tela mostra · x.5 Botões e controles · x.6 Comportamento · x.7 Dados (lê/grava) · x.8 Regras e armadilhas · x.9 Testes · x.10 Pendências e decisões · x.11 Histórico
    Parte comum de Suprimentos & Importação (sem número de tela)
    &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Do pedido de cotação ao embarque (o fluxo de ponta a ponta) · PC-3 O Nº da cotação: equipamento × varejo · PC-4 Estoque, sugestão de compra e Dia D · PC-5 Moeda, câmbio e totais · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos e rotinas · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
@@ -29,6 +29,7 @@ Termos gerais (alçada, soft-delete, alerta, Nº da cotação, evento de fluxo) 
 - **RFQ (Request for Quotation):** cotação comparativa com fornecedores. Há **dois mundos** sob o mesmo item de menu: a RFQ antiga (`rfq_importacao`, vazia hoje) e os **lotes de varejo** (`COTV-xxxx`, `iv_cotacao_*`).
 - **IMS:** solicitação de recursos operacionais por projeto (transporte, munck, empilhadeira, andaime, mão de obra). Tabela `ims_importacao`.
 - **Embarque:** o carregamento físico (navio, contêineres, BL). Duas tabelas: `embarques_importacao` (a **fonte da verdade**, formulário de sete abas) e `embarques` (o **espelho** que o Rastreio Marítimo lê).
+- **Embarque aéreo / Regime (Formal × Courier) / AWB / Peso cubado e taxável (7.12):** carga que viaja de avião; **Formal** = nacionalização como a marítima; **Courier** = importação simplificada por transportadora expressa (DHL, FedEx…). **AWB (Air Waybill)** = o identificador do embarque aéreo e o código de rastreio, como o BL no marítimo. **Peso cubado** = volume convertido em peso; **taxável** = o maior entre o bruto e o cubado (a companhia cobra por ele). Termos **informados pela equipe de Importação (03/12/2026)**, **Não verificados** com o despachante.
 - **ETD / ETA / rolagem:** data de saída / de chegada previstas; "rolagem" é o armador empurrar o ETD.
 - **Presença de carga:** a chegada **real** da carga ao porto; fecha a etapa "Chegou ao Brasil" da Evolução dos Equipamentos.
 - **DUIMP / DI / canal:** declaração de importação e a cor da parametrização aduaneira (Verde, Amarelo, Vermelho, Cinza).
@@ -600,6 +601,82 @@ Citada no menu desde a primeira organização de Suprimentos (**Herdado**). 1 pe
 
 ---
 
+## 7.12 Embarques Aéreo
+
+> **Status: EM ESPECIFICAÇÃO (03/12/2026). Nada disto existe no código ainda.** Pedido da equipe de Importação (via Andrei) ao Gelson; método Specify → Clarify → Plan → Tasks (Art. 37). Nenhum arquivo de código, migration aplicada ou rota foi criado; existe só o **rascunho** `supabase/migrations/20261203100000_embarques_aereos.sql`, **não aplicado** (exige "Confirmo", Art. 14).
+
+### 7.12.1 O que é
+Tela nova, **independente de 7.5**, para os embarques de importação **aérea**, em dois regimes: **Formal** e **Courier**. **Decisão do Gelson (03/12/2026): não tocar no marítimo**; por isso a tela tem **tabela própria** (`embarques_aereos`) e nenhum arquivo da 7.5 muda. A importação aérea formal segue "praticamente o mesmo fluxo documental e operacional" da marítima, **sem contêiner, devolução de equipamento nem free time**.
+
+**Regras informadas pela equipe de Importação (03/12/2026) — selo: Informado, Não verificado:**
+- **Courier (simplificada):** encargos de **60% de Imposto de Importação**, **17% de ICMS** e o custo da transportadora; contratam DHL, FedEx etc.; depois de contratar, gera-se o **AWB**, que identifica e rastreia a encomenda como o BL. As alíquotas **não foram confirmadas** com o despachante; **o sistema não as calcula na versão 1**, só registra os valores informados.
+- **P.I. sempre vinculada ao embarque** (histórico, rastreabilidade e controle); o embarque aéreo **não** é processo independente da P.I.
+- **Cotação do frete aéreo já na versão 1:** a equipe simula **fora do sistema**, nos sites das transportadoras; o sistema **registra, compara e controla**: transportadora, valor cotado, prazo estimado de entrega, data da cotação, observações/condições e anexo; a contratação é decidida pela equipe.
+- **Alçada = a do Embarques marítimo** (módulo `embarques-importacao`): quem tem Embarques tem o aéreo.
+- **Terrestre fora de escopo.**
+
+**Fora do escopo (versão 1):** qualquer mudança no marítimo (7.5, 7.6, `embarques_importacao`, `embarques`); rastreio automático por API (AfterShip, FlightAware); aviso automático de aterrissagem; **cálculo** de II/ICMS do courier; leitura dos embarques aéreos pela **Evolução dos Equipamentos, Linha do Tempo, Painel (7.1) e "a caminho" da Importação Varejo** (cada uma entra depois, por pedido do Gelson, uma por vez); eventos de fluxo (`EMBARQUE_*`) e Prazos & Pendências; alterar a tela de P.I.; carga mista aérea + marítima.
+
+### 7.12.2 Rota e arquivos (planejado)
+- Rota nova `embarques-aereo`; URL `/gestao-importacao/embarques-aereo[/<aba>]`, aba na URL (`useRouteTab`; **a aba nova entra na lista de válidas**).
+- Arquivos novos e pequenos (Art. 21): `src/embarques-aereo.jsx` (`window.EmbarquesAereoPage`), `src/embarques-aereo-store.js`, `src/embarques-aereo-calc.js` (`window.EmbAereoCalc`, regra pura com teste). Mudanças **só de acréscimo** em arquivos compartilhados: `router.js` (`KNOWN_ROUTES`), `shell.jsx` (item de menu logo depois de "Embarques" e `BREADCRUMB_MAP`), `app.jsx` (`case`), `index.html` (`?v=`), `docs/MAPA_DE_ROTAS.md` (regerado). **Reuso por leitura, sem editar** os helpers da 7.5 (`EmbFreteCalc`, `RolagensCalc`, `PIStore.calcValorQuitado`); extrair componente comum seria mexer no marítimo e só com pedido.
+
+### 7.12.3 Perfil e acesso
+Mesma alçada de `embarques-importacao` (**sem alçada nova**, sem mudança no catálogo). Diferente da tela marítima (que não confere alçada), **a tabela confere no banco**: `ver`/`criar`/`editar`/`excluir` via `vp_tem_capacidade('embarques-importacao', …)`. **Conferido no banco em 03/12/2026:** 11 perfis têm `ver`, 6 `criar`, 6 `editar`, 2 `excluir`. **Risco a conferir antes de aplicar:** quem vê o item "Embarques" no menu por estar no grupo, mas **não** tem a linha `ver` na alçada, passaria a **não ver nada** no aéreo.
+
+### 7.12.4 O que a tela mostra (planejado)
+Lista com busca, filtro de etapa (as mesmas seis do marítimo) e de regime (Formal, Courier), cartões com nome, regime, AWB, P.I. vinculadas e etapa. Formulário em **sete abas**, no padrão do marítimo:
+- **Identificação:** nome, **Regime**, status da etapa, P.I. vinculadas (lista com Nº, status, valor) e Nº da cotação.
+- **Pagamentos:** total, pago e "falta pagar" por P.I. (`calcValorQuitado`), com o aviso de moedas mistas.
+- **Frete aéreo:** cotações (transportadora, valor, moeda, prazo, data, observações, anexo, **vencedora**); a vencedora preenche transportadora, valor, moeda e prazo ao salvar.
+- **Embarque:** **AWB**, companhia aérea, nº do voo, aeroportos de origem e destino (**código IATA de 3 letras**), data de carregamento, **ETD** e **ETA** (original, atual, histórico de alterações), **presença de carga** (chegada real), **peso bruto, volume, nº de volumes**, com **peso cubado e taxável** calculados na tela.
+- **Aduaneiro:** formal = ref. despachante, DUIMP, data de registro, canal (Verde, Amarelo, Vermelho, Cinza), conferência; **courier = tributos informados** (II e ICMS em R$) e custos/estimativa. **Suposição:** o courier não usa DUIMP nem canal (**Não verificado**; pergunta 3 abaixo).
+- **Faturamento:** empresa de desembaraço, valores, notas fiscais.
+- **Entrega:** data limite, local, data de entrega, observações.
+
+### 7.12.5 Botões e controles (planejado)
+Novo embarque, Editar, Arquivar/Desarquivar (só "Concluído"), **Excluir (soft)**; no formulário Cancelar, Salvar, "Registrar alteração" de ETD/ETA; na aba Frete, "Nova cotação", anexar, marcar vencedora. **Sem** envio de e-mail na versão 1 (as cotações são digitadas).
+
+### 7.12.6 Comportamento (planejado)
+- **Peso cubado** = volume ÷ fator; **taxável** = maior entre bruto e cubado. O fator **não é fixo no código**: parâmetro com padrão 6.000 cm³/kg (convenção do transporte aéreo, **Não verificada** com a equipe).
+- Uma única cotação vencedora (clicar de novo desmarca); com vencedora, os campos únicos de frete ficam travados.
+- ETD/ETA: a mudança em embarque salvo grava no histórico; `RolagensCalc` só **avisa**.
+- **Presença de carga = chegada real** (mesma decisão da 7.5.8).
+- Erro de gravação vira aviso na tela (Art. 9); nada é silencioso.
+
+### 7.12.7 Dados
+- **Grava:** `embarques_aereos` (tabela nova, rascunho em `20261203100000_embarques_aereos.sql`). **Nasce fechada** (RLS, sem política para a chave pública); soft-delete (`excluido_em`/`excluido_por`), sem DELETE; trigger que impede trocar `id`/`created_at` e exige `excluir` para marcar exclusão.
+- **Vínculo com a P.I. (suposição A, a confirmar):** `pi_ids uuid[]` no próprio embarque; **`pi_importacao` não é alterada**. Limite: a tela de P.I. **não mostra** que a P.I. está num embarque aéreo; a tela aérea avisa se a P.I. já está num embarque marítimo.
+- **Lê:** `pi_importacao`, `fornecedores` (transportadora e empresa de desembaraço, `on delete restrict`), Storage `engenharia` (anexos). **Não doa** para nenhuma outra tela na versão 1.
+- **Pendência de lei (Art. 16):** a função `cadastro_vinculos` (área blindada de Cadastros Mestres) **não** conhece o vínculo novo. A chave estrangeira `restrict` impede a exclusão com erro do banco, mas a mensagem amigável de "este cadastro tem vínculos" não lista o embarque aéreo. Atualizar a função exige **parar e pedir confirmação** (área blindada).
+
+### 7.12.8 Regras e armadilhas
+- Não confundir com o `tipo_frete` "Aéreo" do formulário marítimo (7.5.4): continua sendo só um rótulo, **sem efeito**, e **nenhum dos 13 embarques existentes o usa** (conferido: "Marítimo" ou vazio). Não é alterado.
+- Os embarques aéreos **não aparecem** no Rastreio Marítimo, na Evolução, no Painel nem na Importação Varejo até cada um ser religado.
+- Alíquotas do courier mudam por norma: por isso a versão 1 só registra o valor.
+
+### 7.12.9 Testes (planejados)
+`embarques-aereo-calc.test.js` (peso cubado/taxável, fator parametrizado, IATA válido, uma só vencedora, totais por moeda); e2e de fumaça da rota nova (entra sozinha pelo `KNOWN_ROUTES`); **abrir a tela de verdade** antes de declarar pronta (Art. 34).
+**Cenários de aceitação:** *Dado* um embarque courier com 2 cotações, *quando* marco uma vencedora e depois outra, *então* só a última fica vencedora e os campos de frete refletem ela. *Dado* peso bruto 10 kg e volume que dá cubado 15 kg, *então* o taxável é 15 kg. *Dado* usuário sem a alçada `ver`, *então* a lista vem vazia com aviso, não erro mudo. *Dado* um embarque marítimo existente, *então* nada nele muda.
+
+### 7.12.10 Pendências e decisões
+**Respostas do Clarify (03/12/2026):** (1) P.I. vinculada — **sim**, obrigatória como no marítimo; (2) cotação de frete — **na versão 1**; (3) alçada — **a mesma do marítimo**. **Adotadas por mim como suposição, a confirmar pelo Gelson:** A) vínculo por `pi_ids` sem alterar a P.I.; B) tributos do courier **só registrados**, sem cálculo; C) courier sem DUIMP/canal no Aduaneiro; D) numeração **7.12** (fim) em vez da posição do menu; E) fator de cubagem 6.000 como parâmetro.
+**Tarefas** (cada uma verificável):
+- T001 Aplicar a migration (**"Confirmo"** sobre o texto do arquivo) e conferir colunas, RLS e políticas no banco.
+- T002 `embarques-aereo-calc.js` + testes.
+- T003 `embarques-aereo-store.js` (lista, obter, salvar com erro explícito, arquivar, excluir soft).
+- T004 Rota, menu e `app.jsx` (só acréscimos); `?v=` e mapa de rotas.
+- T005 Tela: lista + formulário de 7 abas.
+- T006 Cotações de frete aéreo (registro, vencedora, anexo).
+- T007 Abrir a tela no navegador e rodar `npm test`, o cache-bust e o e2e.
+- T008 Atualizar este documento, `npm run rag`, ajuda do "?" e pedir o tutorial à sessão de tutoriais.
+**Analyze (a fazer antes do código):** conferir a lista de perfis com menu mas sem `ver`; conferir o que o `vp_valores_guarda` faz em `embarques_importacao` (a tabela nova **não** o tem, e guarda valores monetários).
+
+### 7.12.11 Histórico
+Especificada em 03/12/2026 (este documento); sem entrega de código.
+
+---
+
 ## Parte comum de Suprimentos & Importação
 
 ### PC-1 Mapa de ligações
@@ -636,7 +713,7 @@ Citada no menu desde a primeira organização de Suprimentos (**Herdado**). 1 pe
 - **Edge Functions do módulo (Conferido ACTIVE):** `ais-sync` (v25), `sync-importacao-varejo` (v9), `-fornecedor` (v13), `-vendas` (v4), `-prazo` (v5), `-nf-importacao` (v1), `sync-estoque-omie` (v1), `list-importacao-varejo` (v10), `criar-requisicao-compra-importacao-varejo` (v6), `sync-pi-omie-pagamentos` (v7), `ncm-duimp-assist` (v27). Função **nova** fala com o banco por `fetch` + PostgREST (Art. 23); **não redeploye** as antigas sem comparar e testar numa cópia.
 
 ### PC-8 Tabelas
-`pi_importacao` (31), `rfq_importacao` (0), `ims_importacao` (1), `embarques_importacao` (11), `embarques` (8), `pedidos_acompanhamento` (1), `catalogo_produtos` (400), `operadores_estrangeiros` (3), `importacao_varejo_produtos` (1.883), `_giro`, `_estoque`, `_fornecedor`, `_comprado` (3), `_lote_config`, `_revisao`, `_contagem` (952) e `_contagem_hist`, `_sugestao_estoque` (1.877), `_mov`, `iv_cotacao_lotes` (20), `_itens` (38), `_convites` (22), `_respostas` (41), `_decisoes`, `_tratativas`, `produto_fotos`, `produto_descricoes_exportacao`, `fornecedor_avaliacoes`, `cambio_diario`; `pedidos_compra_varejo` (0, módulo 12). Contagens **Conferidas** por `count(*)` em 31/10/2026. **Realtime:** só `embarques`.
+`pi_importacao` (31), `rfq_importacao` (0), `ims_importacao` (1), `embarques_importacao` (11), `embarques` (8), `pedidos_acompanhamento` (1), `embarques_aereos` (**planejada**, 7.12; ainda não existe no banco), `catalogo_produtos` (400), `operadores_estrangeiros` (3), `importacao_varejo_produtos` (1.883), `_giro`, `_estoque`, `_fornecedor`, `_comprado` (3), `_lote_config`, `_revisao`, `_contagem` (952) e `_contagem_hist`, `_sugestao_estoque` (1.877), `_mov`, `iv_cotacao_lotes` (20), `_itens` (38), `_convites` (22), `_respostas` (41), `_decisoes`, `_tratativas`, `produto_fotos`, `produto_descricoes_exportacao`, `fornecedor_avaliacoes`, `cambio_diario`; `pedidos_compra_varejo` (0, módulo 12). Contagens **Conferidas** por `count(*)` em 31/10/2026. **Realtime:** só `embarques`.
 
 **Solicitações de compra (17/11/2026):** `iv_solicitacoes`, `iv_solicitacao_itens`, `iv_solicitacao_hist` (migration `20261117100000`, fechadas) e a coluna `iv_cotacao_itens.solicitacao_item_id`. **Não verificado.**
 

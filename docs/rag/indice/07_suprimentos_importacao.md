@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/07_suprimentos_importacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fe50b5b`)
-- **Palavras:** 16600 · **blocos:** 294 · **seções com selo próprio:** 78 de 145
-- **Origem do selo dos blocos:** próprio 107 · da seção 74 · da seção-pai 0 · do cabeçalho 88 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
-- **Selo efetivo dos blocos:** Conferido 155 · Herdado 60 · Não verificado 54
+- **Palavras:** 18178 · **blocos:** 339 · **seções com selo próprio:** 81 de 157
+- **Origem do selo dos blocos:** próprio 110 · da seção 88 · da seção-pai 0 · do cabeçalho 115 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
+- **Selo efetivo dos blocos:** Conferido 183 · Herdado 60 · Não verificado 70
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -15,7 +15,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 |---|---|---|---|---|---|
 | Como esta numeração funciona | `docs/modulos/07_suprimentos_importacao.md#como-esta-numeração-funciona` | 2 | meta | 3 | m3 |
 | Índice | `docs/modulos/07_suprimentos_importacao.md#índice` | 2 | meta | 2 | m2 |
-| Glossário (módulo Suprimentos & Importação) | `docs/modulos/07_suprimentos_importacao.md#glossário-módulo-suprimentos--importação` | 2 | meta | 15 | m15 |
+| Glossário (módulo Suprimentos & Importação) | `docs/modulos/07_suprimentos_importacao.md#glossário-módulo-suprimentos--importação` | 2 | meta | 16 | m16 |
 | 7.1 Painel | `docs/modulos/07_suprimentos_importacao.md#71-painel` | 2 | — | 0 | — |
 | 7.1.1 O que é | `docs/modulos/07_suprimentos_importacao.md#711-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 7.1.2 Rota e arquivos | `docs/modulos/07_suprimentos_importacao.md#712-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b1 s1 |
@@ -148,6 +148,18 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 7.11.9 Testes | `docs/modulos/07_suprimentos_importacao.md#7119-testes` | 3 | — | 1 | c1 |
 | 7.11.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#71110-pendências-e-decisões` | 3 | Não verificado (uniforme) | 2 | b1 s1 |
 | 7.11.11 Histórico | `docs/modulos/07_suprimentos_importacao.md#71111-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
+| 7.12 Embarques Aéreo | `docs/modulos/07_suprimentos_importacao.md#712-embarques-aéreo` | 2 | — | 1 | c1 |
+| 7.12.1 O que é | `docs/modulos/07_suprimentos_importacao.md#7121-o-que-é` | 3 | Não verificado (uniforme) | 8 | b1 s7 |
+| 7.12.2 Rota e arquivos (planejado) | `docs/modulos/07_suprimentos_importacao.md#7122-rota-e-arquivos-planejado` | 3 | — | 2 | c2 |
+| 7.12.3 Perfil e acesso | `docs/modulos/07_suprimentos_importacao.md#7123-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
+| 7.12.4 O que a tela mostra (planejado) | `docs/modulos/07_suprimentos_importacao.md#7124-o-que-a-tela-mostra-planejado` | 3 | Não verificado (uniforme) | 8 | b1 s7 |
+| 7.12.5 Botões e controles (planejado) | `docs/modulos/07_suprimentos_importacao.md#7125-botões-e-controles-planejado` | 3 | — | 1 | c1 |
+| 7.12.6 Comportamento (planejado) | `docs/modulos/07_suprimentos_importacao.md#7126-comportamento-planejado` | 3 | — | 5 | c5 |
+| 7.12.7 Dados | `docs/modulos/07_suprimentos_importacao.md#7127-dados` | 3 | — | 4 | c4 |
+| 7.12.8 Regras e armadilhas | `docs/modulos/07_suprimentos_importacao.md#7128-regras-e-armadilhas` | 3 | — | 3 | c3 |
+| 7.12.9 Testes (planejados) | `docs/modulos/07_suprimentos_importacao.md#7129-testes-planejados` | 3 | — | 1 | c1 |
+| 7.12.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#71210-pendências-e-decisões` | 3 | — | 9 | c9 |
+| 7.12.11 Histórico | `docs/modulos/07_suprimentos_importacao.md#71211-histórico` | 3 | — | 1 | c1 |
 | Parte comum de Suprimentos & Importação | `docs/modulos/07_suprimentos_importacao.md#parte-comum-de-suprimentos--importação` | 2 | — | 0 | — |
 | PC-1 Mapa de ligações | `docs/modulos/07_suprimentos_importacao.md#pc-1-mapa-de-ligações` | 3 | — | 2 | c2 |
 | PC-2 Do pedido de cotação ao embarque (ponta a ponta) | `docs/modulos/07_suprimentos_importacao.md#pc-2-do-pedido-de-cotação-ao-embarque-ponta-a-ponta` | 3 | Herdado (uniforme) | 1 | b1 |
