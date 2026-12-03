@@ -190,7 +190,7 @@ function Portal() {
     setGerando(false);
   };
   /* CSV 100% em inglês (pedido do Gelson, 19/11/2026): a descrição é o texto técnico em inglês da VerticalParts (obs_vp); só cai para a descrição do cadastro (português) se o item ainda não tem texto em inglês. Unidades em inglês. */
-  const UNID_EN = { PC: 'pcs', PCS: 'pcs', UN: 'unit', UND: 'unit', UNID: 'unit', PAR: 'pair', PR: 'pair', M: 'm', MT: 'm', KIT: 'kit', JG: 'set', CJ: 'set' };
+  const UNID_EN = { PC: 'pcs', PCS: 'pcs', UN: 'unit', UND: 'unit', UNID: 'unit', PAR: 'pair', PR: 'pair', M: 'm', MT: 'm', KIT: 'kit', JG: 'set', CJ: 'set', CX: 'box', PCT: 'pack', ROL: 'roll' };
   const unidadeEN = (u) => { const k = String(u || '').trim().toUpperCase(); return UNID_EN[k] || String(u || '').trim(); };
   const descricaoEN = (i) => String(i.obs_vp || '').trim() || i.descricao || '';
   const baixarPlanilha = () => {
@@ -296,7 +296,7 @@ function Portal() {
                   <td style={td}><div style={{ display: 'flex', gap: 6 }}>{[i.foto_url, i.foto_url2].concat(i.fotos_manuais || []).filter(Boolean).map((u, k) => <a key={k} href={u} target="_blank" rel="noopener noreferrer" title="Click to enlarge"><img src={u} alt={i.codigo} style={{ width: 96, height: 96, objectFit: 'contain', background: '#fff', border: '1px solid #e5e5df', borderRadius: 6 }} /></a>)}{!i.foto_url && !(i.fotos_manuais || []).length && <div style={{ width: 64, height: 64, background: '#f0f0ec', borderRadius: 6 }} />}</div></td>
                   <td style={{ ...td, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{i.codigo}</td>
                   <td style={{ ...td, maxWidth: 260 }}>{i.descricao}{i.obs_vp && <div style={{ fontSize: 12, color: '#8a6d00', marginTop: 4, whiteSpace: 'pre-wrap' }}><b>VerticalParts:</b> {i.obs_vp}</div>}</td>
-                  <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}><b>{Number(i.quantidade).toLocaleString('en-US')}</b> {i.unidade || T('pcs')}{i.medida != null && <div style={{ fontWeight: 700, color: '#92400e' }} title={T('Size of EACH piece. Quote the price per piece.')}>× {Number(i.medida).toLocaleString('en-US')} {i.medida_unidade || 'm'} {T('each')}</div>}<div style={{ fontSize: 10, color: '#666' }}>{T('we need')}</div></td>
+                  <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}><b>{Number(i.quantidade).toLocaleString('en-US')}</b> {unidadeEN(i.unidade) || T('pcs')}{i.medida != null && <div style={{ fontWeight: 700, color: '#92400e' }} title={T('Size of EACH piece. Quote the price per piece.')}>× {Number(i.medida).toLocaleString('en-US')} {i.medida_unidade || 'm'} {T('each')}<div style={{ fontWeight: 400 }}>= {(Number(i.quantidade) * Number(i.medida)).toLocaleString('en-US', { maximumFractionDigits: 3 })} {i.medida_unidade || 'm'} {T('in total')}</div></div>}<div style={{ fontSize: 10, color: '#666' }}>{T('we need')}</div></td>
                   <td style={{ ...td, minWidth: 130 }}>
                     <input style={{ ...inp, width: 110 }} inputMode="decimal" placeholder={moeda} value={x.f[0].preco} disabled={encerrado} onChange={(e) => setFaixa(i.id, 0, 'preco', e.target.value)} />
                   </td>

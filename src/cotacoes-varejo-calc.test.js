@@ -213,6 +213,12 @@ test('linhas do pedido: a medida por peça acompanha a quantidade de peças (8 p
   assert.equal(b.medida, null); assert.equal(b.medida_unidade, '');
 });
 
+test('total medido: 8 peças × 4 m = 32 m; sem medida ou sem quantidade fica vazio', () => {
+  assert.equal(C.totalMedido(8, 4, 'm'), '32 m');
+  assert.equal(C.totalMedido(3, 1.5, 'kg'), '4,5 kg');
+  assert.equal(C.totalMedido(8, null, 'm'), ''); assert.equal(C.totalMedido(0, 4, 'm'), ''); assert.equal(C.totalMedido(10, 0, 'm'), '');
+});
+
 test('planilha do portal: só item que EXIGE certificado com has_certificate=yes pede confirmação (nunca marca direto)', () => {
   const itens = [{ id: 'a', codigo: 'AAA', exige_certificado: true }, { id: 'b', codigo: 'BBB', exige_certificado: false }, { id: 'c', codigo: 'CCC', exige_certificado: true }, { id: 'd', codigo: 'DDD', exige_certificado: true }];
   const rows = [['ref', 'description', 'has_certificate'], ['aaa', 'x', 'YES'], ['BBB', 'x', 'yes'], ['CCC', 'x', 'no'], ['DDD', 'x', ''], ['ZZZ', 'x', 'yes'], ['AAA', 'repetido', 'yes']];

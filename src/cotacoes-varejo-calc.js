@@ -247,5 +247,11 @@
     return out;
   }
 
-  window.CotacoesVarejoCalc = { lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
+  /* Total medido de um item com medida por peça: 8 peças × 4 m = "32 m". Sem medida ou sem quantidade → ''. */
+  function totalMedido(qtd, medida, unidade) {
+    const q = num(qtd); const m = num(medida); if (!(q > 0) || !(m > 0)) return '';
+    const t = Math.round(q * m * 1000) / 1000;
+    return t.toLocaleString('pt-BR', { maximumFractionDigits: 3 }) + ' ' + (unidade || 'm');
+  }
+  window.CotacoesVarejoCalc = { totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
 }());

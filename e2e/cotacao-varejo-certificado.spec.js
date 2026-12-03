@@ -127,12 +127,13 @@ test.describe('Portal do fornecedor › certificado', () => {
   });
 
   test('item com medida por peça: o portal mostra "8 pcs × 4 m each" e a planilha leva as colunas piece_size', async ({ page }) => {
-    const dados = { ...DADOS, itens: [{ ...DADOS.itens[0], exige_certificado: false, quantidade: 8, medida: 4, medida_unidade: 'm' }] };
+    const dados = { ...DADOS, itens: [{ ...DADOS.itens[0], exige_certificado: false, quantidade: 8, medida: 4, medida_unidade: 'm', unidade: 'PC' }] };
     await page.route('**/rest/v1/rpc/public_ivc_obter', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados) }));
     await page.route('**/rest/v1/rpc/public_ivc_visualizado', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: 'null' }));
     await page.route('**/rest/v1/rpc/public_ivc_tratativas_listar', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
     await page.goto('/cotacao-varejo/e2e-token-medida');
     await expect(page.getByText('× 4 m each')).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText('= 32 m in total')).toBeVisible();
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download spreadsheet \(CSV\)/ }).first().click()]);
     const txt = require('fs').readFileSync(await dl.path(), 'utf8');
     expect(txt).toContain('piece_size,piece_size_unit');

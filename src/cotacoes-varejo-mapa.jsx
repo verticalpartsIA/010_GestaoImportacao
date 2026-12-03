@@ -22,6 +22,9 @@ function CVMFotoPrincipal({ it }) {
   );
 }
 
+/* Unidades de CONTAGEM da quantidade (o que está em iv_cotacao_itens.unidade; vem do Omie na criação do lote). A medida de cada peça tem a sua própria lista. */
+const CVM_UNID_CONTAGEM = [['UN', 'un'], ['PC', 'pç'], ['PAR', 'par'], ['KIT', 'kit'], ['JG', 'jg'], ['CJ', 'cj'], ['CX', 'cx'], ['PCT', 'pct'], ['ROL', 'rol']];
+const cvUnidRotulo = (u) => { const k = String(u || '').toUpperCase(); const h = CVM_UNID_CONTAGEM.find((x) => x[0] === k); return h ? h[1] : (u || ''); };
 function CVMCelula({ resp, qtdRef, melhor, editavel, valorQtd, onQtd, onTudo }) {
   const M = window.CVMapaCalc;
   const r = M.resumoCelula(resp, qtdRef);
@@ -243,15 +246,24 @@ function CVMapaCompacto({ ctx }) {
                         ? <input className="input text-right" style={{ width: 80, ...(cvNum(it.quantidade_pedida) > 0 ? {} : { borderColor: '#d97706', background: '#fffbeb' }) }} placeholder="a definir" title={cvNum(it.quantidade_pedida) > 0 ? (editavel ? '' : 'Produto que você pediu: você pode alterar a quantidade') : 'Sem sugestão de compra: informe a quantidade que queremos cotar'} type="number" min="1" step="any" defaultValue={cvNum(it.quantidade_pedida) > 0 ? it.quantidade_pedida : ''}
                             onBlur={(e) => { const v = cvNum(e.target.value); if (v > 0 && v !== cvNum(it.quantidade_pedida)) { if (editavel) ctx.editarItem(it, 'quantidade_pedida', v); else ctx.ajustarMinhaQtd(it, v); } }} />
                         : cvFmtNum(it.quantidade_pedida)}
+                      {(editavel || it.unidade) && (
+                        editavel
+                          ? <select className="input" style={{ width: 62, marginLeft: 4 }} aria-label={'Unidade da quantidade de ' + it.codigo} title="Unidade da quantidade: un, peça, caixa…" value={it.unidade || ''} onChange={(e) => ctx.editarItem(it, 'unidade', e.target.value || null)}>
+                              <option value="">—</option>
+                              {(CVM_UNID_CONTAGEM.some((u) => u[0] === String(it.unidade || '').toUpperCase()) || !it.unidade ? CVM_UNID_CONTAGEM : CVM_UNID_CONTAGEM.concat([[it.unidade, it.unidade]])).map((u) => <option key={u[0]} value={u[0] === String(it.unidade || '').toUpperCase() ? it.unidade : u[0]}>{u[1]}</option>)}
+                            </select>
+                          : <span className="small"> {cvUnidRotulo(it.unidade)}</span>
+                      )}
                       {(editavel || cvNum(it.medida) > 0) && (
-                        <div className="small" style={{ marginTop: 4, whiteSpace: 'nowrap' }} title="Medida de CADA peça (ex.: 8 peças de 4 m). O fornecedor cota por peça.">
+                        <div className="small" style={{ marginTop: 4, whiteSpace: 'nowrap' }} title="Só para peça com tamanho (ex.: 8 peças de 4 m cada). O fornecedor cota o preço de UMA peça.">
                           {editavel
-                            ? <>× <input className="input text-right" style={{ width: 56 }} placeholder="medida" type="number" min="0" step="any" defaultValue={it.medida ?? ''} aria-label={'Medida por peça de ' + it.codigo}
+                            ? <>cada <input className="input text-right" style={{ width: 56 }} placeholder="medida" type="number" min="0" step="any" defaultValue={it.medida ?? ''} aria-label={'Medida de cada peça de ' + it.codigo}
                                 onBlur={(e) => { const v = e.target.value === '' ? null : cvNum(e.target.value); if (v !== null && !(v > 0)) return; if (v !== (it.medida == null ? null : cvNum(it.medida))) ctx.editarItem(it, 'medida', v); }} />
-                              {' '}<select className="input" style={{ width: 58 }} aria-label={'Unidade da medida de ' + it.codigo} value={it.medida_unidade || 'm'} onChange={(e) => ctx.editarItem(it, 'medida_unidade', e.target.value)}>
-                                {['m', 'cm', 'mm', 'kg', 'g', 'L', 'mL', 'pol'].map((u) => <option key={u} value={u}>{u}</option>)}
-                              </select></>
-                            : <>× {cvFmtNum(it.medida)} {it.medida_unidade || 'm'}</>}
+                              {cvNum(it.medida) > 0 && <>{' '}<select className="input" style={{ width: 58 }} aria-label={'Unidade da medida de ' + it.codigo} value={it.medida_unidade || 'm'} onChange={(e) => ctx.editarItem(it, 'medida_unidade', e.target.value)}>
+                                {['m', 'cm', 'mm', 'pol', 'kg', 'g', 'L', 'mL'].map((u) => <option key={u} value={u}>{u}</option>)}
+                              </select></>}</>
+                            : <>cada {cvFmtNum(it.medida)} {it.medida_unidade || 'm'}</>}
+                          {cvNum(it.medida) > 0 && cvNum(it.quantidade_pedida) > 0 && <div style={{ color: '#92400e' }}>= {window.CotacoesVarejoCalc.totalMedido(it.quantidade_pedida, it.medida, it.medida_unidade)} no total</div>}
                         </div>
                       )}
                     </td>
