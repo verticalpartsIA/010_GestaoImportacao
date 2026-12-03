@@ -226,3 +226,19 @@ test('planilha do portal: só item que EXIGE certificado com has_certificate=yes
   assert.deepEqual(C.itensParaConfirmarCertificado([['ref', 'unit_price'], ['AAA', '1']], itens), []);   // planilha antiga, sem a coluna
   assert.deepEqual(C.itensParaConfirmarCertificado([], itens), []);
 });
+
+test('reaproveitar cotação: copia o que descreve o produto, tira os desmarcados, ajusta quantidade e NUNCA leva preço/resposta', () => {
+  const itens = [
+    { id: 'a', codigo: 'R1', descricao: 'Rail', unidade: 'PC', quantidade_pedida: 8, medida: 4, medida_unidade: 'm', obs_vp: 'zinc', foto_url: 'https://x/a.jpg', fotos_manuais: ['https://x/m.jpg'], exige_certificado: true, ordem: 2, preco: 99, faixas: [{ min: 1, preco: 3 }] },
+    { id: 'b', codigo: 'B1', descricao: 'Bolt', unidade: 'UN', quantidade_pedida: 10, ordem: 1 },
+    { id: 'c', codigo: 'C1', descricao: 'Removido', quantidade_pedida: 1, ordem: 0, removido_em: '2026-12-01' },
+    { id: 'd', codigo: 'D1', descricao: 'Desmarcado', quantidade_pedida: 5, ordem: 3 },
+  ];
+  const L = C.itensParaReaproveitar(itens, { a: { incluir: true, quantidade: '16' }, d: { incluir: false } });
+  assert.deepEqual(L.map((x) => x.codigo), ['B1', 'R1']);                    // removido e desmarcado ficam de fora; ordem original
+  assert.equal(L[0].quantidade_pedida, 10);                                  // sem escolha = quantidade original
+  assert.equal(L[1].quantidade_pedida, 16); assert.equal(L[1].medida, 4); assert.equal(L[1].medida_unidade, 'm');
+  assert.equal(L[1].exige_certificado, true); assert.equal(L[1].obs_vp, 'zinc'); assert.deepEqual(L[1].fotos_manuais, ['https://x/m.jpg']);
+  assert.equal(L[1].ordem, 1); assert.equal('preco' in L[1], false); assert.equal('faixas' in L[1], false);
+  assert.equal(C.itensParaReaproveitar(itens, { a: { incluir: true, quantidade: '' } }).find((x) => x.codigo === 'R1').quantidade_pedida, 8);
+});

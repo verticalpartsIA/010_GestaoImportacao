@@ -36,6 +36,7 @@ function CVLista({ onAbrir, setRoute }) {
   const ord = window.useOrdenacao();
   const [podeExcluir, setPodeExcluir] = React.useState(false);
   const [confirmar, setConfirmar] = React.useState(null);
+  const [reaprov, setReaprov] = React.useState(null);
   React.useEffect(() => { window.PropostaStore?.temCapacidade?.('cotacoes-varejo', 'criar').then(setPodeExcluir).catch(() => setPodeExcluir(false)); }, []);
   /* Lixeira do lote: só rascunho ou em cotação (lote aprovado já gerou P.I.). Não apaga nada: o lote vira "cancelado" e sai da lista. */
   const excluirLote = (l) => setConfirmar({
@@ -102,6 +103,9 @@ function CVLista({ onAbrir, setRoute }) {
                         <td>{l.criado_por_nome || l.criado_por || '—'}</td>
                         <td>{cvFmtData(l.created_at)}</td>
                         <td className="text-right" onClick={(e) => e.stopPropagation()}>
+                          {podeExcluir && (
+                            <button type="button" className="link-btn muted" title="Reaproveitar cotação: cria uma nova a partir desta" aria-label={'Reaproveitar a cotação ' + l.numero} onClick={() => setReaprov(l.id)} style={{ display: 'inline-flex', padding: 4 }}><Icon.copy /></button>
+                          )}
                           {podeExcluir && ['rascunho', 'em_cotacao'].includes(l.status) && (
                             <button type="button" className="link-btn muted" title="Excluir lote" aria-label={'Excluir lote ' + l.numero} onClick={() => excluirLote(l)} style={{ display: 'inline-flex', padding: 4 }}><Icon.trash /></button>
                           )}
@@ -115,6 +119,7 @@ function CVLista({ onAbrir, setRoute }) {
           </div>
         </Card>
       )}
+      {reaprov && <CVModalReaproveitar loteId={reaprov} onClose={() => setReaprov(null)} onCriado={(r) => { setReaprov(null); window.toast?.('Nova cotação ' + r.lote.numero + ' criada a partir de ' + r.de + '.', 'success'); onAbrir(r.lote.id); }} />}
       {confirmar && <CVModalConfirmar cfg={confirmar} onClose={() => setConfirmar(null)} />}
     </div>
   );
@@ -324,6 +329,79 @@ function CVModalMover({ item, loteAtualId, onClose, onFeito }) {
   );
 }
 
+/* ---------- Reaproveitar cotação: cria um lote NOVO a partir de um existente (itens marcáveis + mesmos fornecedores) ---------- */
+function CVModalReaproveitar({ loteId, onClose, onCriado }) {
+  const S = window.CotacoesVarejoStore;
+  const [dados, setDados] = React.useState(null);
+  const [erro, setErro] = React.useState(null);
+  const [esc, setEsc] = React.useState({});      // { itemId: { incluir, quantidade } }
+  const [titulo, setTitulo] = React.useState('');
+  const [forn, setForn] = React.useState(true);
+  const [rodando, setRodando] = React.useState(false);
+  React.useEffect(() => {
+    let vivo = true;
+    S.obterLote(loteId).then((d) => {
+      if (!vivo) return; setDados(d);
+      const m = {}; d.itens.forEach((i) => { m[i.id] = { incluir: true, quantidade: String(i.quantidade_pedida ?? '') }; }); setEsc(m);
+      setTitulo(d.lote.titulo ? d.lote.titulo + ' (nova)' : '');
+    }).catch((e) => vivo && setErro(String((e && e.message) || e)));
+    return () => { vivo = false; };
+  }, [loteId]);
+  const itens = dados ? dados.itens.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0)) : [];
+  const marcados = itens.filter((i) => esc[i.id] && esc[i.id].incluir);
+  const nForn = dados ? (dados.convites || []).filter((c) => c.fornecedor_id).length : 0;
+  const setE = (id, campo, v) => setEsc((p) => ({ ...p, [id]: { ...p[id], [campo]: v } }));
+  const todos = (v) => setEsc((p) => { const n = {}; Object.keys(p).forEach((k) => { n[k] = { ...p[k], incluir: v }; }); return n; });
+  const criar = async () => {
+    setRodando(true);
+    try { const r = await S.reaproveitarLote(loteId, { titulo, escolhas: esc, copiarFornecedores: forn }); onCriado(r); }
+    catch (e) { window.toast?.(String((e && e.message) || e), 'error'); setRodando(false); }
+  };
+  return (
+    <Modal title={'Reaproveitar a cotação ' + (dados ? dados.lote.numero : '')} onClose={onClose} width={760}
+      footer={<>
+        <Button variant="ghost" onClick={onClose} disabled={rodando}>Voltar</Button>
+        <Button variant="primary" icon="check" onClick={criar} disabled={rodando || !dados || !marcados.length}>{rodando ? 'Criando…' : 'Criar nova cotação com ' + marcados.length + ' produto(s)'}</Button>
+      </>}>
+      {erro && <div className="small" style={{ color: 'var(--vp-danger)' }}>{erro}</div>}
+      {!dados && !erro && <div className="small muted">Carregando os produtos…</div>}
+      {dados && <>
+        <p className="small" style={{ marginTop: 0 }}>Nasce uma cotação <b>nova</b>, com o próximo número da sequência, em <b>rascunho</b> (nada é enviado). A original não muda. Preços e respostas antigos não vão: o fornecedor cota de novo. Depois de criada, você ainda pode tirar produtos e acrescentar outros.</p>
+        <label className="small" style={{ display: 'block' }}>Nome da nova cotação (opcional)
+          <input className="input" style={{ width: '100%', marginTop: 4 }} maxLength={80} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+        </label>
+        <div style={{ margin: '10px 0 6px', display: 'flex', gap: 12, alignItems: 'center' }}>
+          <b className="small">Produtos ({marcados.length} de {itens.length})</b>
+          <button type="button" className="link-btn small" onClick={() => todos(true)}>marcar todos</button>
+          <button type="button" className="link-btn small" onClick={() => todos(false)}>desmarcar todos</button>
+        </div>
+        <div style={{ maxHeight: 320, overflow: 'auto', border: '1px solid var(--border,#e5e5e0)', borderRadius: 8 }}>
+          <table className="table" style={{ width: '100%' }}>
+            <thead><tr><th></th><th>Código</th><th>Descrição</th><th className="text-right">Quantidade</th></tr></thead>
+            <tbody>
+              {itens.map((i) => {
+                const e = esc[i.id] || { incluir: true, quantidade: '' };
+                return (
+                  <tr key={i.id} style={e.incluir ? undefined : { opacity: 0.45 }}>
+                    <td><input type="checkbox" checked={!!e.incluir} aria-label={'Incluir ' + i.codigo} onChange={(ev) => setE(i.id, 'incluir', ev.target.checked)} /></td>
+                    <td className="mono">{i.codigo}</td>
+                    <td className="small">{i.descricao || '—'}{i.medida > 0 && <span className="muted"> · cada {i.medida} {i.medida_unidade || 'm'}</span>}</td>
+                    <td className="text-right"><input className="input text-right" style={{ width: 90 }} type="number" min="0" step="any" disabled={!e.incluir} value={e.quantidade} aria-label={'Quantidade de ' + i.codigo} onChange={(ev) => setE(i.id, 'quantidade', ev.target.value)} /> <span className="small muted">{i.unidade || ''}</span></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
+          <input type="checkbox" checked={forn && nForn > 0} disabled={!nForn} onChange={(e) => setForn(e.target.checked)} />
+          Convidar os mesmos fornecedores ({nForn}) — com link novo, sem enviar nada agora
+        </label>
+      </>}
+    </Modal>
+  );
+}
+
 /* ---------- Renomear o lote (título livre, até 80 letras) ---------- */
 function CVModalRenomear({ lote, onClose, onFeito }) {
   const S = window.CotacoesVarejoStore;
@@ -507,6 +585,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   const [subMotivo, setSubMotivo] = React.useState('');
   const [moverIt, setMoverIt] = React.useState(null);          // item que está sendo movido para outro lote
   const [renomeando, setRenomeando] = React.useState(false);
+  const [reaproveitando, setReaproveitando] = React.useState(false);
   const fotosTentadas = React.useRef(false);
 
   React.useEffect(() => { window.PropostaStore?.temCapacidade?.('cotacoes-varejo', 'criar').then(setPodeGerenciar).catch(() => setPodeGerenciar(false)); }, []);
@@ -879,6 +958,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
         </div>
         <div className="page-head__r">
           <Button variant="outline" onClick={onVoltar}>← Lotes</Button>
+          {podeGerenciar && !ajustando && <Button variant="outline" icon="copy" onClick={() => setReaproveitando(true)} title="Cria uma cotação nova (número seguinte) a partir desta, podendo tirar ou acrescentar produtos">Reaproveitar cotação</Button>}
           {editavel && sujo && <Button variant="outline" icon="check" onClick={() => salvar(false)} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar decisões'}</Button>}
           {decisoesAtuais.length > 0 && <Button variant="outline" onClick={() => baixarPedido('xlsx')} title="Planilha com o pedido por fornecedor, para conferir item a item">Baixar Excel</Button>}
           {decisoesAtuais.length > 0 && <Button variant="outline" onClick={() => baixarPedido('pdf')} title="PDF do pedido por fornecedor, para imprimir e conferir">Baixar PDF</Button>}
@@ -985,6 +1065,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       {confirmar && <CVModalConfirmar cfg={confirmar} onClose={() => setConfirmar(null)} />}
       {moverIt && <CVModalMover item={moverIt} loteAtualId={lote.id} onClose={() => setMoverIt(null)}
         onFeito={(r) => { const cod = moverIt.codigo; setMoverIt(null); window.toast?.(cod + ' foi para o lote ' + (r && r.numero) + (r && r.somado ? ' (quantidade somada)' : '') + '.', 'success'); carregar(); }} />}
+      {reaproveitando && <CVModalReaproveitar loteId={lote.id} onClose={() => setReaproveitando(false)} onCriado={(r) => { setReaproveitando(false); window.toast?.('Nova cotação ' + r.lote.numero + ' criada a partir de ' + r.de + '.', 'success'); window.history.pushState({}, '', '/gestao-importacao/rfq-importacao/' + r.lote.id + '/comparar'); window.dispatchEvent(new PopStateEvent('popstate')); }} />}
       {renomeando && <CVModalRenomear lote={lote} onClose={() => setRenomeando(false)} onFeito={() => { setRenomeando(false); window.toast?.('Lote renomeado.', 'success'); carregar(); }} />}
       {descItem && <CVModalDescricao item={descItem} onClose={() => setDescItem(null)} onSalvo={carregar} />}
       {npsConvite && <CVModalNPS lote={lote} convite={npsConvite} onClose={() => setNpsConvite(null)} onSalvo={carregarNps} />}
