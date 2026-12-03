@@ -203,6 +203,16 @@ test('linhas do pedido: uma por fornecedor/item com preço da faixa e total', ()
   assert.equal(L[1].tem_certificado, true); assert.equal(L[1].moeda, 'USD');
 });
 
+test('linhas do pedido: a medida por peça acompanha a quantidade de peças (8 peças de 4 m); sem medida fica vazia', () => {
+  const itens = [{ id: 'i1', codigo: 'R1', descricao: 'Rail profile', unidade: 'pcs', medida: 4, medida_unidade: 'm' }, { id: 'i2', codigo: 'B1', descricao: 'Bolt', medida: null }];
+  const convs = [{ id: 'c1', fornecedor_nome: 'Zeta', moeda: 'USD' }];
+  const resp = { 'c1|i1': { faixas: [{ min: 1, preco: 10 }] }, 'c1|i2': { faixas: [{ min: 1, preco: 1 }] } };
+  const L = C.linhasDoPedido(itens, [{ item_id: 'i1', convite_id: 'c1', quantidade: 8 }, { item_id: 'i2', convite_id: 'c1', quantidade: 5 }], resp, convs);
+  const r = L.find((x) => x.codigo === 'R1'); const b = L.find((x) => x.codigo === 'B1');
+  assert.equal(r.quantidade, 8); assert.equal(r.medida, 4); assert.equal(r.medida_unidade, 'm'); assert.equal(r.total, 80);   // preço POR PEÇA × 8 peças
+  assert.equal(b.medida, null); assert.equal(b.medida_unidade, '');
+});
+
 test('planilha do portal: só item que EXIGE certificado com has_certificate=yes pede confirmação (nunca marca direto)', () => {
   const itens = [{ id: 'a', codigo: 'AAA', exige_certificado: true }, { id: 'b', codigo: 'BBB', exige_certificado: false }, { id: 'c', codigo: 'CCC', exige_certificado: true }, { id: 'd', codigo: 'DDD', exige_certificado: true }];
   const rows = [['ref', 'description', 'has_certificate'], ['aaa', 'x', 'YES'], ['BBB', 'x', 'yes'], ['CCC', 'x', 'no'], ['DDD', 'x', ''], ['ZZZ', 'x', 'yes'], ['AAA', 'repetido', 'yes']];

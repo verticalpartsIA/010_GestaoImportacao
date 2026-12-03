@@ -243,6 +243,17 @@ function CVMapaCompacto({ ctx }) {
                         ? <input className="input text-right" style={{ width: 80, ...(cvNum(it.quantidade_pedida) > 0 ? {} : { borderColor: '#d97706', background: '#fffbeb' }) }} placeholder="a definir" title={cvNum(it.quantidade_pedida) > 0 ? (editavel ? '' : 'Produto que você pediu: você pode alterar a quantidade') : 'Sem sugestão de compra: informe a quantidade que queremos cotar'} type="number" min="1" step="any" defaultValue={cvNum(it.quantidade_pedida) > 0 ? it.quantidade_pedida : ''}
                             onBlur={(e) => { const v = cvNum(e.target.value); if (v > 0 && v !== cvNum(it.quantidade_pedida)) { if (editavel) ctx.editarItem(it, 'quantidade_pedida', v); else ctx.ajustarMinhaQtd(it, v); } }} />
                         : cvFmtNum(it.quantidade_pedida)}
+                      {(editavel || cvNum(it.medida) > 0) && (
+                        <div className="small" style={{ marginTop: 4, whiteSpace: 'nowrap' }} title="Medida de CADA peça (ex.: 8 peças de 4 m). O fornecedor cota por peça.">
+                          {editavel
+                            ? <>× <input className="input text-right" style={{ width: 56 }} placeholder="medida" type="number" min="0" step="any" defaultValue={it.medida ?? ''} aria-label={'Medida por peça de ' + it.codigo}
+                                onBlur={(e) => { const v = e.target.value === '' ? null : cvNum(e.target.value); if (v !== null && !(v > 0)) return; if (v !== (it.medida == null ? null : cvNum(it.medida))) ctx.editarItem(it, 'medida', v); }} />
+                              {' '}<select className="input" style={{ width: 58 }} aria-label={'Unidade da medida de ' + it.codigo} value={it.medida_unidade || 'm'} onChange={(e) => ctx.editarItem(it, 'medida_unidade', e.target.value)}>
+                                {['m', 'cm', 'mm', 'kg', 'g', 'L', 'mL', 'pol'].map((u) => <option key={u} value={u}>{u}</option>)}
+                              </select></>
+                            : <>× {cvFmtNum(it.medida)} {it.medida_unidade || 'm'}</>}
+                        </div>
+                      )}
                     </td>
                     {cols.map((cv) => (
                       <td key={cv.id}>

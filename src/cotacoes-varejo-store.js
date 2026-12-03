@@ -111,6 +111,8 @@
     const c = sb(); const { error } = await c.from('iv_cotacao_lotes').update({ ...campos, updated_at: new Date().toISOString() }).eq('id', id);
     if (error) throw error;
   }
+  /* Descrição que vai para a P.I.: acrescenta a medida de cada peça (ex.: "Rail profile — 4 m each"), para a fatura e a P.I. dizerem o tamanho da peça. */
+  function descComMedida(desc, it) { return it && Number(it.medida) > 0 ? (desc || '') + ' — ' + Number(it.medida) + ' ' + (it.medida_unidade || 'm') + ' each' : desc; }
   async function atualizarItem(id, campos) {
     const c = sb(); const { error } = await c.from('iv_cotacao_itens').update(campos).eq('id', id);
     if (error) throw error;
@@ -291,7 +293,7 @@
   function linhasProforma(conv, g, itens) {
     return g.itens.map((i) => {
       const it = itens.find((x) => x.codigo === i.codigo); const q = Number(i.quantidade) || 0; const pr = Number(i.preco) || 0;
-      return { codigo: i.codigo, desc: descricaoEn(it), qtd: q, un: (it && it.unidade) || 'pcs', preco: pr, total: q * pr };
+      return { codigo: i.codigo, desc: descComMedida(descricaoEn(it), it), qtd: q, un: (it && it.unidade) || 'pcs', preco: pr, total: q * pr };
     });
   }
   const fmtN = (n, d, max) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: max == null ? d : max });
@@ -358,7 +360,7 @@
         const dolar = (respostas || []).filter((r) => r.convite_id === cid && r.cambio_resposta).sort((a, b) => String(b.cambio_resposta_em).localeCompare(String(a.cambio_resposta_em)))[0];
         const pi = await window.PIStore.criarRascunhoDeLote({
           lote, convite: conv, ordem: convites.findIndex((x) => x.id === cid) + 1, cambioLote: cambio, cambioResposta: dolar ? dolar.cambio_resposta : null,
-          itens: g.itens.map((i) => ({ codigo: i.codigo, descricao: i.descricao, quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })),
+          itens: g.itens.map((i) => ({ codigo: i.codigo, descricao: descComMedida(i.descricao, itens.find((x) => x.codigo === i.codigo)), quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })),
         });
         const reg = { convite_id: cid, fornecedor: conv.fornecedor_nome, pi_id: pi.id, pi_numero: pi.numero_pi, itens: g.itens.length, em: new Date().toISOString(), ptax: cambio, ptax_em: (ptax && ptax.timestamp) || null };
         // "Comprado": a sugestão abate o que foi aprovado até a previsão de chegada (editável na Importação Varejo).
@@ -441,7 +443,7 @@
       try {
         if (g.itens.some((i) => i.semPreco)) throw new Error('há item sem preço cotado.');
         const antigos = (pisPorId[reg.pi_id] || {}).itens || [];
-        await window.PIStore.atualizarItensDeRascunhoDeLote(reg.pi_id, g.itens.map((i) => ({ codigo: i.codigo, descricao: i.descricao, quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })),
+        await window.PIStore.atualizarItensDeRascunhoDeLote(reg.pi_id, g.itens.map((i) => ({ codigo: i.codigo, descricao: descComMedida(i.descricao, itens.find((x) => x.codigo === i.codigo)), quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })),
           'Itens ajustados em ' + new Date().toLocaleDateString('pt-BR') + ' por ' + (u.email || '—') + ' (pedido do lote ' + lote.numero + ' reaberto).');
         await baixaComprado(reg, antigos, nome);
         let ids = []; try { ids = await insComprado(g); } catch (e) { avisos.push(nome + ': P.I. ajustada, mas não consegui relançar "Comprado" (' + ((e && e.message) || e) + ').'); }
@@ -464,7 +466,7 @@
       try {
         if (g.itens.some((i) => i.semPreco)) throw new Error('há item vencedor sem preço cotado.');
         const pi = await window.PIStore.criarRascunhoDeLote({ lote, convite: conv, ordem: convites.findIndex((x) => x.id === cid) + 1, cambioLote: cambio, cambioResposta: null,
-          itens: g.itens.map((i) => ({ codigo: i.codigo, descricao: i.descricao, quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })) });
+          itens: g.itens.map((i) => ({ codigo: i.codigo, descricao: descComMedida(i.descricao, itens.find((x) => x.codigo === i.codigo)), quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })) });
         let ids = []; try { ids = await insComprado(g); } catch (e) { avisos.push(nome + ': P.I. criada, mas não consegui lançar "Comprado" (' + ((e && e.message) || e) + ').'); }
         regs = regs.filter((r) => !(r.convite_id === cid && r.cancelado));   // convite que voltou: o registro cancelado dá lugar ao novo
         regs.push({ convite_id: cid, fornecedor: nome, pi_id: pi.id, pi_numero: pi.numero_pi, itens: g.itens.length, em: agora, ptax: cambio, ptax_em: (ptax && ptax.timestamp) || null, comprado_ids: ids, proforma: 'pendente', ajustes: [{ em: agora, por: u.email || null, tipo: 'novo' }] });

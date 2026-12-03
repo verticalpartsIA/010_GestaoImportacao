@@ -685,7 +685,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       window.toast?.('Quantidade de ' + item.codigo + ' salva.' + (r && r.lote_status === 'em_cotacao' ? ' O lote já está em cotação: o comprador foi avisado.' : ''), r && r.lote_status === 'em_cotacao' ? 'warning' : 'success');
     } catch (e) { window.toast?.(String(e.message || e), 'error'); await carregar(); }
   };
-  const editarItem = async (item, campo, valor) => { try { await S.atualizarItem(item.id, { [campo]: valor }); await carregar(); if (campo === 'quantidade_pedida') window.toast?.('Quantidade de ' + item.codigo + ' salva.', 'success'); } catch (e) { window.toast?.(String(e.message || e), 'error'); } };
+  const editarItem = async (item, campo, valor) => { try { await S.atualizarItem(item.id, { [campo]: valor, ...(campo === 'medida' && valor != null && !item.medida_unidade ? { medida_unidade: 'm' } : {}) }); await carregar(); if (campo === 'quantidade_pedida') window.toast?.('Quantidade de ' + item.codigo + ' salva.', 'success'); if (campo === 'medida') window.toast?.('Medida de ' + item.codigo + ' salva.', 'success'); } catch (e) { window.toast?.(String(e.message || e), 'error'); } };
   // Lote em rascunho: o produto que veio de um pedido de vendedor VOLTA à fila de Solicitações (não fica "alocado" para sempre).
   const tirarItem = (item) => {
     const doVendedor = (origens[item.id] || []).length > 0 && lote.status === 'rascunho';
