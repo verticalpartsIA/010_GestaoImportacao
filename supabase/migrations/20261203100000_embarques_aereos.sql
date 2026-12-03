@@ -3,7 +3,7 @@
 -- Nasce FECHADA (Art. 26): sem política para anon; só usuário logado e ativo.
 -- SEM CONFERÊNCIA DE ALÇADA, igual à tela marítima (decisão do Gelson, 03/12/2026: "Confirmo sem alçada").
 -- Exclusão é soft (Art. 27): excluido_em/excluido_por, sem DELETE.
--- NÃO APLICAR sem o "Confirmo" do Gelson sobre este texto (Art. 14).
+-- Aplicação autorizada pelo Gelson ("Confirmo migration", 03/12/2026; F = Opção 1, pi_ids; E = etapas do Courier como abaixo).
 
 create table if not exists public.embarques_aereos (
   id                    uuid primary key default gen_random_uuid(),
@@ -73,7 +73,7 @@ create table if not exists public.embarques_aereos (
   excluido_por          text,
   created_at            timestamptz not null default now(),
   updated_at            timestamptz not null default now(),
-  created_by            text default (select public.vp_email())
+  created_by            text default public.vp_email()
 );
 
 create index if not exists embarques_aereos_pi_ids_idx on public.embarques_aereos using gin (pi_ids);

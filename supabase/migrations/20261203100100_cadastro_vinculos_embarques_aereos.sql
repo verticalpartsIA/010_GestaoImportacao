@@ -3,7 +3,7 @@
 -- fornecedor com alguma transação não pode mais sair".
 -- ÚNICA mudança em relação à versão de produção (conferida em 03/12/2026: 22 fontes, igual a
 -- 20261031150000): um bloco novo no ramo 'fornecedor'. Nada foi removido nem afrouxado.
--- Depende de 20261203100000_embarques_aereos.sql. NÃO APLICAR sem o "Confirmo" sobre este texto (Art. 14).
+-- Depende de 20261203100000_embarques_aereos.sql. Aplicação autorizada pelo Gelson ("Confirmo migration", 03/12/2026).
 
 create or replace function public.cadastro_vinculos(p_tipo text, p_id uuid)
 returns jsonb
