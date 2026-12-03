@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/07_suprimentos_importacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fe50b5b`)
-- **Palavras:** 18772 · **blocos:** 351 · **seções com selo próprio:** 80 de 157
-- **Origem do selo dos blocos:** próprio 109 · da seção 86 · da seção-pai 0 · do cabeçalho 130 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
-- **Selo efetivo dos blocos:** Conferido 198 · Herdado 60 · Não verificado 67
+- **Palavras:** 18921 · **blocos:** 352 · **seções com selo próprio:** 81 de 157
+- **Origem do selo dos blocos:** próprio 110 · da seção 90 · da seção-pai 0 · do cabeçalho 126 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
+- **Selo efetivo dos blocos:** Conferido 199 · Herdado 60 · Não verificado 67
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -155,7 +155,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 7.12.4 O que a tela mostra (planejado) | `docs/modulos/07_suprimentos_importacao.md#7124-o-que-a-tela-mostra-planejado` | 3 | — | 11 | c11 |
 | 7.12.5 Botões e controles (planejado) | `docs/modulos/07_suprimentos_importacao.md#7125-botões-e-controles-planejado` | 3 | — | 1 | c1 |
 | 7.12.6 Comportamento (planejado) | `docs/modulos/07_suprimentos_importacao.md#7126-comportamento-planejado` | 3 | — | 7 | c7 |
-| 7.12.7 Dados | `docs/modulos/07_suprimentos_importacao.md#7127-dados` | 3 | — | 4 | c4 |
+| 7.12.7 Dados | `docs/modulos/07_suprimentos_importacao.md#7127-dados` | 3 | Conferido (uniforme) | 5 | b1 s4 |
 | 7.12.8 Regras e armadilhas | `docs/modulos/07_suprimentos_importacao.md#7128-regras-e-armadilhas` | 3 | — | 3 | c3 |
 | 7.12.9 Testes (planejados) | `docs/modulos/07_suprimentos_importacao.md#7129-testes-planejados` | 3 | — | 1 | c1 |
 | 7.12.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#71210-pendências-e-decisões` | 3 | — | 11 | c11 |
