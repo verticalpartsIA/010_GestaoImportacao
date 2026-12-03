@@ -107,6 +107,40 @@
     return { lote, adicionados: novos.length, ignorados };
   }
 
+  /* Reaproveitar cotação: cria um lote NOVO (rascunho, número seguinte da sequência) a partir de um lote existente. Copia os itens escolhidos
+     (com a quantidade ajustada) e, se pedido, os mesmos fornecedores como convidados NOVOS (link novo, status rascunho: nada é enviado).
+     Preços, respostas, decisões, P.I. e "comprado" do lote original ficam onde estão; o original não muda. Falhou no meio = o lote novo é apagado. */
+  async function reaproveitarLote(origemId, opts) {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const o = opts || {}; const C = window.CotacoesVarejoCalc;
+    const dados = await obterLote(origemId);
+    const linhasBase = C.itensParaReaproveitar(dados.itens, o.escolhas);
+    if (!linhasBase.length) throw new Error('Marque ao menos um produto para a nova cotação.');
+    const u = usuario();
+    const { data: lote, error } = await c.from('iv_cotacao_lotes').insert({
+      titulo: (o.titulo || '').trim().slice(0, 80) || null, observacao: 'Reaproveitada da cotação ' + dados.lote.numero,
+      criado_por: u.email || null, criado_por_nome: u.name || u.email || null,
+    }).select().single();
+    if (error) throw error;
+    try {
+      const ins = await c.from('iv_cotacao_itens').insert(linhasBase.map((l) => ({ ...l, lote_id: lote.id })));
+      if (ins.error) throw ins.error;
+      let nForn = 0;
+      if (o.copiarFornecedores) {
+        const convs = (dados.convites || []).filter((x) => x.fornecedor_id).map((x) => ({
+          lote_id: lote.id, fornecedor_id: x.fornecedor_id, fornecedor_nome: x.fornecedor_nome, email: x.email || null, token: uuidCurto(),
+          idioma: x.idioma || 'bilingue', moeda: x.moeda || 'USD',
+        }));
+        if (convs.length) { const ic = await c.from('iv_cotacao_convites').insert(convs); if (ic.error) throw ic.error; nForn = convs.length; }
+      }
+      if (window.VPLog) window.VPLog.registrar({ modulo: 'Cotações de Varejo', acao: 'Reaproveitou a cotação', alvo: lote.numero, alvo_id: lote.id, detalhe: { de: dados.lote.numero, itens: linhasBase.length, fornecedores: nForn } });
+      return { lote, itens: linhasBase.length, fornecedores: nForn, de: dados.lote.numero };
+    } catch (e) {
+      await c.from('iv_cotacao_lotes').delete().eq('id', lote.id);
+      throw e;
+    }
+  }
+
   async function atualizarLote(id, campos) {
     const c = sb(); const { error } = await c.from('iv_cotacao_lotes').update({ ...campos, updated_at: new Date().toISOString() }).eq('id', id);
     if (error) throw error;
@@ -755,7 +789,7 @@
 
   window.CotacoesVarejoStore = {
     historicoDePrecos, MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
-    portalUrl, codigosEmCotacao, listarLotes, obterLote, criarLote, adicionarItens, atualizarLote, atualizarItem, removerItem, moverItem, devolverItem, itensEditaveis, ajustarQuantidade, renomearLote, cancelarLote,
+    portalUrl, codigosEmCotacao, listarLotes, obterLote, criarLote, reaproveitarLote, adicionarItens, atualizarLote, atualizarItem, removerItem, moverItem, devolverItem, itensEditaveis, ajustarQuantidade, renomearLote, cancelarLote,
     obterDescricao, descricoesGuardadas, salvarDescricao, montarObsVP, aplicarDescricoesGuardadas, sugerirDescricaoIA, NPS_CRITERIOS, avaliarFornecedor, npsDosFornecedores, avaliacoesDoFornecedor, registrarCambioDia, fixarCambioCotacao, fornecedoresCadastrados, convidarFornecedor, removerConvite, substituirConvite, atualizarConvite, marcarEnviado, novaRodada,
     textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, planejarAjuste, aplicarAjuste, reenviarProforma, tabelaProforma, itensSemIngles, fotosDoBanco, enviarFoto, resolverFotos,
   };

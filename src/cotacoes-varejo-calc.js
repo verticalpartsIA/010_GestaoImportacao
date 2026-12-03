@@ -253,5 +253,20 @@
     const t = Math.round(q * m * 1000) / 1000;
     return t.toLocaleString('pt-BR', { maximumFractionDigits: 3 }) + ' ' + (unidade || 'm');
   }
-  window.CotacoesVarejoCalc = { totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
+  /* Reaproveitar cotação: monta as linhas dos itens da cópia. itensOrigem = itens (não removidos) do lote original; escolhas = { [itemId]: { incluir, quantidade } }.
+     Copia o que descreve o produto (código, descrição, unidade, medida por peça, exige certificado, descrição em inglês, fotos) e usa a quantidade escolhida
+     (≥ 0; 0 = "a definir"). Preço, resposta e decisão do lote original NUNCA vão. Itens sem escolha entram com a quantidade original. */
+  function itensParaReaproveitar(itensOrigem, escolhas) {
+    const out = []; const esc = escolhas || {};
+    (itensOrigem || []).filter((i) => !i.removido_em).sort((a, b) => num(a.ordem) - num(b.ordem)).forEach((i) => {
+      const e = esc[i.id]; if (e && e.incluir === false) return;
+      const q = e && e.quantidade != null && e.quantidade !== '' ? num(e.quantidade) : num(i.quantidade_pedida);
+      out.push({ codigo: i.codigo, descricao: i.descricao || null, unidade: i.unidade || null, quantidade_pedida: q >= 0 ? q : 0,
+        medida: i.medida != null ? i.medida : null, medida_unidade: i.medida_unidade || null, obs_vp: i.obs_vp || null,
+        foto_url: i.foto_url || null, foto_url2: i.foto_url2 || null, fotos_manuais: Array.isArray(i.fotos_manuais) ? i.fotos_manuais : [],
+        exige_certificado: !!i.exige_certificado, ordem: out.length });
+    });
+    return out;
+  }
+  window.CotacoesVarejoCalc = { itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
 }());
