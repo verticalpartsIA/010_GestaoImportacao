@@ -641,7 +641,8 @@ async function automatico(simular) {
     g.boletos.push(b); g.etapaPorBoleto[b.codigo_lancamento_omie] = etapa;
   }
   const modoTeste = !!config?.destino_teste;
-  const limite = modoTeste ? 3 : 40;
+  // 100 e-mails por rodada (Gelson, 04/12/2026: 40 cortava clientes em dia cheio); ~1 s por e-mail cabe no tempo da função
+  const limite = modoTeste ? 3 : 100;
   const ordem = ["D-5", "D-1", "D0", "D+1"];
   const resultado = { hoje, modoTeste, clientesComAviso: [...grupos.values()].reduce((t, g) => t + g.clientes.size, 0), emailsComAviso: grupos.size, enviados: 0, erros: 0, semEmail: 0, simulados: [] };
   let n = 0;
