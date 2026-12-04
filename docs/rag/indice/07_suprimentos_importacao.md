@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/07_suprimentos_importacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fe50b5b`)
-- **Palavras:** 19266 · **blocos:** 352 · **seções com selo próprio:** 83 de 157
-- **Origem do selo dos blocos:** próprio 112 · da seção 91 · da seção-pai 0 · do cabeçalho 123 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
-- **Selo efetivo dos blocos:** Conferido 199 · Herdado 60 · Não verificado 67
+- **Palavras:** 20132 · **blocos:** 369 · **seções com selo próprio:** 84 de 157
+- **Origem do selo dos blocos:** próprio 115 · da seção 116 · da seção-pai 0 · do cabeçalho 112 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
+- **Selo efetivo dos blocos:** Conferido 189 · Herdado 60 · Não verificado 94
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -158,7 +158,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 7.12.7 Dados | `docs/modulos/07_suprimentos_importacao.md#7127-dados` | 3 | Conferido (uniforme) | 5 | b1 s4 |
 | 7.12.8 Regras e armadilhas | `docs/modulos/07_suprimentos_importacao.md#7128-regras-e-armadilhas` | 3 | — | 3 | c3 |
 | 7.12.9 Testes | `docs/modulos/07_suprimentos_importacao.md#7129-testes` | 3 | Conferido (uniforme) | 1 | b1 |
-| 7.12.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#71210-pendências-e-decisões` | 3 | — | 11 | c11 |
+| 7.12.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#71210-pendências-e-decisões` | 3 | Não verificado (misto (vale o mais fraco)) | 28 | b3 s25 |
 | 7.12.11 Histórico | `docs/modulos/07_suprimentos_importacao.md#71211-histórico` | 3 | — | 1 | c1 |
 | Parte comum de Suprimentos & Importação | `docs/modulos/07_suprimentos_importacao.md#parte-comum-de-suprimentos--importação` | 2 | — | 0 | — |
 | PC-1 Mapa de ligações | `docs/modulos/07_suprimentos_importacao.md#pc-1-mapa-de-ligações` | 3 | — | 2 | c2 |
