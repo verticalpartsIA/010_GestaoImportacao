@@ -6,7 +6,7 @@
 >
 > **Fonte da verdade:** o código e o banco, conferidos em 31/10/2026 (`origin/main` `fe50b5b`). **Conferido** = lido no código ou consultado no banco (só SELECT) nesta data; **Herdado** = veio do `CLAUDE.md`, de uma spec ou do documento de outro módulo e **não** foi reconferido; **Não verificado** = não consegui conferir (e o texto diz). Sem selo vale como Não verificado.
 >
-> **Escopo do módulo:** as **doze** telas do grupo "Suprimentos & Importação" do menu (`NAV_GROUPS` em `shell.jsx`, subtítulo "Siscomex & Compras"): sob o subtítulo **Gestão Importação** — Painel, P.I., RFQ, IMS, Embarques, **Embarques Aéreo (7.12, em especificação desde 03/12/2026)**, Rastreio Marítimo, Análise de Preços, Catálogo Siscomex — e, fora do subtítulo, **Importação Varejo**, **Cotações de Varejo** e **Pedidos**. O Detalhe de Embarque (`importacao-detail`) e o Mapa de navios (`importacao-rastreamento`) não têm item de menu: pertencem ao 7.6. **Não são deste módulo:** o Almoxarifado e as "compras internas" (`pedidos-varejo-store.js`, tabela `pedidos_compra_varejo`, módulo 12); o Kanban "Solicitações NCM" (`ncm-kanban`, `ncm-detail`, rotas `/engenharia/…`, módulo 8); o Inbox e o envio de e-mail (módulo 1, área blindada); a Tratativa com o fornecedor de equipamento (4.3); a Precificação (5.2).
+> **Escopo do módulo:** as **doze** telas do grupo "Suprimentos & Importação" do menu (`NAV_GROUPS` em `shell.jsx`, subtítulo "Siscomex & Compras"): sob o subtítulo **Gestão Importação** — Painel, P.I., RFQ, IMS, Embarques, **Embarques Aéreo (7.12, versão 1 implementada em 04/12/2026, ainda não mesclada na `main`)**, Rastreio Marítimo, Análise de Preços, Catálogo Siscomex — e, fora do subtítulo, **Importação Varejo**, **Cotações de Varejo** e **Pedidos**. O Detalhe de Embarque (`importacao-detail`) e o Mapa de navios (`importacao-rastreamento`) não têm item de menu: pertencem ao 7.6. **Não são deste módulo:** o Almoxarifado e as "compras internas" (`pedidos-varejo-store.js`, tabela `pedidos_compra_varejo`, módulo 12); o Kanban "Solicitações NCM" (`ncm-kanban`, `ncm-detail`, rotas `/engenharia/…`, módulo 8); o Inbox e o envio de e-mail (módulo 1, área blindada); a Tratativa com o fornecedor de equipamento (4.3); a Precificação (5.2).
 >
 > **Onde moram arquivos do módulo que não têm nome óbvio (Conferido):** o Rastreio Marítimo, o Detalhe de Embarque e o Mapa de navios estão **dentro de `logistica.jsx`** (`ImportacaoPage`, `ImportacaoDetail`, `ImportacaoRastreamento`); o Painel e a Análise de Preços dividem `gestao-importacao-painel.jsx`; o Catálogo Siscomex e o Kanban NCM dividem `ncm-catalogo.jsx`; a lista de lotes de varejo da RFQ vive em `rfq-varejo.jsx`, e o mapa comparativo em `cotacoes-varejo.jsx`.
 
@@ -603,7 +603,7 @@ Citada no menu desde a primeira organização de Suprimentos (**Herdado**). 1 pe
 
 ## 7.12 Embarques Aéreo
 
-> **Status: EM ESPECIFICAÇÃO (03/12/2026). Nada disto existe no código ainda.** Pedido da equipe de Importação (via Andrei) ao Gelson; método Specify → Clarify → Plan → Tasks (Art. 37). Nenhum arquivo de código, migration aplicada ou rota foi criado; existe só o **rascunho** `supabase/migrations/20261203100000_embarques_aereos.sql`, **não aplicado** (exige "Confirmo", Art. 14).
+> **Status (04/12/2026): VERSÃO 1 IMPLEMENTADA na branch `claude/embarques-aereo-v1`, ainda não mesclada na `main` (não está em produção).** Spec de 03/12/2026 (método Specify → Clarify → Plan → Tasks, Art. 37); banco já aplicado (tabela, ligação com P.I., guarda de valores, vínculo de fornecedores). **Verificado (04/12/2026):** 21 testes de unidade da regra, 2 cenários e2e num Chromium real (Courier e Formal) e um roteiro manual com **dados fictícios interceptados** (25 verificações: lista, P.I., pagamentos, aviso do limite, cotações, histórico de ETA, PATCH e POST). **NÃO verificado:** gravação real no banco com usuário autenticado (RLS, guarda de valores), upload real de anexo, uso por pessoa da equipe e o efeito em produção.
 
 ### 7.12.1 O que é
 Tela nova, **independente de 7.5**, para os embarques de importação **aérea**, em dois regimes: **Formal** e **Courier**. **Decisão do Gelson (03/12/2026): não tocar no marítimo**; por isso a tela tem **tabela própria** (`embarques_aereos`) e nenhum arquivo da 7.5 muda. A importação aérea formal segue "praticamente o mesmo fluxo documental e operacional" da marítima, **sem contêiner, devolução de equipamento nem free time**.
@@ -623,14 +623,14 @@ Tela nova, **independente de 7.5**, para os embarques de importação **aérea**
 
 **Fora do escopo (versão 1):** qualquer mudança no marítimo (7.5, 7.6, `embarques_importacao`, `embarques`); rastreio por API (AfterShip, FlightAware) e aviso automático de chegada; **cálculo** de tributos, peso cubado ou taxável (a transportadora calcula); a leitura dos embarques aéreos pela **Importação Varejo e pelo Almoxarifado (fase 2)**; a **Evolução dos Equipamentos** e a Linha do Tempo (o time disse que **não** precisa); Painel (7.1); eventos de fluxo (`EMBARQUE_*`) e Prazos & Pendências; carga mista aérea + marítima.
 
-### 7.12.2 Rota e arquivos (planejado)
-- Rota nova `embarques-aereo`; URL `/gestao-importacao/embarques-aereo[/<aba>]`, aba na URL (`useRouteTab`; **a aba nova entra na lista de válidas**).
-- Arquivos novos e pequenos (Art. 21): `src/embarques-aereo.jsx` (`window.EmbarquesAereoPage`), `src/embarques-aereo-store.js`, `src/embarques-aereo-calc.js` (`window.EmbAereoCalc`, regra pura com teste). Mudanças **só de acréscimo** em arquivos compartilhados: `router.js` (`KNOWN_ROUTES`), `shell.jsx` (item de menu logo depois de "Embarques" e `BREADCRUMB_MAP`), `app.jsx` (`case`), `index.html` (`?v=`), `docs/MAPA_DE_ROTAS.md` (regerado). **Reuso por leitura, sem editar** os helpers da 7.5 (`EmbFreteCalc`, `RolagensCalc`, `PIStore.calcValorQuitado`); extrair componente comum seria mexer no marítimo e só com pedido.
+### 7.12.2 Rota e arquivos
+- Rota `embarques-aereo`; URL `/gestao-importacao/embarques-aereo[/<aba>]`, aba na URL (`useRouteTab`). Item de menu **"Embarques Aéreo"** (ícone `send`) logo depois de "Embarques", no grupo "Suprimentos & Importação" (por isso **não** foi preciso mexer em `colaboradores-admin-store.js`: o menu é por grupo alocado). **Limite:** o formulário abre por clique, não pela URL (F5 volta à lista), como no marítimo.
+- Arquivos novos (Art. 21): `src/embarques-aereo.jsx` (`window.EmbarquesAereoPage`: lista, cartões, formulário, P.I., pagamentos, histórico), `src/embarques-aereo-frete.jsx` (`window.EAFreteCotacoes`), `src/embarques-aereo-store.js` (`window.EmbarquesAereoStore`), `src/embarques-aereo-calc.js` (`window.EmbAereoCalc`, regra pura). **Acréscimos** (nenhuma linha removida) em `router.js` (`KNOWN_ROUTES`), `shell.jsx` (menu e `BREADCRUMB_MAP`), `app.jsx` (título e `case`), `index.html` (scripts e `?v=`), `docs/MAPA_DE_ROTAS.md` (regerado: 94 rotas, 0 inconsistência). **Reuso por leitura, sem editar:** `PIField`/`PIInput`/`PISelect` (de `pi.jsx`), `PIStore.calcValorQuitado`, `RolagensCalc.registrarMudancaEta`, `CadastrosFornecedoresStore.listarAtivos`. **Nenhum arquivo do marítimo foi alterado.** **Conferido** (04/12/2026).
 
 ### 7.12.3 Perfil e acesso
 **Sem conferência de alçada**, igual à tela marítima (**decisão do Gelson, 03/12/2026: "Confirmo sem alçada"**). A tabela nasce **fechada à chave pública**: só usuário **logado e ativo** (`vp_usuario_ativo()`) lê e grava; não confere `ver`/`criar`/`editar`/`excluir`. **Diferença consciente em relação ao marítimo:** a tabela marítima também está aberta ao público (PC-6); a nova não. **Conferido no banco em 03/12/2026:** os 11 perfis com `ver` em `embarques-importacao` têm sessão em `auth.users`, então nenhum fica sem acesso; **perfil ativo sem sessão nativa (acesso pela chave pública) não vê o aéreo** até entrar pelo portal. Quem controla o item de menu continua sendo o grupo "Suprimentos & Importação" (alocação de menu), como hoje.
 
-### 7.12.4 O que a tela mostra (planejado)
+### 7.12.4 O que a tela mostra
 **Lista** com busca e filtro de regime (Formal, Courier) e de etapa. Cada cartão mostra, de relance: **AWB, transportadora, ETA e etapa** (a equipe disse que, por ora, basta isso), com o regime e a P.I.
 
 **Formulário no Formal** — as sete abas do marítimo, **sem** contêiner nem free time:
@@ -646,10 +646,10 @@ Tela nova, **independente de 7.5**, para os embarques de importação **aérea**
 
 **Cotações de frete (os dois regimes):** lista simples, sem limite de quatro: **transportadora** (do Cadastro, categoria "Transportador", com "mostrar todos" como no marítimo), **data da cotação**, **valor** e moeda, **ETA**, **observações**, anexo opcional e a marca **"Contratada"** (uma só); a contratada preenche transportadora, valor e moeda do embarque ao salvar. **Alerta (não bloqueia):** Courier com a P.I. acima de **USD 3.000**, porque o time usa courier só abaixo desse valor.
 
-### 7.12.5 Botões e controles (planejado)
+### 7.12.5 Botões e controles
 Novo embarque, Editar, Arquivar/Desarquivar (só "Concluído"), **Excluir (soft)**; no formulário Cancelar, Salvar, "Registrar alteração" de ETD/ETA; na aba Frete, "Nova cotação", anexar, marcar vencedora. **Sem** envio de e-mail na versão 1 (as cotações são digitadas).
 
-### 7.12.6 Comportamento (planejado)
+### 7.12.6 Comportamento
 - **Regime** define as abas e as etapas (formal: seis; courier: quatro). Mudar o regime de um embarque salvo muda o conjunto de abas; **não** apaga dados já gravados.
 - Uma única cotação "contratada" (clicar de novo desmarca); com contratada, transportadora, valor e moeda do embarque refletem ela.
 - **Alerta do limite:** Courier com valor da P.I. acima de USD 3.000 mostra aviso amarelo; só avisa, nunca bloqueia (a decisão é da equipe).
@@ -670,9 +670,9 @@ Novo embarque, Editar, Arquivar/Desarquivar (só "Concluído"), **Excluir (soft)
 - Os embarques aéreos **não aparecem** no Rastreio Marítimo, na Evolução, no Painel nem na Importação Varejo até cada um ser religado.
 - Alíquotas do courier mudam por norma: por isso a versão 1 só registra o valor.
 
-### 7.12.9 Testes (planejados)
-`embarques-aereo-calc.test.js` (etapas por regime, abas por regime, código IATA válido, uma só cotação contratada, alerta do limite de USD 3.000, totais por moeda); e2e de fumaça da rota nova (entra sozinha pelo `KNOWN_ROUTES`); **abrir a tela de verdade** antes de declarar pronta (Art. 34).
-**Cenários de aceitação:** *Dado* um embarque Courier, *então* não há abas Aduaneiro nem Faturamento e as etapas são Cotação, Contratado, Em trânsito e Entregue. *Dado* um embarque Formal, *então* há as sete abas, sem contêiner nem free time. *Dado* 3 cotações, *quando* marco uma como contratada e depois outra, *então* só a última fica contratada e o frete do embarque a reflete. *Dado* um Courier cuja P.I. passa de USD 3.000, *então* aparece o aviso e o salvar continua permitido. *Dado* um fornecedor usado como transportadora num embarque aéreo (mesmo excluído), *então* o cadastro mostra o vínculo e **não permite excluí-lo**. *Dado* um embarque marítimo existente, *então* nada nele muda.
+### 7.12.9 Testes
+`src/embarques-aereo-calc.test.js` (21: etapas e abas por regime, aba inválida cai em Identificação, troca de regime sem etapa inválida, IATA, uma só contratada, normalização de cotações do banco, menor valor por moeda, limite de USD 3.000, avisos de vínculo, validação, payload sem apagar dado do outro regime, datas e moeda); `e2e/embarques-aereo.spec.js` (2: Courier sem Aduaneiro/Faturamento, etapas, cinco cotações sem limite, uma só contratada, campo de valor pago, aba Embarque sem voo, URL da aba; Formal com sete abas, IATA que normaliza, validação do nome sem gravar). **Conferido** em 04/12/2026: `npm test` 1.369 de 1.369, lint limpo, `check-cache-bust` ok; e2e rodado com config temporário fora do repositório (o sandbox tem o Chromium 1243, não o 1194). **Verificação manual** com respostas fictícias interceptadas: 25 de 25 (o cartão mostra AWB, transportadora, ETA, P.I. e frete; aviso do limite; pagamentos pago/falta; "menor valor"; PATCH com historico_eta 10/12 → 14/12 e sem `pi_ids`; POST com regime e etapa; ligação com a P.I. na tabela própria). **Não testado:** gravação real com usuário autenticado e a guarda de valores; anexo real.
+**Cenários de aceitação:** *Dado* um embarque Courier, *então* não há abas Aduaneiro nem Faturamento e as etapas são Cotação, Contratado, Em trânsito e Entregue (e2e). *Dado* um embarque Formal, *então* há as sete abas, sem contêiner nem free time (e2e). *Dado* 3 cotações, *quando* marco uma como contratada e depois outra, *então* só a última fica contratada e o frete do embarque a reflete (unidade e e2e). *Dado* um Courier cuja P.I. passa de USD 3.000, *então* aparece o aviso e o salvar continua permitido (unidade e roteiro manual). *Dado* um fornecedor usado como transportadora num embarque aéreo (mesmo excluído), *então* o cadastro mostra o vínculo e não permite excluí-lo (**não testado**: depende de dado real). *Dado* um embarque marítimo existente, *então* nada nele muda (nenhum arquivo marítimo foi alterado; o e2e de fumaça abre as telas).
 
 ### 7.12.10 Pendências e decisões
 **Respostas do time de Compras (03/12/2026):** incorporadas em 7.12.1 e 7.12.4. **Decisões do Gelson (03/12/2026):** tela e tabela próprias, sem tocar no marítimo; **sem alçada**; **cadastro de Fornecedores vinculado** (fornecedor com transação não sai mais).
@@ -682,17 +682,17 @@ Novo embarque, Editar, Arquivar/Desarquivar (só "Concluído"), **Excluir (soft)
 **Fase 2 (spec própria, depois da versão 1, por pedido do Gelson):** a **Importação Varejo** (a view `importacao_varejo_a_caminho` hoje lê só `embarques_importacao`) e o **Almoxarifado** passam a mostrar os itens da P.I. aérea e a **data provável de chegada** (o ETA). Mexe em 7.9 e 12.1.
 **Tarefas da versão 1** (cada uma verificável):
 - T001 Decidir F; aplicar as migrations (tabela e vínculo de fornecedores, mais a da P.I. se for a Opção 2), com **"Confirmo"** sobre o texto, e conferir colunas, RLS, políticas e a função no banco.
-- T002 `embarques-aereo-calc.js` + testes.
-- T003 `embarques-aereo-store.js` (lista, obter, salvar com erro explícito, arquivar, excluir soft).
-- T004 Rota, menu e `app.jsx` (só acréscimos); `?v=` e mapa de rotas.
-- T005 Tela: lista + formulários Formal e Courier.
-- T006 Cotações de frete (registro, contratada, alerta de USD 3.000).
-- T007 Abrir a tela no navegador e rodar `npm test`, o cache-bust e o e2e.
-- T008 Atualizar este documento, `npm run rag`, ajuda do "?" e pedir o tutorial à sessão de tutoriais.
+- T002 `embarques-aereo-calc.js` + testes. **Feito (04/12/2026).**
+- T003 `embarques-aereo-store.js` (lista, criar, atualizar com erro explícito, arquivar, excluir soft). **Feito**; não exercitado contra o banco real.
+- T004 Rota, menu e `app.jsx` (só acréscimos); `?v=` e mapa de rotas. **Feito.**
+- T005 Tela: lista + formulários Formal e Courier. **Feito.**
+- T006 Cotações de frete (registro, contratada, alerta de USD 3.000). **Feito.**
+- T007 Abrir a tela no navegador e rodar `npm test`, o cache-bust e o e2e. **Feito** (ver 7.12.9); falta o e2e completo do CI no PR.
+- T008 Atualizar este documento e `npm run rag` (**feito**); ajuda do "?" (o marítimo também não tem texto de ajuda, PC-10) e **pedir o tutorial à sessão de tutoriais (pendente, não se edita o HTML à mão)**.
 **Analyze (a fazer antes do código):** conferir o que o `vp_valores_guarda` faz em `embarques_importacao` e decidir se a tabela nova deve ter essa guarda (guarda valores monetários).
 
 ### 7.12.11 Histórico
-Especificada em 03/12/2026 (este documento); sem entrega de código.
+Especificada em 03/12/2026 e implementada (versão 1) em 04/12/2026 na branch `claude/embarques-aereo-v1`; o merge depende do pedido do Gelson. Ver PC-11.
 
 ---
 

@@ -227,7 +227,24 @@
     return p;
   }
 
+  /* ---------- Apresentação (puro: a tela só chama) ---------- */
+  /* Data de HOJE no fuso local (toISOString() daria o dia seguinte à noite no Brasil). */
+  function hojeISO(d) {
+    const x = d || new Date();
+    return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  }
+  /* 'AAAA-MM-DD' -> 'dd/mm/aaaa' sem passar por Date (new Date('aaaa-mm-dd') cai um dia no Brasil). */
+  function fmtData(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : '—';
+  }
+  function fmtMoeda(v, moeda) {
+    const n = num(v);
+    return n == null ? '—' : (moeda || 'BRL') + ' ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
   window.EmbAereoCalc = {
+    hojeISO, fmtData, fmtMoeda,
     REGIMES, ETAPAS, ABAS, TODAS_ABAS, CANAIS, MOEDAS, LIMITE_COURIER_USD,
     regimeValido, rotuloRegime, etapasDoRegime, etapaPadrao, etapaValida, ajustarEtapa, ehFinal, abasDoRegime, abaValida,
     normalizarIata, iataValido, num,

@@ -19,6 +19,7 @@ const ROUTE_TITLE = {
   "rfq-importacao": "Gestão Importação — RFQ",
   "ims-importacao": "Gestão Importação — IMS",
   "embarques-importacao": "Gestão Importação — Embarques",
+  "embarques-aereo": "Gestão Importação — Embarques Aéreo",
   "gi-analise-precos": "Gestão Importação — Análise de Preços",
   "pedidos-acompanhamento": "Pedidos",
   "vistorias-envio": "Vistorias de Obras",
@@ -445,6 +446,7 @@ function App() {
       case "rfq-importacao": return <window.RFQPage/>;
       case "ims-importacao": return <window.IMSPage/>;
       case "embarques-importacao": return <window.EmbarquesImportacaoPage/>;
+      case "embarques-aereo": return <window.EmbarquesAereoPage/>;
       case "gi-painel": return <window.GIPainelPage/>;
       case "gi-analise-precos": return <window.GIAnalisePrecosPage/>;
       case "pedidos-acompanhamento": return <window.PedidosAcompanhamentoPage setRoute={setRoute}/>;

@@ -148,3 +148,17 @@ test('payload — mudar o regime NÃO apaga dado do outro regime (duimp e canal 
   assert.equal(p.valor_faturamento_rs, 1000);
   assert.equal(C.montarPayload({ ...base, canal_parametrizacao: 'Roxo' }).canal_parametrizacao, null);
 });
+
+/* ---- Apresentação ---- */
+test('datas — hoje no fuso local e formato sem passar por Date', () => {
+  assert.equal(C.hojeISO(new Date(2026, 11, 4, 23, 30)), '2026-12-04');
+  assert.equal(C.hojeISO(new Date(2026, 0, 5, 0, 10)), '2026-01-05');
+  assert.equal(C.fmtData('2026-12-04'), '04/12/2026');
+  assert.equal(C.fmtData(''), '—');
+  assert.equal(C.fmtData(null), '—');
+});
+test('moeda — formata pt-BR e mostra traço quando não há valor', () => {
+  assert.match(C.fmtMoeda(1234.5, 'USD'), /^USD 1\.234,50$/);
+  assert.equal(C.fmtMoeda('', 'USD'), '—');
+  assert.equal(C.fmtMoeda('abc', 'USD'), '—');
+});

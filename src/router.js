@@ -31,7 +31,7 @@
     'cadastro-clientes', 'cadastro-fornecedores', 'cadastro-materias-primas', 'cadastro-produtos', 'ncm-catalogo', 'cadastro-instaladores', 'cadastro-custos',
     'juridico', 'contrato-venda-equipamentos', 'aval-juridico', 'contrato-instalador', 'contrato-editor',
     'importacao', 'importacao-detail', 'importacao-rastreamento',
-    'gi-painel', 'pi-importacao', 'rfq-importacao', 'ims-importacao', 'embarques-importacao', 'gi-analise-precos',
+    'gi-painel', 'pi-importacao', 'rfq-importacao', 'ims-importacao', 'embarques-importacao', 'embarques-aereo', 'gi-analise-precos',
     'compras', 'cotacoes-varejo', 'pedidos-acompanhamento',
     'engenharia', 'eng-projeto-elevadores', 'eng-configurador', 'ficha-tecnica',
     'solicitacoes-produto',
