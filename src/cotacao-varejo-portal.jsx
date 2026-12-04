@@ -19,7 +19,7 @@ function sbc() { return window.__VP_SB.sb; }
 function inicial(item, resp) {
   const f = ((resp && resp.faixas) || []).slice(0, NFAIXAS).map((x) => ({ min: '1', preco: String(x.preco) }));
   while (f.length < NFAIXAS) f.push({ min: f.length === 0 ? '1' : '', preco: '' });
-  return { f, lt: resp && resp.lead_time_dias != null ? String(resp.lead_time_dias) : '', cert: (resp && resp.certificado_url) ? { url: resp.certificado_url, nome: resp.certificado_nome || 'certificate' } : null, obs: (resp && resp.obs) || '', foto: (resp && resp.foto_fornecedor) || '', fotos: (resp && Array.isArray(resp.fotos_fornecedor)) ? resp.fotos_fornecedor : [] };
+  return { f, lt: resp && resp.lead_time_dias != null ? String(resp.lead_time_dias) : '', tem: !!(resp && resp.tem_certificado && resp.compromisso_certificado_em), declarado: !!(resp && resp.tem_certificado && !resp.compromisso_certificado_em), cert: (resp && resp.certificado_url) ? { url: resp.certificado_url, nome: resp.certificado_nome || 'certificate' } : null, obs: (resp && resp.obs) || '', foto: (resp && resp.foto_fornecedor) || '', fotos: (resp && Array.isArray(resp.fotos_fornecedor)) ? resp.fotos_fornecedor : [] };
 }
 function num(v) { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; }
 /* Preço que SOBE quando a quantidade sobe (provável erro de digitação, ex.: 3,70 → 37). Só avisa. */
@@ -37,11 +37,12 @@ function Portal() {
   const token = tokenDaUrl();
   const [dados, setDados] = useState(undefined);        // undefined = carregando, null = link inválido
   const [form, setForm] = useState({});
-  const [moeda, setMoeda] = useState('USD');
+  const moeda = 'USD';   // cotação de varejo é sempre em dólar (Gelson, 29/11/2026)
   const [enviando, setEnviando] = useState(false);
   const [feito, setFeito] = useState(false);
   const [erro, setErro] = useState(null);
   const [subindo, setSubindo] = useState(null);
+  const [certFila, setCertFila] = useState([]);   // itens cujo compromisso de certificado está no pop-up (1 pela caixa, vários pela planilha)
   const [busca, setBusca] = useState('');
   const [aviso, setAviso] = useState(null);
   const [gerando, setGerando] = useState(false);
@@ -50,7 +51,6 @@ function Portal() {
     sbc().rpc('public_ivc_obter', { p_token: token }).then(({ data, error }) => {
       if (error || !data) { setDados(null); return; }
       setDados(data);
-      setMoeda(data.convite.moeda || 'USD');
       const m = {}; (data.respostas || []).forEach((r) => { m[r.item_id] = r; });
       const f = {}; data.itens.forEach((i) => { f[i.id] = inicial(i, m[i.id]); });
       // Lote grande: o que foi digitado e ainda não enviado volta sozinho (guardado só neste navegador).
@@ -59,8 +59,7 @@ function Portal() {
         // (senão é um rascunho velho de uma versão já enviada/renegociada). Vale também para item já respondido (edição ainda não enviada).
         const salvo = JSON.parse(localStorage.getItem('ivc-rascunho:' + token) || 'null');
         if (salvo && salvo.v === 2 && salvo.rodada === data.convite.rodada && (salvo.respondido_em || null) === (data.convite.respondido_em || null)) {
-          data.itens.forEach((i) => { const sv = salvo.form && salvo.form[i.id]; if (sv && Array.isArray(sv.f) && sv.f.length === NFAIXAS) f[i.id] = sv; });
-          if (salvo.moeda) setMoeda(salvo.moeda);
+          data.itens.forEach((i) => { const sv = salvo.form && salvo.form[i.id]; if (sv && Array.isArray(sv.f) && sv.f.length === NFAIXAS) f[i.id] = { ...f[i.id], ...sv, ...(f[i.id].declarado && !sv.tem ? { tem: false, declarado: true } : {}) }; });
         }
       } catch (e) { /* sem rascunho */ }
       setForm(f);
@@ -123,11 +122,11 @@ function Portal() {
     const respostas = itens.map((i) => {
       const x = form[i.id];
       const faixas = x.f.filter((r) => num(r.preco) > 0).map((r) => ({ min: Math.max(1, num(r.min) || 1), preco: num(r.preco) }));
-      return { item_id: i.id, faixas, lead_time_dias: x.lt === '' ? null : Math.round(num(x.lt)), obs: x.obs, foto_fornecedor: x.foto, fotos_fornecedor: x.fotos, certificado_url: x.cert ? x.cert.url : null, certificado_nome: x.cert ? x.cert.nome : null };
-    }).filter((r) => r.faixas.length || r.lead_time_dias != null || r.obs || r.certificado_url || (r.fotos_fornecedor || []).length);
+      return { item_id: i.id, faixas, lead_time_dias: x.lt === '' ? null : Math.round(num(x.lt)), obs: x.obs, foto_fornecedor: x.foto, fotos_fornecedor: x.fotos, certificado_url: x.cert ? x.cert.url : null, certificado_nome: x.cert ? x.cert.nome : null, ...(i.exige_certificado && (x.tem || !x.declarado) ? { tem_certificado: !!x.tem } : {}) };
+    }).filter((r) => r.faixas.length || r.lead_time_dias != null || r.obs || r.certificado_url || r.tem_certificado || (r.fotos_fornecedor || []).length);
     if (!respostas.length) { setErro(T('Fill in at least one price.')); setEnviando(false); return; }
-    const semCert = itens.filter((i) => i.exige_certificado && form[i.id] && form[i.id].f.some((r) => num(r.preco) > 0) && !form[i.id].cert);
-    if (semCert.length) { setErro(T('Certificate required: please attach the certificate for ' + semCert.map((i) => i.codigo).join(', ') + ' before sending.')); setEnviando(false); return; }
+    const semCert = itens.filter((i) => i.exige_certificado && form[i.id] && form[i.id].f.some((r) => num(r.preco) > 0) && !form[i.id].cert && !form[i.id].tem && !form[i.id].declarado);
+    if (semCert.length) { setErro(T('Certificate: please tick "I have the certificate" for ' + semCert.map((i) => i.codigo).join(', ') + ' before sending.')); setEnviando(false); return; }
     const fora = itens.filter((i) => form[i.id] && faixasForaDeOrdem(form[i.id].f));
     if (fora.length && !window.confirm(T('The price goes UP with quantity for: ' + fora.map((i) => i.codigo).join(', ') + '. Normally a larger quantity has a lower or equal price. Send anyway?'))) { setEnviando(false); return; }
     const semFoto = respostas.filter((r) => r.faixas.length && !(r.fotos_fornecedor || []).length).length;
@@ -135,7 +134,7 @@ function Portal() {
     const { data, error } = await sbc().rpc('public_ivc_responder', { p_token: token, p_respostas: respostas, p_moeda: moeda });
     setEnviando(false);
     if (error || !data || !data.ok) {
-      if (error && /certificado_obrigatorio/.test(error.message || '')) { setErro(T('Certificate required: attach the certificate of every item marked "Certificate required" that has a price.')); return; }
+      if (error && /certificado_obrigatorio/.test(error.message || '')) { setErro(T('Certificate: tick "I have the certificate" for every item marked "Certificate required" that has a price.')); return; }
       setErro(data && data.erro === 'cotacao_encerrada' ? T('This quotation is closed.') : T('Could not save. Try again.'));
       return;
     }
@@ -144,7 +143,8 @@ function Portal() {
   };
 
   /* Planilha (CSV abre no Excel): baixa com os nossos itens, o fornecedor preenche e importa de volta — sem digitar item por item. */
-  const CSV_COLS = ['ref', 'description', 'qty_needed', 'unit', 'certificate_required', 'unit_price', 'lead_time_days', 'remarks'];
+  const CSV_COLS = ['ref', 'description', 'qty_needed', 'unit', 'piece_size', 'piece_size_unit', 'certificate_required', 'has_certificate', 'unit_price', 'lead_time_days', 'remarks'];
+  const temCertTxt = (i, x) => (i.exige_certificado ? (x && x.tem ? 'yes' : 'no') : '');
   const csvCel = (v) => { const s = v == null ? '' : String(v); return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   /* Excel (.xlsx) com a foto de cada item embutida: o trader pode encaminhar o arquivo à fábrica sem perder a referência visual. ExcelJS 4.4.0 (cdnjs), carregado só quando o fornecedor pede o Excel. */
   const carregarExcelJS = () => new Promise((ok, falha) => {
@@ -166,7 +166,7 @@ function Portal() {
     try {
       const EJ = await carregarExcelJS();
       const wb = new EJ.Workbook(); const ws = wb.addWorksheet('Quotation');
-      const cols = [['photo', 20], ['ref', 18], ['description', 48], ['qty_needed', 11], ['unit', 8], ['certificate_required', 12], ['unit_price', 12], ['lead_time_days', 12], ['remarks', 30], ['photo_url', 30]];
+      const cols = [['photo', 20], ['ref', 18], ['description', 48], ['qty_needed', 11], ['unit', 8], ['piece_size', 11], ['piece_size_unit', 11], ['certificate_required', 12], ['has_certificate', 12], ['unit_price', 12], ['lead_time_days', 12], ['remarks', 30], ['photo_url', 30]];
       ws.columns = cols.map(([header, width]) => ({ header, key: header, width }));
       /* Título com espaços no fim: se o fornecedor usar "ajustar largura da coluna" no Excel, a coluna A não encolhe e as fotos não passam por cima do ref. */
       ws.getCell('A1').value = 'photo' + ' '.repeat(20);
@@ -176,7 +176,7 @@ function Portal() {
       for (let k = 0; k < urls.length; k += 6) await Promise.all(urls.slice(k, k + 6).map(async (u) => { const im = await baixarImagem(u); if (im) cache[u] = { id: wb.addImage({ buffer: im.buffer, extension: im.extension }), w: im.w, h: im.h }; }));
       itens.forEach((i, idx) => {
         const x = form[i.id] || inicial(i, null); const u = fotoDe(i);
-        const row = ws.addRow({ photo: '', ref: i.codigo, description: descricaoEN(i), qty_needed: i.quantidade, unit: unidadeEN(i.unidade), certificate_required: i.exige_certificado ? 'yes' : 'no', unit_price: x.f[0].preco === '' ? null : Number(String(x.f[0].preco).replace(',', '.')) || x.f[0].preco, lead_time_days: x.lt === '' ? null : Number(x.lt) || x.lt, remarks: x.obs, photo_url: u });
+        const row = ws.addRow({ photo: '', ref: i.codigo, description: descricaoEN(i), qty_needed: i.quantidade, unit: unidadeEN(i.unidade), piece_size: i.medida != null ? Number(i.medida) : '', piece_size_unit: i.medida != null ? (i.medida_unidade || 'm') : '', certificate_required: i.exige_certificado ? 'yes' : 'no', has_certificate: temCertTxt(i, x), unit_price: x.f[0].preco === '' ? null : Number(String(x.f[0].preco).replace(',', '.')) || x.f[0].preco, lead_time_days: x.lt === '' ? null : Number(x.lt) || x.lt, remarks: x.obs, photo_url: u });
         row.height = 80; row.alignment = { vertical: 'middle', wrapText: true };
         if (u && cache[u]) {
           /* Foto centralizada na célula A, tamanho fixo e proporção original (caixa 135 × 97 px dentro de 145 × 107). Posição em EMU exato (o ExcelJS erra posição fracionada). */
@@ -190,11 +190,11 @@ function Portal() {
     setGerando(false);
   };
   /* CSV 100% em inglês (pedido do Gelson, 19/11/2026): a descrição é o texto técnico em inglês da VerticalParts (obs_vp); só cai para a descrição do cadastro (português) se o item ainda não tem texto em inglês. Unidades em inglês. */
-  const UNID_EN = { PC: 'pcs', PCS: 'pcs', UN: 'unit', UND: 'unit', UNID: 'unit', PAR: 'pair', PR: 'pair', M: 'm', MT: 'm', KIT: 'kit', JG: 'set', CJ: 'set' };
+  const UNID_EN = { PC: 'pcs', PCS: 'pcs', UN: 'unit', UND: 'unit', UNID: 'unit', PAR: 'pair', PR: 'pair', M: 'm', MT: 'm', KIT: 'kit', JG: 'set', CJ: 'set', CX: 'box', PCT: 'pack', ROL: 'roll' };
   const unidadeEN = (u) => { const k = String(u || '').trim().toUpperCase(); return UNID_EN[k] || String(u || '').trim(); };
   const descricaoEN = (i) => String(i.obs_vp || '').trim() || i.descricao || '';
   const baixarPlanilha = () => {
-    const linhas = itens.map((i) => { const x = form[i.id] || inicial(i, null); return [i.codigo, descricaoEN(i), i.quantidade, unidadeEN(i.unidade), i.exige_certificado ? 'yes' : 'no', x.f[0].preco, x.lt, x.obs]; });
+    const linhas = itens.map((i) => { const x = form[i.id] || inicial(i, null); return [i.codigo, descricaoEN(i), i.quantidade, unidadeEN(i.unidade), i.medida != null ? Number(i.medida) : '', i.medida != null ? (i.medida_unidade || 'm') : '', i.exige_certificado ? 'yes' : 'no', temCertTxt(i, x), x.f[0].preco, x.lt, x.obs]; });
     const csv = '\ufeff' + [CSV_COLS].concat(linhas).map((r) => r.map(csvCel).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = lote.numero + '-quotation.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
@@ -233,7 +233,10 @@ function Portal() {
         novo[it.id] = { ...base, f, lt: g('lead_time_days') || base.lt, obs: g('remarks') || base.obs }; n++;
       });
       setForm(novo); setErro(null);
-      setAviso(T(n + ' item(s) loaded from the file. Review and click Send.'));
+      /* Certificado pela planilha: "yes" nunca marca sozinho — abre o pop-up de compromisso para a pessoa confirmar. */
+      const pend = window.CotacoesVarejoCalc.itensParaConfirmarCertificado(rows, itens).filter((id) => !(novo[id] && novo[id].tem));
+      setAviso(T(n + ' item(s) loaded from the file. Review and click Send.' + (pend.length ? ' ' + pend.length + ' item(s) need your certificate confirmation.' : '')));
+      if (pend.length) setCertFila(pend);
     } catch (e) { setErro(T('Could not read the file. Use the template downloaded here (Excel or CSV).')); }
   };
 
@@ -253,7 +256,7 @@ function Portal() {
       {encerrado && <div style={{ background: '#fdecec', border: '1px solid #e49a9a', padding: 14, borderRadius: 10, marginTop: 14 }}><b>{T('This quotation is closed.')}</b></div>}
 
       <p style={{ fontSize: 13, lineHeight: 1.5, margin: '14px 2px' }}>
-        {T('Enter the UNIT price of each item. The "Qty" column is how many we need. Enter the price of ONE piece; the total is calculated for the quantity we need. Lead time in days. Items marked "Certificate required" need their certificate attached before you send.')}
+        {T('Enter the UNIT price of each item. The "Qty" column is how many we need. Enter the price of ONE piece; the total is calculated for the quantity we need. Lead time in days. For items marked "Certificate required", tick "I have the certificate" (you can send the certificate later, as agreed; attaching it now is optional). In the spreadsheet use the has_certificate column (yes/no): you will be asked to confirm the commitment after uploading.')}
       </p>
 
       <div style={{ margin: '0 0 10px', fontSize: 13 }}>
@@ -267,7 +270,7 @@ function Portal() {
           </div>
         )}
         {aviso && <div style={{ background: '#e6f6ea', border: '1px solid #8bc79a', padding: 8, borderRadius: 8, marginBottom: 8, fontSize: 13 }}>{aviso}</div>}
-        <label>{T('Currency')}: <select value={moeda} onChange={(e) => setMoeda(e.target.value)} disabled={encerrado} style={{ ...inp, width: 'auto' }}><option value="USD">USD</option><option value="RMB">RMB (CNY)</option><option value="EUR">EUR</option><option value="BRL">BRL</option></select></label>
+        <span>{T('Currency')}: <b>USD</b></span>
       </div>
 
       <div style={{ overflow: 'auto', maxHeight: '82vh', background: '#fff', borderRadius: 12, border: '1px solid #e5e5e0' }}>
@@ -293,7 +296,7 @@ function Portal() {
                   <td style={td}><div style={{ display: 'flex', gap: 6 }}>{[i.foto_url, i.foto_url2].concat(i.fotos_manuais || []).filter(Boolean).map((u, k) => <a key={k} href={u} target="_blank" rel="noopener noreferrer" title="Click to enlarge"><img src={u} alt={i.codigo} style={{ width: 96, height: 96, objectFit: 'contain', background: '#fff', border: '1px solid #e5e5df', borderRadius: 6 }} /></a>)}{!i.foto_url && !(i.fotos_manuais || []).length && <div style={{ width: 64, height: 64, background: '#f0f0ec', borderRadius: 6 }} />}</div></td>
                   <td style={{ ...td, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{i.codigo}</td>
                   <td style={{ ...td, maxWidth: 260 }}>{i.descricao}{i.obs_vp && <div style={{ fontSize: 12, color: '#8a6d00', marginTop: 4, whiteSpace: 'pre-wrap' }}><b>VerticalParts:</b> {i.obs_vp}</div>}</td>
-                  <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}><b>{Number(i.quantidade).toLocaleString('en-US')}</b> {i.unidade || T('pcs')}<div style={{ fontSize: 10, color: '#666' }}>{T('we need')}</div></td>
+                  <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}><b>{Number(i.quantidade).toLocaleString('en-US')}</b> {unidadeEN(i.unidade) || T('pcs')}{i.medida != null && <div style={{ fontWeight: 700, color: '#92400e' }} title={T('Size of EACH piece. Quote the price per piece.')}>× {Number(i.medida).toLocaleString('en-US')} {i.medida_unidade || 'm'} {T('each')}<div style={{ fontWeight: 400 }}>= {(Number(i.quantidade) * Number(i.medida)).toLocaleString('en-US', { maximumFractionDigits: 3 })} {i.medida_unidade || 'm'} {T('in total')}</div></div>}<div style={{ fontSize: 10, color: '#666' }}>{T('we need')}</div></td>
                   <td style={{ ...td, minWidth: 130 }}>
                     <input style={{ ...inp, width: 110 }} inputMode="decimal" placeholder={moeda} value={x.f[0].preco} disabled={encerrado} onChange={(e) => setFaixa(i.id, 0, 'preco', e.target.value)} />
                   </td>
@@ -305,6 +308,10 @@ function Portal() {
                     {!i.exige_certificado ? <span style={{ fontSize: 12, color: '#888' }}>{T('Not required')}</span> : (
                       <div style={{ fontSize: 12 }}>
                         <div style={{ color: '#b45309', fontWeight: 700, marginBottom: 4 }}>{T('Certificate required')}</div>
+                        <label style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6, cursor: encerrado ? 'default' : 'pointer', fontWeight: 600 }}>
+                          <input type="checkbox" checked={!!x.tem} disabled={encerrado} onChange={(e) => { if (e.target.checked) setCertFila([i.id]); else set(i.id, 'tem', false); }} /> {T('I have the certificate')}
+                        </label>
+                        {x.declarado && !x.tem && !x.cert && <div style={{ fontSize: 11, color: '#8a6d00', marginBottom: 6 }}>{T('Declared by e-mail — tick the box above to confirm your commitment.')}</div>}
                         {x.cert ? (
                           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                             <a href={x.cert.url} target="_blank" rel="noopener noreferrer" style={{ wordBreak: 'break-all' }}>{x.cert.nome}</a>
@@ -312,7 +319,7 @@ function Portal() {
                           </div>
                         ) : (!encerrado && (
                           <label style={{ display: 'inline-block', padding: '5px 10px', border: '1px dashed #b45309', borderRadius: 6, cursor: 'pointer', background: '#fffbeb' }}>
-                            {subindo === 'cert:' + i.id ? '…' : T('Attach certificate')}
+                            {subindo === 'cert:' + i.id ? '…' : T('Attach certificate (optional)')}
                             <input type="file" accept="application/pdf,image/*" style={{ display: 'none' }} disabled={subindo === 'cert:' + i.id} onChange={(e) => { addCert(i.id, e.target.files && e.target.files[0]); e.target.value = ''; }} />
                           </label>
                         ))}
@@ -356,6 +363,20 @@ function Portal() {
         </div>
       )}
       <Mensagens token={token} encerrado={encerrado} />
+      {certFila.length > 0 && (
+        <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.55)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div style={{ background: '#fff', borderRadius: 12, maxWidth: 520, width: '100%', padding: 22, borderTop: '5px solid #f6c000', boxShadow: '0 10px 40px rgba(0,0,0,.35)' }}>
+            <h2 style={{ margin: '0 0 10px', fontSize: 17 }}>{T('Certificate commitment')}</h2>
+            {certFila.length > 1 && <p style={{ fontSize: 13, margin: '0 0 10px', color: '#555' }}>{T('Items: ')}{itens.filter((i) => certFila.includes(i.id)).map((i) => i.codigo).join(', ')}</p>}
+            <p style={{ fontSize: 14, lineHeight: 1.55, margin: '0 0 10px' }}>{T('By confirming that you possess the required certificate, you agree to provide it to VerticalParts. Please note that the purchase can only be finalized once the certificate has been received and validated.')}</p>
+            <p style={{ fontSize: 14, lineHeight: 1.55, margin: '0 0 16px' }}>{T('Failure to provide the certificate may result in the cancellation of your purchase, even if your quote has already been approved.')}</p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button type="button" onClick={() => { setCertFila([]); if (certFila.length > 1) setAviso(T(certFila.length + ' certificate item(s) left unconfirmed. Tick "I have the certificate" on each one to confirm.')); }} style={{ background: '#fff', border: '1px solid #bbb', padding: '8px 18px', borderRadius: 8, cursor: 'pointer' }}>{T('Cancel')}</button>
+              <button type="button" onClick={() => { setForm((p) => { const n = { ...p }; certFila.forEach((id) => { n[id] = { ...n[id], tem: true }; }); return n; }); setCertFila([]); }} style={{ background: '#f6c000', border: 0, padding: '8px 18px', fontWeight: 800, borderRadius: 8, cursor: 'pointer' }}>{T('I agree')}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

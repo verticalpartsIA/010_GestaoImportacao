@@ -107,10 +107,46 @@
     return { lote, adicionados: novos.length, ignorados };
   }
 
+  /* Reaproveitar cotação: cria um lote NOVO (rascunho, número seguinte da sequência) a partir de um lote existente. Copia os itens escolhidos
+     (com a quantidade ajustada) e, se pedido, os mesmos fornecedores como convidados NOVOS (link novo, status rascunho: nada é enviado).
+     Preços, respostas, decisões, P.I. e "comprado" do lote original ficam onde estão; o original não muda. Falhou no meio = o lote novo é apagado. */
+  async function reaproveitarLote(origemId, opts) {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const o = opts || {}; const C = window.CotacoesVarejoCalc;
+    const dados = await obterLote(origemId);
+    const linhasBase = C.itensParaReaproveitar(dados.itens, o.escolhas);
+    if (!linhasBase.length) throw new Error('Marque ao menos um produto para a nova cotação.');
+    const u = usuario();
+    const { data: lote, error } = await c.from('iv_cotacao_lotes').insert({
+      titulo: (o.titulo || '').trim().slice(0, 80) || null, observacao: 'Reaproveitada da cotação ' + dados.lote.numero,
+      criado_por: u.email || null, criado_por_nome: u.name || u.email || null,
+    }).select().single();
+    if (error) throw error;
+    try {
+      const ins = await c.from('iv_cotacao_itens').insert(linhasBase.map((l) => ({ ...l, lote_id: lote.id })));
+      if (ins.error) throw ins.error;
+      let nForn = 0;
+      if (o.copiarFornecedores) {
+        const convs = (dados.convites || []).filter((x) => x.fornecedor_id).map((x) => ({
+          lote_id: lote.id, fornecedor_id: x.fornecedor_id, fornecedor_nome: x.fornecedor_nome, email: x.email || null, token: uuidCurto(),
+          idioma: x.idioma || 'bilingue', moeda: x.moeda || 'USD',
+        }));
+        if (convs.length) { const ic = await c.from('iv_cotacao_convites').insert(convs); if (ic.error) throw ic.error; nForn = convs.length; }
+      }
+      if (window.VPLog) window.VPLog.registrar({ modulo: 'Cotações de Varejo', acao: 'Reaproveitou a cotação', alvo: lote.numero, alvo_id: lote.id, detalhe: { de: dados.lote.numero, itens: linhasBase.length, fornecedores: nForn } });
+      return { lote, itens: linhasBase.length, fornecedores: nForn, de: dados.lote.numero };
+    } catch (e) {
+      await c.from('iv_cotacao_lotes').delete().eq('id', lote.id);
+      throw e;
+    }
+  }
+
   async function atualizarLote(id, campos) {
     const c = sb(); const { error } = await c.from('iv_cotacao_lotes').update({ ...campos, updated_at: new Date().toISOString() }).eq('id', id);
     if (error) throw error;
   }
+  /* Descrição que vai para a P.I.: acrescenta a medida de cada peça (ex.: "Rail profile — 4 m each"), para a fatura e a P.I. dizerem o tamanho da peça. */
+  function descComMedida(desc, it) { return it && Number(it.medida) > 0 ? (desc || '') + ' — ' + Number(it.medida) + ' ' + (it.medida_unidade || 'm') + ' each' : desc; }
   async function atualizarItem(id, campos) {
     const c = sb(); const { error } = await c.from('iv_cotacao_itens').update(campos).eq('id', id);
     if (error) throw error;
@@ -261,8 +297,14 @@
 
   /* ---------- Decisão do comprador ---------- */
   /* decisoes: [{item_id, convite_id, quantidade}] — substitui as decisões do lote inteiro. */
-  async function salvarDecisoes(loteId, decisoes) {
+  async function salvarDecisoes(loteId, decisoes, opts) {
     const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    /* Trava no store (não só na tela): lote aprovado/cancelado só muda pelo ajuste explícito do pedido aprovado. */
+    const { data: lt, error: eLt } = await c.from('iv_cotacao_lotes').select('status').eq('id', loteId).maybeSingle();
+    if (eLt) throw eLt;
+    if (!lt) throw new Error('Lote não encontrado.');
+    const aberto = lt.status === 'rascunho' || lt.status === 'em_cotacao';
+    if (!aberto && !(opts && opts.pedidoAprovado && lt.status === 'aprovado')) throw new Error('Este lote já está ' + lt.status + ': use "Ajustar pedido aprovado" para mudar quantidades ou fornecedor.');
     const validas = (decisoes || []).filter((d) => Number(d.quantidade) > 0);
     const del = await c.from('iv_cotacao_decisoes').delete().eq('lote_id', loteId);
     if (del.error) throw del.error;
@@ -276,18 +318,68 @@
      que foi decidido em "Comprado" (a sugestão da Importação Varejo deixa de pedir de novo) e manda ao fornecedor, na tratativa,
      o pedido de Proforma Invoice em inglês. NADA vai ao Omie. Cada fornecedor processado é gravado em lote.requisicoes na hora
      ({convite_id, fornecedor, pi_id, pi_numero…}): se um falhar, aprovar de novo PULA os já feitos (nunca duplica). */
-  function textoProforma(lote, conv, g, itens) {
-    const un = (cod) => { const it = itens.find((x) => x.codigo === cod); return (it && it.unidade) || 'pcs'; };
-    const linhas = g.itens.map((i) => '- ' + i.codigo + ' — ' + (i.descricao || '') + ' — ' + i.quantidade + ' ' + un(i.codigo) + ' × ' + i.preco + ' ' + conv.moeda).join('\n');
-    return 'We would like to proceed with the items below from quotation ' + lote.numero + '. Please send us the Proforma Invoice (PI) with final prices, payment terms, Incoterm, production/delivery time and bank details.\n\n'
-      + 'Items:\n' + linhas;
+  /* O fornecedor lê em inglês: 1º bloco da descrição do item (obs_vp = inglês primeiro, depois PT). Sem ela, ou se parecer português, o item é "sem inglês". */
+  function descricaoEn(it) { return String((it && it.obs_vp) || '').split(/\n\s*\n/)[0].replace(/\s+/g, ' ').trim(); }
+  function itensSemIngles(g, itens) {
+    return g.itens.filter((i) => { const d = descricaoEn(itens.find((x) => x.codigo === i.codigo)); return !d || /[áàâãéêíóôõúç]/i.test(d) || /\b(para|elevador|esteira|escada|botão)\b/i.test(d); }).map((i) => i.codigo);
   }
-  async function aprovarLote(dados) {
+  const INTRO_PROFORMA = (lote) => 'We would like to proceed with the items below from quotation ' + lote.numero + '. Please send us the Proforma Invoice (PI) with final prices, payment terms, Incoterm, production/delivery time and bank details.';
+  function linhasProforma(conv, g, itens) {
+    return g.itens.map((i) => {
+      const it = itens.find((x) => x.codigo === i.codigo); const q = Number(i.quantidade) || 0; const pr = Number(i.preco) || 0;
+      return { codigo: i.codigo, desc: descComMedida(descricaoEn(it), it), qtd: q, un: (it && it.unidade) || 'pcs', preco: pr, total: q * pr };
+    });
+  }
+  const fmtN = (n, d, max) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: max == null ? d : max });
+  /* Texto simples (registro da tratativa e reserva do e-mail). */
+  function textoProforma(lote, conv, g, itens) {
+    const linhas = linhasProforma(conv, g, itens).map((l) => '- ' + l.codigo + ' — ' + l.desc + ' — ' + l.qtd + ' ' + l.un + ' × ' + l.preco + ' ' + conv.moeda).join('\n');
+    return INTRO_PROFORMA(lote) + '\n\n' + 'Items:\n' + linhas;
+  }
+  /* Tabela do e-mail (formato planilha): Code · Description · Qty · Unit · Unit price · Total. */
+  function tabelaProforma(lote, conv, g, itens) {
+    const L = linhasProforma(conv, g, itens); const m = conv.moeda || 'USD';
+    const total = L.reduce((a, l) => a + l.total, 0);
+    return {
+      intro: INTRO_PROFORMA(lote),
+      colunas: ['Code', 'Description', 'Qty', 'Unit', 'Unit price (' + m + ')', 'Total (' + m + ')'],
+      alinhaDireita: [2, 4, 5],
+      linhas: L.map((l) => [l.codigo, l.desc, fmtN(l.qtd, 0, 3), l.un, fmtN(l.preco, 2), fmtN(l.total, 2)]),
+      rodape: ['', '', '', '', 'TOTAL (' + m + ')', fmtN(total, 2)],
+    };
+  }
+  /* Reenvia o pedido de Proforma (em inglês) de um fornecedor vencedor de lote já aprovado. Não envia se algum item estiver sem descrição em inglês. */
+  async function reenviarProforma(dados, conviteId, opts) {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const { lote, itens, convites, decisoes, respostasMap } = dados;
+    const conv = convites.find((x) => x.id === conviteId); if (!conv) throw new Error('Fornecedor não encontrado no lote.');
+    const regAntigo = (lote.requisicoes || []).find((r) => r.convite_id === conviteId);
+    const calc = window.CotacoesVarejoCalc.consolidarPorFornecedor(itens, decisoes, respostasMap, convites, Number(regAntigo && regAntigo.ptax) || 1);
+    const g = calc.porConvite[conviteId]; if (!g) throw new Error('Este fornecedor não tem itens vencedores.');
+    const sem = itensSemIngles(g, itens);
+    if (sem.length) throw new Error('Estes itens estão sem descrição em inglês (campo "Obs. VerticalParts"): ' + sem.join(', ') + '. Preencha e tente de novo.');
+    const aviso = opts && opts.ajuste === 'novo' ? 'New order — please see the items below from quotation ' + lote.numero + '.'
+      : opts && opts.ajuste ? 'Updated order — items and/or quantities changed. This replaces our previous request for quotation ' + lote.numero + '. Please do not issue a second proforma; send one proforma with the quantities below.'
+      : 'Resend — this replaces our previous request for quotation ' + lote.numero + ' (item descriptions are now in English). Please do not issue a second proforma.';
+    const tab = tabelaProforma(lote, conv, g, itens); tab.intro = aviso + '\n\n' + tab.intro;
+    const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: aviso + '\n\n' + textoProforma(lote, conv, g, itens), tabela: tab });
+    // Relê o lote antes de gravar (a cópia da tela pode estar velha) e confere o erro.
+    const { data: fresco, error: eL } = await c.from('iv_cotacao_lotes').select('requisicoes').eq('id', lote.id).single();
+    if (eL) throw new Error('E-mail enviado, mas não consegui ler o lote para registrar o reenvio: ' + eL.message);
+    const regs = (fresco.requisicoes || []).map((x) => (x.convite_id === conviteId ? { ...x, proforma: r.__email && r.__email.ok ? 'enviada' : 'so_registrada', proforma_desatualizada: false } : x));
+    const { error: eU } = await c.from('iv_cotacao_lotes').update({ requisicoes: regs, updated_at: new Date().toISOString() }).eq('id', lote.id);
+    if (eU) throw new Error('E-mail enviado, mas não consegui registrar o reenvio no lote: ' + eU.message + ' (não clique de novo).');
+    return r;
+  }
+  /* A conversão para R$ usa a PTAX de compra informada pela tela no momento da aprovação (regra do Gelson, 29/11/2026:
+     sempre USD e sempre a PTAX atualizada). O dólar fixado no 1º envio (lote.cambio_usd_brl) fica só como referência. */
+  async function aprovarLote(dados, ptax) {
     const c = sb(); if (!c) throw new Error('Supabase não carregado');
     const { lote, itens, convites, decisoes, respostas, respostasMap } = dados;
     if (lote.status === 'aprovado') throw new Error('Este lote já foi aprovado.');
     if (!window.PIStore || !window.PIStore.criarRascunhoDeLote) throw new Error('O módulo de P.I. não carregou — recarregue a página.');
-    const cambio = Number(lote.cambio_usd_brl) || 0;
+    const cambio = Number(ptax && ptax.valor) || 0;
+    if (!(cambio > 0)) throw new Error('PTAX do dia indisponível — tente aprovar de novo em instantes.');
     const calc = window.CotacoesVarejoCalc.consolidarPorFornecedor(itens, decisoes, respostasMap, convites, cambio);
     const ids = Object.keys(calc.porConvite);
     if (!ids.length) throw new Error('Escolha ao menos um fornecedor vencedor com quantidade.');
@@ -302,19 +394,22 @@
         const dolar = (respostas || []).filter((r) => r.convite_id === cid && r.cambio_resposta).sort((a, b) => String(b.cambio_resposta_em).localeCompare(String(a.cambio_resposta_em)))[0];
         const pi = await window.PIStore.criarRascunhoDeLote({
           lote, convite: conv, ordem: convites.findIndex((x) => x.id === cid) + 1, cambioLote: cambio, cambioResposta: dolar ? dolar.cambio_resposta : null,
-          itens: g.itens.map((i) => ({ codigo: i.codigo, descricao: i.descricao, quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })),
+          itens: g.itens.map((i) => ({ codigo: i.codigo, descricao: descComMedida(i.descricao, itens.find((x) => x.codigo === i.codigo)), quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })),
         });
-        const reg = { convite_id: cid, fornecedor: conv.fornecedor_nome, pi_id: pi.id, pi_numero: pi.numero_pi, itens: g.itens.length, em: new Date().toISOString() };
+        const reg = { convite_id: cid, fornecedor: conv.fornecedor_nome, pi_id: pi.id, pi_numero: pi.numero_pi, itens: g.itens.length, em: new Date().toISOString(), ptax: cambio, ptax_em: (ptax && ptax.timestamp) || null };
         // "Comprado": a sugestão abate o que foi aprovado até a previsão de chegada (editável na Importação Varejo).
         try {
           const u = usuario(); const previsao = window.ImportacaoVarejoStore.previsaoPadrao(new Date());
-          const { error: eC } = await c.from('importacao_varejo_comprado').insert(g.itens.map((i) => ({ codigo: String(i.codigo).toUpperCase(), quantidade: Number(i.quantidade), previsao_chegada: previsao, origem: 'manual', criado_por: u.email || null, criado_por_nome: u.name || u.email || null })));
+          const { data: cIns, error: eC } = await c.from('importacao_varejo_comprado').insert(g.itens.map((i) => ({ codigo: String(i.codigo).toUpperCase(), quantidade: Number(i.quantidade), previsao_chegada: previsao, origem: 'manual', criado_por: u.email || null, criado_por_nome: u.name || u.email || null }))).select('id');
           if (eC) throw eC;
+          reg.comprado_ids = (cIns || []).map((x) => x.id);
         } catch (e) { reg.aviso_comprado = String((e && e.message) || e); erros.push(conv.fornecedor_nome + ': P.I. criada, mas não consegui registrar "Comprado" (' + reg.aviso_comprado + ').'); }
         // Pedido de Proforma ao fornecedor (tratativa + e-mail). Falha não desfaz a P.I.
         try {
           if (!window.RFQVarejoStore) throw new Error('módulo de tratativas não carregou');
-          const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: textoProforma(lote, conv, g, itens) });
+          const sem = itensSemIngles(g, itens);
+          if (sem.length) throw new Error('itens sem descrição em inglês: ' + sem.join(', ') + ' — preencha "Obs. VerticalParts" e use "Reenviar pedido de Proforma (EN)" na aba P.I.');
+          const r = await window.RFQVarejoStore.enviar({ lote, convite: conv, mensagem: textoProforma(lote, conv, g, itens), tabela: tabelaProforma(lote, conv, g, itens) });
           reg.proforma = r.__email && r.__email.ok ? 'enviada' : 'so_registrada';
           if (reg.proforma === 'so_registrada') erros.push(conv.fornecedor_nome + ': pedido de Proforma só ficou registrado na tratativa (' + (r.__email && r.__email.motivo || 'e-mail não enviado') + ').');
         } catch (e) { reg.proforma = 'falhou'; erros.push(conv.fornecedor_nome + ': P.I. criada, mas o pedido de Proforma não saiu (' + ((e && e.message) || e) + ').'); }
@@ -329,6 +424,93 @@
       if (window.VPLog) window.VPLog.registrar({ modulo: 'Cotações de Varejo', acao: 'Aprovou o lote e criou as P.I. em rascunho', alvo: lote.numero, alvo_id: lote.id, detalhe: { pis: registros.map((r) => r.pi_numero) } });
     }
     return { completo, requisicoes: registros, erros };
+  }
+
+
+  /* ---------- AJUSTAR o pedido já aprovado ---------- */
+  /* Compara as decisões atuais com as P.I. rascunho geradas na aprovação e devolve o plano (sem gravar nada). */
+  async function planejarAjuste(dados, ptax) {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const { lote, itens, convites, decisoes, respostasMap } = dados;
+    const cambio = Number(ptax && ptax.valor) || 0;
+    const calc = window.CotacoesVarejoCalc.consolidarPorFornecedor(itens, decisoes, respostasMap, convites, cambio || 1);
+    const ids = (lote.requisicoes || []).filter((r) => r.pi_id).map((r) => r.pi_id);
+    const pisPorId = {};
+    if (ids.length) {
+      const { data, error } = await c.from('pi_importacao').select('id, numero_pi, producao, itens, embarque_id').in('id', ids);
+      if (error) throw error;
+      (data || []).forEach((p) => { pisPorId[p.id] = p; });
+    }
+    const plano = window.CotacoesVarejoCalc.planoAjuste(lote.requisicoes, pisPorId, calc.porConvite);
+    return { plano, calc, pisPorId };
+  }
+
+  /* Aplica o plano: atualiza/cria/exclui P.I. rascunho, acerta o "Comprado" (só onde acha a linha com certeza) e registra tudo em
+     lote.requisicoes. NÃO envia e-mail: a Proforma é reenviada à parte (reenviarProforma, com opts.ajuste), com confirmação. */
+  async function aplicarAjuste(dados, ptax) {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const { lote, itens, convites } = dados;
+    if (lote.status !== 'aprovado') throw new Error('Só lote aprovado usa este ajuste.');
+    const cambio = Number(ptax && ptax.valor) || 0;
+    if (!(cambio > 0)) throw new Error('PTAX do dia indisponível — tente de novo em instantes.');
+    const { plano, calc, pisPorId } = await planejarAjuste(dados, ptax);
+    const C = window.CotacoesVarejoCalc; const u = usuario(); const agora = new Date().toISOString();
+    let regs = (lote.requisicoes || []).map((r) => ({ ...r }));
+    const avisos = []; const feitos = { alterados: [], novos: [], removidos: [] };
+    const { data: abertas } = await c.from('importacao_varejo_comprado').select('id, codigo, quantidade, criado_em, recebido, origem').eq('recebido', false).in('codigo', Array.from(new Set(Object.values(pisPorId).flatMap((p) => (p.itens || []).map((i) => String(i.codigo_produto).toUpperCase())).concat(Object.values(calc.porConvite).flatMap((g) => g.itens.map((i) => String(i.codigo).toUpperCase()))))));
+    const previsao = window.ImportacaoVarejoStore.previsaoPadrao(new Date());
+    const insComprado = async (g) => {
+      const { data, error } = await c.from('importacao_varejo_comprado').insert(g.itens.map((i) => ({ codigo: String(i.codigo).toUpperCase(), quantidade: Number(i.quantidade), previsao_chegada: previsao, origem: 'manual', criado_por: u.email || null, criado_por_nome: u.name || u.email || null }))).select('id');
+      if (error) throw error; return (data || []).map((x) => x.id);
+    };
+    const baixaComprado = async (reg, piItens, nome) => {
+      for (const i of (piItens || [])) {
+        const linha = C.acharCompradoDoLote(abertas, i.codigo_produto, i.quantidade, lote.aprovado_em);
+        const idConhecido = (reg.comprado_ids || []).length ? (abertas || []).find((l) => reg.comprado_ids.includes(l.id) && String(l.codigo).toUpperCase() === String(i.codigo_produto).toUpperCase()) : null;
+        const alvo = idConhecido || linha;
+        if (!alvo) { avisos.push(nome + ': não achei com certeza o "Comprado" antigo de ' + i.codigo_produto + ' (' + i.quantidade + '). Ajuste em Importação Varejo › Comprado.'); continue; }
+        try { await window.ImportacaoVarejoStore.excluirComprado(alvo.id); } catch (e) { avisos.push(nome + ': não consegui excluir o "Comprado" antigo de ' + i.codigo_produto + ' (' + ((e && e.message) || e) + ').'); }
+      }
+    };
+    for (const cid of plano.alterados) {
+      const reg = regs.find((r) => r.convite_id === cid && r.pi_id && !r.cancelado); const g = calc.porConvite[cid]; const nome = reg.fornecedor;
+      try {
+        if (g.itens.some((i) => i.semPreco)) throw new Error('há item sem preço cotado.');
+        const antigos = (pisPorId[reg.pi_id] || {}).itens || [];
+        await window.PIStore.atualizarItensDeRascunhoDeLote(reg.pi_id, g.itens.map((i) => ({ codigo: i.codigo, descricao: descComMedida(i.descricao, itens.find((x) => x.codigo === i.codigo)), quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })),
+          'Itens ajustados em ' + new Date().toLocaleDateString('pt-BR') + ' por ' + (u.email || '—') + ' (pedido do lote ' + lote.numero + ' reaberto).');
+        await baixaComprado(reg, antigos, nome);
+        let ids = []; try { ids = await insComprado(g); } catch (e) { avisos.push(nome + ': P.I. ajustada, mas não consegui relançar "Comprado" (' + ((e && e.message) || e) + ').'); }
+        reg.itens = g.itens.length; reg.comprado_ids = ids; reg.ajustes = (reg.ajustes || []).concat([{ em: agora, por: u.email || null, tipo: 'itens' }]); reg.proforma_desatualizada = true;
+        feitos.alterados.push(nome);
+      } catch (e) { avisos.push(nome + ': ' + ((e && e.message) || e)); }
+    }
+    for (const cid of plano.removidos) {
+      const reg = regs.find((r) => r.convite_id === cid && r.pi_id && !r.cancelado); const nome = reg.fornecedor;
+      try {
+        const antigos = (pisPorId[reg.pi_id] || {}).itens || [];
+        await window.PIStore.removerRascunhoDeLote(reg.pi_id);
+        await baixaComprado(reg, antigos, nome);
+        reg.cancelado = true; reg.cancelado_em = agora; reg.cancelado_por = u.email || null; reg.ajustes = (reg.ajustes || []).concat([{ em: agora, por: u.email || null, tipo: 'removido' }]);
+        feitos.removidos.push(nome);
+      } catch (e) { avisos.push(nome + ': ' + ((e && e.message) || e)); }
+    }
+    for (const cid of plano.novos) {
+      const conv = convites.find((x) => x.id === cid); const g = calc.porConvite[cid]; const nome = conv.fornecedor_nome;
+      try {
+        if (g.itens.some((i) => i.semPreco)) throw new Error('há item vencedor sem preço cotado.');
+        const pi = await window.PIStore.criarRascunhoDeLote({ lote, convite: conv, ordem: convites.findIndex((x) => x.id === cid) + 1, cambioLote: cambio, cambioResposta: null,
+          itens: g.itens.map((i) => ({ codigo: i.codigo, descricao: descComMedida(i.descricao, itens.find((x) => x.codigo === i.codigo)), quantidade: i.quantidade, preco: i.preco, unidade: (itens.find((x) => x.codigo === i.codigo) || {}).unidade })) });
+        let ids = []; try { ids = await insComprado(g); } catch (e) { avisos.push(nome + ': P.I. criada, mas não consegui lançar "Comprado" (' + ((e && e.message) || e) + ').'); }
+        regs = regs.filter((r) => !(r.convite_id === cid && r.cancelado));   // convite que voltou: o registro cancelado dá lugar ao novo
+        regs.push({ convite_id: cid, fornecedor: nome, pi_id: pi.id, pi_numero: pi.numero_pi, itens: g.itens.length, em: agora, ptax: cambio, ptax_em: (ptax && ptax.timestamp) || null, comprado_ids: ids, proforma: 'pendente', ajustes: [{ em: agora, por: u.email || null, tipo: 'novo' }] });
+        feitos.novos.push(nome);
+      } catch (e) { avisos.push(nome + ': ' + ((e && e.message) || e)); }
+    }
+    const { error: eU } = await c.from('iv_cotacao_lotes').update({ requisicoes: regs, updated_at: agora }).eq('id', lote.id);
+    if (eU) throw new Error('Os ajustes foram feitos, mas não consegui registrá-los no lote: ' + eU.message + ' (não repita; avise o suporte).');
+    if (window.VPLog) window.VPLog.registrar({ modulo: 'Cotações de Varejo', acao: 'Ajustou o pedido do lote já aprovado', alvo: lote.numero, alvo_id: lote.id, detalhe: { alterados: feitos.alterados, novos: feitos.novos, removidos: feitos.removidos, bloqueados: plano.bloqueados.length } });
+    return { plano, feitos, avisos, requisicoes: regs };
   }
 
   /* ---------- Descrição técnica do produto para o fornecedor (EN/PT) ---------- */
@@ -436,10 +618,12 @@
 
   /* ---------- Dólar do dia ---------- */
   function hojeISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  /* Guarda a PTAX do dia (1 linha por dia); a resposta do fornecedor herda o último valor gravado por trigger no banco. */
-  async function registrarCambioDia(valor, fonte) {
+  /* Guarda a PTAX de compra (1 linha por dia, no dia da PRÓPRIA PTAX — sábado não ganha linha com a PTAX de sexta);
+     a resposta do fornecedor herda o último valor gravado por trigger no banco. */
+  async function registrarCambioDia(valor, timestampPtax) {
     const c = sb(); if (!c || !(Number(valor) > 0)) return;
-    try { await c.from('cambio_diario').upsert({ dia: hojeISO(), usd_brl: Number(valor), fonte: fonte || 'awesomeapi', registrado_por: usuario().email || null }, { onConflict: 'dia', ignoreDuplicates: true }); }
+    const dia = (window.CotacoesVarejoCalc && window.CotacoesVarejoCalc.dataDaPtax(timestampPtax)) || hojeISO();
+    try { await c.from('cambio_diario').upsert({ dia, usd_brl: Number(valor), fonte: 'ptax', registrado_por: usuario().email || null }, { onConflict: 'dia', ignoreDuplicates: true }); }
     catch (e) { console.warn('[CotacoesVarejo] câmbio do dia não registrado', e); }
   }
   /* No 1º envio do lote, fixa o dólar da cotação (o informado no lote, senão a PTAX do dia). Só preenche uma vez. */
@@ -561,9 +745,11 @@
     for (const r of respostas) {
       const preco = Number(r.preco) || 0;
       const faixas = preco > 0 ? [{ min: 1, preco }] : [];
-      if (!faixas.length && r.lead_time_dias == null && r.moq == null && !r.obs) continue;
+      if (!faixas.length && r.lead_time_dias == null && r.moq == null && !r.obs && r.tem_certificado !== true) continue;
       const ex = porItem[r.item_id];
       const linha = { faixas, lead_time_dias: r.lead_time_dias == null ? null : Math.round(r.lead_time_dias), moq: r.moq == null ? null : r.moq, obs: r.obs ? String(r.obs).slice(0, 2000) : null, rodada: convite.rodada || 1, updated_at: new Date().toISOString() };
+      /* Certificado declarado por e-mail: marca tem_certificado SEM a data de aceite (só o portal, com o pop-up, grava compromisso_certificado_em). Desmarcar não apaga o que já estava marcado. */
+      if (r.tem_certificado === true) linha.tem_certificado = true;
       if (ex) {
         const hist = ((convite.rodada || 1) > (ex.rodada || 1) && Array.isArray(ex.faixas) && ex.faixas.length)
           ? (ex.historico || []).concat([{ rodada: ex.rodada, faixas: ex.faixas, lead_time_dias: ex.lead_time_dias, moq: ex.moq, em: ex.updated_at }]) : (ex.historico || []);
@@ -576,17 +762,35 @@
       n++;
     }
     const patch = { status: 'respondido', respondido_em: new Date().toISOString(), updated_at: new Date().toISOString() };
-    if (['USD', 'EUR', 'BRL', 'RMB', 'CNY'].includes(String(moeda || '').toUpperCase())) patch.moeda = String(moeda).toUpperCase();
+    patch.moeda = 'USD';   // cotação de varejo é sempre em dólar (Gelson, 29/11/2026)
     const { error: ec } = await c.from('iv_cotacao_convites').update(patch).eq('id', convite.id);
     if (ec) throw ec;
     if (window.VPLog) window.VPLog.registrar({ modulo: 'Cotações de Varejo', acao: 'Registrou resposta do fornecedor recebida por e-mail', alvo: convite.fornecedor_nome, alvo_id: convite.id, detalhe: { lote: lote.numero, itens: n, email_id: emailId || null, por: por || null, substituiu: !!(jaTem && substituir) } });
     return { itens: n };
   }
 
+  /* Histórico de preços para a Análise de Preços: uma linha por resposta de fornecedor a um item de lote (só leitura).
+     Ignora item/convite removido e lote cancelado (filtrados aqui, não na consulta, p/ não depender de filtro em recurso aninhado).
+     Pagina por .range(): o PostgREST corta em 1.000 linhas sem avisar. */
+  async function historicoDePrecos() {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const sel = 'faixas, lead_time_dias, moq, rodada, updated_at, item:iv_cotacao_itens!inner(codigo, descricao, removido_em, lote:iv_cotacao_lotes!inner(numero, status)), convite:iv_cotacao_convites!inner(fornecedor_nome, moeda, removido_em, respondido_em)';
+    const PAG = 1000; const todas = [];
+    for (let de = 0; ; de += PAG) {
+      const { data, error } = await c.from('iv_cotacao_respostas').select(sel).order('id').range(de, de + PAG - 1);
+      if (error) throw error;
+      (data || []).forEach((r) => todas.push(r));
+      if (!data || data.length < PAG) break;
+    }
+    return todas
+      .filter((r) => r.item && r.convite && !r.item.removido_em && !r.convite.removido_em && r.item.lote && r.item.lote.status !== 'cancelado')
+      .map((r) => ({ codigo: r.item.codigo, descricao: r.item.descricao, fornecedor: r.convite.fornecedor_nome, moeda: r.convite.moeda, faixas: r.faixas, prazo: r.lead_time_dias, moq: r.moq, lote: r.item.lote.numero, data: r.convite.respondido_em || r.updated_at, rodada: r.rodada }));
+  }
+
   window.CotacoesVarejoStore = {
-    MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
-    portalUrl, codigosEmCotacao, listarLotes, obterLote, criarLote, adicionarItens, atualizarLote, atualizarItem, removerItem, moverItem, devolverItem, itensEditaveis, ajustarQuantidade, renomearLote, cancelarLote,
+    historicoDePrecos, MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
+    portalUrl, codigosEmCotacao, listarLotes, obterLote, criarLote, reaproveitarLote, adicionarItens, atualizarLote, atualizarItem, removerItem, moverItem, devolverItem, itensEditaveis, ajustarQuantidade, renomearLote, cancelarLote,
     obterDescricao, descricoesGuardadas, salvarDescricao, montarObsVP, aplicarDescricoesGuardadas, sugerirDescricaoIA, NPS_CRITERIOS, avaliarFornecedor, npsDosFornecedores, avaliacoesDoFornecedor, registrarCambioDia, fixarCambioCotacao, fornecedoresCadastrados, convidarFornecedor, removerConvite, substituirConvite, atualizarConvite, marcarEnviado, novaRodada,
-    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, fotosDoBanco, enviarFoto, resolverFotos,
+    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, planejarAjuste, aplicarAjuste, reenviarProforma, tabelaProforma, itensSemIngles, fotosDoBanco, enviarFoto, resolverFotos,
   };
 }());

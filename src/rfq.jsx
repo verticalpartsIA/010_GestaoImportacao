@@ -312,8 +312,12 @@ function RFQForm({ initialData, isEdit, numeroSugerido, onSubmit, onCancel, savi
 }
 
 /* ---------- Página ---------- */
+/* 29/11/2026 (decisão do Gelson, T01): a RFQ ANTIGA (rfq_importacao, 0 linhas) saiu da tela; ficam só os lotes de cotação (COTV).
+   Nada foi apagado: tabela, RFQStore e RFQForm continuam, e voltar é trocar esta constante para true. */
+const RFQ_ANTIGA_NA_TELA = false;
+
 function RFQPage() {
-  const [rfqs, setRfqs] = React.useState(null);
+  const [rfqs, setRfqs] = React.useState(RFQ_ANTIGA_NA_TELA ? null : []);
   const [showForm, setShowForm] = React.useState(false);
   const [editing, setEditing] = React.useState(null);
   const [numeroSugerido, setNumeroSugerido] = React.useState('');
@@ -328,7 +332,7 @@ function RFQPage() {
     window.CotacoesVarejoStore.listarLotes().then(setLotes).catch(() => setLotes([]));
   }, [loteId]);
 
-  const reload = React.useCallback(() => { window.RFQStore.listarTodas().then(setRfqs).catch(() => setRfqs([])); }, []);
+  const reload = React.useCallback(() => { if (!RFQ_ANTIGA_NA_TELA) return; window.RFQStore.listarTodas().then(setRfqs).catch(() => setRfqs([])); }, []);
   React.useEffect(() => { reload(); }, [reload]);
 
   const abrirNova = async () => { setEditing(null); setNumeroSugerido(await window.RFQStore.gerarNumero()); setShowForm(true); };
@@ -373,14 +377,14 @@ function RFQPage() {
         <div className="page-head__l">
           <div className="page-head__eyebrow"><span className="vp-rule"/>Importação · Gestão Importação</div>
           <h1 className="page-head__title">RFQ</h1>
-          <p className="page-head__sub">Request for Quotation — cotação comparativa de produtos com fornecedores.</p>
+          <p className="page-head__sub">{RFQ_ANTIGA_NA_TELA ? 'Request for Quotation — cotação comparativa de produtos com fornecedores.' : 'Lotes de cotação pedidos na Importação Varejo: abra um lote para ver as tratativas com cada fornecedor, comparar preços e escolher o vencedor.'}</p>
         </div>
-        <div className="page-head__r">
+        {RFQ_ANTIGA_NA_TELA && <div className="page-head__r">
           <Button variant="primary" icon="plus" onClick={abrirNova}>Nova RFQ</Button>
-        </div>
+        </div>}
       </div>
 
-      {showForm && (
+      {RFQ_ANTIGA_NA_TELA && showForm && (
         <div style={{ marginBottom: 20 }}>
           <RFQForm initialData={editing} isEdit={!!editing} numeroSugerido={numeroSugerido} saving={saving}
             onSubmit={salvar} onCancel={() => { setShowForm(false); setEditing(null); }}/>
@@ -388,11 +392,11 @@ function RFQPage() {
       )}
 
       <div className="row gap-2" style={{ marginBottom: 14 }}>
-        <input className="input" style={{ flex: 1 }} placeholder="Buscar por número ou produto…" value={search} onChange={(e) => setSearch(e.target.value)}/>
-        <select className="input" style={{ width: 200 }} value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+        <input className="input" style={{ flex: 1 }} placeholder={RFQ_ANTIGA_NA_TELA ? 'Buscar por número ou produto…' : 'Buscar lote por número…'} value={search} onChange={(e) => setSearch(e.target.value)}/>
+        {RFQ_ANTIGA_NA_TELA && <select className="input" style={{ width: 200 }} value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
           <option value="Todos">Todos os status</option>
           {RFQ_STATUS.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+        </select>}
       </div>
 
       {lotesFiltrados.length > 0 && (
@@ -404,10 +408,10 @@ function RFQPage() {
         </div>
       )}
 
-      <div className="small muted" style={{ marginBottom: 8 }}>{filtered.length} RFQ(s) encontrada(s)</div>
+      {RFQ_ANTIGA_NA_TELA && <div className="small muted" style={{ marginBottom: 8 }}>{filtered.length} RFQ(s) encontrada(s)</div>}
 
       {filtered.length === 0 && lotesFiltrados.length === 0 && (
-        <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--fg3)', fontSize: 13, border: '1px dashed var(--border)', borderRadius: 6 }}>Nenhuma RFQ encontrada.</div>
+        <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--fg3)', fontSize: 13, border: '1px dashed var(--border)', borderRadius: 6 }}>{RFQ_ANTIGA_NA_TELA ? 'Nenhuma RFQ encontrada.' : 'Nenhum lote de cotação encontrado. Na Importação Varejo, marque os produtos e clique em "Pedir cotação".'}</div>
       )}
 
       <div className="stack" style={{ gap: 10 }}>

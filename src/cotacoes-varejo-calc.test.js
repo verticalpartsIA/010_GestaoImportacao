@@ -90,3 +90,155 @@ test('cesta: só lote em rascunho aceita produto', () => {
   assert.equal(C.loteAceitaItens({ status: 'aprovado' }), false);
   assert.equal(C.loteAceitaItens(null), false);
 });
+
+test('total da linha: sem decisão mostra prévia = menor preço × qtd. pedida', () => {
+  const resp = { g: { faixas: [{ min: 1, preco: 2.1 }] }, n: { faixas: [{ min: 1, preco: 3.05 }] }, s: null };
+  const t = C.totalDaLinha({ quantidade_pedida: 40 }, [], resp, { g: 'USD', n: 'USD', s: 'USD' });
+  assert.equal(t.tipo, 'previa');
+  assert.equal(t.convite_id, 'g');
+  assert.equal(t.subtotal, 84);
+  assert.deepEqual(t.porMoeda, { USD: 84 });
+});
+
+test('total da linha: com decisão soma as partes, cada uma no preço da faixa da sua quantidade', () => {
+  const resp = { g: { faixas: [{ min: 1, preco: 2 }, { min: 30, preco: 1.5 }] }, n: { faixas: [{ min: 1, preco: 3 }] } };
+  const t = C.totalDaLinha({ quantidade_pedida: 40 }, [{ convite_id: 'g', quantidade: 30 }, { convite_id: 'n', quantidade: 10 }], resp, { g: 'USD', n: 'USD' });
+  assert.equal(t.tipo, 'decidido');
+  assert.equal(t.porMoeda.USD, 30 * 1.5 + 10 * 3);
+  assert.equal(t.linhas.length, 2);
+});
+
+test('total da linha: decisão sem preço entra zerada e marcada; sem preço nenhum → null', () => {
+  const t = C.totalDaLinha({ quantidade_pedida: 5 }, [{ convite_id: 'x', quantidade: 5 }], { x: null }, { x: 'USD' });
+  assert.equal(t.linhas[0].semPreco, true);
+  assert.equal(t.porMoeda.USD, 0);
+  assert.equal(C.totalDaLinha({ quantidade_pedida: 5 }, [], { x: null }, {}), null);
+  assert.equal(C.totalDaLinha({ quantidade_pedida: 0 }, [], { x: { faixas: [{ min: 1, preco: 2 }] } }, {}), null);
+});
+
+test('menor preço com moedas misturadas compara em R$ pelo câmbio; sem câmbio não aponta vencedor', () => {
+  const resp = { u: { faixas: [{ min: 1, preco: 2 }] }, b: { faixas: [{ min: 1, preco: 9 }] } };
+  const moedas = { u: 'USD', b: 'BRL' };
+  assert.equal(C.melhorConvite(resp, 10), 'u', 'sem moedas = comportamento antigo (número cru)');
+  assert.equal(C.melhorConvite(resp, 10, { moedas, cambio: 5 }), 'b', 'US$ 2 = R$ 10 > R$ 9');
+  assert.equal(C.melhorConvite(resp, 10, { moedas, cambio: 4 }), 'u', 'US$ 2 = R$ 8 < R$ 9');
+  assert.equal(C.melhorConvite(resp, 10, { moedas, cambio: 0 }), null);
+  assert.equal(C.melhorConvite({ u: resp.u, r: { faixas: [{ min: 1, preco: 1 }] } }, 10, { moedas: { u: 'USD', r: 'RMB' }, cambio: 5 }), null, 'RMB não converte');
+  assert.equal(C.melhorConvite({ u: resp.u, x: { faixas: [{ min: 1, preco: 1 }] } }, 10, { moedas: { u: 'USD', x: 'USD' } }), 'x', 'mesma moeda compara direto, sem câmbio');
+});
+
+test('ordenar total: uma moeda = valor; misturadas = R$; sem câmbio = null', () => {
+  assert.equal(C.valorOrdenavel({ porMoeda: { USD: 84 } }, 0), 84);
+  assert.equal(C.valorOrdenavel({ porMoeda: { USD: 10, BRL: 5 } }, 5), 55);
+  assert.equal(C.valorOrdenavel({ porMoeda: { USD: 10, RMB: 5 } }, 5), null);
+  assert.equal(C.valorOrdenavel(null, 5), null);
+});
+
+test('rótulo da moeda: RMB/CNY = ¥', () => {
+  assert.equal(C.simboloMoeda('RMB'), '¥');
+  assert.equal(C.simboloMoeda('cny'), '¥');
+  assert.equal(C.simboloMoeda('BRL'), 'R$');
+  assert.equal(C.simboloMoeda('EUR'), '€');
+  assert.equal(C.simboloMoeda('USD'), 'US$');
+});
+
+test('data da PTAX: pega o dia do próprio boletim do Banco Central (não o dia de hoje)', () => {
+  assert.equal(C.dataDaPtax('2026-11-27 13:04:25.123'), '2026-11-27');
+  assert.equal(C.dataDaPtax('2026-11-27T13:04:25'), '2026-11-27');
+  assert.equal(C.dataDaPtax(null), null);
+  assert.equal(C.dataDaPtax('lixo'), null);
+});
+
+test('lotes em andamento: conta rascunho e em cotação; aprovado e cancelado ficam de fora', () => {
+  const r = C.lotesEmAndamento([{ status: 'rascunho' }, { status: 'em_cotacao' }, { status: 'em_cotacao' }, { status: 'aprovado' }, { status: 'cancelado' }, null]);
+  assert.deepEqual(r, { total: 3, rascunho: 1, emCotacao: 2 });
+  assert.deepEqual(C.lotesEmAndamento(undefined), { total: 0, rascunho: 0, emCotacao: 0 });
+});
+
+test('ajuste pós-aprovação: P.I. só é mexida se ainda for rascunho automático com número provisório', () => {
+  assert.equal(C.piRascunhoEditavel({ numero_pi: 'RASCUNHO-COTV-0027-1', producao: { rascunho_auto: true } }), true);
+  assert.equal(C.piRascunhoEditavel({ numero_pi: 'SCVP260101', producao: { rascunho_auto: true } }), false);
+  assert.equal(C.piRascunhoEditavel({ numero_pi: 'RASCUNHO-X', producao: { rascunho_auto: false } }), false);
+  assert.equal(C.piRascunhoEditavel(null), false);
+});
+
+test('ajuste pós-aprovação: plano separa novo, alterado, removido, igual e bloqueado', () => {
+  const pi = (n, itens, extra) => ({ numero_pi: n, producao: { rascunho_auto: true }, itens, ...extra });
+  const reqs = [
+    { convite_id: 'A', pi_id: 'p1', pi_numero: 'RASCUNHO-1' }, { convite_id: 'B', pi_id: 'p2', pi_numero: 'RASCUNHO-2' },
+    { convite_id: 'C', pi_id: 'p3', pi_numero: 'RASCUNHO-3' }, { convite_id: 'D', pi_id: 'p4', pi_numero: 'SCVP1' }, { convite_id: 'E', pi_id: 'p5', cancelado: true },
+  ];
+  const pis = {
+    p1: pi('RASCUNHO-1', [{ codigo_produto: 'X1', quantidade: 10, valor_unitario: 2 }]),
+    p2: pi('RASCUNHO-2', [{ codigo_produto: 'X2', quantidade: 5, valor_unitario: 3 }]),
+    p3: pi('RASCUNHO-3', [{ codigo_produto: 'X3', quantidade: 1, valor_unitario: 1 }]),
+    p4: pi('SCVP1', [{ codigo_produto: 'X4', quantidade: 1, valor_unitario: 1 }]),
+  };
+  const por = {
+    A: { itens: [{ codigo: 'x1', quantidade: 10, preco: 2 }] },          // igual
+    B: { itens: [{ codigo: 'X2', quantidade: 8, preco: 3 }] },           // quantidade mudou
+    D: { itens: [{ codigo: 'X4', quantidade: 9, preco: 1 }] },           // P.I. confirmada → bloqueia
+    F: { itens: [{ codigo: 'X9', quantidade: 1, preco: 1 }] },           // fornecedor novo
+  };                                                                      // C saiu (removido)
+  const r = C.planoAjuste(reqs, pis, por);
+  assert.deepEqual(r.iguais, ['A']); assert.deepEqual(r.alterados, ['B']); assert.deepEqual(r.removidos, ['C']);
+  assert.deepEqual(r.novos, ['F']); assert.equal(r.bloqueados.length, 1); assert.equal(r.bloqueados[0].convite_id, 'D');
+});
+
+test('ajuste pós-aprovação: "Comprado" só é achado se houver exatamente uma linha candidata', () => {
+  const ap = '2026-11-20T12:00:00Z';
+  const L = (id, q, em, extra) => ({ id, codigo: 'ABC', quantidade: q, criado_em: em, recebido: false, origem: 'manual', ...extra });
+  assert.equal(C.acharCompradoDoLote([L(1, 10, '2026-11-20T12:01:00Z')], 'abc', 10, ap).id, 1);
+  assert.equal(C.acharCompradoDoLote([L(1, 10, '2026-11-20T12:01:00Z'), L(2, 10, '2026-11-20T12:02:00Z')], 'ABC', 10, ap), null);
+  assert.equal(C.acharCompradoDoLote([L(1, 10, '2026-11-01T12:00:00Z')], 'ABC', 10, ap), null);
+  assert.equal(C.acharCompradoDoLote([L(1, 11, '2026-11-20T12:01:00Z')], 'ABC', 10, ap), null);
+});
+
+test('linhas do pedido: uma por fornecedor/item com preço da faixa e total', () => {
+  const itens = [{ id: 'i1', codigo: 'B1', descricao: 'Bolt', unidade: 'pcs', exige_certificado: true }, { id: 'i2', codigo: 'A1', descricao: 'Axle' }];
+  const convs = [{ id: 'c1', fornecedor_nome: 'Zeta', moeda: 'usd' }];
+  const resp = { 'c1|i1': { faixas: [{ min: 1, preco: 2 }, { min: 100, preco: 1.5 }], tem_certificado: true }, 'c1|i2': { faixas: [{ min: 1, preco: 4 }] } };
+  const L = C.linhasDoPedido(itens, [{ item_id: 'i1', convite_id: 'c1', quantidade: 100 }, { item_id: 'i2', convite_id: 'c1', quantidade: 3 }, { item_id: 'i2', convite_id: 'c1', quantidade: 0 }], resp, convs);
+  assert.equal(L.length, 2); assert.equal(L[0].codigo, 'A1'); assert.equal(L[1].preco, 1.5); assert.equal(L[1].total, 150);
+  assert.equal(L[1].tem_certificado, true); assert.equal(L[1].moeda, 'USD');
+});
+
+test('linhas do pedido: a medida por peça acompanha a quantidade de peças (8 peças de 4 m); sem medida fica vazia', () => {
+  const itens = [{ id: 'i1', codigo: 'R1', descricao: 'Rail profile', unidade: 'pcs', medida: 4, medida_unidade: 'm' }, { id: 'i2', codigo: 'B1', descricao: 'Bolt', medida: null }];
+  const convs = [{ id: 'c1', fornecedor_nome: 'Zeta', moeda: 'USD' }];
+  const resp = { 'c1|i1': { faixas: [{ min: 1, preco: 10 }] }, 'c1|i2': { faixas: [{ min: 1, preco: 1 }] } };
+  const L = C.linhasDoPedido(itens, [{ item_id: 'i1', convite_id: 'c1', quantidade: 8 }, { item_id: 'i2', convite_id: 'c1', quantidade: 5 }], resp, convs);
+  const r = L.find((x) => x.codigo === 'R1'); const b = L.find((x) => x.codigo === 'B1');
+  assert.equal(r.quantidade, 8); assert.equal(r.medida, 4); assert.equal(r.medida_unidade, 'm'); assert.equal(r.total, 80);   // preço POR PEÇA × 8 peças
+  assert.equal(b.medida, null); assert.equal(b.medida_unidade, '');
+});
+
+test('total medido: 8 peças × 4 m = 32 m; sem medida ou sem quantidade fica vazio', () => {
+  assert.equal(C.totalMedido(8, 4, 'm'), '32 m');
+  assert.equal(C.totalMedido(3, 1.5, 'kg'), '4,5 kg');
+  assert.equal(C.totalMedido(8, null, 'm'), ''); assert.equal(C.totalMedido(0, 4, 'm'), ''); assert.equal(C.totalMedido(10, 0, 'm'), '');
+});
+
+test('planilha do portal: só item que EXIGE certificado com has_certificate=yes pede confirmação (nunca marca direto)', () => {
+  const itens = [{ id: 'a', codigo: 'AAA', exige_certificado: true }, { id: 'b', codigo: 'BBB', exige_certificado: false }, { id: 'c', codigo: 'CCC', exige_certificado: true }, { id: 'd', codigo: 'DDD', exige_certificado: true }];
+  const rows = [['ref', 'description', 'has_certificate'], ['aaa', 'x', 'YES'], ['BBB', 'x', 'yes'], ['CCC', 'x', 'no'], ['DDD', 'x', ''], ['ZZZ', 'x', 'yes'], ['AAA', 'repetido', 'yes']];
+  assert.deepEqual(C.itensParaConfirmarCertificado(rows, itens), ['a']);
+  assert.deepEqual(C.itensParaConfirmarCertificado([['ref', 'unit_price'], ['AAA', '1']], itens), []);   // planilha antiga, sem a coluna
+  assert.deepEqual(C.itensParaConfirmarCertificado([], itens), []);
+});
+
+test('reaproveitar cotação: copia o que descreve o produto, tira os desmarcados, ajusta quantidade e NUNCA leva preço/resposta', () => {
+  const itens = [
+    { id: 'a', codigo: 'R1', descricao: 'Rail', unidade: 'PC', quantidade_pedida: 8, medida: 4, medida_unidade: 'm', obs_vp: 'zinc', foto_url: 'https://x/a.jpg', fotos_manuais: ['https://x/m.jpg'], exige_certificado: true, ordem: 2, preco: 99, faixas: [{ min: 1, preco: 3 }] },
+    { id: 'b', codigo: 'B1', descricao: 'Bolt', unidade: 'UN', quantidade_pedida: 10, ordem: 1 },
+    { id: 'c', codigo: 'C1', descricao: 'Removido', quantidade_pedida: 1, ordem: 0, removido_em: '2026-12-01' },
+    { id: 'd', codigo: 'D1', descricao: 'Desmarcado', quantidade_pedida: 5, ordem: 3 },
+  ];
+  const L = C.itensParaReaproveitar(itens, { a: { incluir: true, quantidade: '16' }, d: { incluir: false } });
+  assert.deepEqual(L.map((x) => x.codigo), ['B1', 'R1']);                    // removido e desmarcado ficam de fora; ordem original
+  assert.equal(L[0].quantidade_pedida, 10);                                  // sem escolha = quantidade original
+  assert.equal(L[1].quantidade_pedida, 16); assert.equal(L[1].medida, 4); assert.equal(L[1].medida_unidade, 'm');
+  assert.equal(L[1].exige_certificado, true); assert.equal(L[1].obs_vp, 'zinc'); assert.deepEqual(L[1].fotos_manuais, ['https://x/m.jpg']);
+  assert.equal(L[1].ordem, 1); assert.equal('preco' in L[1], false); assert.equal('faixas' in L[1], false);
+  assert.equal(C.itensParaReaproveitar(itens, { a: { incluir: true, quantidade: '' } }).find((x) => x.codigo === 'R1').quantidade_pedida, 8);
+});

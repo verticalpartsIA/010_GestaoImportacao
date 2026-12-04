@@ -39,13 +39,25 @@
     return { preco: fx[0].preco, min: fx[0].min, abaixoMin: true };
   }
 
-  /* Menor preço entre os fornecedores para a quantidade Q. respostas = { conviteId: resposta|undefined } → conviteId|null */
-  function melhorConvite(respostas, qtd) {
-    let melhor = null; let melhorPreco = Infinity;
+  /* Menor preço entre os fornecedores para a quantidade Q. respostas = { conviteId: resposta|undefined } → conviteId|null
+     opts = { moedas: { conviteId: 'USD'|… }, cambio } (opcional). Moedas diferentes não se comparam pelo número cru:
+     se todas as cotações estão na mesma moeda, compara direto; se misturam, compara em R$ (paraReais com o câmbio do lote);
+     se alguma não dá para converter (sem câmbio, ou RMB/EUR), não aponta vencedor (null). Sem opts = comportamento antigo. */
+  function melhorConvite(respostas, qtd, opts) {
+    const moedas = (opts && opts.moedas) || null;
+    const cands = [];
     Object.keys(respostas || {}).forEach((cid) => {
       const p = precoNaQuantidade(respostas[cid] && respostas[cid].faixas, qtd);
-      if (p && p.preco < melhorPreco) { melhorPreco = p.preco; melhor = cid; }
+      if (p) cands.push({ cid, preco: p.preco, moeda: String((moedas && moedas[cid]) || 'USD').toUpperCase() });
     });
+    if (!cands.length) return null;
+    const misturadas = !!moedas && new Set(cands.map((c) => c.moeda)).size > 1;
+    let melhor = null; let melhorValor = Infinity;
+    for (const c of cands) {
+      const v = misturadas ? paraReais(c.preco, c.moeda, opts && opts.cambio) : c.preco;
+      if (v == null) return null;
+      if (v < melhorValor) { melhorValor = v; melhor = c.cid; }
+    }
     return melhor;
   }
 
@@ -85,6 +97,60 @@
     return { porConvite, totalBRL: totalValido ? totalBRL : null };
   }
 
+  /* Total da linha do mapa (preço unitário × quantidade).
+     Com decisão: soma de cada parte comprada (preço da faixa da quantidade daquela parte), por moeda.
+     Sem decisão: prévia = menor preço (para a qtd. pedida) × qtd. pedida. Sem preço nenhum → null.
+     respostasDoItem = { conviteId: resposta|null }; moedaPorConvite = { conviteId: 'USD'|'BRL'|… } */
+  function totalDaLinha(item, decisoesDoItem, respostasDoItem, moedaPorConvite, cambio) {
+    const decs = (decisoesDoItem || []).filter((d) => num(d && d.quantidade) > 0);
+    const moedaDe = (cid) => String((moedaPorConvite && moedaPorConvite[cid]) || 'USD').toUpperCase();
+    if (decs.length) {
+      const porMoeda = {}; const linhas = [];
+      decs.forEach((d) => {
+        const r = respostasDoItem && respostasDoItem[d.convite_id];
+        const p = precoNaQuantidade(r && r.faixas, d.quantidade);
+        const preco = p ? p.preco : 0; const qtd = num(d.quantidade); const subtotal = preco * qtd; const moeda = moedaDe(d.convite_id);
+        porMoeda[moeda] = (porMoeda[moeda] || 0) + subtotal;
+        linhas.push({ convite_id: d.convite_id, qtd, preco, subtotal, moeda, semPreco: !p });
+      });
+      return { tipo: 'decidido', porMoeda, linhas };
+    }
+    const qtd = num(item && item.quantidade_pedida);
+    if (!(qtd > 0)) return null;
+    const cid = melhorConvite(respostasDoItem, qtd, { moedas: moedaPorConvite, cambio });
+    if (!cid) return null;
+    const p = precoNaQuantidade(respostasDoItem[cid].faixas, qtd);
+    const moeda = moedaDe(cid);
+    return { tipo: 'previa', convite_id: cid, qtd, preco: p.preco, subtotal: p.preco * qtd, moeda, porMoeda: { [moeda]: p.preco * qtd } };
+  }
+
+  /* Valor do total da linha para ORDENAR: uma moeda só = o próprio valor; moedas misturadas = soma em R$ pelo câmbio;
+     sem como converter → null (vai ao fim). */
+  function valorOrdenavel(total, cambio) {
+    if (!total || !total.porMoeda) return null;
+    const ms = Object.keys(total.porMoeda).filter((m) => total.porMoeda[m] > 0);
+    if (!ms.length) return null;
+    if (ms.length === 1) return total.porMoeda[ms[0]];
+    let soma = 0;
+    for (const m of ms) { const v = paraReais(total.porMoeda[m], m, cambio); if (v == null) return null; soma += v; }
+    return soma;
+  }
+
+  /* Data (AAAA-MM-DD) da PTAX a partir do dataHoraCotacao do Banco Central ("2026-11-27 13:04:25.123"). Sem data válida → null. */
+  function dataDaPtax(timestamp) {
+    const m = String(timestamp || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? m[1] + '-' + m[2] + '-' + m[3] : null;
+  }
+
+  /* Rótulo da moeda para exibir valores (RMB/CNY = ¥; o resto que não é BRL/EUR = US$). */
+  function simboloMoeda(moeda) {
+    const m = String(moeda || 'USD').toUpperCase();
+    if (m === 'BRL') return 'R$';
+    if (m === 'EUR') return '€';
+    if (m === 'RMB' || m === 'CNY') return '¥';
+    return 'US$';
+  }
+
   /* Cesta (lote aberto): só lote em rascunho aceita produto; depois do 1º envio ao fornecedor ele fecha. */
   function loteAceitaItens(lote) { return !!lote && lote.status === 'rascunho'; }
 
@@ -102,5 +168,105 @@
     return { novos, ignorados };
   }
 
-  window.CotacoesVarejoCalc = { loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, paraReais, resumoItem, consolidarPorFornecedor };
+  /* Lotes de cotação ainda em andamento (rascunho ou em cotação) — é o que o Painel da Gestão Importação conta como "RFQ abertas". */
+  function lotesEmAndamento(lotes) {
+    const l = Array.isArray(lotes) ? lotes : [];
+    const rascunho = l.filter((x) => x && x.status === 'rascunho').length;
+    const emCotacao = l.filter((x) => x && x.status === 'em_cotacao').length;
+    return { total: rascunho + emCotacao, rascunho, emCotacao };
+  }
+
+
+  /* ---------- Ajuste do pedido DEPOIS de aprovado (quantidade / troca de fornecedor) ---------- */
+  const cod = (x) => String(x || '').trim().toUpperCase();
+  /* A P.I. rascunho nascida do lote só pode ser mexida pelo sistema enquanto continua rascunho automático e com o número provisório. */
+  function piRascunhoEditavel(pi) {
+    return !!(pi && pi.producao && pi.producao.rascunho_auto && String(pi.numero_pi || '').startsWith('RASCUNHO-'));
+  }
+  /* itensPI = pi_importacao.itens ([{codigo_produto, quantidade, valor_unitario}]); itensNovos = consolidarPorFornecedor().porConvite[x].itens ([{codigo, quantidade, preco}]). */
+  function mesmosItens(itensPI, itensNovos) {
+    const a = {}; (itensPI || []).forEach((i) => { a[cod(i.codigo_produto)] = { q: num(i.quantidade), p: num(i.valor_unitario) }; });
+    const b = {}; (itensNovos || []).forEach((i) => { b[cod(i.codigo)] = { q: num(i.quantidade), p: num(i.preco) }; });
+    const ka = Object.keys(a); const kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    return ka.every((k) => b[k] && Math.abs(a[k].q - b[k].q) < 1e-9 && Math.abs(a[k].p - b[k].p) < 1e-6);
+  }
+  /* requisicoes = lote.requisicoes; pisPorId = { piId: pi_importacao|null }; porConvite = consolidarPorFornecedor().porConvite.
+     → { novos:[convite_id], alterados:[...], removidos:[...], iguais:[...], bloqueados:[{convite_id, motivo}] } */
+  function planoAjuste(requisicoes, pisPorId, porConvite) {
+    const plano = { novos: [], alterados: [], removidos: [], iguais: [], bloqueados: [] };
+    const ativos = (requisicoes || []).filter((r) => r && r.pi_id && !r.cancelado);
+    const jaTem = new Set(ativos.map((r) => r.convite_id));
+    ativos.forEach((r) => {
+      const g = porConvite && porConvite[r.convite_id]; const pi = pisPorId && pisPorId[r.pi_id];
+      if (g && pi && mesmosItens(pi.itens, g.itens)) { plano.iguais.push(r.convite_id); return; }
+      if (!pi) { plano.bloqueados.push({ convite_id: r.convite_id, motivo: 'A P.I. ' + (r.pi_numero || '') + ' não foi encontrada (foi excluída?).' }); return; }
+      if (!piRascunhoEditavel(pi)) { plano.bloqueados.push({ convite_id: r.convite_id, motivo: 'A P.I. ' + (pi.numero_pi || r.pi_numero || '') + ' já foi confirmada (número real). Ajuste os itens direto na P.I.' }); return; }
+      if (g) plano.alterados.push(r.convite_id); else plano.removidos.push(r.convite_id);
+    });
+    Object.keys(porConvite || {}).forEach((cid) => { if (!jaTem.has(cid)) plano.novos.push(cid); });
+    return plano;
+  }
+  /* Acha, entre as linhas abertas de "Comprado", a que nasceu da aprovação (mesmo código e quantidade, origem manual, criada perto da aprovação).
+     Só devolve a linha se houver exatamente UMA candidata; senão null (o ajuste manual fica com a pessoa). */
+  function acharCompradoDoLote(linhas, codigo, quantidade, aprovadoEm, janelaHoras) {
+    const t0 = aprovadoEm ? new Date(aprovadoEm).getTime() : NaN; const jan = (janelaHoras || 6) * 3600000;
+    const c = (linhas || []).filter((l) => !l.recebido && l.origem !== 'requisicao' && cod(l.codigo) === cod(codigo) && Math.abs(num(l.quantidade) - num(quantidade)) < 1e-9
+      && (isNaN(t0) || Math.abs(new Date(l.criado_em).getTime() - t0) <= jan));
+    return c.length === 1 ? c[0] : null;
+  }
+  /* Linhas para conferir/baixar o pedido: [{fornecedor, moeda, codigo, descricao, unidade, quantidade, preco, total, certificado}] ordenadas por fornecedor e código. */
+  function linhasDoPedido(itens, decisoes, respostasMap, convites) {
+    const itemPorId = {}; (itens || []).forEach((i) => { itemPorId[i.id] = i; });
+    const convPorId = {}; (convites || []).forEach((c) => { convPorId[c.id] = c; });
+    const out = [];
+    (decisoes || []).forEach((d) => {
+      const it = itemPorId[d.item_id]; const cv = convPorId[d.convite_id]; const q = num(d.quantidade); if (!it || !cv || !(q > 0)) return;
+      const r = respostasMap && respostasMap[d.convite_id + '|' + d.item_id];
+      const p = precoNaQuantidade(r && r.faixas, q); const preco = p ? p.preco : 0;
+      out.push({ fornecedor: cv.fornecedor_nome || '', moeda: String(cv.moeda || 'USD').toUpperCase(), codigo: it.codigo, descricao: it.descricao || '', unidade: it.unidade || '', medida: num(it.medida) > 0 ? num(it.medida) : null, medida_unidade: num(it.medida) > 0 ? (it.medida_unidade || 'm') : '', quantidade: q, preco, total: preco * q,
+        prazo: r && r.lead_time_dias != null ? r.lead_time_dias : null, exige_certificado: !!it.exige_certificado, tem_certificado: !!(r && (r.tem_certificado || r.certificado_url)), semPreco: !p });
+    });
+    out.sort((a, b) => a.fornecedor.localeCompare(b.fornecedor) || String(a.codigo).localeCompare(String(b.codigo)));
+    return out;
+  }
+
+
+  /* Planilha do portal (CSV/Excel já lida em linhas; 1ª linha = cabeçalho): ids dos itens que EXIGEM certificado e vêm com
+     has_certificate = yes. Nunca marca direto: o portal abre o pop-up de compromisso para a pessoa confirmar. Item que não exige é ignorado. */
+  function itensParaConfirmarCertificado(rows, itens) {
+    const cab = ((rows && rows[0]) || []).map((h) => String(h).trim().toLowerCase());
+    const cRef = cab.indexOf('ref'); const cCert = cab.indexOf('has_certificate');
+    if (cRef < 0 || cCert < 0) return [];
+    const out = [];
+    (rows || []).slice(1).forEach((r) => {
+      const it = (itens || []).find((i) => String(i.codigo).toUpperCase() === String(r[cRef] == null ? '' : r[cRef]).trim().toUpperCase());
+      if (!it || !it.exige_certificado) return;
+      if (/^(yes|y|sim|true|1)$/i.test(String(r[cCert] == null ? '' : r[cCert]).trim()) && !out.includes(it.id)) out.push(it.id);
+    });
+    return out;
+  }
+
+  /* Total medido de um item com medida por peça: 8 peças × 4 m = "32 m". Sem medida ou sem quantidade → ''. */
+  function totalMedido(qtd, medida, unidade) {
+    const q = num(qtd); const m = num(medida); if (!(q > 0) || !(m > 0)) return '';
+    const t = Math.round(q * m * 1000) / 1000;
+    return t.toLocaleString('pt-BR', { maximumFractionDigits: 3 }) + ' ' + (unidade || 'm');
+  }
+  /* Reaproveitar cotação: monta as linhas dos itens da cópia. itensOrigem = itens (não removidos) do lote original; escolhas = { [itemId]: { incluir, quantidade } }.
+     Copia o que descreve o produto (código, descrição, unidade, medida por peça, exige certificado, descrição em inglês, fotos) e usa a quantidade escolhida
+     (≥ 0; 0 = "a definir"). Preço, resposta e decisão do lote original NUNCA vão. Itens sem escolha entram com a quantidade original. */
+  function itensParaReaproveitar(itensOrigem, escolhas) {
+    const out = []; const esc = escolhas || {};
+    (itensOrigem || []).filter((i) => !i.removido_em).sort((a, b) => num(a.ordem) - num(b.ordem)).forEach((i) => {
+      const e = esc[i.id]; if (e && e.incluir === false) return;
+      const q = e && e.quantidade != null && e.quantidade !== '' ? num(e.quantidade) : num(i.quantidade_pedida);
+      out.push({ codigo: i.codigo, descricao: i.descricao || null, unidade: i.unidade || null, quantidade_pedida: q >= 0 ? q : 0,
+        medida: i.medida != null ? i.medida : null, medida_unidade: i.medida_unidade || null, obs_vp: i.obs_vp || null,
+        foto_url: i.foto_url || null, foto_url2: i.foto_url2 || null, fotos_manuais: Array.isArray(i.fotos_manuais) ? i.fotos_manuais : [],
+        exige_certificado: !!i.exige_certificado, ordem: out.length });
+    });
+    return out;
+  }
+  window.CotacoesVarejoCalc = { itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
 }());

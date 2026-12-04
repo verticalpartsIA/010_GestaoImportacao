@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/01_geral.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fd5cf97`)
-- **Palavras:** 24605 · **blocos:** 509 · **seções com selo próprio:** 13 de 75
-- **Origem do selo dos blocos:** próprio 34 · da seção 112 · da seção-pai 0 · do cabeçalho 319 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 44
-- **Selo efetivo dos blocos:** Conferido 406 · Herdado 0 · Não verificado 59
+- **Palavras:** 25263 · **blocos:** 512 · **seções com selo próprio:** 15 de 75
+- **Origem do selo dos blocos:** próprio 38 · da seção 131 · da seção-pai 0 · do cabeçalho 299 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 44
+- **Selo efetivo dos blocos:** Conferido 396 · Herdado 6 · Não verificado 66
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -51,7 +51,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 1.3.7 Dados — o que lê e o que grava | `docs/modulos/01_geral.md#137-dados--o-que-lê-e-o-que-grava` | 3 | — | 5 | c5 |
 | 1.3.8 Regras e armadilhas | `docs/modulos/01_geral.md#138-regras-e-armadilhas` | 3 | Conferido (uniforme) | 19 | b1 s18 |
 | 1.3.9 Testes | `docs/modulos/01_geral.md#139-testes` | 3 | — | 2 | c2 |
-| 1.3.10 Pendências e decisões | `docs/modulos/01_geral.md#1310-pendências-e-decisões` | 3 | — | 14 | c14 |
+| 1.3.10 Pendências e decisões | `docs/modulos/01_geral.md#1310-pendências-e-decisões` | 3 | Conferido (uniforme) | 14 | b1 s13 |
 | 1.3.11 Histórico (só o que ainda ensina) | `docs/modulos/01_geral.md#1311-histórico-só-o-que-ainda-ensina` | 3 | Conferido (uniforme) | 10 | b1 s9 |
 | 1.4 Prazos & Pendências | `docs/modulos/01_geral.md#14-prazos--pendências` | 2 | — | 0 | — |
 | 1.4.1 O que é | `docs/modulos/01_geral.md#141-o-que-é` | 3 | — | 1 | c1 |
@@ -70,7 +70,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 1.5.2 Rota e arquivos | `docs/modulos/01_geral.md#152-rota-e-arquivos` | 3 | — | 5 | c5 |
 | 1.5.3 Perfil e acesso | `docs/modulos/01_geral.md#153-perfil-e-acesso` | 3 | Conferido (uniforme) | 5 | b1 s4 |
 | 1.5.4 O que a tela mostra | `docs/modulos/01_geral.md#154-o-que-a-tela-mostra` | 3 | — | 7 | c7 |
-| 1.5.5 Botões e controles | `docs/modulos/01_geral.md#155-botões-e-controles` | 3 | — | 6 | c6 |
+| 1.5.5 Botões e controles | `docs/modulos/01_geral.md#155-botões-e-controles` | 3 | Não verificado (misto (vale o mais fraco)) | 7 | b1 s6 |
 | 1.5.6 Comportamento | `docs/modulos/01_geral.md#156-comportamento` | 3 | — | 9 | c9 |
 | 1.5.7 Dados — o que lê e o que grava | `docs/modulos/01_geral.md#157-dados--o-que-lê-e-o-que-grava` | 3 | — | 5 | c5 |
 | 1.5.8 Regras e armadilhas | `docs/modulos/01_geral.md#158-regras-e-armadilhas` | 3 | — | 25 | c25 |
@@ -83,7 +83,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-3 Fila de efeitos da assinatura pública (fluxo_pendentes) | `docs/modulos/01_geral.md#pc-3-fila-de-efeitos-da-assinatura-pública-fluxo_pendentes` | 3 | Não verificado (uniforme) | 7 | b1 s6 |
 | PC-4 Alertas como barramento | `docs/modulos/01_geral.md#pc-4-alertas-como-barramento` | 3 | — | 7 | c7 |
 | PC-5 Registro de atividades (vp_logs) | `docs/modulos/01_geral.md#pc-5-registro-de-atividades-vp_logs` | 3 | — | 4 | c4 |
-| PC-6 Identidade, alçadas e segurança | `docs/modulos/01_geral.md#pc-6-identidade-alçadas-e-segurança` | 3 | Conferido (uniforme) | 6 | b1 s5 |
+| PC-6 Identidade, alçadas e segurança | `docs/modulos/01_geral.md#pc-6-identidade-alçadas-e-segurança` | 3 | Herdado (misto (vale o mais fraco)) | 8 | b3 s5 |
 | PC-7 Jobs agendados do Geral | `docs/modulos/01_geral.md#pc-7-jobs-agendados-do-geral` | 3 | — | 3 | c3 |
 | PC-8 Tabelas comuns | `docs/modulos/01_geral.md#pc-8-tabelas-comuns` | 3 | — | 1 | c1 |
 | PC-9 Padrões de navegação, cache e testes | `docs/modulos/01_geral.md#pc-9-padrões-de-navegação-cache-e-testes` | 3 | Conferido (selo explícito da seção) | 22 | b15 s7 |
