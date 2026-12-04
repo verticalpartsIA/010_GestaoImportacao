@@ -1,6 +1,6 @@
 <!-- GERADO por scripts/gerar-rag.js — não edite à mão. Rode: npm run rag -->
 
-**89 telas; 83 citam rota; 3 citam rota que não está em `KNOWN_ROUTES`.**
+**89 telas; 83 citam rota; 2 citam rota que não está em `KNOWN_ROUTES`.**
 
 # Mapa de telas (módulo → tela → rota)
 
@@ -46,7 +46,7 @@
 | `07_suprimentos_importacao.md` | 7.9 Importação Varejo | `compras` | `/logistica/compras` | sim | `docs/modulos/07_suprimentos_importacao.md#79-importação-varejo` |
 | `07_suprimentos_importacao.md` | 7.10 Cotações de Varejo | `cotacoes-varejo` | `/logistica/cotacoes-varejo` | sim | `docs/modulos/07_suprimentos_importacao.md#710-cotações-de-varejo` |
 | `07_suprimentos_importacao.md` | 7.11 Pedidos | `pedidos-acompanhamento` | `/logistica/pedidos-acompanhamento` | sim | `docs/modulos/07_suprimentos_importacao.md#711-pedidos` |
-| `07_suprimentos_importacao.md` | 7.12 Embarques Aéreo | `embarques-aereo` | `/gestao-importacao/embarques-aereo` | não | `docs/modulos/07_suprimentos_importacao.md#712-embarques-aéreo` |
+| `07_suprimentos_importacao.md` | 7.12 Embarques Aéreo | `embarques-aereo` | `/gestao-importacao/embarques-aereo` | sim | `docs/modulos/07_suprimentos_importacao.md#712-embarques-aéreo` |
 | `08_engenharia_produto.md` | 8.1 Projeto de Elevadores | `eng-projeto-elevadores` | `/engenharia/eng-projeto-elevadores` | sim | `docs/modulos/08_engenharia_produto.md#81-projeto-de-elevadores` |
 | `08_engenharia_produto.md` | 8.2 Projeto de Equipamento | `eng-configurador` | `/engenharia/eng-configurador` | sim | `docs/modulos/08_engenharia_produto.md#82-projeto-de-equipamento` |
 | `08_engenharia_produto.md` | 8.3 Solicitações de Produto | `solicitacoes-produto` | `/engenharia/solicitacoes-produto` | sim | `docs/modulos/08_engenharia_produto.md#83-solicitações-de-produto` |
