@@ -47,13 +47,15 @@
   const normalizarIata = (s) => String(s == null ? '' : s).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
   const iataValido = (s) => /^[A-Z]{3}$/.test(String(s == null ? '' : s).trim().toUpperCase());
 
-  /* Aceita "1.200,50" (pt-BR) e "1200.5". Vazio ou lixo = null (nunca vira 0 sem querer). */
+  /* Aceita "1.200,50" (pt-BR) e "1200.5". Vazio ou lixo = null (nunca vira 0 sem querer).
+     O texto INTEIRO precisa ser número: "123abc" é inválido (parseFloat aceitaria o prefixo e salvaria 123). */
   function num(v) {
     if (v === null || v === undefined || v === '') return null;
     if (typeof v === 'number') return isFinite(v) ? v : null;
     let s = String(v).trim().replace(/\s/g, '');
     if (!s) return null;
     if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
     const n = parseFloat(s);
     return isFinite(n) ? n : null;
   }
@@ -181,6 +183,7 @@
       const n = num(raw);
       if (n == null) erros.push(ROTULO[k] + ': valor inválido.');
       else if (n < 0) erros.push(ROTULO[k] + ': não pode ser negativo.');
+      else if (k === 'volumes' && Math.floor(n) !== n) erros.push(ROTULO[k] + ': use um número inteiro (a contagem não pode ter fração).');
     });
     if (f.numero_cotacao !== '' && f.numero_cotacao != null) {
       const n = num(f.numero_cotacao);

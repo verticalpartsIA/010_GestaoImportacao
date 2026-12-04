@@ -162,3 +162,26 @@ test('moeda — formata pt-BR e mostra traço quando não há valor', () => {
   assert.equal(C.fmtMoeda('', 'USD'), '—');
   assert.equal(C.fmtMoeda('abc', 'USD'), '—');
 });
+
+/* ---- Achados da revisão do PR #1497 (Codex): o valor digitado nunca é alterado em silêncio ---- */
+test('número — o texto inteiro precisa ser numérico: "123abc" e "1,5x" são inválidos, não viram 123 e 1,5', () => {
+  assert.equal(C.num('123abc'), null);
+  assert.equal(C.num('1,5x'), null);
+  assert.equal(C.num('12 34'), 1234); // espaço é só separador visual
+  assert.equal(C.num('1.200,50'), 1200.5);
+  assert.equal(C.num('-3'), -3);
+  assert.equal(C.num('.5'), 0.5);
+  assert.equal(C.num('1e5'), null);
+  assert.equal(C.num('1.200.50'), null);
+});
+test('validação — valor com lixo no fim é rejeitado, e não salvo com o prefixo', () => {
+  assert.ok(C.validar({ ...base, peso_bruto_kg: '12abc' }).erros.some((e) => /Peso bruto.*inválido/.test(e)));
+  assert.ok(C.validar({ ...base, valor_frete: '99x' }).erros.some((e) => /Valor do frete.*inválido/.test(e)));
+  assert.ok(C.validar({ ...base, cotacoes_frete: [{ valor: '450abc' }] }).erros.some((e) => /Cotação 1/.test(e)));
+});
+test('validação — nº de volumes fracionado é erro, e nunca é arredondado em silêncio', () => {
+  assert.ok(C.validar({ ...base, volumes: '1.5' }).erros.some((e) => /volumes.*inteiro/i.test(e)));
+  assert.ok(C.validar({ ...base, volumes: '2,5' }).erros.some((e) => /volumes.*inteiro/i.test(e)));
+  assert.deepEqual(j(C.validar({ ...base, volumes: '3' }).erros), []);
+  assert.deepEqual(j(C.validar({ ...base, volumes: '' }).erros), []);
+});
