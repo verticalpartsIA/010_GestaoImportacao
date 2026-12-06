@@ -407,7 +407,7 @@ function CVSendModal({ record, onClose, onSent }) {
         const url = DS.signUrl(f.token);
         const msgVend =
           `Olá ${(f.nome || '').split(' ')[0]}! O contrato ${record.numero_documento} (${record.comprador_razao_social || ''}) precisa da sua assinatura digital como ${f.papel} da Vertical Parts.\n\n` +
-          `${record.titulo}\nValor: ${valorFmt}\n\nAssine pelo seu link individual e seguro (válido por 7 dias):\n${url}`;
+          `${record.titulo}\nValor: ${valorFmt}\n\nAssine pelo seu link individual e seguro:\n${url}`;
         const { enviouDireto } = await window.EmailEnvioHelper.tentarEnviarDireto({
           to: f.email, subject: `Contrato ${record.numero_documento} - Assinatura digital (${f.papel})`, text: msgVend,
           numeroCotacao, referenciaTipo: 'contrato_venda', referenciaId: record.id,
@@ -466,6 +466,13 @@ function CVSendModal({ record, onClose, onSent }) {
     if (sending) return;
     setSending(true);
     try {
+      /* Review do PR #1500 (P1): as linhas da VerticalParts (Representante Legal + 2 Testemunhas) têm que EXISTIR
+         antes de qualquer link sair para o comprador — senão ele assinaria e o contrato fecharia como 'assinado'
+         sem as 3 assinaturas (a regra de fechamento só conta as linhas criadas). Falhou = nada é enviado. */
+      if (window.DocumentoSignatariosStore && window.DocumentoSignatariosStore.garantirFilaVenda) {
+        try { await window.DocumentoSignatariosStore.garantirFilaVenda(record.id); }
+        catch (e) { throw new Error('Não foi possível criar a fila de assinaturas da VerticalParts; nada foi enviado. ' + (e.message || e)); }
+      }
       /* 30/09 — e-mail: só registra "enviado" DEPOIS de o send-email
          confirmar (antes marcava antes, e com falha + mailto o status
          ficava "enviado" sem nada ter saído). */
