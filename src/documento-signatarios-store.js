@@ -184,6 +184,31 @@
     return data;
   }
 
+  /* Contrato de Venda (issue vpsistema#89, 06/12/2026): fila FIXA da VerticalParts — Representante Legal da
+     Vendedora + 2 Testemunhas — criada no envio, todos juntos (sem ordem de liberação, como o Instalador
+     hoje). Decisão do Gelson: Diego (CEO), Juliana (Test. 1) e Regiane (gestora comercial, Test. 2);
+     Maurício NÃO entra no Venda. Cada um assina com token próprio; o contrato só vira 'assinado' com 100%
+     (regra que já existe em _cv_pendentes, que conta todas as linhas de documento_signatarios). */
+  const FILA_VENDEDORA = [
+    { ordem: 1, papel: 'Representante Legal — Vendedora', nome: 'Diego Yutaka Maeno', email: 'diego@verticalparts.com.br' },
+    { ordem: 2, papel: 'Testemunha 1', nome: 'Juliana', email: 'juliana@verticalparts.com.br' },
+    { ordem: 3, papel: 'Testemunha 2', nome: 'Regiane Rocha', email: 'regiane.rocha@verticalparts.com.br' },
+  ];
+  const _normPapel = (p) => String(p || '').trim().toLowerCase();
+  /* Quem da fila ainda não existe no contrato (reenvio nunca duplica). Compara pelo PAPEL. */
+  function faltantesFilaVenda(existentes) {
+    const tem = new Set((existentes || []).map((s) => _normPapel(s.papel)));
+    return FILA_VENDEDORA.filter((f) => !tem.has(_normPapel(f.papel)));
+  }
+  /* Cria o que falta e devolve a lista completa do contrato. Falha ao criar uma linha lança erro. */
+  async function garantirFilaVenda(documentoId) {
+    const existentes = await listarPorDocumento('contrato_venda', documentoId);
+    for (const f of faltantesFilaVenda(existentes)) {
+      await criar({ documentoTipo: 'contrato_venda', documentoId, nome: f.nome, email: f.email, papel: f.papel, ordem: f.ordem });
+    }
+    return listarPorDocumento('contrato_venda', documentoId);
+  }
+
   async function remover(id) {
     const c = sb(); if (!c) return;
     await c.from('documento_signatarios').delete().eq('id', id);
@@ -315,6 +340,7 @@
   window.DocumentoSignatariosStore = {
     shortToken, signUrl, getByToken, obterDesenhoProjeto, listarPorDocumento, listarPorTipo, contarPendentes,
     criar, remover, marcarEnviado, markViewed, markSigned, refuse,
+    FILA_VENDEDORA, faltantesFilaVenda, garantirFilaVenda,
     filaInstalador, reenviarAvisoVezInstalador,
     getPublicIP, deviceLabel, sha256Hex,
     /* achado real (01/10, teste E2E): a tela final de assinatura chama

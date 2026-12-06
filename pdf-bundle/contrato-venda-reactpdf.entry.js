@@ -350,12 +350,25 @@ function Assinaturas(doc, assinaturas) {
   return saida;
 }
 
-function Testemunhas() {
-  const col = (n) => h(View, { key: n, style: S.testCol }, [
-    h(Text, { key: 'l', style: { fontWeight: BOLD } }, `${n}. _________________________`),
-    h(Text, { key: 'n' }, 'Nome:'),
-    h(Text, { key: 'c' }, 'CPF:'),
-  ]);
+/* Issue vpsistema#89 (06/12/2026): as testemunhas deixam de sair sempre em branco. Quando a testemunha n
+   já assinou digitalmente (papel "Testemunha n" em `assinaturas`), o bloco mostra o nome e a data da
+   assinatura digital (o detalhe — dispositivo, IP e hash — fica em "ASSINATURAS DIGITAIS"). Sem
+   assinatura (contrato não assinado/pré-visualização) o layout da minuta continua igual: linhas em branco. */
+function Testemunhas(assinaturas) {
+  const lista = Array.isArray(assinaturas) ? assinaturas : [];
+  const daTestemunha = (n) => lista.find((s) => String(s.papel || '').trim().toLowerCase() === `testemunha ${n}`);
+  const col = (n) => {
+    const s = daTestemunha(n);
+    return h(View, { key: n, style: S.testCol }, s ? [
+      h(Text, { key: 'l', style: { fontWeight: BOLD } }, `${n}. Assinado digitalmente`),
+      h(Text, { key: 'n' }, `Nome: ${s.nome || ''}`),
+      h(Text, { key: 'c' }, `Em ${fmtDataHora(s.em)} (horário de Brasília)`),
+    ] : [
+      h(Text, { key: 'l', style: { fontWeight: BOLD } }, `${n}. _________________________`),
+      h(Text, { key: 'n' }, 'Nome:'),
+      h(Text, { key: 'c' }, 'CPF:'),
+    ]);
+  };
   return h(View, { key: 'test', wrap: false, style: { marginTop: 6 } }, [
     h(Text, { key: 't', style: { fontWeight: BOLD } }, 'TESTEMUNHAS:'),
     h(View, { key: 'r', style: S.testRow }, [col(1), col(2)]),
@@ -400,7 +413,7 @@ async function montarDocumento(doc, assinaturas) {
     h(Text, { key: 'numero', style: S.numero }, `Nº do Contrato: ${doc.numero || ''}`),
     ...(doc.sections || []).map(Secao),
     ...Assinaturas(doc, assinaturas),
-    Testemunhas(),
+    Testemunhas(assinaturas),
   ];
 
   const pagina = h(Page, { size: 'A4', style: S.page }, [
