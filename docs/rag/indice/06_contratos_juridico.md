@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/06_contratos_juridico.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `53e05d6`)
-- **Palavras:** 12105 · **blocos:** 243 · **seções com selo próprio:** 36 de 48
-- **Origem do selo dos blocos:** próprio 69 · da seção 121 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 174 · Herdado 22 · Não verificado 23
+- **Palavras:** 12309 · **blocos:** 243 · **seções com selo próprio:** 36 de 48
+- **Origem do selo dos blocos:** próprio 70 · da seção 120 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Selo efetivo dos blocos:** Conferido 163 · Herdado 22 · Não verificado 34
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -22,7 +22,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 6.1.3 Perfil e acesso | `docs/modulos/06_contratos_juridico.md#613-perfil-e-acesso` | 3 | Conferido (uniforme) | 2 | b2 |
 | 6.1.4 O que a tela mostra | `docs/modulos/06_contratos_juridico.md#614-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 14 | b1 s13 |
 | 6.1.5 Botões e controles | `docs/modulos/06_contratos_juridico.md#615-botões-e-controles` | 3 | — | 1 | c1 |
-| 6.1.6 Comportamento | `docs/modulos/06_contratos_juridico.md#616-comportamento` | 3 | Conferido (uniforme) | 12 | b1 s11 |
+| 6.1.6 Comportamento | `docs/modulos/06_contratos_juridico.md#616-comportamento` | 3 | Não verificado (misto (vale o mais fraco)) | 12 | b2 s10 |
 | 6.1.7 Dados — o que lê e o que grava | `docs/modulos/06_contratos_juridico.md#617-dados--o-que-lê-e-o-que-grava` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 6.1.8 Regras e armadilhas | `docs/modulos/06_contratos_juridico.md#618-regras-e-armadilhas` | 3 | — | 11 | c11 |
 | 6.1.9 Testes | `docs/modulos/06_contratos_juridico.md#619-testes` | 3 | Conferido (uniforme) | 7 | b1 s6 |
