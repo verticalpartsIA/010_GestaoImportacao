@@ -61,6 +61,12 @@
     }
   }
 
+  /* Hash da assinatura do representante do comprador — MESMO padrão do Contrato do Instalador (issue vpsistema#89, pedido do Gelson):
+     SHA-256 de documento (doc) + dados (form_state) + nome assinado + instante. Antes cobria só form_state + nome. */
+  async function hashAssinaturaContrato(cur, signerName, instanteIso) {
+    return sha256Hex(JSON.stringify(cur.doc) + '|' + JSON.stringify(cur.form_state) + '|' + (signerName || '') + '|' + instanteIso);
+  }
+
   function fmtDateTime(ts) {
     if (!ts) return '—';
     const d = new Date(ts);
@@ -603,7 +609,7 @@
     const ua = navigator.userAgent;
     const device = deviceLabel(ua);
     const now = new Date();
-    const hash = await sha256Hex(JSON.stringify(cur.form_state) + '|' + (sig.signerName || ''));
+    const hash = await hashAssinaturaContrato(cur, sig.signerName, now.toISOString());
     const audit = {
       ...(cur.audit || {}),
       signedAt: now.toISOString(),
@@ -886,6 +892,6 @@
     tentarFinalizarAposSignatarioExtra,
     uploadDesenhoInstalacao, enviarDesenhoInstalacao,
     sweepExpired, remove,
-    getPublicIP, deviceLabel, sha256Hex,
+    getPublicIP, deviceLabel, sha256Hex, hashAssinaturaContrato,
   };
 }());
