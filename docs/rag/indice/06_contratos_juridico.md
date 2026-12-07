@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/06_contratos_juridico.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `53e05d6`)
-- **Palavras:** 12309 · **blocos:** 243 · **seções com selo próprio:** 36 de 48
+- **Palavras:** 12395 · **blocos:** 243 · **seções com selo próprio:** 36 de 48
 - **Origem do selo dos blocos:** próprio 70 · da seção 120 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 163 · Herdado 22 · Não verificado 34
+- **Selo efetivo dos blocos:** Conferido 171 · Herdado 14 · Não verificado 34
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -54,7 +54,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 6.3.11 Histórico | `docs/modulos/06_contratos_juridico.md#6311-histórico` | 3 | — | 1 | c1 |
 | PC-1 Mapa de ligações | `docs/modulos/06_contratos_juridico.md#pc-1-mapa-de-ligações` | 2 | — | 4 | c4 |
 | PC-2 O ciclo do contrato de venda | `docs/modulos/06_contratos_juridico.md#pc-2-o-ciclo-do-contrato-de-venda` | 2 | Conferido (uniforme) | 8 | b1 s7 |
-| PC-3 A assinatura digital pública 🔒 | `docs/modulos/06_contratos_juridico.md#pc-3-a-assinatura-digital-pública-` | 2 | Herdado (misto (vale o mais fraco)) | 10 | b3 s7 |
+| PC-3 A assinatura digital pública 🔒 | `docs/modulos/06_contratos_juridico.md#pc-3-a-assinatura-digital-pública-` | 2 | Conferido (uniforme) | 10 | b3 s7 |
 | PC-4 O texto da minuta e a numeração | `docs/modulos/06_contratos_juridico.md#pc-4-o-texto-da-minuta-e-a-numeração` | 2 | Conferido (uniforme) | 11 | b1 s10 |
 | PC-5 Os avais, o Jurídico e as revisões comerciais | `docs/modulos/06_contratos_juridico.md#pc-5-os-avais-o-jurídico-e-as-revisões-comerciais` | 2 | Herdado (misto (vale o mais fraco)) | 3 | b2 s1 |
 | PC-6 Identidade, alçadas e segurança | `docs/modulos/06_contratos_juridico.md#pc-6-identidade-alçadas-e-segurança` | 2 | Herdado (misto (vale o mais fraco)) | 6 | b2 s4 |
