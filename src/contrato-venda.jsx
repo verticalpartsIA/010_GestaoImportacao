@@ -402,7 +402,7 @@ function CVSendModal({ record, onClose, onSent }) {
     try { fila = await DS.garantirFilaVenda(record.id); }
     catch (e) { window.toast?.('Não foi possível criar a fila de assinaturas da VerticalParts: ' + (e.message || e), 'error'); return; }
     for (const f of fila) {
-      if (!DS.FILA_VENDEDORA.some((x) => x.papel === f.papel) || f.status !== 'pendente') continue;
+      if (!DS.FILA_VENDEDORA.some((x) => String(x.papel).toLowerCase() === String(f.papel || '').trim().toLowerCase()) || f.status !== 'pendente') continue;
       try {
         const url = DS.signUrl(f.token);
         const msgVend =
@@ -1301,6 +1301,14 @@ function CVDocumentoSignatariosSection({ rec }) {
     try { await navigator.clipboard.writeText(window.DocumentoSignatariosStore.signUrl(s.token)); window.toast?.('Link copiado.', 'success'); } catch (e) {}
   };
 
+  /* Spec do Cleiton (3.1): cada signatário da fila tem WhatsApp, E-mail e Copiar link desde a criação do contrato.
+     WhatsApp abre o wa.me com o link individual; sem telefone cadastrado abre o WhatsApp para escolher o contato. */
+  const enviarWhatsApp = (s) => {
+    const url = window.DocumentoSignatariosStore.signUrl(s.token);
+    const msg = `Olá${s.nome ? ' ' + s.nome.split(' ')[0] : ''}! O contrato ${rec.numero_documento} precisa da sua assinatura digital${s.papel ? ' como ' + s.papel : ''}.\n\nAssine pelo seu link individual e seguro:\n${url}`;
+    window.open(window.CVStore.whatsAppHref(s.telefone || '', msg), '_blank');
+  };
+
   return (
     <div className="ci-drawer-sec">
       <h3 className="ci-drawer-sec-title">Assinaturas da VerticalParts e destinatários adicionais — link próprio</h3>
@@ -1314,7 +1322,8 @@ function CVDocumentoSignatariosSection({ rec }) {
             <CVSBadge status={s.status}/>
             {s.status !== 'assinado' && (
               <>
-                <button className="ci-mini-btn" disabled={busyId === s.id} onClick={() => reenviar(s)}>Reenviar e-mail</button>
+                <button className="ci-mini-btn" disabled={busyId === s.id} onClick={() => enviarWhatsApp(s)}>WhatsApp</button>
+                <button className="ci-mini-btn" disabled={busyId === s.id} onClick={() => reenviar(s)}>E-mail</button>
                 <button className="ci-mini-btn" disabled={busyId === s.id} onClick={() => copiarLink(s)}>Copiar link</button>
               </>
             )}

@@ -190,10 +190,19 @@
      Maurício NÃO entra no Venda. Cada um assina com token próprio; o contrato só vira 'assinado' com 100%
      (regra que já existe em _cv_pendentes, que conta todas as linhas de documento_signatarios). */
   const FILA_VENDEDORA = [
-    { ordem: 1, papel: 'Representante Legal — Vendedora', nome: 'Diego Yutaka Maeno', email: 'diego@verticalparts.com.br' },
-    { ordem: 2, papel: 'Testemunha 1', nome: 'Juliana', email: 'juliana@verticalparts.com.br' },
-    { ordem: 3, papel: 'Testemunha 2', nome: 'Regiane Rocha', email: 'regiane.rocha@verticalparts.com.br' },
+    { ordem: 1, papel: 'Representante Legal da Vendedora', nome: 'Diego Yutaka Maeno', email: 'diego@verticalparts.com.br' },
+    { ordem: 2, papel: 'Testemunha 1', nome: 'Juliana da Silva Anderson', email: 'juliana@verticalparts.com.br' },
+    { ordem: 3, papel: 'Testemunha 2', nome: 'Regiane Vilas Boas da Rocha', email: 'regiane.rocha@verticalparts.com.br' },
   ];
+  /* Telefone para o botão WhatsApp: vem dos contatos fixos da VENDEDORA que já estão na minuta (CV.CONTATOS_VP),
+     por e-mail ou, na falta, pelo 1º nome. Sem achar, devolve '' (o botão abre o WhatsApp sem destinatário). */
+  function telefoneVendedora(f) {
+    const lista = (window.CV && window.CV.CONTATOS_VP) || [];
+    const porEmail = lista.find((c) => c.email && f.email && c.email.toLowerCase() === f.email.toLowerCase());
+    const prim = String(f.nome || '').split(' ')[0].toLowerCase();
+    const achado = porEmail || lista.find((c) => prim && String(c.nome || '').toLowerCase().split(' ')[0] === prim);
+    return (achado && achado.tel) || '';
+  }
   const _normPapel = (p) => String(p || '').trim().toLowerCase();
   /* Quem da fila ainda não existe no contrato (reenvio nunca duplica). Compara pelo PAPEL. */
   function faltantesFilaVenda(existentes) {
@@ -204,7 +213,7 @@
   async function garantirFilaVenda(documentoId) {
     const existentes = await listarPorDocumento('contrato_venda', documentoId);
     for (const f of faltantesFilaVenda(existentes)) {
-      await criar({ documentoTipo: 'contrato_venda', documentoId, nome: f.nome, email: f.email, papel: f.papel, ordem: f.ordem });
+      await criar({ documentoTipo: 'contrato_venda', documentoId, nome: f.nome, email: f.email, telefone: telefoneVendedora(f), papel: f.papel, ordem: f.ordem });
     }
     return listarPorDocumento('contrato_venda', documentoId);
   }
@@ -340,7 +349,7 @@
   window.DocumentoSignatariosStore = {
     shortToken, signUrl, getByToken, obterDesenhoProjeto, listarPorDocumento, listarPorTipo, contarPendentes,
     criar, remover, marcarEnviado, markViewed, markSigned, refuse,
-    FILA_VENDEDORA, faltantesFilaVenda, garantirFilaVenda,
+    FILA_VENDEDORA, faltantesFilaVenda, garantirFilaVenda, telefoneVendedora,
     filaInstalador, reenviarAvisoVezInstalador,
     getPublicIP, deviceLabel, sha256Hex,
     /* achado real (01/10, teste E2E): a tela final de assinatura chama

@@ -410,6 +410,16 @@
       const { error } = await c.from('contratos_venda_equipamentos').insert(rec);
       if (error) throw error;
     }
+    /* Issue vpsistema#89 (spec do Cleiton, 3.1): a fila da VerticalParts (Representante Legal da Vendedora + Testemunhas 1 e 2)
+       já nasce com o contrato, cada um com token/link próprio — sem cadastro manual. Idempotente. Falha aqui NÃO desfaz o contrato:
+       avisa, e o envio ao comprador (CVSendModal) recusa seguir enquanto a fila não existir. */
+    if (window.DocumentoSignatariosStore && window.DocumentoSignatariosStore.garantirFilaVenda) {
+      try { await window.DocumentoSignatariosStore.garantirFilaVenda(rec.id); }
+      catch (e) {
+        console.warn('[CVStore.createDraft] fila da VerticalParts não criada', e);
+        window.toast?.('Contrato criado, mas a fila de assinaturas da VerticalParts não pôde ser criada agora (' + (e.message || e) + '). Ela é criada de novo ao enviar.', 'error');
+      }
+    }
     if (window.VPLog) window.VPLog.registrar({ modulo: 'Contrato Venda', acao: 'criou o contrato', alvo: rec.numero_documento, alvo_id: rec.id, detalhe: { comprador: rec.comprador_razao_social } });
     if (window.AvalFinanceiroStore && formState.propostaId) window.AvalFinanceiroStore.vincularContrato(formState.propostaId, rec.id);
     if (window.AvalJuridicoStore && formState.propostaId) window.AvalJuridicoStore.vincularContrato(formState.propostaId, rec.id);
