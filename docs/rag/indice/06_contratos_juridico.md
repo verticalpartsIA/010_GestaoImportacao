@@ -5,7 +5,7 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/06_contratos_juridico.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `53e05d6`)
-- **Palavras:** 12367 · **blocos:** 243 · **seções com selo próprio:** 36 de 48
+- **Palavras:** 12395 · **blocos:** 243 · **seções com selo próprio:** 36 de 48
 - **Origem do selo dos blocos:** próprio 70 · da seção 120 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
 - **Selo efetivo dos blocos:** Conferido 171 · Herdado 14 · Não verificado 34
 
