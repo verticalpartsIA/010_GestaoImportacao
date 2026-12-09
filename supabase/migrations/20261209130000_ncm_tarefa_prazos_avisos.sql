@@ -78,14 +78,16 @@ begin
   select id into v_id from public.decisoes_gerenciais
    where tipo = 'validacao_ncm' and referencia_tabela = 'fichas_tecnicas' and referencia_id = p_ficha::text and status = 'pendente' limit 1;
   if v_id is not null then
-    update public.decisoes_gerenciais set contexto = contexto || jsonb_build_object('ncm', f.ncm_recomendado), atualizado_em = now() where id = v_id;
+    update public.decisoes_gerenciais set contexto = contexto || jsonb_build_object('ncm', f.ncm_recomendado,
+      'titulo', coalesce(f.nome_produto, f.codigo_produto, 'Produto') || ' — NCM ' || f.ncm_recomendado), atualizado_em = now() where id = v_id;
     return v_id;
   end if;
   v_prazo := public.somar_dias_uteis(current_date, 2);
   select s.id into v_sol from public.solicitacoes_produto s where s.ficha_tecnica_id = p_ficha and s.excluido_em is null limit 1;
   insert into public.decisoes_gerenciais (tipo, papel_requerido, referencia_tabela, referencia_id, status, aprovadores_esperados, aprovador_esperado_email, contexto, solicitado_por)
   values ('validacao_ncm', 'importacao_ncm', 'fichas_tecnicas', p_ficha::text, 'pendente', public.ncm_validadores(), (public.ncm_validadores())[1],
-          jsonb_build_object('ncm', f.ncm_recomendado, 'codigo_produto', f.codigo_produto, 'nome_produto', f.nome_produto, 'prazo_em', v_prazo,
+          jsonb_build_object('titulo', coalesce(f.nome_produto, f.codigo_produto, 'Produto') || ' — NCM ' || f.ncm_recomendado,
+                             'ncm', f.ncm_recomendado, 'codigo_produto', f.codigo_produto, 'nome_produto', f.nome_produto, 'prazo_em', v_prazo,
                              'sla_dias_uteis', 2, 'link', '/engenharia/ficha-tecnica/' || p_ficha::text, 'solicitacao_id', v_sol),
           nullif(lower(coalesce(public.vp_email(), '')), ''))
   returning id into v_id;
@@ -185,7 +187,8 @@ begin
     v_autor := public.ncm_autor(p_ficha_id);
     insert into public.decisoes_gerenciais (tipo, papel_requerido, referencia_tabela, referencia_id, status, aprovadores_esperados, aprovador_esperado_email, contexto, solicitado_por)
     values ('revisao_ncm', 'engenharia_ncm', 'fichas_tecnicas', p_ficha_id::text, 'pendente', v_autor, v_autor[1],
-            jsonb_build_object('ncm', f.ncm_recomendado, 'codigo_produto', f.codigo_produto, 'nome_produto', f.nome_produto, 'motivo', v_motivo,
+            jsonb_build_object('titulo', 'Revisar NCM: ' || coalesce(f.nome_produto, f.codigo_produto, 'Produto'),
+                               'ncm', f.ncm_recomendado, 'codigo_produto', f.codigo_produto, 'nome_produto', f.nome_produto, 'motivo', v_motivo,
                                'link', '/engenharia/ficha-tecnica/' || p_ficha_id::text, 'solicitacao_id', v_sol),
             lower(public.vp_email()))
     returning id into v_tarefa;

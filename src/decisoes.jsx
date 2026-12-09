@@ -50,6 +50,7 @@ function gerarLinkDecisao(decisao) {
       'contratos_instalador': 'contrato-instalador',
       'pedidos_compra_varejo': 'almoxarifado',
       'emails_projeto': 'inbox',
+      'fichas_tecnicas': 'ficha-tecnica', // tarefas de NCM (PC-13 de 08_engenharia_produto.md): abre a Ficha
     };
     const page = tabelaPagina[decisao.referencia_tabela];
     if (!page) return null;
@@ -281,7 +282,8 @@ function DecCard({ decisao, onReload, setRoute, setSubsel, modoAdmin, historico,
       </div>
       <div className="row gap-2">
         {linkDocumento && <Button variant="outline" size="sm" onClick={abrirDocumento} disabled={abrindo}>{abrindo ? 'Abrindo…' : 'Ver documento'}</Button>}
-        {emAberto && souAprovador && !bloqueada && (
+        {/* Tarefas de NCM só se concluem na Ficha (Validar NCM / Solicitar revisão): o banco recusa Aprovar/Reprovar por aqui. */}
+        {emAberto && souAprovador && !bloqueada && decisao.tipo !== 'validacao_ncm' && decisao.tipo !== 'revisao_ncm' && (
           <>
             <Button variant="danger" size="sm" onClick={() => onAbrirModal('reprovar')}>Reprovar</Button>
             <Button variant="primary" size="sm" onClick={() => onAbrirModal('aprovar')}>Aprovar</Button>

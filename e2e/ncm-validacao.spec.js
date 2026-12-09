@@ -157,3 +157,40 @@ test('lista de fichas: o filtro "Sem NCM" mostra só as fichas que ainda precisa
   await expect(page.getByText('Produto VALIDADO')).toHaveCount(0);
   expect(erros).toEqual([]);
 });
+
+test('Central de Decisões: tarefa de NCM tem "Ver documento" (abre a Ficha) e não tem Aprovar/Reprovar; outros tipos seguem iguais', async ({ page }) => {
+  const erros = coletarErros(page);
+  const EU = 'andreia.oliveira@verticalparts.com.br';
+  const agora = new Date().toISOString();
+  const pendentes = [
+    { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', tipo: 'validacao_ncm', papel_requerido: 'importacao_ncm', status: 'pendente', referencia_tabela: 'fichas_tecnicas', referencia_id: FICHA,
+      aprovadores_esperados: [EU], contexto: { titulo: 'Cabo NCM-TAREFA — NCM 84283100', nome_produto: 'Cabo NCM-TAREFA', ncm: '84283100', prazo_em: '2026-12-11' }, criado_em: agora },
+    { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', tipo: 'montador_entra_obra_rh', papel_requerido: 'importacao_ncm', status: 'pendente', numero_cotacao: 9101,
+      aprovadores_esperados: [EU], contexto: { cliente: 'Cliente Outro Tipo' }, criado_em: agora },
+  ];
+  await page.addInitScript((email) => {
+    sessionStorage.setItem('vpprd_sso_ok', '1');
+    sessionStorage.setItem('vpprd_user', JSON.stringify({ nome: 'Andreia Oliveira', email, iniciais: 'AO', id: 't' }));
+  }, EU);
+  await page.route('**/*.supabase.co/rest/v1/**', async (route) => {
+    const req = route.request(); const url = new URL(req.url());
+    const tabela = url.pathname.replace('/rest/v1/', '');
+    if (req.method() !== 'GET') return route.fallback();
+    const objeto = (req.headers()['accept'] || '').includes('vnd.pgrst.object');
+    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    if (tabela === 'perfis') { const p = { id: 'p1', nivel: 'Comum', nome: 'Andreia Oliveira', email: EU }; return objeto ? json(200, p) : json(200, [p]); }
+    if (tabela === 'decisoes_gerenciais') { const st = url.searchParams.get('status') || ''; if (st.includes('pendente')) return json(200, pendentes); return json(200, []); }
+    return route.fallback();
+  });
+  await page.goto('/geral/decisoes');
+  await expect(page.getByText('Cabo NCM-TAREFA')).toBeVisible({ timeout: 60_000 });
+  const cartaoNcm = page.locator('#decisao-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1');
+  await expect(cartaoNcm.getByRole('button', { name: 'Ver documento' })).toBeVisible();
+  await expect(cartaoNcm.getByRole('button', { name: 'Aprovar' })).toHaveCount(0);
+  await expect(cartaoNcm.getByRole('button', { name: 'Reprovar' })).toHaveCount(0);
+  const cartaoOutro = page.locator('#decisao-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2');
+  await expect(cartaoOutro.getByRole('button', { name: 'Aprovar' })).toBeVisible();
+  await cartaoNcm.getByRole('button', { name: 'Ver documento' }).click();
+  await expect(page).toHaveURL(new RegExp('/ficha-tecnica/' + FICHA));
+  expect(erros).toEqual([]);
+});
