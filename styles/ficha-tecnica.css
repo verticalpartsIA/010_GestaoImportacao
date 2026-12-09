@@ -870,3 +870,9 @@
   }
   .ft-fz-grp { break-inside: avoid !important; page-break-inside: avoid !important; }
 }
+
+/* Tarja de ficha não publicada no Omie (09/12/2026): vermelha e piscante; sem animação para quem pede menos movimento */
+.ft-tarja-np { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 4px; background: #dc2626; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; animation: ft-tarja-pisca 1.1s ease-in-out infinite; }
+.ft-omie-status.ft-tarja-np { margin-left: 0; background: #dc2626; color: #fff; font-size: 11px; padding: 4px 10px; border-radius: 999px; }
+@keyframes ft-tarja-pisca { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .ft-tarja-np { animation: none !important; } }

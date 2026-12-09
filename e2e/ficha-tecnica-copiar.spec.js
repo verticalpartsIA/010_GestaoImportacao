@@ -31,6 +31,7 @@ test('ficha: Copiar abre editor novo sem código; Trocar valores mostra prévia 
   // código e part number NÃO vêm na cópia
   await expect(page.getByText('Código do Produto (Omie)').locator('..').locator('input')).toHaveValue(/^$/);
   await expect(page.getByText('Ainda não publicado no Omie')).toBeVisible();
+  await expect(page.locator('.ft-tarja-np').first()).toContainText('NÃO PUBLICADA');
 
   await page.getByRole('button', { name: /Trocar valores/ }).click();
   await page.getByLabel('Trocar 1').fill('380Vac');

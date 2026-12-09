@@ -923,8 +923,8 @@ function FtGenerator({ initial, onSaved, onCancel, setRoute, setSubsel }) {
             ✓ Publicado no Omie em {window.FTStore.fmtDateTime(state.omie_publicado_em)}
           </span>
         ) : (
-          <span className="ft-omie-status is-pend" role="status">
-            Ainda não publicado no Omie
+          <span className="ft-omie-status is-pend ft-tarja-np" role="status">
+            NÃO PUBLICADA — ainda não publicado no Omie
           </span>
         )}
       </div>
@@ -1225,7 +1225,7 @@ function FtDashboard({ onNew, onOpen, onCopy }) {
               {filtered.map((f) => (
                 <tr key={f.id}>
                   <td><div className="ft-cell-num">{f.numero_documento}</div></td>
-                  <td><div className="ft-cell-prod">{f.nome_produto}</div><div className="ft-cell-sub">{f.descricao_comercial || '—'}</div></td>
+                  <td><div className="ft-cell-prod">{f.nome_produto}{!f.omie_publicado_em && String(f.ncm_recomendado || '').trim() && <span className="ft-tarja-np" role="status" title="Esta ficha tem NCM, mas ainda não foi publicada no Omie">NÃO PUBLICADA</span>}</div><div className="ft-cell-sub">{f.descricao_comercial || '—'}</div></td>
                   <td>{f.categoria_produto || '—'}</td>
                   <td className="ft-cell-mono">{f.sku || f.codigo_produto || '—'}</td>
                   <td className="ft-cell-time">{window.FTStore.relative(f.criado_em)}</td>
