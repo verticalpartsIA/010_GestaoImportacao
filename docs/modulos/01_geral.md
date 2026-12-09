@@ -370,6 +370,8 @@ Em 31/10/2026 havia **72 decisões**: 7 pendentes, 3 bloqueadas por dependência
 - **Doa para:** os gates das telas acima (liberam ou travam o passo), o selo do menu, as Notificações (1.2) e o WhatsApp do aval do instalador.
 
 ### 1.3.8 Regras e armadilhas
+> **Em especificação (09/12/2026):** nova tarefa `validacao_ncm` (validar o NCM de Solicitação/Ficha, SLA de 2 dias úteis, para a Importação), **sem gate**: não trava nada. Detalhe em `08_engenharia_produto.md` PC-13. Não está na tabela abaixo porque **nada foi implementado**.
+
 **Tipos de decisão (9) e o gate de cada um:**
 | Tipo | Quem decide (papel) | O que trava |
 |---|---|---|

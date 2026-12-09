@@ -20,7 +20,7 @@
    8.1 Projeto de Elevadores (abas Desenhos e Especificação técnica; assinatura do Projeto de Instalação; painel dos avais) · 8.2 Projeto de Equipamento · 8.3 Solicitações de Produto · 8.4 Ficha Técnica · 8.5 Linha do Tempo da Cotação
    &nbsp;&nbsp;&nbsp;Cada tela tem os temas: x.1 O que é · x.2 Rota e arquivos · x.3 Perfil e acesso · x.4 O que a tela mostra · x.5 Botões e controles · x.6 Comportamento · x.7 Dados (lê/grava) · x.8 Regras e armadilhas · x.9 Testes · x.10 Pendências e decisões · x.11 Histórico
    Parte comum de Engenharia & Produto (sem número de tela)
-   &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Os dois fluxos de ponta a ponta · PC-3 Rotas e código sem item de menu · PC-4 Código do produto e SKU · PC-5 Da Ficha Técnica ao Omie · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos, eventos e funções · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
+   &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Os dois fluxos de ponta a ponta · PC-3 Rotas e código sem item de menu · PC-4 Código do produto e SKU · PC-5 Da Ficha Técnica ao Omie · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos, eventos e funções · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos · PC-13 Gate de Validação de NCM (em especificação)
 9. Obras & Instalação → `09_obras_instalacao.md` (REAL)
 
 ## Glossário (módulo Engenharia & Produto)
@@ -37,6 +37,7 @@ Termos gerais (alçada, soft-delete, alerta, Nº da cotação, evento de fluxo) 
 - **Prefixo de código:** VPEL, VPER, VPB, VPMP — os quatro com geração automática do próximo número no Omie (PC-4).
 - **Copiloto NCM:** a IA da ficha (na VPS) que propõe NCM, descrição DUIMP e preenche campos.
 - **Linha do tempo:** a soma, em ordem, de tudo o que já aconteceu numa cotação; não grava nada.
+- **Gate de Validação de NCM:** status formal do NCM proposto (`Pendente`, `Validado`, `Revisao_Solicitada`), com validação pela Importação, tarefa com SLA e auditoria; **Soft Gate** = Compra e Embarque só avisam, nunca travam (PC-13, em especificação).
 
 ---
 
@@ -237,6 +238,9 @@ Corrigir o filtro e o Voltar; criar o campo de especificações ou tirá-lo; lev
 6. **Os dois achados de 8.3.8** (filtro atrasado e Voltar que não volta) afetam a navegação por abas nova; entram nesta entrega por decisão do Gelson (T014).
 7. **Sem dado real para testar o fluxo:** as 3 solicitações ativas já estão `convertido_em_ficha`. O fluxo de devolução à Engenharia só se vê de ponta a ponta em produção, com um caso real.
 
+#### Em especificação (09/12/2026) — Gate de Validação de NCM
+O status do NCM e a validação pela Importação são tratados na **PC-13**; a Solicitação passa a mostrar o card de validação. **Nada implementado.**
+
 ### 8.3.11 Histórico
 Criada em 20/09/2026; alçadas em 28/09 (#407); formulário "para leigo" em 28/09 (#411); lixeira/soft-delete em 28/09 (#429); campos do FO-612 e "Código" opcional em 26/10; fluxo de avisos por WhatsApp em 30/10/2026; escolha de quem avisar nas duas etapas e linha do tempo real em 03/11/2026 (decisão do Gelson). **Herdado.**
 
@@ -296,6 +300,8 @@ Lê/grava `fichas_tecnicas` (**395 linhas**, 0 arquivadas; 288 criadas, 800+ edi
 
 ### 8.4.10 Pendências e decisões
 **Decisão do Gelson:** (1) trocar a exclusão física por soft-delete/alçada (ficha e catálogo); (2) fazer a publicação no Omie avançar a etapa; (3) PDF do Omie em várias páginas; (4) unificar os prefixos e o código repetido. Testes da engine. Tutorial e "?" (PC-10).
+
+**Em especificação (09/12/2026):** o NCM da ficha ganha status formal e herda o da Solicitação validada (PC-13). **Nada implementado.**
 
 ### 8.4.11 Histórico
 **18/11/2026:** rodapé da ficha com criador, data/hora, versão e quem atualizou (8.4.6). **11/11/2026:** botão Copiar e painel Trocar valores (8.4.6). Criada em junho/2026 (primeira ficha em 03/06); múltiplas páginas e biblioteca compartilhada (jun–set); publicação no Omie, mapeamento célula a célula, características e foto (setembro a outubro); Copiloto NCM na VPS e "Preencher a ficha" em 26/10/2026; código só com prefixo gera o próximo número em outubro. **Herdado.**
@@ -420,3 +426,38 @@ Nenhum arquivo foi apagado. **Parece obsoleto (decisão do Gelson):** o texto do
 - **Recebido de Fabricação (01/11/2026, texto em `13_fabricacao.md` PC-12):** a **Lista de fios** do quadro (13.7) é mantida pela Engenharia (alçada `lista-fios`) e hoje tem **0 fios** cadastrados; bitola grossa e conectores a informar. **Conferido** no banco, 01/11/2026.
 - **Recebido de Administração (01/11/2026, texto em `15_administracao.md` PC-12):** o bucket `engenharia` (desenhos, projetos assinados, fotos de ficha) é **público**; o link de um desenho abre sem login. **Conferido** em `storage.buckets`.
 - **Recebido de Serviços (01/11/2026, texto em `16_servicos.md` PC-2):** todo alerta com destinatário também vira WhatsApp pelo gi-avisos; para chegar certo, título curto com o essencial na frente, sem "teste", sem R$ no título e com o dia da semana por extenso, a obra ou o código do contrato quando houver vários no mesmo dia (o agrupamento de 24 h apaga números). **Conferido** no código do gi-avisos. O Copiloto em uso é o da VPS e **não lê** `vp_copiloto_docs`: o "ajuste por UPDATE sem redeploy" citado neste documento só valia para a Edge Function antiga `vp-copiloto`, removida em 01/11/2026 (`16_servicos.md` S3.5, divergência D1). **Conferido.**
+
+### PC-13 Gate de Validação de NCM (SPECIFY a ANALYZE, 09/12/2026 — **nada foi implementado**)
+*Pedido do Gelson em 09/12/2026 (briefing `avisosncm.md`). Passos do método (Art. 37) neste documento (Art. 38). Selos: **Conferido** = visto no código em 09/12/2026; **Decisão do Gelson** = resposta dele neste dia; **Decisão da VPS** = resposta da sessão que mantém o gi-avisos; **Suposição** = minha, a confirmar.*
+
+**Specify — objetivo.** Hoje o NCM proposto na Solicitação (8.3) e na Ficha (8.4) só gera um aviso por WhatsApp à Importação (`avisarImportacao`, **Conferido** em `solicitacoes-produto-store.js`), sem status, rastro nem prazo. Passa a existir um **status formal** validado pela Importação, com tarefa, SLA e auditoria; Compra e Embarque **não travam**, só avisam (Soft Gate).
+
+*Requisitos*
+- **FR01** `solicitacoes_produto` e `fichas_tecnicas` ganham `ncm_status` (`Pendente` padrão, `Validado`, `Revisao_Solicitada`), `ncm_validado_por`, `ncm_data_validacao`, `ncm_motivo_revisao`.
+- **FR02** Tabela `ncm_historico_eventos` (solicitação, tipo de evento, usuário, detalhes, data), imutável.
+- **FR03** Card de validação com 3 estados (verde/amarelo/vermelho); botões "Validar" e "Solicitar revisão" só para quem tem a alçada `ncm.validar` (Importação + Administrador, **Decisão do Gelson**).
+- **FR04** Ficha: NCM herdado de Solicitação validada mostra selo verde; se o NCM for alterado, volta a `Pendente` e gera **nova tarefa** (**Decisão do Gelson**; substitui o aviso manual).
+- **FR05** Ao salvar com NCM: tarefa na Central de Decisões da Importação, **SLA de 2 dias úteis**. Validar conclui; revisão reabre a tarefa para o **autor** da Solicitação/Ficha (**Decisão do Gelson**). Lembretes: dia 2 (lembrete), dia 3 (atraso), dia 5 (escalonamento a **Andreia e Beatriz**, **Decisão do Gelson**).
+- **FR06** Soft Gate: P.I. e Embarque exibem banner amarelo se algum item tem `ncm_status` diferente de `Validado`; o Embarque pede ciência ao confirmar ("Confirma com NCMs pendentes?"). **Nunca bloqueia** criar ou salvar.
+- **FR07** WhatsApp (só alerta, sem decisão): NCM proposto, validado, revisão solicitada, NCM corrigido, SLA atrasado.
+- **FR08** Card "Validação de NCM" no dashboard: validados hoje, pendentes, em revisão, tempo médio.
+- **Fora do escopo:** reenviar NCM alterado ao Omie; bloquear compra/embarque; decidir pelo WhatsApp; mexer no funil `FWF`; no Copiloto NCM.
+- **Cenário de aceitação (sem teste ainda):** *Dado* uma Solicitação salva com NCM, *quando* a Importação valida, *então* a tarefa conclui, o status vira `Validado`, o histórico registra quem e quando, e o banner some em P.I. e Embarque.
+
+**Clarify — respostas.** Valida: Importação + Administrador. Escalonamento do dia 5: Andreia e Beatriz. Ficha com NCM alterado: nova tarefa automática (substitui o aviso manual). Revisão: ao autor. **Decisão do Gelson, 09/12/2026.** Regras do WhatsApp (**Decisão da VPS**): ver abaixo.
+
+**Plan.**
+- **Banco** (só com "Confirmo", Art. 14/31): colunas e tabela nova com RLS fechada (Art. 26) e função `SECURITY DEFINER` `ncm_decidir` que confere a alçada **no servidor** e grava status + evento na mesma transação — a trava só na tela não é segurança (Art. 25).
+- **Código:** regras puras em `ncm-validacao-calc.js` (testadas, Art. 20/33), acesso em `ncm-validacao-store.js`, telas em `ncm-validation-card.jsx` e `ncm-warning-banner.jsx` (arquivos novos, Art. 21). Alçada `ncm.validar` em `colaboradores-admin-store.js`.
+- **Status em P.I./Embarque:** os itens só têm o código do produto; o status vem por consulta à ficha (`fichas_tecnicas.codigo_produto`). Leitura que falha **não** vira "Validado" (Art. 9).
+- **Tarefa e prazos:** `decisoes-store.js` (sem tocar em `abrirDocumento`/`gerarLinkDecisao`, área blindada) e `gatilhos-engine.js` (dias úteis; lembretes dia 2/3/5, calculados pelo HUB).
+- **WhatsApp:** linha em `alertas` (padrão `_avisar`). Prefixos fixos do `alerta_id`: `ncm-proposto-`, `ncm-validado-`, `ncm-revisao-`, `ncm-corrigido-`, `ncm-sla-`. Campo `link` = caminho exato da Solicitação/Ficha; **sem** `decisao_tipo`. O gi-avisos deixa de agrupar `ncm-*` (**Decisão da VPS**: o dia da semana no título **não** resolve o agrupamento de 24 h; já aconteceu com "ficha pronta: conferir NCM e publicar" em 07/12, e a Beatriz não recebeu). Palavras que derrubam o aviso em silêncio: "teste", "playwright", "claude", "excluir", **em qualquer parte da palavra** ("Testemunha" bloqueia) — o motivo livre da revisão é sanitizado. O `sub` é cortado em 400 caracteres: o motivo vai no início. Quem agiu não recebe o próprio aviso; o autor precisa de celular no vpsistema. Janela seg–sex, 07–18 h. A mudança no gi-avisos (não agrupar `ncm-*`, link na mensagem) é **da VPS e depende de "Confirmo" do Gelson lá** (a decisão de 24/10/2026 era não mexer no gi-avisos).
+
+**Tasks.** A: T01 esta spec · T02 referências nos módulos 7, 1 e 16 e em `.claude/gi-avisos-regras-whatsapp.md` · T03 `npm run rag` e conferência de docs. B: T04 colunas · T05 tabela de histórico · T06 função `ncm_decidir`. C: T07 regras puras + testes · T08 store · T09 alçada. D: T10 card · T11 banner · T12 integração Solicitação/Ficha · T13 Soft Gate em P.I./Embarque. E: T14 tarefa na Central · T15 lembretes D2/D3/D5 · T16 auditoria. F: T17 avisos · T18 testes dos textos. G: T19 card do dashboard. H: T20 `?v=`, `npm test`, lint · T21 e2e (abrir a tela de verdade, Art. 34) · T22 PR em rascunho.
+
+**Analyze — achados e riscos.**
+1. **Estoque de fichas:** 93 fichas já publicadas no Omie têm NCM (8.4.8). Se `ncm_status` nascer `Pendente` para todas, as telas e o banner enchem de pendência antiga. **Suposição:** fichas já publicadas migram como `Validado` (com carga marcada como "histórica"); **decisão do Gelson antes da migration**.
+2. **Tarefa × decisão:** os 9 tipos da Central (1.3.8) são aprovações com papel e gate; "validar NCM" é outro tipo de tarefa e pede um tipo novo sem gate. **Conferir** com o `01_geral.md` ao implementar.
+3. **Regra duplicada:** os prazos do dia 2/3/5 existem no HUB; se houver espelho em SQL/cron, a paridade JS×SQL precisa de teste (padrão da Evolução dos Equipamentos).
+4. **Dado de teste em produção:** histórico é imutável, então registro de teste real não se apaga (Art. 10): testes em transação desfeita e e2e com Supabase simulado.
+5. **Dependência da VPS:** sem a mudança no gi-avisos os avisos `ncm-*` podem ser "agrupados" e não chegar.

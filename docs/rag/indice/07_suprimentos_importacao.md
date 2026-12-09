@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/07_suprimentos_importacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fe50b5b`)
-- **Palavras:** 20132 · **blocos:** 369 · **seções com selo próprio:** 84 de 157
-- **Origem do selo dos blocos:** próprio 115 · da seção 116 · da seção-pai 0 · do cabeçalho 112 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
-- **Selo efetivo dos blocos:** Conferido 189 · Herdado 60 · Não verificado 94
+- **Palavras:** 20180 · **blocos:** 370 · **seções com selo próprio:** 84 de 157
+- **Origem do selo dos blocos:** próprio 115 · da seção 116 · da seção-pai 0 · do cabeçalho 113 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
+- **Selo efetivo dos blocos:** Conferido 190 · Herdado 60 · Não verificado 94
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -163,7 +163,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | Parte comum de Suprimentos & Importação | `docs/modulos/07_suprimentos_importacao.md#parte-comum-de-suprimentos--importação` | 2 | — | 0 | — |
 | PC-1 Mapa de ligações | `docs/modulos/07_suprimentos_importacao.md#pc-1-mapa-de-ligações` | 3 | — | 2 | c2 |
 | PC-2 Do pedido de cotação ao embarque (ponta a ponta) | `docs/modulos/07_suprimentos_importacao.md#pc-2-do-pedido-de-cotação-ao-embarque-ponta-a-ponta` | 3 | Herdado (uniforme) | 1 | b1 |
-| PC-3 O Nº da cotação: equipamento × varejo | `docs/modulos/07_suprimentos_importacao.md#pc-3-o-nº-da-cotação-equipamento--varejo` | 3 | — | 1 | c1 |
+| PC-3 O Nº da cotação: equipamento × varejo | `docs/modulos/07_suprimentos_importacao.md#pc-3-o-nº-da-cotação-equipamento--varejo` | 3 | — | 2 | c2 |
 | PC-4 Estoque, sugestão de compra e Dia D (regras de 7.9) | `docs/modulos/07_suprimentos_importacao.md#pc-4-estoque-sugestão-de-compra-e-dia-d-regras-de-79` | 3 | Herdado (misto (vale o mais fraco)) | 7 | b1 s6 |
 | PC-5 Moeda, câmbio e totais | `docs/modulos/07_suprimentos_importacao.md#pc-5-moeda-câmbio-e-totais` | 3 | — | 2 | c2 |
 | PC-6 Identidade, alçadas e segurança | `docs/modulos/07_suprimentos_importacao.md#pc-6-identidade-alçadas-e-segurança` | 3 | Conferido (uniforme) | 3 | b1 s2 |
