@@ -929,6 +929,12 @@ function FtGenerator({ initial, onSaved, onCancel, setRoute, setSubsel }) {
         )}
       </div>
 
+      {window.NcmValidationCard && (
+        <div style={{ padding: '0 16px' }}>
+          <window.NcmValidationCard fichaId={fichaIdAtual} ncmAtual={state.ncm_recomendado} solicitacao={solOrigem} />
+        </div>
+      )}
+
       <div className="ft-gen-body">
         <FtSidebar cats={state.cats} search={search} setSearch={setSearch}
           onToggle={toggleField}
@@ -1141,6 +1147,7 @@ function FtDashboard({ onNew, onOpen, onCopy }) {
   const [fichas, setFichas] = _ftUS([]);
   const [loading, setLoading] = _ftUS(true);
   const [query, setQuery] = _ftUS('');
+  const [filtroNcm, setFiltroNcm] = _ftUS('todos'); /* Gate de NCM: todos | sem_ncm | pendente | revisao | validado */
   const [delTarget, setDelTarget] = _ftUS(null);
 
   const refresh = async () => {
@@ -1151,7 +1158,8 @@ function FtDashboard({ onNew, onOpen, onCopy }) {
   };
   _ftUE(() => { refresh(); }, []);
 
-  const filtered = fichas.filter((f) => {
+  const contagemNcm = window.NcmValidacao ? window.NcmValidacao.contarPorEstado(fichas) : null;
+  const filtered = (window.NcmValidacao ? window.NcmValidacao.filtrar(fichas, filtroNcm) : fichas).filter((f) => {
     if (!query) return true;
     const q = query.toLowerCase();
     return ((f.numero_documento || '') + ' ' + (f.nome_produto || '') + ' ' + (f.categoria_produto || '') + ' ' + (f.sku || '') + ' ' + (f.codigo_produto || ''))
@@ -1192,6 +1200,15 @@ function FtDashboard({ onNew, onOpen, onCopy }) {
           <h2>Todas as fichas</h2>
           <div className="ft-panel-actions">
             <input className="ft-panel-search" placeholder="Buscar nº, produto, SKU…" value={query} onChange={(e) => setQuery(e.target.value)}/>
+            {contagemNcm && (
+              <select className="ft-panel-search" style={{ width: 'auto' }} value={filtroNcm} onChange={(e) => setFiltroNcm(e.target.value)} title="Gate de NCM: mostra as fichas por situação do NCM" aria-label="Filtrar por situação do NCM">
+                <option value="todos">NCM: todas</option>
+                <option value="sem_ncm">⚪ Sem NCM ({contagemNcm.sem_ncm})</option>
+                <option value="pendente">🟡 Pendente ({contagemNcm.pendente})</option>
+                <option value="revisao">🔴 Em revisão ({contagemNcm.revisao})</option>
+                <option value="validado">🟢 Validado ({contagemNcm.validado})</option>
+              </select>
+            )}
             <button className="ft-btn primary" onClick={onNew}>+ Nova ficha</button>
           </div>
         </div>

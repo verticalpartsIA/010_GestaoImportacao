@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/01_geral.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fd5cf97`)
-- **Palavras:** 25263 · **blocos:** 512 · **seções com selo próprio:** 15 de 75
-- **Origem do selo dos blocos:** próprio 38 · da seção 131 · da seção-pai 0 · do cabeçalho 299 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 44
-- **Selo efetivo dos blocos:** Conferido 396 · Herdado 6 · Não verificado 66
+- **Palavras:** 25451 · **blocos:** 514 · **seções com selo próprio:** 15 de 75
+- **Origem do selo dos blocos:** próprio 40 · da seção 131 · da seção-pai 0 · do cabeçalho 299 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 44
+- **Selo efetivo dos blocos:** Conferido 398 · Herdado 6 · Não verificado 66
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -19,7 +19,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 1.1 Dashboard | `docs/modulos/01_geral.md#11-dashboard` | 2 | — | 0 | — |
 | 1.1.1 O que é | `docs/modulos/01_geral.md#111-o-que-é` | 3 | — | 1 | c1 |
 | 1.1.2 Rota e arquivos | `docs/modulos/01_geral.md#112-rota-e-arquivos` | 3 | Conferido (uniforme) | 5 | b1 s4 |
-| 1.1.3 Perfil e acesso | `docs/modulos/01_geral.md#113-perfil-e-acesso` | 3 | Conferido (uniforme) | 4 | b2 s2 |
+| 1.1.3 Perfil e acesso | `docs/modulos/01_geral.md#113-perfil-e-acesso` | 3 | Conferido (uniforme) | 5 | b3 s2 |
 | 1.1.4 O que a tela mostra (de cima para baixo) | `docs/modulos/01_geral.md#114-o-que-a-tela-mostra-de-cima-para-baixo` | 3 | — | 8 | c8 |
 | 1.1.5 Botões e controles (contados na leitura de 31/10/2026) | `docs/modulos/01_geral.md#115-botões-e-controles-contados-na-leitura-de-31102026` | 3 | — | 8 | c8 |
 | 1.1.6 Comportamento | `docs/modulos/01_geral.md#116-comportamento` | 3 | — | 5 | c5 |
@@ -49,7 +49,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 1.3.5 Botões e controles | `docs/modulos/01_geral.md#135-botões-e-controles` | 3 | — | 5 | c5 |
 | 1.3.6 Comportamento | `docs/modulos/01_geral.md#136-comportamento` | 3 | — | 7 | c7 |
 | 1.3.7 Dados — o que lê e o que grava | `docs/modulos/01_geral.md#137-dados--o-que-lê-e-o-que-grava` | 3 | — | 5 | c5 |
-| 1.3.8 Regras e armadilhas | `docs/modulos/01_geral.md#138-regras-e-armadilhas` | 3 | Conferido (uniforme) | 19 | b1 s18 |
+| 1.3.8 Regras e armadilhas | `docs/modulos/01_geral.md#138-regras-e-armadilhas` | 3 | Conferido (uniforme) | 20 | b2 s18 |
 | 1.3.9 Testes | `docs/modulos/01_geral.md#139-testes` | 3 | — | 2 | c2 |
 | 1.3.10 Pendências e decisões | `docs/modulos/01_geral.md#1310-pendências-e-decisões` | 3 | Conferido (uniforme) | 14 | b1 s13 |
 | 1.3.11 Histórico (só o que ainda ensina) | `docs/modulos/01_geral.md#1311-histórico-só-o-que-ainda-ensina` | 3 | Conferido (uniforme) | 10 | b1 s9 |

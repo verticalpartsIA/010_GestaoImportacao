@@ -731,6 +731,8 @@ Especificada em 03/12/2026 e implementada (versão 1) em 04/12/2026 na branch `c
 ### PC-3 O Nº da cotação: equipamento × varejo
 **Regra do Gelson (12/10/2026, Herdada):** P.I., RFQ e IMS **sem Nº de cotação são legítimos** (importação de varejo para suprir estoque não é equipamento). **Só equipamento entra pela cotação** (Nº informado → gate de compra, eventos e Prazos & Pendências). Não obrigue o Nº. O Nº, depois de gravado, **trava** na P.I.; ao ganhá-lo na edição, ele segue para o embarque vinculado e os eventos já cabíveis são emitidos.
 
+**Gate de NCM (em especificação, 09/12/2026):** P.I. (7.2) e Embarque (7.5) vão exibir um banner amarelo quando algum item tiver NCM ainda não validado pela Importação, e o Embarque pedirá ciência ao confirmar. **Soft Gate: nunca bloqueia.** A regra e o status moram em `08_engenharia_produto.md` PC-13. Nada implementado.
+
 ### PC-4 Estoque, sugestão de compra e Dia D (regras de 7.9)
 **Herdado** de `CLAUDE.md` (12–13/10/2026); a função `iv_calcular_sugestao_estoque()` e as colunas existem no banco (**Conferido** a tabela `importacao_varejo_sugestao_estoque`, 1.877 linhas), mas **não reconferi a fórmula**.
 - **Demanda:** venda líquida (VEN+CVP+DVP+CDV), 6 meses completos, pico de mês limitado a 3× a mediana, média ponderada (últimos 3 meses peso 2); meses com ≥ 30% dos dias **sem estoque** têm a venda corrigida (ruptura).

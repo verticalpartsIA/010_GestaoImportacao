@@ -477,13 +477,21 @@ function EmbarqueImportacaoForm({ initialData, isEdit, pis, onSubmit, onCancel, 
     };
   })();
   const setMany = (patch) => setForm((f) => ({ ...f, ...patch }));
-  const enviar = () => onSubmit({ ...form });
+  /* Gate de NCM (Soft Gate): avisa e pede ciência, NUNCA bloqueia o salvamento. */
+  const codigosNcm = (pis || []).flatMap((p) => (p.itens || []).map((i) => i.codigo_produto));
+  const gateNcm = window.useNcmGate ? window.useNcmGate(codigosNcm) : null;
+  const [cienciaNcm, setCienciaNcm] = React.useState(false);
+  const enviar = () => {
+    if (gateNcm && gateNcm.resumo && gateNcm.resumo.temAviso) { setCienciaNcm(true); return; }
+    onSubmit({ ...form });
+  };
   // Mesma regra do _payload no store: P.I. vinculada manda; senão o que já
   // está gravado no embarque (ou foi escolhido ao herdar containers).
   const numeroCotacaoEmbarque = window.EmbarquesImportacaoStore.resumoPIs(pis || []).numeroCotacao ?? form.numero_cotacao ?? null;
 
   return (
     <Card title={isEdit ? `Editar embarque ${form.nome_embarque || ''}` : 'Novo embarque'}>
+      {window.NcmWarningBanner && gateNcm && <window.NcmWarningBanner estado={gateNcm} />}
       <Tabs tabs={[
         { key: 'identificacao', label: 'Identificação', icon: 'fileText' },
         { key: 'pagamentos', label: 'Pagamentos', icon: 'dollar' },
@@ -662,6 +670,20 @@ function EmbarqueImportacaoForm({ initialData, isEdit, pis, onSubmit, onCancel, 
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
         <Button variant="primary" onClick={enviar} disabled={saving}>{saving ? 'Salvando…' : (isEdit ? 'Salvar alterações' : 'Cadastrar embarque')}</Button>
       </div>
+      {cienciaNcm && (
+        <Modal title="Confirma com NCMs pendentes?" width={480} onClose={() => setCienciaNcm(false)}
+          footer={<>
+            <Button onClick={() => setCienciaNcm(false)}>Voltar</Button>
+            <Button variant="primary" onClick={() => { setCienciaNcm(false); onSubmit({ ...form }); }}>Confirmar mesmo assim</Button>
+          </>}>
+          <p style={{ marginTop: 0 }}>Há itens das P.I. deste embarque com NCM ainda <b>não validado</b> pela Importação:</p>
+          <ul>
+            {gateNcm.resumo.pendentes.length > 0 && <li>Pendentes: {gateNcm.resumo.pendentes.join(', ')}</li>}
+            {gateNcm.resumo.revisao.length > 0 && <li>Em revisão: {gateNcm.resumo.revisao.join(', ')}</li>}
+          </ul>
+          <p className="small muted">Isto é só um aviso: você pode salvar mesmo assim.</p>
+        </Modal>
+      )}
     </Card>
   );
 }

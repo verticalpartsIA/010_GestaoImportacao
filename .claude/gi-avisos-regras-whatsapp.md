@@ -63,6 +63,7 @@ Configurada no arquivo `janela.json` do gi-avisos, relido a cada varredura (muda
 - **Nunca agrupam:** avisos de decisão (`decisao_tipo` preenchido, ex.: aval do CEO) e do Contrato do Instalador
   (`alerta_id` começando com `ci-envio-`, `ci-assinado-` ou `ci-lembrete-`).
 - O mesmo evento nunca sai duas vezes para a mesma pessoa (chave = `idempotency_key` + destinatário).
+- **(Previsto, 09/12/2026, depende de aprovação do Gelson na VPS)** avisos de NCM (`alerta_id` começando por `ncm-proposto-`, `ncm-validado-`, `ncm-revisao-`, `ncm-corrigido-` ou `ncm-sla-`) também nunca agrupam; o link da tela entra no fim da mensagem. Ver `docs/modulos/08_engenharia_produto.md` PC-13.
 
 ## Assinaturas e montador externo
 - Assinatura em sequência (Contratado → CEO → Testemunhas): cada pessoa recebe o link na sua vez.

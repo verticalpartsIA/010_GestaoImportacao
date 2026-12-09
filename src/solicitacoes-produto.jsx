@@ -1198,6 +1198,10 @@ function DetalheView({ solicitacao, loading, onVoltar, onAtualizar, user, setRou
         )}
       </div>
 
+      {window.NcmValidationCard && (solicitacao.ficha_tecnica_id
+        ? <window.NcmValidationCard fichaId={solicitacao.ficha_tecnica_id} solicitacao={solicitacao} />
+        : <div style={{ margin: '8px 0', padding: '8px 12px', border: '1px dashed #9ca3af', borderRadius: 4, fontSize: 12, color: '#374151' }}>⚪ O NCM é definido na Ficha Técnica; a Importação o valida lá.</div>)}
+
       <SolLinhaDoTempo solicitacao={solicitacao} irParaFicha={irParaFicha} />
 
       {solicitacao.status === 'novo' && (

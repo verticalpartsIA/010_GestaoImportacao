@@ -54,6 +54,8 @@
     supervisor_obra: 'Supervisor de Obra',
     engenharia_lider: 'Engenharia',
     logistica_lider: 'Logística',
+    importacao_ncm: 'Importação (NCM)',
+    engenharia_ncm: 'Engenharia (autor da ficha)',
   };
 
   /* Rótulo completo por tipo de decisão — cresce a cada gate novo (Fase 1,
@@ -70,6 +72,9 @@
     desconto_proposta: 'Desconto em proposta',
     pagamento_instalador_parcela: 'Pagamento a instalador — aprovação do Gestor Comercial',
     inbox_decisao: 'Decisão pedida a partir de um e-mail',
+    /* Gate de NCM (PC-13): criadas e concluídas no banco (ncm_decidir); não se aprova nem reprova pela Central. */
+    validacao_ncm: 'Validação de NCM — Importação',
+    revisao_ncm: 'Revisão de NCM — Engenharia',
   };
 
   /* Além dos e-mails fixos, qualquer papel pode ganhar aprovadores extras
