@@ -5,8 +5,8 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/08_engenharia_produto.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `4653a17`)
-- **Palavras:** 12236 · **blocos:** 247 · **seções com selo próprio:** 45 de 76
-- **Origem do selo dos blocos:** próprio 91 · da seção 92 · da seção-pai 1 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Palavras:** 12412 · **blocos:** 247 · **seções com selo próprio:** 45 de 76
+- **Origem do selo dos blocos:** próprio 92 · da seção 91 · da seção-pai 1 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
 - **Selo efetivo dos blocos:** Conferido 198 · Herdado 23 · Não verificado 2
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
@@ -91,4 +91,4 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-10 Menu "?" e tutoriais | `docs/modulos/08_engenharia_produto.md#pc-10-menu--e-tutoriais` | 3 | Conferido (uniforme) | 1 | b1 |
 | PC-11 Documentos soltos e destino do que foi concatenado | `docs/modulos/08_engenharia_produto.md#pc-11-documentos-soltos-e-destino-do-que-foi-concatenado` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | PC-12 Benefícios trocados com os outros módulos | `docs/modulos/08_engenharia_produto.md#pc-12-benefícios-trocados-com-os-outros-módulos` | 3 | Herdado (misto (vale o mais fraco)) | 10 | b8 s2 |
-| PC-13 Gate de Validação de NCM (SPECIFY a ANALYZE, 09/12/2026 — nada foi implementado) | `docs/modulos/08_engenharia_produto.md#pc-13-gate-de-validação-de-ncm-specify-a-analyze-09122026--nada-foi-implementado` | 3 | Conferido (uniforme) | 27 | b2 s25 |
+| PC-13 Gate de Validação de NCM (SPECIFY a ANALYZE, 09/12/2026 — nada foi implementado) | `docs/modulos/08_engenharia_produto.md#pc-13-gate-de-validação-de-ncm-specify-a-analyze-09122026--nada-foi-implementado` | 3 | Conferido (uniforme) | 27 | b3 s24 |
