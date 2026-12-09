@@ -29,12 +29,29 @@
     return ESTADOS.pendente; /* status ausente ou desconhecido nunca vira "validado" */
   }
 
-  /* Botões do card: só quem valida e só quando há NCM. */
+  /* Quem pode receber uma revisão (decisão do Gelson, 09/12/2026). Mesma lista da função ncm_revisores() do banco
+     (a paridade é conferida em ncm-avisos-paridade.test.js). Bryan = automacao@. */
+  var REVISORES = [
+    { nome: 'Gelson Simoes', email: 'gelson.simoes@verticalparts.com.br' },
+    { nome: 'Vinicius Leite', email: 'vinicius.leite@verticalparts.com.br' },
+    { nome: 'Alexandre Schmidt', email: 'alexandre@verticalparts.com.br' },
+    { nome: 'Bryan', email: 'automacao@verticalparts.com.br' },
+    { nome: 'Felipe Barros', email: 'felipe.barros@verticalparts.com.br' },
+  ];
+
+  /* Padrão da lista: o autor da ficha, se estiver entre os revisores; senão o primeiro da lista. */
+  function revisorPadrao(autorEmail) {
+    var a = String(autorEmail == null ? '' : autorEmail).trim().toLowerCase();
+    for (var i = 0; i < REVISORES.length; i++) if (REVISORES[i].email === a) return a;
+    return REVISORES[0].email;
+  }
+
+  /* Botões do card: validar = só quem tem a alçada e só com NCM; solicitar revisão = qualquer ficha, com ou sem NCM,
+     validada ou publicada (quem pode abrir a Ficha). */
   function acoesPermitidas(item, podeValidar) {
-    if (!podeValidar || !temNcm(item)) return { validar: false, solicitarRevisao: false };
     return {
-      validar: item.ncm_status !== STATUS.VALIDADO,
-      solicitarRevisao: item.ncm_status !== STATUS.REVISAO,
+      validar: !!podeValidar && temNcm(item) && item.ncm_status !== STATUS.VALIDADO,
+      solicitarRevisao: !!item,
     };
   }
 
@@ -94,7 +111,7 @@
 
   root.NcmValidacao = {
     STATUS: STATUS, ESTADOS: ESTADOS, MOTIVO_MIN: MOTIVO_MIN,
-    temNcm: temNcm, estadoDe: estadoDe, acoesPermitidas: acoesPermitidas, motivoRevisaoValido: motivoRevisaoValido,
+    REVISORES: REVISORES, revisorPadrao: revisorPadrao, temNcm: temNcm, estadoDe: estadoDe, acoesPermitidas: acoesPermitidas, motivoRevisaoValido: motivoRevisaoValido,
     seloHerdado: seloHerdado, resumoGate: resumoGate, filtrar: filtrar, contarPorEstado: contarPorEstado,
     sanitizarParaAviso: sanitizarParaAviso, contemPalavraBloqueada: contemPalavraBloqueada,
   };

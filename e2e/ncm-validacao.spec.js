@@ -33,6 +33,13 @@ async function preparar(page, { nivel, ficha, porCodigo, erroPorCodigo }) {
       return responder([estado.ficha]);
     }
     if (caminho === 'ncm_historico_eventos' && m === 'GET') return responder([]);
+    if (caminho === 'rpc/ncm_solicitar_revisao' && m === 'POST') {
+      const corpo = JSON.parse(req.postData());
+      estado.rpc.push(corpo);
+      estado.ficha.ncm_status = 'Revisao_Solicitada';
+      estado.ficha.ncm_motivo_revisao = corpo.p_motivo || null;
+      return json(200, { ficha_id: FICHA, ncm_status: 'Revisao_Solicitada', destinatario: corpo.p_destinatario });
+    }
     if (caminho === 'rpc/ncm_decidir' && m === 'POST') {
       const corpo = JSON.parse(req.postData());
       estado.rpc.push(corpo);
@@ -70,21 +77,24 @@ test('card: solicitar revisão exige motivo de 10 letras e vira vermelho', async
   await card.getByRole('button', { name: 'Solicitar revisão' }).click();
   const enviar = page.getByRole('button', { name: 'Solicitar revisão' }).last();
   await expect(enviar).toBeDisabled();
+  await page.getByLabel('Quem recebe a revisão').selectOption('felipe.barros@verticalparts.com.br');
   await page.locator('textarea').fill('NCM de outra família de produto');
   await expect(enviar).toBeEnabled();
   await enviar.click();
   await expect(card).toHaveAttribute('data-estado', 'revisao');
   await expect(card).toContainText('NCM de outra família de produto');
-  expect(estado.rpc[0]).toMatchObject({ p_acao: 'solicitar_revisao' });
+  /* o autor da Solicitação (guilherme@) não está na lista: vem marcado o primeiro; quem pede pode trocar */
+  expect(estado.rpc[0]).toMatchObject({ p_destinatario: 'felipe.barros@verticalparts.com.br', p_motivo: 'NCM de outra família de produto' });
 });
 
-test('card: quem não tem a alçada vê o estado, mas não os botões', async ({ page }) => {
+test('card: quem não tem a alçada não valida, mas pode solicitar revisão', async ({ page }) => {
   await preparar(page, { nivel: 'Colaborador', ficha: FICHA_PENDENTE });
   await page.goto('/engenharia/solicitacoes-produto/77');
   const card = page.getByTestId('ncm-card');
   await expect(card).toHaveAttribute('data-estado', 'pendente', { timeout: 60_000 });
   await expect(card.getByRole('button', { name: 'Validar NCM' })).toHaveCount(0);
-  await expect(card.getByRole('button', { name: 'Solicitar revisão' })).toHaveCount(0);
+  /* qualquer usuário com acesso à Ficha pode solicitar a revisão; só validar exige a alçada */
+  await expect(card.getByRole('button', { name: 'Solicitar revisão' })).toHaveCount(1);
 });
 
 test('card: ficha sem NCM aparece como "Sem NCM — precisam ser tratados" e sem botão de validar', async ({ page }) => {

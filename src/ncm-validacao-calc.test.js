@@ -23,12 +23,20 @@ test('estadoDe: status ausente ou desconhecido nunca vira validado', () => {
   assert.equal(N.estadoDe(null).chave, 'sem_ncm');
 });
 
-test('acoesPermitidas: só quem valida e só com NCM', () => {
-  assert.deepEqual(N.acoesPermitidas(f('1', 'Pendente'), false), { validar: false, solicitarRevisao: false });
-  assert.deepEqual(N.acoesPermitidas(f('', 'Pendente'), true), { validar: false, solicitarRevisao: false });
+test('acoesPermitidas: validar só com alçada e NCM; solicitar revisão em qualquer ficha', () => {
+  assert.deepEqual(N.acoesPermitidas(f('1', 'Pendente'), false), { validar: false, solicitarRevisao: true });
+  assert.deepEqual(N.acoesPermitidas(f('', 'Pendente'), true), { validar: false, solicitarRevisao: true });
   assert.deepEqual(N.acoesPermitidas(f('1', 'Pendente'), true), { validar: true, solicitarRevisao: true });
   assert.deepEqual(N.acoesPermitidas(f('1', 'Validado'), true), { validar: false, solicitarRevisao: true });
-  assert.deepEqual(N.acoesPermitidas(f('1', 'Revisao_Solicitada'), true), { validar: true, solicitarRevisao: false });
+  assert.deepEqual(N.acoesPermitidas(f('1', 'Revisao_Solicitada'), true), { validar: true, solicitarRevisao: true });
+  assert.deepEqual(N.acoesPermitidas(null, true), { validar: false, solicitarRevisao: false });
+});
+
+test('revisorPadrao: o autor vem marcado se estiver na lista; senão o primeiro', () => {
+  assert.equal(N.REVISORES.length, 5);
+  assert.equal(N.revisorPadrao('Felipe.Barros@verticalparts.com.br'), 'felipe.barros@verticalparts.com.br');
+  assert.equal(N.revisorPadrao('guilherme@verticalparts.com.br'), 'gelson.simoes@verticalparts.com.br');
+  assert.equal(N.revisorPadrao(''), 'gelson.simoes@verticalparts.com.br');
 });
 
 test('motivoRevisaoValido: mínimo de 10 letras, como no banco', () => {

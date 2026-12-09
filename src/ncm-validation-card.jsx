@@ -30,6 +30,7 @@
     const [ocupado, setOcupado] = React.useState(false);
     const [modal, setModal] = React.useState(false);
     const [motivo, setMotivo] = React.useState('');
+    const [dest, setDest] = React.useState('');
     const [hist, setHist] = React.useState(null);
 
     const carregar = React.useCallback(async () => {
@@ -55,13 +56,20 @@
     const decidir = async (acao, mot) => {
       setOcupado(true);
       try {
-        await S().decidir(fichaId, acao, mot);
+        if (acao === 'validar') await S().decidir(fichaId, acao, mot);
+        else await S().solicitarRevisao(fichaId, dest, mot);
         window.toast?.(acao === 'validar' ? 'NCM validado.' : 'Revisão solicitada.', 'success');
         setModal(false); setMotivo(''); setHist(null);
         await carregar();
         if (onMudou) onMudou();
       } catch (e) { window.toast?.(e.message || 'Não foi possível registrar.', 'error'); }
       finally { setOcupado(false); }
+    };
+    const abrirRevisao = async () => {
+      setDest(N().revisorPadrao(''));
+      setModal(true);
+      const autor = await S().autorDaFicha(fichaId); /* o autor da ficha vem marcado, se estiver na lista */
+      setDest(N().revisorPadrao(autor));
     };
     const verHist = async () => {
       if (hist) { setHist(null); return; }
@@ -79,10 +87,11 @@
           {est.chave === 'validado' && reg.ncm_data_validacao ? <span>em {fmt(reg.ncm_data_validacao)}</span> : null}
           <span style={{ flex: 1 }} />
           {acoes.validar && <Button size="sm" variant="primary" disabled={ocupado} onClick={() => decidir('validar')}>Validar NCM</Button>}
-          {acoes.solicitarRevisao && <Button size="sm" disabled={ocupado} onClick={() => setModal(true)}>Solicitar revisão</Button>}
+          {acoes.solicitarRevisao && <Button size="sm" disabled={ocupado} onClick={abrirRevisao}>Solicitar revisão</Button>}
           <button type="button" className="btn btn--ghost btn--sm" onClick={verHist}>{hist ? 'Ocultar histórico' : 'Histórico'}</button>
         </div>
-        {est.chave === 'revisao' && reg.ncm_motivo_revisao ? <div style={{ marginTop: 6 }}><b>Motivo:</b> {reg.ncm_motivo_revisao}</div> : null}
+        {reg.ncm_status === 'Revisao_Solicitada' && reg.ncm_motivo_revisao ? <div style={{ marginTop: 6 }}><b>Motivo:</b> {reg.ncm_motivo_revisao}</div> : null}
+        {est.chave === 'sem_ncm' && reg.ncm_status === 'Revisao_Solicitada' ? <div style={{ marginTop: 6 }}><b>🔴 Revisão solicitada</b></div> : null}
         {est.chave === 'sem_ncm' ? <div style={{ marginTop: 6 }}>Esta ficha ainda não tem NCM. Preencha o NCM e salve para a Importação poder validar.</div> : null}
         {alteradoNaTela ? <div style={{ marginTop: 6 }}>⚠ O NCM digitado é diferente do salvo. Ao salvar, o status volta para “pendente” e a Importação é avisada.</div> : null}
         {hist ? (
@@ -96,9 +105,15 @@
           <Modal title="Solicitar revisão do NCM" width={460} onClose={() => !ocupado && setModal(false)}
             footer={<>
               <Button onClick={() => setModal(false)} disabled={ocupado}>Cancelar</Button>
-              <Button variant="primary" disabled={ocupado || !N().motivoRevisaoValido(motivo)} onClick={() => decidir('solicitar_revisao', motivo)}>Solicitar revisão</Button>
+              <Button variant="primary" disabled={ocupado || !dest || !N().motivoRevisaoValido(motivo)} onClick={() => decidir('solicitar_revisao', motivo)}>Solicitar revisão</Button>
             </>}>
-            <p style={{ marginTop: 0 }}>Explique o que precisa mudar (mínimo {N().MOTIVO_MIN} letras). A Engenharia é avisada.</p>
+            <label style={{ display: 'block', marginBottom: 8 }}>
+              <span style={{ display: 'block', fontWeight: 600, marginBottom: 4 }}>Quem recebe a revisão</span>
+              <select aria-label="Quem recebe a revisão" style={{ width: '100%' }} value={dest} onChange={(e) => setDest(e.target.value)}>
+                {N().REVISORES.map((r) => <option key={r.email} value={r.email}>{r.nome}</option>)}
+              </select>
+            </label>
+            <p style={{ marginTop: 0 }}>Explique o que precisa mudar (mínimo {N().MOTIVO_MIN} letras). Quem você escolheu é avisado.</p>
             <textarea style={{ width: '100%', minHeight: 90 }} value={motivo} onChange={(e) => setMotivo(e.target.value)} autoFocus />
           </Modal>
         ) : null}
