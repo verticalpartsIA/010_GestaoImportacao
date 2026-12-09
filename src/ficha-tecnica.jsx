@@ -923,8 +923,8 @@ function FtGenerator({ initial, onSaved, onCancel, setRoute, setSubsel }) {
             ✓ Publicado no Omie em {window.FTStore.fmtDateTime(state.omie_publicado_em)}
           </span>
         ) : (
-          <span className="ft-omie-status is-pend ft-tarja-np" role="status">
-            NÃO PUBLICADA — ainda não publicado no Omie
+          <span className="ft-omie-status is-pend ft-tarja-np" role="status" title="Ainda não publicado no Omie">
+            NÃO PUBLICADA
           </span>
         )}
       </div>

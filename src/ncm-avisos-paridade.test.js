@@ -57,3 +57,13 @@ test('destinatários: avisos da Importação para Andreia e Beatriz; autor da fi
   assert.ok(sql.includes("perform public.ncm_avisar('validado', p_ficha_id::text || '-' || to_char(now(), 'YYMMDDHH24MISS'), v_autor,"));
   assert.ok(sql.includes("perform public.ncm_avisar('revisao', v_tarefa::text, v_autor,"));
 });
+
+test('revisores: a lista do calc é a mesma de ncm_revisores() no banco, e o aviso da revisão vai só para quem foi escolhido', () => {
+  const rev = fs.readFileSync(path.join(dir, fs.readdirSync(dir).find((f) => f.includes('ncm_solicitar_revisao_para_todos'))), 'utf8');
+  const bloco = rev.match(/ncm_revisores\(\) returns text\[\][\s\S]*?select array\[([\s\S]*?)\]/);
+  assert.ok(bloco, 'ncm_revisores não encontrada');
+  const emails = [...bloco[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
+  assert.deepEqual(emails, N.REVISORES.map((r) => r.email).sort());
+  assert.ok(rev.includes("ncm_avisar('revisao', v_tarefa::text, array[v_dest],"), 'a revisão avisa só o destinatário escolhido');
+  assert.ok(!/decisao_tipo/i.test(rev));
+});

@@ -33,6 +33,28 @@ window.NcmValidacaoStore = (() => {
     return data;
   }
 
+  /* Solicitar revisão: vale para qualquer ficha; quem pede escolhe quem recebe (lista N().REVISORES). */
+  async function solicitarRevisao(fichaId, destinatario, motivo) {
+    if (!fichaId) throw new Error('Salve a ficha antes de solicitar a revisão.');
+    if (!N().motivoRevisaoValido(motivo)) throw new Error('Explique o motivo da revisão (mínimo ' + N().MOTIVO_MIN + ' letras).');
+    if (!destinatario) throw new Error('Escolha, na lista, quem vai receber a revisão.');
+    const { data, error } = await _sb().rpc('ncm_solicitar_revisao', { p_ficha_id: fichaId, p_destinatario: destinatario, p_motivo: motivo });
+    if (error) throw new Error(error.message || 'Não foi possível solicitar a revisão.');
+    if (window.VPLog) window.VPLog.registrar({
+      modulo: 'Ficha Técnica', acao: 'Solicitou revisão do NCM', alvo: fichaId, alvo_id: fichaId, detalhe: { motivo: motivo, destinatario: destinatario },
+    });
+    return data;
+  }
+
+  /* Autor da ficha (e-mail do solicitante da Solicitação ligada), só para sugerir o destinatário; sem autor devolve ''. */
+  async function autorDaFicha(fichaId) {
+    try {
+      const { data } = await _sb().from('solicitacoes_produto').select('solicitante_email')
+        .eq('ficha_tecnica_id', fichaId).is('excluido_em', null).limit(1);
+      return (data && data[0] && data[0].solicitante_email) || '';
+    } catch (e) { return ''; }
+  }
+
   /* Estado salvo do NCM de uma ficha (é o que o banco tem, não o que está digitado na tela). */
   async function obter(fichaId) {
     if (!fichaId) return null;
@@ -76,5 +98,5 @@ window.NcmValidacaoStore = (() => {
     }
   }
 
-  return { MODULO, podeValidar, obter, decidir, historico, statusPorCodigos };
+  return { MODULO, podeValidar, obter, decidir, solicitarRevisao, autorDaFicha, historico, statusPorCodigos };
 })();
