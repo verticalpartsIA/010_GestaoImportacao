@@ -5,7 +5,7 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/08_engenharia_produto.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `4653a17`)
-- **Palavras:** 12412 · **blocos:** 247 · **seções com selo próprio:** 45 de 76
+- **Palavras:** 12475 · **blocos:** 247 · **seções com selo próprio:** 45 de 76
 - **Origem do selo dos blocos:** próprio 92 · da seção 91 · da seção-pai 1 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
 - **Selo efetivo dos blocos:** Conferido 198 · Herdado 23 · Não verificado 2
 
