@@ -242,6 +242,9 @@
         { chave: 'excluir', label: 'Excluir' },
         { chave: 'publicar_omie', label: 'Publica (ou republica) a ficha como anexo no Omie' },
       ]},
+      { modulo: 'ncm-validacao', label: 'Validação de NCM', capacidades: [
+        { chave: 'validar', label: 'Valida o NCM de uma ficha ou solicita revisão (Importação)' },
+      ]},
       { modulo: 'vistorias', label: 'Vistorias de Obras' },
       { modulo: 'instalacao', label: 'Instalação em Campo', capacidades: [
         ...ACOES_PADRAO,
