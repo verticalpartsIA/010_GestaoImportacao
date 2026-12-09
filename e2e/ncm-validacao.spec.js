@@ -194,3 +194,40 @@ test('Central de Decisões: tarefa de NCM tem "Ver documento" (abre a Ficha) e n
   await expect(page).toHaveURL(new RegExp('/ficha-tecnica/' + FICHA));
   expect(erros).toEqual([]);
 });
+
+test('Dashboard: os cartões de NCM chegam nos perfis Engenharia e Importação (dados reais do Supabase simulado)', async ({ page }) => {
+  const erros = coletarErros(page);
+  await page.addInitScript(() => {
+    sessionStorage.setItem('vpprd_sso_ok', '1');
+    sessionStorage.setItem('vpprd_user', JSON.stringify({ nome: 'Bianca Mayumi', email: 'bianca@verticalparts.com.br', iniciais: 'BM', id: 't' }));
+  });
+  const agora = new Date().toISOString();
+  const fichas = [
+    { id: 'a', ncm_recomendado: '84283100', ncm_status: 'Pendente', ncm_data_validacao: null },
+    { id: 'b', ncm_recomendado: '', ncm_status: 'Pendente', ncm_data_validacao: null },
+    { id: 'c', ncm_recomendado: '84283100', ncm_status: 'Revisao_Solicitada', ncm_data_validacao: null },
+    { id: 'd', ncm_recomendado: '84283100', ncm_status: 'Validado', ncm_data_validacao: agora },
+  ];
+  await page.route('**/*.supabase.co/rest/v1/**', async (route) => {
+    const req = route.request(); const tabela = new URL(req.url()).pathname.replace('/rest/v1/', '');
+    if (req.method() !== 'GET') return route.fallback();
+    const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    if (tabela === 'fichas_tecnicas' && (new URL(req.url()).searchParams.get('select') || '').includes('ncm_status')) return json(fichas);
+    if (tabela === 'ncm_historico_eventos') return json([
+      { ficha_id: 'd', tipo_evento: 'proposto', data_evento: agora }, { ficha_id: 'd', tipo_evento: 'validado', data_evento: agora }]);
+    return route.fallback();
+  });
+  await page.goto('/geral/dashboard');
+  await expect(page.locator('#root')).toBeVisible({ timeout: 60_000 });
+  await page.waitForFunction(() => window.__VP_SB && window.__VP_SB.loadDashboardData, null, { timeout: 60_000 });
+  for (const perfil of ['engenharia', 'importacao']) {
+    const kpis = await page.evaluate(async (p) => (await window.__VP_SB.loadDashboardData(p, '30 dias')).kpis[p].map((k) => [k.label, k.value, k.sub]), perfil);
+    const por = Object.fromEntries(kpis.map(([l, v, s]) => [l, { v, s }]));
+    expect(por['NCM pendentes de validação'].v).toBe('1');
+    expect(por['NCM pendentes de validação'].s).toContain('1 sem NCM para tratar');
+    expect(por['NCM validados hoje'].v).toBe('1');
+    expect(por['NCM: tempo médio de validação'].v).toBe('0,0');
+    if (perfil === 'engenharia') expect(por['NCM em revisão'].v).toBe('1');
+  }
+  expect(erros).toEqual([]);
+});

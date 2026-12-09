@@ -80,3 +80,60 @@ test('Decisões aguardando você — pela lista de aprovadores ou o aprovador es
   assert.equal(M.decisoesDoUsuario(d, 'gelson@x.com'), 1);
   assert.equal(M.decisoesDoUsuario(d, ''), null);
 });
+
+/* ---------- Validação de NCM (Gate de NCM) ---------- */
+const f = (ncm, status, validadoEm) => ({ id: Math.random().toString(36).slice(2), ncm_recomendado: ncm, ncm_status: status, ncm_data_validacao: validadoEm || null });
+
+test('NCM: pendentes só com NCM; sem NCM vira aviso no sub; revisão e validados hoje (dia de Brasília)', () => {
+  const hoje = new Date('2026-12-09T15:00:00Z');
+  const r = M.ncm({
+    hoje,
+    fichas: [f('1', 'Pendente'), f('2', 'Pendente'), f('', 'Pendente'), f(null, 'Pendente'), f('3', 'Revisao_Solicitada'),
+      f('4', 'Validado', '2026-12-09T13:00:00Z'), f('5', 'Validado', '2026-12-08T13:00:00Z'), f('6', 'Validado', '2026-12-10T02:30:00Z')],
+    eventos: [],
+  });
+  assert.equal(r.pendentes.value, '2');
+  assert.match(r.pendentes.sub, /^2 sem NCM para tratar/);
+  assert.equal(r.pendentes.deltaDir, 'down');
+  assert.equal(r.revisao.value, '1');
+  assert.equal(r.validadosHoje.value, '2'); /* 13:00Z de 09/12 e 02:30Z de 10/12 (= 23:30 de 09/12 em Brasília); a de 08/12 fica fora */
+});
+
+test('NCM: 23h30 de Brasília ainda é o mesmo dia (UTC já virou)', () => {
+  const r = M.ncm({ hoje: new Date('2026-12-09T15:00:00Z'), fichas: [f('1', 'Validado', '2026-12-10T02:30:00Z'), f('2', 'Validado', '2026-12-10T03:30:00Z')], eventos: null });
+  assert.equal(r.validadosHoje.value, '1');
+});
+
+test('NCM: dado que não carregou vira "—", nunca zero', () => {
+  const r = M.ncm({ fichas: null, eventos: null });
+  assert.equal(r.validadosHoje.value, '—');
+  assert.equal(r.pendentes.value, '—');
+  assert.equal(r.revisao.value, '—');
+  assert.equal(r.tempoMedio.value, '—');
+});
+
+test('NCM: tempo médio em dias úteis entre proposto e validado (sex→seg = 1 dia útil; mesmo dia = 0)', () => {
+  const ev = (ficha, tipo, data) => ({ ficha_id: ficha, tipo_evento: tipo, data_evento: data });
+  const r = M.ncm({
+    fichas: [],
+    eventos: [
+      ev('a', 'proposto', '2026-12-04T13:00:00Z'), ev('a', 'validado', '2026-12-07T13:00:00Z'), /* sex → seg: 1 */
+      ev('b', 'proposto', '2026-12-08T13:00:00Z'), ev('b', 'validado', '2026-12-08T18:00:00Z'), /* mesmo dia: 0 */
+      ev('c', 'proposto', '2026-12-01T13:00:00Z'), /* sem validação: fora da amostra */
+    ],
+  });
+  assert.equal(r.tempoMedio.value, '0,5');
+  assert.match(r.tempoMedio.sub, /2 validação/);
+});
+
+test('NCM: ficha corrigida e validada de novo usa o proposto mais recente antes de cada validação', () => {
+  const ev = (tipo, data) => ({ ficha_id: 'x', tipo_evento: tipo, data_evento: data });
+  const r = M.ncm({ fichas: [], eventos: [ev('proposto', '2026-12-01T13:00:00Z'), ev('validado', '2026-12-02T13:00:00Z'), ev('proposto', '2026-12-07T13:00:00Z'), ev('validado', '2026-12-10T13:00:00Z')] });
+  assert.equal(r.tempoMedio.value, '2,0'); /* (1 + 3) / 2 */
+});
+
+test('NCM: sem validações no período, o cartão diz isso em vez de zero', () => {
+  const r = M.ncm({ fichas: [], eventos: [] });
+  assert.equal(r.tempoMedio.value, '—');
+  assert.match(r.tempoMedio.sub, /sem validações/);
+});

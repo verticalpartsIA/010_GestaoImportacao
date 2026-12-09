@@ -70,6 +70,52 @@
     };
   }
 
+  /* ---------- Validação de NCM (Gate de NCM, PC-13 de 08_engenharia_produto.md) ----------
+     `fichas` = fichas_tecnicas não arquivadas (id, ncm_recomendado, ncm_status, ncm_data_validacao);
+     `eventos` = ncm_historico_eventos dos tipos proposto/validado (ficha_id, tipo_evento, data_evento).
+     Ficha SEM NCM não conta como pendente de validação: vira o aviso "sem NCM para tratar" no cartão de pendentes. */
+  const diaBR = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  /* Dias úteis (seg–sex, sem feriados — mesmo critério de pcp-pedido-sla.js) depois do dia de `ini` até o dia de `fim`. */
+  function diasUteisEntre(ini, fim) {
+    const a = new Date(diaBR(ini) + 'T12:00:00Z'), b = new Date(diaBR(fim) + 'T12:00:00Z');
+    let n = 0;
+    for (let d = new Date(a.getTime() + 86400000); d <= b; d = new Date(d.getTime() + 86400000)) { const w = d.getUTCDay(); if (w !== 0 && w !== 6) n++; }
+    return n;
+  }
+  function ncm({ fichas, eventos, hoje }) {
+    const agora = hoje || new Date();
+    const com = (f) => String(f.ncm_recomendado == null ? '' : f.ncm_recomendado).trim() !== '';
+    let validadosHoje = null, pendentes = null, revisao = null, semNcm = 0;
+    if (fichas != null) {
+      const hojeBR = diaBR(agora);
+      validadosHoje = fichas.filter((f) => com(f) && f.ncm_status === 'Validado' && f.ncm_data_validacao && diaBR(f.ncm_data_validacao) === hojeBR).length;
+      pendentes = fichas.filter((f) => com(f) && (f.ncm_status === 'Pendente' || !f.ncm_status)).length;
+      revisao = fichas.filter((f) => com(f) && f.ncm_status === 'Revisao_Solicitada').length;
+      semNcm = fichas.filter((f) => !com(f)).length;
+    }
+    let tempo = null, amostra = 0;
+    if (eventos != null) {
+      const porFicha = {};
+      (eventos || []).forEach((e) => { (porFicha[e.ficha_id] = porFicha[e.ficha_id] || []).push(e); });
+      const dias = [];
+      Object.values(porFicha).forEach((lista) => {
+        lista.sort((x, y) => new Date(x.data_evento) - new Date(y.data_evento));
+        lista.forEach((e, i) => {
+          if (e.tipo_evento !== 'validado') return;
+          for (let j = i - 1; j >= 0; j--) if (lista[j].tipo_evento === 'proposto') { dias.push(diasUteisEntre(lista[j].data_evento, e.data_evento)); break; }
+        });
+      });
+      amostra = dias.length;
+      if (dias.length) tempo = (dias.reduce((t, x) => t + x, 0) / dias.length).toFixed(1).replace('.', ',');
+    }
+    return {
+      validadosHoje: card('NCM validados hoje', validadosHoje, 'Importação · hoje'),
+      pendentes: card('NCM pendentes de validação', pendentes, pendentes == null ? 'agora' : (semNcm + ' sem NCM para tratar · agora'), pendentes > 0 || semNcm > 0 ? 'down' : 'up'),
+      revisao: card('NCM em revisão', revisao, 'Engenharia · agora', revisao > 0 ? 'down' : 'up'),
+      tempoMedio: card('NCM: tempo médio de validação', tempo, tempo == null ? 'sem validações no período' : 'dias úteis · ' + amostra + ' validação(ões)'),
+    };
+  }
+
   /* ---------- Logística (perfil novo) ---------- */
   function logistica({ fila, ops, expedicoes, ajustes }) {
     let pedidos = null, foraSla = 0;
@@ -112,5 +158,5 @@
     return (decisoes || []).filter((d) => lower(d.status) === 'pendente' && (lower(d.aprovador_esperado_email) === me || (Array.isArray(d.aprovadores_esperados) && d.aprovadores_esperados.map(lower).includes(me)))).length;
   }
 
-  window.PerfisMetrics = { META_CONVERSAO_PADRAO, comercial, financeiro, engenharia, logistica, importacao, decisoesDoUsuario };
+  window.PerfisMetrics = { META_CONVERSAO_PADRAO, comercial, financeiro, engenharia, ncm, diasUteisEntre, logistica, importacao, decisoesDoUsuario };
 }());

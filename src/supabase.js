@@ -242,6 +242,10 @@
       q('obras', sb.from('dossier_obra').select('id, status_master'));
       q('solicitacoes', sb.from('solicitacoes_produto').select('id, status, excluido_em').is('excluido_em', null));
     }
+    if (role === 'engenharia' || role === 'importacao') { /* Gate de NCM: quem valida é a Importação; a Engenharia acompanha */
+      q('ncmFichas', sb.from('fichas_tecnicas').select('id, ncm_recomendado, ncm_status, ncm_data_validacao').eq('arquivado', false));
+      q('ncmEventos', sb.from('ncm_historico_eventos').select('ficha_id, tipo_evento, data_evento').in('tipo_evento', ['proposto', 'validado']).gte('data_evento', new Date(Date.now() - 120 * 86400000).toISOString()));
+    }
     if (role === 'logistica') {
       q('filaSeparacao', sb.rpc('separacao_hub', { p_acao: 'fila', p_args: {} }));
       q('ops', sb.from('pcp_ordens').select('id, produto, status, prazo_entrega').not('produto', 'is', null).not('status', 'in', '(concluida,cancelada)'));
@@ -389,6 +393,7 @@
     const eNovos = PM.engenharia({ aguardandoProjeto: extras.projetosAguardando, achados: extras.achados, obras: extras.obras, solicitacoes: extras.solicitacoes });
     const lNovos = PM.logistica({ fila: extras.filaSeparacao, ops: extras.ops, expedicoes: extras.expedicoes, ajustes: extras.ajustes });
     const iNovos = PM.importacao({ embarquesImp: extras.embarquesImp, lotes: extras.lotes, avaisJuridicos: extras.avaisJuridicos, diaD: extras.diaD });
+    const nNovos = PM.ncm({ fichas: extras.ncmFichas, eventos: extras.ncmEventos });
     const decisoesVoce = PM.decisoesDoUsuario(extras.decisoes, (window.__VP_USER || {}).email);
     const embTransito = admin.kpis.find((k) => k.label === 'Embarques em trânsito');
     /* Sem a alçada propostas.ver_todas a pessoa não vê o total da empresa; em vez de sumir, o cartão vira "Minhas propostas"
@@ -406,12 +411,12 @@
     const kpis = {
       comercial: [cNovos.leadsNovos, comercial.kpis.find((k) => k.label === 'Cot. em China') && { ...comercial.kpis.find((k) => k.label === 'Cot. em China'), label: 'Cotações em preço' },
         cNovos.aguardando, comercial.kpis.find((k) => k.label === 'Propostas enviadas'), cNovos.assinadas, cNovos.conversao, ...cartoesMinhas].filter(Boolean),
-      engenharia: [...engenharia.kpis, eNovos.projetosAguardando, eNovos.conferir, eNovos.obrasInstalacao, eNovos.solicitacoes],
+      engenharia: [...engenharia.kpis, eNovos.projetosAguardando, eNovos.conferir, eNovos.obrasInstalacao, eNovos.solicitacoes, nNovos.pendentes, nNovos.revisao, nNovos.validadosHoje, nNovos.tempoMedio],
       financeiro: [fNovos.sinais, fNovos.avaisPagamento, fNovos.vencidas, fNovos.parcelasInstalador, fNovos.comissoes,
         ...financeiro.kpis.filter((k) => ['A receber', 'Contratos abertos', 'Instalação: contratado vs previsto'].includes(k.label))].filter(Boolean),
       admin: [...(decisoesVoce == null ? [] : [{ label: 'Decisões aguardando você', value: String(decisoesVoce), unit: '', delta: '', deltaDir: decisoesVoce > 0 ? 'down' : 'up', sub: 'agora' }]), ...admin.kpis],
       logistica: [lNovos.pedidosASeparar, lNovos.opsAtrasadas, lNovos.prontosExpedir, lNovos.ajustes],
-      importacao: [embTransito, iNovos.chegadas, iNovos.lotes, iNovos.avaisJuridicos, iNovos.diaD].filter(Boolean),
+      importacao: [embTransito, iNovos.chegadas, iNovos.lotes, iNovos.avaisJuridicos, iNovos.diaD, nNovos.pendentes, nNovos.validadosHoje, nNovos.tempoMedio].filter(Boolean),
     };
 
     // Achado real (03/10): até aqui o Dashboard ainda consultava `estoque`
