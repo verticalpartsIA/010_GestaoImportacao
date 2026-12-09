@@ -370,7 +370,7 @@ Em 31/10/2026 havia **72 decisões**: 7 pendentes, 3 bloqueadas por dependência
 - **Doa para:** os gates das telas acima (liberam ou travam o passo), o selo do menu, as Notificações (1.2) e o WhatsApp do aval do instalador.
 
 ### 1.3.8 Regras e armadilhas
-> **Em especificação (09/12/2026):** nova tarefa `validacao_ncm` (validar o NCM de Solicitação/Ficha, SLA de 2 dias úteis, para a Importação), **sem gate**: não trava nada. Detalhe em `08_engenharia_produto.md` PC-13. Os tipos `validacao_ncm` (Importação) e `revisao_ncm` (autor da ficha) **não estão na tabela abaixo**: são criados e concluídos **no banco** (função `ncm_decidir`), sem Aprovar/Reprovar pela Central (o botão fica escondido e o banco recusa); o cartão só tem "Ver documento", que abre a Ficha. Migration preparada em 09/12/2026, **ainda não aplicada**.
+> **Em especificação (09/12/2026):** nova tarefa `validacao_ncm` (validar o NCM de Solicitação/Ficha, SLA de 2 dias úteis, para a Importação), **sem gate**: não trava nada. Detalhe em `08_engenharia_produto.md` PC-13. Os tipos `validacao_ncm` (Importação) e `revisao_ncm` (autor da ficha) **não estão na tabela abaixo**: são criados e concluídos **no banco** (função `ncm_decidir`), sem Aprovar/Reprovar pela Central (o botão fica escondido e o banco recusa); o cartão só tem "Ver documento", que abre a Ficha. Migration aplicada em 09/12/2026 (**Conferido** no banco; avisos por WhatsApp ainda desligados).
 
 **Tipos de decisão (9) e o gate de cada um:**
 | Tipo | Quem decide (papel) | O que trava |
