@@ -74,7 +74,8 @@
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <b>{est.emoji} {est.rotulo}</b>
           {reg.ncm_recomendado ? <span style={{ fontFamily: 'Courier New, monospace', fontWeight: 700 }}>{reg.ncm_recomendado}</span> : null}
-          {N().seloHerdado(reg, solicitacao) ? <span title="Ficha criada a partir de uma Solicitação cujo NCM já estava validado">✔ herdado da Solicitação</span> : null}
+          {/* a Solicitação só espelha o status da ficha: com solicitação de origem, ficha validada = NCM herdado */}
+          {N().seloHerdado(reg, solicitacao ? { ncm_status: reg.ncm_status } : null) ? <span title="Ficha criada a partir de uma Solicitação cujo NCM já estava validado">✔ herdado da Solicitação</span> : null}
           {est.chave === 'validado' && reg.ncm_data_validacao ? <span>em {fmt(reg.ncm_data_validacao)}</span> : null}
           <span style={{ flex: 1 }} />
           {acoes.validar && <Button size="sm" variant="primary" disabled={ocupado} onClick={() => decidir('validar')}>Validar NCM</Button>}

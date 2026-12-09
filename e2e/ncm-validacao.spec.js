@@ -49,6 +49,8 @@ const FICHA_PENDENTE = { id: FICHA, codigo_produto: 'VPEL-900', ncm_recomendado:
 
 test('card: Importação valida o NCM pendente e o estado vira verde', async ({ page }) => {
   const erros = coletarErros(page);
+  const dialogos = []; /* nenhuma janela alert/confirm: validar não pode gravar nada além de ncm_decidir */
+  page.on('dialog', async (d) => { dialogos.push(d.message()); await d.dismiss(); });
   const estado = await preparar(page, { nivel: 'Administrador', ficha: FICHA_PENDENTE });
   await page.goto('/engenharia/solicitacoes-produto/77');
   const card = page.getByTestId('ncm-card');
@@ -56,6 +58,7 @@ test('card: Importação valida o NCM pendente e o estado vira verde', async ({ 
   await card.getByRole('button', { name: 'Validar NCM' }).click();
   await expect(card).toHaveAttribute('data-estado', 'validado');
   expect(estado.rpc).toEqual([{ p_ficha_id: FICHA, p_acao: 'validar', p_motivo: null }]);
+  expect(dialogos).toEqual([]);
   expect(erros).toEqual([]);
 });
 
