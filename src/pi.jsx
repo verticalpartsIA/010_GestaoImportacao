@@ -120,6 +120,7 @@ function PIItensSection({ itens, onChange, moeda }) {
 
   return (
     <Card title="Itens da P.I." sub="Adicione quantos itens forem necessários — o valor total é calculado automaticamente.">
+      {window.NcmWarningBanner && <window.NcmWarningBanner codigos={(itens || []).map((it) => it.codigo_produto)} />}
       {(!itens || itens.length === 0) ? (
         <p className="small muted" style={{ textAlign: 'center', padding: '24px 0' }}>Nenhum item adicionado.</p>
       ) : (

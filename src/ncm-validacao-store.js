@@ -33,6 +33,16 @@ window.NcmValidacaoStore = (() => {
     return data;
   }
 
+  /* Estado salvo do NCM de uma ficha (é o que o banco tem, não o que está digitado na tela). */
+  async function obter(fichaId) {
+    if (!fichaId) return null;
+    const { data, error } = await _sb().from('fichas_tecnicas')
+      .select('id, codigo_produto, ncm_recomendado, ncm_status, ncm_motivo_revisao, ncm_data_validacao, ncm_validado_por')
+      .eq('id', fichaId).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data || null;
+  }
+
   /* Histórico imutável de uma ficha, do mais novo para o mais antigo. */
   async function historico(fichaId) {
     const { data, error } = await _sb().from('ncm_historico_eventos')
@@ -66,5 +76,5 @@ window.NcmValidacaoStore = (() => {
     }
   }
 
-  return { MODULO, podeValidar, decidir, historico, statusPorCodigos };
+  return { MODULO, podeValidar, obter, decidir, historico, statusPorCodigos };
 })();
