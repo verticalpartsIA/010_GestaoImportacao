@@ -257,6 +257,21 @@
     }
   }
 
+  /* Único ponto de vínculo P.I. ↔ embarque (10/12/2026): uma P.I. é de UMA modalidade (marítima OU aérea).
+     Aéreo: grava a ligação ANTES de limpar o marítimo (se a 2ª etapa falhar, a P.I. não fica sem vínculo). */
+  async function definirEmbarque(id, { maritimoId, aereoId } = {}) {
+    if (maritimoId && aereoId) throw new Error('Uma P.I. é de uma modalidade só: marítima ou aérea.');
+    const A = window.EmbarquesAereoStore;
+    if (aereoId) {
+      if (!A) throw new Error('Embarques Aéreo não carregou. Recarregue a página.');
+      await A.definirEmbarqueDaPI(id, aereoId);
+      await vincularEmbarque(id, null);
+      return;
+    }
+    await vincularEmbarque(id, maritimoId || null);
+    if (A) await A.definirEmbarqueDaPI(id, null);
+  }
+
   /* Anexos da Produção — mesmo bucket já usado por Projeto de Elevadores. */
   async function uploadAnexoProducao(piId, file) {
     const c = sb(); if (!c) throw new Error('Supabase não carregado');
@@ -369,7 +384,7 @@
 
   window.PIStore = {
     criarRascunhoDeLote, atualizarItensDeRascunhoDeLote, removerRascunhoDeLote, buscarProdutoPorCodigo, criarRascunhoAutomatico, sincronizarRascunhosAutomaticos, ehRascunhoAutomatico,
-    listarTodas, obter, criar, atualizar, remover, vincularEmbarque,
+    listarTodas, obter, criar, atualizar, remover, vincularEmbarque, definirEmbarque,
     uploadAnexoProducao, removerAnexoProducao,
     calcItemTotal, calcTotalGeral, somaPagamentosAdicionais, fmtMoeda,
     calcTaxaValor, calcTotalTaxas, saldoTransferencias, calcValorQuitado,

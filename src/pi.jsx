@@ -447,7 +447,22 @@ const PI_EMPTY = {
   pagamentos_adicionais: [], transferencias_pagamento: [], producao: {}, observacoes: '',
 };
 
-function PIForm({ embarques, initialData, isEdit, onSubmit, onCancel, saving }) {
+/* Seletor único de embarque (10/12/2026): grupos Marítimo / Aéreo Formal / Aéreo Courier. Uma P.I. é de UMA modalidade só,
+   então escolher um já desfaz o outro. Valor "m:<id>" ou "a:<id>" (EmbAereoCalc.codificarEscolha/decodificarEscolha). */
+function PIEmbarqueSelect({ value, onChange, embarques, aereos }) {
+  const formais = (aereos || []).filter((a) => a.regime === 'formal');
+  const couriers = (aereos || []).filter((a) => a.regime === 'courier');
+  return (
+    <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Nenhum (desvincular)</option>
+      <optgroup label="Marítimo">{(embarques || []).map((e) => <option key={'m' + e.id} value={'m:' + e.id}>{embarqueLabel(e)}</option>)}</optgroup>
+      <optgroup label="Aéreo — Formal">{formais.map((a) => <option key={'a' + a.id} value={'a:' + a.id}>{a.nome}</option>)}</optgroup>
+      <optgroup label="Aéreo — Courier">{couriers.map((a) => <option key={'a' + a.id} value={'a:' + a.id}>{a.nome}</option>)}</optgroup>
+    </select>
+  );
+}
+
+function PIForm({ embarques, aereos, initialData, isEdit, onSubmit, onCancel, saving }) {
   const [form, setForm] = React.useState(() => (initialData ? { ...PI_EMPTY, ...initialData } : PI_EMPTY));
   const [tab, setTab] = React.useState('id');
   const [gate, setGate] = React.useState(null); // {checking, ok, motivo} — só relevante em P.I. nova com Nº Cotação preenchido
@@ -565,10 +580,9 @@ function PIForm({ embarques, initialData, isEdit, onSubmit, onCancel, saving }) 
             <PIField label="Data de prontidão do pedido"><PIInput type="date" value={form.data_prontidao} onChange={set('data_prontidao')}/></PIField>
             <PIField label="Moeda"><PISelect value={form.moeda} onChange={set('moeda')} options={PI_MOEDAS}/></PIField>
             <PIField label="Vincular ao embarque" span={3}>
-              <select className="input" value={form.embarque_id || ''} onChange={(e) => set('embarque_id')(e.target.value)}>
-                <option value="">Nenhum</option>
-                {embarques.map((e) => <option key={e.id} value={e.id}>{embarqueLabel(e)}</option>)}
-              </select>
+              <PIEmbarqueSelect embarques={embarques} aereos={aereos}
+                value={window.EmbAereoCalc.codificarEscolha(form.embarque_id, form.embarque_aereo_id)}
+                onChange={(v) => { const d = window.EmbAereoCalc.decodificarEscolha(v); setForm((f) => ({ ...f, embarque_id: d.maritimoId || '', embarque_aereo_id: d.aereoId || '' })); }}/>
             </PIField>
           </div>
 
@@ -672,26 +686,22 @@ function PIForm({ embarques, initialData, isEdit, onSubmit, onCancel, saving }) 
 }
 
 /* ---------- Vincular embarque (modal rápido, fora do form) ---------- */
-function PIModalVincularEmbarque({ pi, embarques, aereo, onClose, onSaved }) {
-  const [selected, setSelected] = React.useState(pi.embarque_id || '');
+function PIModalVincularEmbarque({ pi, embarques, aereos, aereo, onClose, onSaved }) {
+  const C = window.EmbAereoCalc;
+  const [selected, setSelected] = React.useState(C.codificarEscolha(pi.embarque_id, aereo ? aereo.id : null));
   const [saving, setSaving] = React.useState(false);
   const salvar = async () => {
-    if (aereo && selected && selected !== (pi.embarque_id || '')
-      && !window.confirm(`Esta P.I. já está no embarque aéreo "${aereo.nome}". Vincular também a um embarque marítimo duplica o controle da mesma importação. Continuar?`)) return;
     setSaving(true);
-    try { await window.PIStore.vincularEmbarque(pi.id, selected || null); window.toast?.('Vínculo salvo.', 'success'); onSaved(); onClose(); }
+    try { await window.PIStore.definirEmbarque(pi.id, C.decodificarEscolha(selected)); window.toast?.('Vínculo salvo.', 'success'); onSaved(); onClose(); }
     catch (e) { window.toast?.('Erro: ' + e.message, 'error'); }
     finally { setSaving(false); }
   };
   return (
-    <Modal title={`Vincular P.I. ${pi.numero_pi} a Embarque`} onClose={onClose} width={440}
+    <Modal title={`Vincular P.I. ${pi.numero_pi} a Embarque`} onClose={onClose} width={480}
       footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={salvar} disabled={saving}>{saving ? 'Salvando…' : 'Salvar vínculo'}</Button></>}>
-      <div className="small muted" style={{ marginBottom: 8 }}>Esta lista só tem embarques <b>marítimos</b>. O vínculo com embarque aéreo é feito em Embarques Aéreo.</div>
-      {aereo && <div className="small" style={{ marginBottom: 8, color: 'var(--vp-warning, #b7791f)' }}>✈ Já vinculada ao embarque aéreo: <b>{aereo.nome}</b>.</div>}
-      <select className="input" value={selected} onChange={(e) => setSelected(e.target.value)}>
-        <option value="">Nenhum (desvincular)</option>
-        {embarques.map((e) => <option key={e.id} value={e.id}>{embarqueLabel(e)}</option>)}
-      </select>
+      <div className="small muted" style={{ marginBottom: 8 }}>A P.I. é de uma modalidade só: marítima <b>ou</b> aérea. Escolher um embarque troca o vínculo anterior.</div>
+      {pi.embarque_id && aereo && <div className="small" style={{ marginBottom: 8, color: 'var(--vp-danger, #b91c1c)' }}>⚠ Esta P.I. consta nos dois (marítimo e aéreo "{aereo.nome}"). Ao salvar, fica só o escolhido abaixo.</div>}
+      <PIEmbarqueSelect value={selected} onChange={setSelected} embarques={embarques} aereos={aereos}/>
     </Modal>
   );
 }
@@ -702,6 +712,7 @@ function PIPage() {
   const [pis, setPis] = React.useState(null);
   const [embarques, setEmbarques] = React.useState([]);
   const [aereoPorPI, setAereoPorPI] = React.useState({});
+  const [aereos, setAereos] = React.useState([]);
   const [search, setSearch] = React.useState('');
   const [filterStatus, setFilterStatus] = React.useState('Todos');
   const [saving, setSaving] = React.useState(false);
@@ -722,6 +733,8 @@ function PIPage() {
     if (window.EmbarquesAereoStore?.mapaPIparaEmbarque) {
       window.EmbarquesAereoStore.mapaPIparaEmbarque().then(setAereoPorPI)
         .catch((e) => window.toast?.('Não consegui ler os vínculos com embarque aéreo: ' + e.message, 'error'));
+      window.EmbarquesAereoStore.listarEmbarquesParaVinculo().then(setAereos)
+        .catch((e) => window.toast?.('Não consegui listar os embarques aéreos: ' + e.message, 'error'));
     }
   }, []);
   React.useEffect(() => {
@@ -735,7 +748,8 @@ function PIPage() {
   const embarquesMap = React.useMemo(() => Object.fromEntries(embarques.map((e) => [e.id, e])), [embarques]);
 
   const showForm = rotaId === 'novo' || (!!rotaId && sub !== 'vincular');
-  const editing = (pis && rotaId && rotaId !== 'novo' && sub !== 'vincular') ? (pis.find((p) => p.id === rotaId) || null) : null;
+  const editingBase = (pis && rotaId && rotaId !== 'novo' && sub !== 'vincular') ? (pis.find((p) => p.id === rotaId) || null) : null;
+  const editing = editingBase ? { ...editingBase, embarque_aereo_id: (aereoPorPI[editingBase.id] || {}).id || '' } : null;
   const vincular = (pis && rotaId && sub === 'vincular') ? (pis.find((p) => p.id === rotaId) || null) : null;
 
   const abrirNova = () => { if (window.VpRouter) window.VpRouter.navigate('pi-importacao', 'novo'); };
@@ -746,8 +760,10 @@ function PIPage() {
   const salvar = async (form) => {
     setSaving(true);
     try {
-      if (editing) await window.PIStore.atualizar(editing.id, form);
-      else await window.PIStore.criar(form);
+      const salvo = editing ? await window.PIStore.atualizar(editing.id, form) : await window.PIStore.criar(form);
+      /* Vínculo aéreo mora em embarques_aereos_pi: grava (ou desfaz) depois da P.I. salva. */
+      const tinhaAereo = editing && aereoPorPI[editing.id];
+      if (form.embarque_aereo_id || tinhaAereo) await window.EmbarquesAereoStore.definirEmbarqueDaPI(salvo.id, form.embarque_aereo_id || null);
       window.toast?.(editing ? 'P.I. atualizada.' : 'P.I. criada.', 'success');
       fecharModal(); reload();
     } catch (e) { window.toast?.('Erro: ' + e.message, 'error'); }
@@ -764,7 +780,7 @@ function PIPage() {
 
   const filtered = pis.filter((pi) => {
     const s = search.toLowerCase();
-    const embLabel = (embarqueLabel(embarquesMap[pi.embarque_id]) || (aereoPorPI[pi.id] ? aereoPorPI[pi.id].nome : '')).toLowerCase();
+    const embLabel = (embarqueLabel(embarquesMap[pi.embarque_id]) + ' ' + (aereoPorPI[pi.id] ? aereoPorPI[pi.id].nome : '')).toLowerCase();
     const masterId = pi.numero_cotacao != null ? window.MasterIdEngine.etapaId('cotacao', pi.numero_cotacao).toLowerCase() : '';
     const matchSearch = !s || (pi.numero_pi || '').toLowerCase().includes(s) || (pi.fornecedor || '').toLowerCase().includes(s) || embLabel.includes(s) || masterId.includes(s) || String(pi.numero_cotacao ?? '').includes(s);
     const matchStatus = filterStatus === 'Todos' || pi.status === filterStatus;
@@ -780,7 +796,9 @@ function PIPage() {
     valorTotal: (pi) => (pi.valor_total != null ? Number(pi.valor_total) : null),
     itens: (pi) => (pi.itens || []).length,
     percPaga: (pi) => (pi.valor_total ? (window.PIStore.calcValorQuitado(pi) / pi.valor_total) * 100 : 0),
-    embarque: (pi) => embarqueLabel(embarquesMap[pi.embarque_id]) || (aereoPorPI[pi.id] ? aereoPorPI[pi.id].nome : ''),
+    maritimo: (pi) => embarqueLabel(embarquesMap[pi.embarque_id]),
+    aereoFormal: (pi) => (((aereoPorPI[pi.id] || {}).regime === 'formal') ? aereoPorPI[pi.id].nome : ''),
+    aereoCourier: (pi) => (((aereoPorPI[pi.id] || {}).regime === 'courier') ? aereoPorPI[pi.id].nome : ''),
   });
 
   return (
@@ -798,7 +816,7 @@ function PIPage() {
 
       {showForm && (
         <div style={{ marginBottom: 20 }}>
-          <PIForm embarques={embarques} initialData={editing} isEdit={!!editing} saving={saving}
+          <PIForm embarques={embarques} aereos={aereos} initialData={editing} isEdit={!!editing} saving={saving}
             onSubmit={salvar} onCancel={fecharModal}/>
         </div>
       )}
@@ -824,7 +842,9 @@ function PIPage() {
             {ord.th('valorTotal', 'Valor total', { style: { position: 'sticky', top: 0, zIndex: 2 } })}
             {ord.th('itens', 'Itens', { style: { position: 'sticky', top: 0, zIndex: 2 } })}
             {ord.th('percPaga', '% paga', { style: { position: 'sticky', top: 0, zIndex: 2 } })}
-            {ord.th('embarque', 'Embarque', { style: { position: 'sticky', top: 0, zIndex: 2 } })}
+            {ord.th('maritimo', 'Marítimo', { style: { position: 'sticky', top: 0, zIndex: 2 } })}
+            {ord.th('aereoFormal', 'Aéreo Formal', { style: { position: 'sticky', top: 0, zIndex: 2 } })}
+            {ord.th('aereoCourier', 'Aéreo Courier', { style: { position: 'sticky', top: 0, zIndex: 2 } })}
             <th style={{ position: 'sticky', top: 0, zIndex: 2 }}></th>
           </tr></thead>
           <tbody>
@@ -833,6 +853,7 @@ function PIPage() {
             )}
             {linhasOrdenadas.map((pi) => {
               const embarque = embarquesMap[pi.embarque_id];
+              const aereo = aereoPorPI[pi.id];
               const itens = pi.itens || [];
               const percPaga = pi.valor_total ? (window.PIStore.calcValorQuitado(pi) / pi.valor_total) * 100 : 0;
               const prod = pi.producao || {};
@@ -847,9 +868,9 @@ function PIPage() {
                   <td className="cell-money">{pi.valor_total ? window.PIStore.fmtMoeda(pi.valor_total, pi.moeda) : '—'}</td>
                   <td>{itens.length}</td>
                   <td>{fmtNum(percPaga)}%</td>
-                  <td>{embarque ? <span className="small">{embarqueLabel(embarque)}</span>
-                    : aereoPorPI[pi.id] ? <span className="small" title="Vínculo feito em Embarques Aéreo">✈ {aereoPorPI[pi.id].nome}</span>
-                    : <span className="muted small">Não vinculada</span>}</td>
+                  <td>{embarque ? <span className="small">{embarqueLabel(embarque)}</span> : <span className="muted small">—</span>}</td>
+                  <td>{aereo && aereo.regime === 'formal' ? <span className="small">✈ {aereo.nome}{embarque ? ' ⚠' : ''}</span> : <span className="muted small">—</span>}</td>
+                  <td>{aereo && aereo.regime === 'courier' ? <span className="small">✈ {aereo.nome}{embarque ? ' ⚠' : ''}</span> : <span className="muted small">—</span>}</td>
                   <td>
                     <div className="row gap-1">
                       <Button variant="ghost" size="sm" icon="edit" title="Editar" onClick={() => abrirEditar(pi)}/>
@@ -864,7 +885,7 @@ function PIPage() {
         </table>
       </div>
 
-      {vincular && <PIModalVincularEmbarque pi={vincular} embarques={embarques} aereo={aereoPorPI[vincular.id]} onClose={fecharModal} onSaved={reload}/>}
+      {vincular && <PIModalVincularEmbarque pi={vincular} embarques={embarques} aereos={aereos} aereo={aereoPorPI[vincular.id]} onClose={fecharModal} onSaved={reload}/>}
     </div>
   );
 }
