@@ -2,7 +2,8 @@
    embarques-aereo-store.js — Gestão Importação · Embarques Aéreo (7.12)
    Acesso a dados de embarques_aereos e da ligação com as P.I.
    (embarques_aereos_pi, FK RESTRICT). NÃO toca no marítimo
-   (embarques_importacao / embarques) nem altera pi_importacao: só LÊ as P.I.
+   (embarques_importacao / embarques) nem altera pi_importacao. O vínculo P.I. ↔ embarque
+   é feito SÓ na tela de P.I. (definirEmbarqueDaPI); criar/atualizar não mexem em vínculos.
 
    Regra: toda falha de leitura ou gravação LANÇA erro (Art. 9); a tela
    mostra o aviso. Nada de "catch → lista vazia" silencioso.
@@ -103,38 +104,43 @@
     return mapa;
   }
 
-  async function sincronizarVinculos(c, embarqueId, piIds) {
-    const quer = Array.from(new Set((piIds || []).filter(Boolean)));
-    const { data: atuais, error: e0 } = await c.from('embarques_aereos_pi').select('pi_id').eq('embarque_id', embarqueId);
-    if (e0) throw new Error(mensagem(e0));
-    const tem = new Set((atuais || []).map((x) => x.pi_id));
-    const remover = Array.from(tem).filter((id) => !quer.includes(id));
-    const adicionar = quer.filter((id) => !tem.has(id));
-    if (remover.length) {
-      const { error } = await c.from('embarques_aereos_pi').delete().eq('embarque_id', embarqueId).in('pi_id', remover);
-      if (error) throw new Error(mensagem(error));
-    }
-    if (adicionar.length) {
-      const { error } = await c.from('embarques_aereos_pi').insert(adicionar.map((pi_id) => ({ embarque_id: embarqueId, pi_id })));
-      if (error) throw new Error(mensagem(error));
-    }
-    return { adicionadas: adicionar.length, removidas: remover.length };
+  /* Vínculo P.I. ↔ embarque aéreo: só a tela de P.I. grava (regra de 10/12/2026). A P.I. é de UMA modalidade:
+     quem chama garante que pi_importacao.embarque_id (marítimo) já foi limpo (PIStore.definirEmbarque). */
+  async function listarEmbarquesParaVinculo() {
+    const embs = await listarTodas();
+    return embs.filter((e) => !e.arquivado).map((e) => ({ id: e.id, nome: e.nome, regime: e.regime }));
   }
 
-  async function criar(form, piIds) {
+  /* Insere a ligação nova ANTES de apagar as antigas: se a 2ª etapa falhar, a P.I. não fica sem vínculo. */
+  async function definirEmbarqueDaPI(piId, embarqueId) {
+    const c = cliente();
+    if (!piId) throw new Error('P.I. não informada.');
+    const { data: atuais, error: e0 } = await c.from('embarques_aereos_pi').select('embarque_id').eq('pi_id', piId);
+    if (e0) throw new Error(mensagem(e0));
+    const tem = (atuais || []).map((x) => x.embarque_id);
+    if (embarqueId && !tem.includes(embarqueId)) {
+      const { error } = await c.from('embarques_aereos_pi').insert({ embarque_id: embarqueId, pi_id: piId });
+      if (error) throw new Error(mensagem(error));
+    }
+    const remover = tem.filter((id) => id !== embarqueId);
+    if (remover.length) {
+      const { error } = await c.from('embarques_aereos_pi').delete().eq('pi_id', piId).in('embarque_id', remover);
+      if (error) throw new Error('O vínculo novo foi gravado, mas não consegui desfazer o anterior: ' + mensagem(error));
+    }
+  }
+
+  async function criar(form) {
     const c = cliente();
     const v = calc().validar(form);
     if (v.erros.length) throw new Error(v.erros[0]);
     const payload = calc().montarPayload(form);
     const { data, error } = await c.from('embarques_aereos').insert(payload).select().single();
     if (error) throw new Error(mensagem(error));
-    try { await sincronizarVinculos(c, data.id, piIds); }
-    catch (e) { throw new Error('O embarque foi criado, mas não consegui vincular as P.I.: ' + e.message + ' Abra o embarque e vincule de novo.'); }
     registrarLog('Criou embarque aéreo', data);
     return data;
   }
 
-  async function atualizar(id, form, piIds) {
+  async function atualizar(id, form) {
     const c = cliente();
     const v = calc().validar(form);
     if (v.erros.length) throw new Error(v.erros[0]);
@@ -143,8 +149,6 @@
     const { data, error } = await c.from('embarques_aereos').update(payload).eq('id', id).select();
     if (error) throw new Error(mensagem(error));
     if (!data || !data.length) throw new Error('Não consegui salvar: o embarque não existe mais ou você não tem permissão.');
-    try { await sincronizarVinculos(c, id, piIds); }
-    catch (e) { throw new Error('Os dados foram salvos, mas não consegui atualizar as P.I. vinculadas: ' + e.message); }
     registrarLog('Atualizou embarque aéreo', data[0]);
     return data[0];
   }
@@ -191,6 +195,6 @@
   }
 
   window.EmbarquesAereoStore = {
-    listarTodas, listarVinculos, listarPIs, indexarVinculos, mapaPIparaEmbarque, criar, atualizar, arquivar, excluir, uploadAnexoCotacao, listarTransportadoras,
+    listarTodas, listarVinculos, listarPIs, indexarVinculos, mapaPIparaEmbarque, listarEmbarquesParaVinculo, definirEmbarqueDaPI, criar, atualizar, arquivar, excluir, uploadAnexoCotacao, listarTransportadoras,
   };
 }());

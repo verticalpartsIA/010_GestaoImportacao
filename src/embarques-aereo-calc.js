@@ -158,6 +158,22 @@
     return msgs;
   }
 
+  /* ---------- Escolha de embarque na tela de P.I. (10/12/2026) ----------
+     Um único select com grupos: o valor é "m:<id>" (marítimo) ou "a:<id>" (aéreo). Uma P.I. é de UMA modalidade só,
+     então a escolha já nasce exclusiva. Vazio = sem embarque. */
+  function codificarEscolha(maritimoId, aereoId) {
+    if (maritimoId && aereoId) return 'm:' + maritimoId; /* dado inconsistente: o marítimo prevalece */
+    if (maritimoId) return 'm:' + maritimoId;
+    if (aereoId) return 'a:' + aereoId;
+    return '';
+  }
+  function decodificarEscolha(v) {
+    const t = String(v || '');
+    if (t.startsWith('m:') && t.length > 2) return { maritimoId: t.slice(2), aereoId: null };
+    if (t.startsWith('a:') && t.length > 2) return { maritimoId: null, aereoId: t.slice(2) };
+    return { maritimoId: null, aereoId: null };
+  }
+
   /* ---------- Validação e payload ---------- */
   const NUM_CAMPOS = ['valor_frete', 'valor_pago_rs', 'peso_bruto_kg', 'volume_m3', 'custos_estimativa_rs', 'valor_faturamento_rs', 'valor_numerario_rs'];
   const TXT_CAMPOS = ['nome', 'transportadora', 'awb', 'companhia_aerea', 'numero_voo', 'ref_despachante', 'duimp', 'status_conferencia', 'motivo_exigencia', 'obs_financeiras', 'local_entrega', 'observacoes'];
@@ -252,6 +268,6 @@
     regimeValido, rotuloRegime, etapasDoRegime, etapaPadrao, etapaValida, ajustarEtapa, ehFinal, abasDoRegime, abaValida,
     normalizarIata, iataValido, num,
     novaCotacao, normalizarCotacoes, marcarContratada, contratada, aplicarContratada, menoresPorMoeda,
-    alertaLimiteCourier, avisosVinculo, validar, montarPayload,
+    alertaLimiteCourier, avisosVinculo, codificarEscolha, decodificarEscolha, validar, montarPayload,
   };
 }());

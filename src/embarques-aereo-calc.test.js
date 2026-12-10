@@ -185,3 +185,15 @@ test('validação — nº de volumes fracionado é erro, e nunca é arredondado 
   assert.deepEqual(j(C.validar({ ...base, volumes: '3' }).erros), []);
   assert.deepEqual(j(C.validar({ ...base, volumes: '' }).erros), []);
 });
+
+/* ---- Escolha de embarque na tela de P.I. (uma modalidade só) ---- */
+test('escolha de embarque — marítimo e aéreo são exclusivos e ida e volta bate', () => {
+  assert.equal(C.codificarEscolha('M1', null), 'm:M1');
+  assert.equal(C.codificarEscolha(null, 'A1'), 'a:A1');
+  assert.equal(C.codificarEscolha(null, null), '');
+  assert.equal(C.codificarEscolha('M1', 'A1'), 'm:M1'); /* dado inconsistente: o marítimo prevalece */
+  assert.deepEqual(j(C.decodificarEscolha('m:M1')), { maritimoId: 'M1', aereoId: null });
+  assert.deepEqual(j(C.decodificarEscolha('a:A1')), { maritimoId: null, aereoId: 'A1' });
+  assert.deepEqual(j(C.decodificarEscolha('')), { maritimoId: null, aereoId: null });
+  assert.deepEqual(j(C.decodificarEscolha('a:')), { maritimoId: null, aereoId: null });
+});

@@ -39,40 +39,19 @@ function EAAviso({ msgs, tom }) {
   return <div style={{ padding: '8px 12px', borderRadius: 6, background: cores.bg, color: cores.fg, fontSize: 12 }}>{msgs.map((m, i) => <div key={i}>{tom === 'erro' ? '✕' : '⚠'} {m}</div>)}</div>;
 }
 
-/* ---------- P.I. vinculadas (a tela de P.I. não muda: o vínculo mora aqui) ---------- */
-function EAPIs({ pis, selecionadas, onChange, mapaAereo, embarqueId }) {
+/* ---------- P.I. vinculadas: SÓ LEITURA (10/12/2026) — vincular e desvincular é na tela de P.I. ---------- */
+function EAPIs({ escolhidas }) {
   const C = window.EmbAereoCalc;
-  const [busca, setBusca] = React.useState('');
-  const porId = Object.fromEntries((pis || []).map((p) => [p.id, p]));
-  const escolhidas = selecionadas.map((id) => porId[id]).filter(Boolean);
-  const q = busca.trim().toLowerCase();
-  const candidatas = (pis || []).filter((p) => !selecionadas.includes(p.id) && !/cancel/i.test(p.status || '')
-    && (!q || String(p.numero_pi || '').toLowerCase().includes(q) || String(p.fornecedor || '').toLowerCase().includes(q))).slice(0, 8);
-  const avisos = C.avisosVinculo(escolhidas, mapaAereo, embarqueId);
-  const nota = (p) => {
-    if (p.embarque_id) return ' · já em embarque marítimo';
-    if (mapaAereo[p.id] && mapaAereo[p.id] !== embarqueId) return ' · já em outro embarque aéreo';
-    return '';
-  };
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <label className="up-eyebrow muted">P.I. vinculadas (em regra, uma por embarque)</label>
-      {escolhidas.length === 0 && <p className="small muted">Nenhuma P.I. vinculada. Busque abaixo pelo número ou pelo fornecedor.</p>}
+      <label className="up-eyebrow muted">P.I. vinculadas</label>
+      {escolhidas.length === 0 && <p className="small muted">Nenhuma P.I. vinculada.</p>}
       {escolhidas.map((p) => (
-        <div key={p.id} className="row sb" style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '8px 10px', alignItems: 'center' }}>
+        <div key={p.id} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '8px 10px' }}>
           <div className="small"><b>P.I. {p.numero_pi}</b>{p.fornecedor ? ' — ' + p.fornecedor : ''} · {C.fmtMoeda(p.valor_total, p.moeda || 'USD')} <span className="muted">· {p.status || 'sem status'}</span></div>
-          <Button variant="ghost" size="sm" icon="x" title="Desvincular" onClick={() => onChange(selecionadas.filter((id) => id !== p.id))}/>
         </div>
       ))}
-      <input className="input" placeholder="Buscar P.I. por número ou fornecedor…" value={busca} onChange={(e) => setBusca(e.target.value)}/>
-      {candidatas.length === 0 && q && <div className="small muted">Nenhuma P.I. encontrada para "{busca}".</div>}
-      {candidatas.map((p) => (
-        <div key={p.id} className="row sb" style={{ border: '1px dashed var(--border)', borderRadius: 6, padding: '6px 10px', alignItems: 'center' }}>
-          <div className="small">P.I. {p.numero_pi}{p.fornecedor ? ' — ' + p.fornecedor : ''} · {C.fmtMoeda(p.valor_total, p.moeda || 'USD')}<span className="muted">{nota(p)}</span></div>
-          <Button variant="outline" size="sm" icon="plus" onClick={() => { onChange([...selecionadas, p.id]); setBusca(''); }}>Vincular</Button>
-        </div>
-      ))}
-      <EAAviso msgs={avisos}/>
+      <p className="small muted">Para vincular ou desvincular uma P.I., use a tela de <a href="/gestao-importacao/pi-importacao">P.I.</a>.</p>
     </div>
   );
 }
@@ -123,7 +102,7 @@ function EAHistorico({ titulo, hist, atual, original }) {
 }
 
 /* ---------- Formulário ---------- */
-function EmbarqueAereoForm({ initialData, isEdit, regimeInicial, pis, mapaAereo, piIdsIniciais, onSubmit, onCancel, saving, erro }) {
+function EmbarqueAereoForm({ initialData, isEdit, regimeInicial, pis, piIdsIniciais, onSubmit, onCancel, saving, erro }) {
   const C = window.EmbAereoCalc;
   const S = window.EmbarquesAereoStore;
   const [form, setForm] = React.useState(() => {
@@ -132,7 +111,7 @@ function EmbarqueAereoForm({ initialData, isEdit, regimeInicial, pis, mapaAereo,
     f.cotacoes_frete = C.normalizarCotacoes(f.cotacoes_frete);
     return f;
   });
-  const [piIds, setPiIds] = React.useState(piIdsIniciais || []);
+  const piIds = piIdsIniciais || [];
   const [tab, setTab] = window.useRouteTab('embarques-aereo', 'identificacao', C.TODAS_ABAS);
   const [erros, setErros] = React.useState([]);
   const [empresas, setEmpresas] = React.useState([]);
@@ -169,7 +148,7 @@ function EmbarqueAereoForm({ initialData, isEdit, regimeInicial, pis, mapaAereo,
     /* Mudança de data em embarque já salvo vai para o histórico (só se havia data antes e agora é outra). */
     const hEta = R ? R.registrarMudancaEta(form.historico_eta, ini.eta_atual, form.eta_atual, { data_comunicacao: hoje, por }) : form.historico_eta;
     const hEtd = R ? R.registrarMudancaEta(form.historico_etd, ini.etd_atual, form.etd_atual, { data_comunicacao: hoje, por }) : form.historico_etd;
-    onSubmit({ ...form, historico_eta: hEta, historico_etd: hEtd }, piIds);
+    onSubmit({ ...form, historico_eta: hEta, historico_etd: hEtd });
   };
 
   const nfs = Array.isArray(form.notas_fiscais) ? form.notas_fiscais : [];
@@ -199,7 +178,7 @@ function EmbarqueAereoForm({ initialData, isEdit, regimeInicial, pis, mapaAereo,
             <PIField label="Nº da cotação (só equipamento)"><PIInput value={form.numero_cotacao} onChange={set('numero_cotacao')} placeholder="Peças de reposição: deixe em branco"/></PIField>
           </div>
           {isEdit && <p className="small muted">Trocar o regime muda as abas e as etapas. O que já foi preenchido não é apagado.</p>}
-          <EAPIs pis={pis} selecionadas={piIds} onChange={setPiIds} mapaAereo={mapaAereo} embarqueId={initialData ? initialData.id : null}/>
+          <EAPIs escolhidas={escolhidas}/>
           {alertaLimite && <EAAviso msgs={[alertaLimite.msg]}/>}
         </div>
       )}
@@ -380,10 +359,10 @@ function EmbarquesAereoPage() {
   const abrirNovo = (regime) => { setEditing(null); setRegimeNovo(regime); setErroForm(''); setShowForm(true); };
   const fechar = () => { setShowForm(false); setEditing(null); setErroForm(''); window.VpRouter.navigate('embarques-aereo'); };
 
-  const salvar = async (form, piIds) => {
+  const salvar = async (form) => {
     setSaving(true); setErroForm('');
     try {
-      if (editing) await S.atualizar(editing.id, form, piIds); else await S.criar(form, piIds);
+      if (editing) await S.atualizar(editing.id, form); else await S.criar(form);
       window.toast?.(editing ? 'Embarque atualizado.' : 'Embarque criado.', 'success');
       fechar(); reload();
     } catch (e) { setErroForm(e.message); window.toast?.('Erro: ' + e.message, 'error'); }
@@ -430,7 +409,7 @@ function EmbarquesAereoPage() {
 
       {showForm && (
         <div ref={formRef} style={{ marginBottom: 20, scrollMarginTop: 16 }}>
-          <EmbarqueAereoForm key={editing ? editing.id : 'novo-' + regimeNovo} initialData={editing} isEdit={!!editing} regimeInicial={regimeNovo} pis={pis} mapaAereo={vinculos.porPI}
+          <EmbarqueAereoForm key={editing ? editing.id : 'novo-' + regimeNovo} initialData={editing} isEdit={!!editing} regimeInicial={regimeNovo} pis={pis}
             piIdsIniciais={editing ? (vinculos.porEmbarque[editing.id] || []) : []} saving={saving} erro={erroForm} onSubmit={salvar} onCancel={fechar}/>
         </div>
       )}
