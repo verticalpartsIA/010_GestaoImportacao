@@ -147,6 +147,8 @@ Nenhum teste de unidade da P.I. (`pi-store.js` não tem `*.test.js`); a rota ent
 - **Ideia em aberto (Herdada):** coluna na lista que consulta o Contas a Pagar do Omie pelo nº da P.I. e mostra se foi paga.
 - Transferência entre P.I. é **lançada à mão nas duas pontas** (sem espelho automático).
 
+- **Vínculo com Embarque Aéreo na lista de P.I. (10/12/2026, Conferido no código; não testado com clique real):** o vínculo aéreo mora em `embarques_aereos_pi`, não em `pi_importacao.embarque_id`. A coluna Embarque, a busca e a ordenação passaram a mostrar "✈ <nome do embarque aéreo>" (só leitura, `EmbarquesAereoStore.mapaPIparaEmbarque`). A janela "Vincular a Embarque" continua só com marítimos (avisa isso, mostra o aéreo atual e pede confirmação antes de vincular a marítimo uma P.I. já aérea). Vincular/desvincular aéreo segue só em Embarques Aéreo (7.12).
+
 ### 7.2.11 Histórico
 Taxas ("Adicionar Taxas", 29/09) e transferências entre P.I. (30/09) nasceram de casos reais (fatura da ELESpares; SCVP260522). A P.I. em rascunho a partir de lote de varejo vem de 25/10/2026 (7.10). **Herdado.**
 

@@ -672,10 +672,12 @@ function PIForm({ embarques, initialData, isEdit, onSubmit, onCancel, saving }) 
 }
 
 /* ---------- Vincular embarque (modal rápido, fora do form) ---------- */
-function PIModalVincularEmbarque({ pi, embarques, onClose, onSaved }) {
+function PIModalVincularEmbarque({ pi, embarques, aereo, onClose, onSaved }) {
   const [selected, setSelected] = React.useState(pi.embarque_id || '');
   const [saving, setSaving] = React.useState(false);
   const salvar = async () => {
+    if (aereo && selected && selected !== (pi.embarque_id || '')
+      && !window.confirm(`Esta P.I. já está no embarque aéreo "${aereo.nome}". Vincular também a um embarque marítimo duplica o controle da mesma importação. Continuar?`)) return;
     setSaving(true);
     try { await window.PIStore.vincularEmbarque(pi.id, selected || null); window.toast?.('Vínculo salvo.', 'success'); onSaved(); onClose(); }
     catch (e) { window.toast?.('Erro: ' + e.message, 'error'); }
@@ -684,6 +686,8 @@ function PIModalVincularEmbarque({ pi, embarques, onClose, onSaved }) {
   return (
     <Modal title={`Vincular P.I. ${pi.numero_pi} a Embarque`} onClose={onClose} width={440}
       footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={salvar} disabled={saving}>{saving ? 'Salvando…' : 'Salvar vínculo'}</Button></>}>
+      <div className="small muted" style={{ marginBottom: 8 }}>Esta lista só tem embarques <b>marítimos</b>. O vínculo com embarque aéreo é feito em Embarques Aéreo.</div>
+      {aereo && <div className="small" style={{ marginBottom: 8, color: 'var(--vp-warning, #b7791f)' }}>✈ Já vinculada ao embarque aéreo: <b>{aereo.nome}</b>.</div>}
       <select className="input" value={selected} onChange={(e) => setSelected(e.target.value)}>
         <option value="">Nenhum (desvincular)</option>
         {embarques.map((e) => <option key={e.id} value={e.id}>{embarqueLabel(e)}</option>)}
@@ -697,6 +701,7 @@ function PIPage() {
   console.log('🎯 PI PAGE LOADED - v13 - URL reflete Nova/Editar/Vincular');
   const [pis, setPis] = React.useState(null);
   const [embarques, setEmbarques] = React.useState([]);
+  const [aereoPorPI, setAereoPorPI] = React.useState({});
   const [search, setSearch] = React.useState('');
   const [filterStatus, setFilterStatus] = React.useState('Todos');
   const [saving, setSaving] = React.useState(false);
@@ -713,6 +718,11 @@ function PIPage() {
   const reload = React.useCallback(() => {
     window.PIStore.listarTodas().then(setPis).catch(() => setPis([]));
     window.__VP_SB?.sb?.from('embarques_importacao').select('id, nome_embarque, referencia_embarque, awb_bl').order('created_at', { ascending: false }).then(({ data }) => setEmbarques(data || []));
+    /* Vínculo aéreo mora em embarques_aereos_pi (não em pi_importacao.embarque_id): só leitura aqui. Falha vira aviso, não "sem vínculo". */
+    if (window.EmbarquesAereoStore?.mapaPIparaEmbarque) {
+      window.EmbarquesAereoStore.mapaPIparaEmbarque().then(setAereoPorPI)
+        .catch((e) => window.toast?.('Não consegui ler os vínculos com embarque aéreo: ' + e.message, 'error'));
+    }
   }, []);
   React.useEffect(() => {
     reload();
@@ -754,7 +764,7 @@ function PIPage() {
 
   const filtered = pis.filter((pi) => {
     const s = search.toLowerCase();
-    const embLabel = embarqueLabel(embarquesMap[pi.embarque_id]).toLowerCase();
+    const embLabel = (embarqueLabel(embarquesMap[pi.embarque_id]) || (aereoPorPI[pi.id] ? aereoPorPI[pi.id].nome : '')).toLowerCase();
     const masterId = pi.numero_cotacao != null ? window.MasterIdEngine.etapaId('cotacao', pi.numero_cotacao).toLowerCase() : '';
     const matchSearch = !s || (pi.numero_pi || '').toLowerCase().includes(s) || (pi.fornecedor || '').toLowerCase().includes(s) || embLabel.includes(s) || masterId.includes(s) || String(pi.numero_cotacao ?? '').includes(s);
     const matchStatus = filterStatus === 'Todos' || pi.status === filterStatus;
@@ -770,7 +780,7 @@ function PIPage() {
     valorTotal: (pi) => (pi.valor_total != null ? Number(pi.valor_total) : null),
     itens: (pi) => (pi.itens || []).length,
     percPaga: (pi) => (pi.valor_total ? (window.PIStore.calcValorQuitado(pi) / pi.valor_total) * 100 : 0),
-    embarque: (pi) => embarqueLabel(embarquesMap[pi.embarque_id]),
+    embarque: (pi) => embarqueLabel(embarquesMap[pi.embarque_id]) || (aereoPorPI[pi.id] ? aereoPorPI[pi.id].nome : ''),
   });
 
   return (
@@ -837,7 +847,9 @@ function PIPage() {
                   <td className="cell-money">{pi.valor_total ? window.PIStore.fmtMoeda(pi.valor_total, pi.moeda) : '—'}</td>
                   <td>{itens.length}</td>
                   <td>{fmtNum(percPaga)}%</td>
-                  <td>{embarque ? <span className="small">{embarqueLabel(embarque)}</span> : <span className="muted small">Não vinculada</span>}</td>
+                  <td>{embarque ? <span className="small">{embarqueLabel(embarque)}</span>
+                    : aereoPorPI[pi.id] ? <span className="small" title="Vínculo feito em Embarques Aéreo">✈ {aereoPorPI[pi.id].nome}</span>
+                    : <span className="muted small">Não vinculada</span>}</td>
                   <td>
                     <div className="row gap-1">
                       <Button variant="ghost" size="sm" icon="edit" title="Editar" onClick={() => abrirEditar(pi)}/>
@@ -852,7 +864,7 @@ function PIPage() {
         </table>
       </div>
 
-      {vincular && <PIModalVincularEmbarque pi={vincular} embarques={embarques} onClose={fecharModal} onSaved={reload}/>}
+      {vincular && <PIModalVincularEmbarque pi={vincular} embarques={embarques} aereo={aereoPorPI[vincular.id]} onClose={fecharModal} onSaved={reload}/>}
     </div>
   );
 }
