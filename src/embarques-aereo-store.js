@@ -90,6 +90,19 @@
     return { porEmbarque, porPI };
   }
 
+  /* Só leitura, usada pela tela de P.I.: { pi_id: { id, nome, regime } } com o embarque aéreo (não excluído) de cada P.I. */
+  async function mapaPIparaEmbarque() {
+    const embs = await listarTodas();
+    const porId = Object.fromEntries(embs.map((e) => [e.id, e]));
+    const vinculos = await listarVinculos(embs.map((e) => e.id));
+    const mapa = {};
+    vinculos.forEach((v) => {
+      const e = porId[v.embarque_id];
+      if (e) mapa[v.pi_id] = { id: e.id, nome: e.nome || e.nome_embarque || 'Embarque aéreo', regime: e.regime };
+    });
+    return mapa;
+  }
+
   async function sincronizarVinculos(c, embarqueId, piIds) {
     const quer = Array.from(new Set((piIds || []).filter(Boolean)));
     const { data: atuais, error: e0 } = await c.from('embarques_aereos_pi').select('pi_id').eq('embarque_id', embarqueId);
@@ -178,6 +191,6 @@
   }
 
   window.EmbarquesAereoStore = {
-    listarTodas, listarVinculos, listarPIs, indexarVinculos, criar, atualizar, arquivar, excluir, uploadAnexoCotacao, listarTransportadoras,
+    listarTodas, listarVinculos, listarPIs, indexarVinculos, mapaPIparaEmbarque, criar, atualizar, arquivar, excluir, uploadAnexoCotacao, listarTransportadoras,
   };
 }());
