@@ -783,7 +783,10 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       const linhas = C.linhasDoPedido(itens, decisoesAtuais, respostasMap, convites);
       if (!linhas.length) { window.toast?.('Ainda não há quantidades decididas para baixar.', 'warning'); return; }
       if (sujo) window.toast?.('Atenção: o arquivo inclui quantidades que você ainda não salvou.', 'warning');
-      if (formato === 'xlsx') await window.CotacoesVarejoExport.baixarExcel(lote, linhas); else window.CotacoesVarejoExport.baixarPDF(lote, linhas);
+      const comLinha = new Set(linhas.map((l) => l.fornecedor + '|' + l.moeda));
+      const semPedido = (convites || []).filter((c) => c.status === 'respondido' && !c.removido_em && !comLinha.has((c.fornecedor_nome || '') + '|' + String(c.moeda || 'USD').toUpperCase()))
+        .map((c) => ({ fornecedor: c.fornecedor_nome || '', moeda: String(c.moeda || 'USD').toUpperCase() }));
+      if (formato === 'xlsx') await window.CotacoesVarejoExport.baixarExcel(lote, linhas, semPedido); else window.CotacoesVarejoExport.baixarPDF(lote, linhas, semPedido);
     } catch (e) { window.toast?.('Não consegui gerar o arquivo: ' + ((e && e.message) || e), 'error'); }
   };
 

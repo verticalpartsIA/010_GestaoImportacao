@@ -49,7 +49,7 @@
     usados.add(n.toLowerCase()); return n;
   }
 
-  async function baixarExcel(lote, linhas) {
+  async function baixarExcel(lote, linhas, semPedido) {
     const ExcelJS = await carregarExcelJS();
     const wb = new ExcelJS.Workbook(); wb.creator = 'VP Gestão'; wb.created = new Date();
     const grupos = porFornecedor(linhas);
@@ -71,10 +71,20 @@
     wsG.addRow([]);
     const tm = totaisPorMoeda(grupos);
     Object.keys(tm).forEach((m) => { const r = wsG.addRow(['TOTAL ' + m, m, '', '', '', '', '', '', tm[m]]); r.font = { bold: true }; r.getCell(9).numFmt = '#,##0.00'; });
+    const sp = semPedido || [];
+    if (sp.length) {
+      wsG.addRow([]);
+      const rt = wsG.addRow(['Respondeu a cotação, mas SEM quantidade decidida (fora do pedido):']); rt.font = { bold: true, color: { argb: 'FFB45309' } };
+      sp.forEach((f) => wsG.addRow([f.fornecedor, f.moeda]));
+    }
     grupos.forEach((g) => {
       const ws = wb.addWorksheet(nomeAba(g.fornecedor, usados)); estiloCab(ws);
       g.linhas.forEach((l) => addLinha(ws, l));
       ws.addRow([]); const r = ws.addRow(['TOTAL ' + g.moeda, g.moeda, '', '', '', '', '', '', g.total]); r.font = { bold: true }; r.getCell(9).numFmt = '#,##0.00';
+    });
+    sp.forEach((f) => {
+      const ws = wb.addWorksheet(nomeAba(f.fornecedor, usados)); estiloCab(ws);
+      ws.addRow(['Este fornecedor respondeu a cotação, mas nenhuma quantidade foi decidida para ele — não entra no pedido.']).font = { italic: true, color: { argb: 'FFB45309' } };
     });
     const buf = await wb.xlsx.writeBuffer();
     baixarBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nomeArquivo(lote, 'xlsx'));
@@ -82,7 +92,7 @@
 
   const fmt = (n, d) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-  function baixarPDF(lote, linhas) {
+  function baixarPDF(lote, linhas, semPedido) {
     const J = window.jspdf && window.jspdf.jsPDF; if (!J) throw new Error('O gerador de PDF não carregou — recarregue a página.');
     const doc = new J({ orientation: 'landscape', unit: 'mm', format: 'a4' });
     const W = 297; const H = 210; const M = 10; const topo = 18; const base = H - 12;
@@ -117,6 +127,7 @@
       doc.setFont('helvetica', 'bold'); doc.text('TOTAL ' + g.moeda + ': ' + fmt(g.total, 2), W - M, y + 1, { align: 'right' }); y += 9;
     });
     if (y + 12 > base) novaPag();
+    if ((semPedido || []).length) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text('Respondeu, mas sem quantidade decidida (fora do pedido): ' + semPedido.map((f) => f.fornecedor).join('; '), M, y, { maxWidth: W - 2 * M }); y += 8; }
     const tm = totaisPorMoeda(grupos); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
     doc.text('Total do pedido: ' + Object.keys(tm).map((m) => m + ' ' + fmt(tm[m], 2)).join('  +  '), M, y);
     rodape();
