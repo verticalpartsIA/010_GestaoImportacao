@@ -785,7 +785,16 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       if (sujo) window.toast?.('Atenção: o arquivo inclui quantidades que você ainda não salvou.', 'warning');
       const comLinha = new Set(linhas.map((l) => l.fornecedor + '|' + l.moeda));
       const semPedido = (convites || []).filter((c) => c.status === 'respondido' && !c.removido_em && !comLinha.has((c.fornecedor_nome || '') + '|' + String(c.moeda || 'USD').toUpperCase()))
-        .map((c) => ({ fornecedor: c.fornecedor_nome || '', moeda: String(c.moeda || 'USD').toUpperCase() }));
+        .map((c) => {
+          const moeda = String(c.moeda || 'USD').toUpperCase();
+          const ls = (itens || []).map((it) => {
+            const r = respostasMap && respostasMap[c.id + '|' + it.id]; if (!r) return null;
+            const q = Number(it.quantidade_pedida) || 0; const pf = C.precoNaQuantidade(r.faixas, q > 0 ? q : 1); const preco = pf ? pf.preco : 0;
+            return { fornecedor: c.fornecedor_nome || '', moeda, codigo: it.codigo, descricao: it.descricao || '', unidade: it.unidade || '', medida: Number(it.medida) > 0 ? Number(it.medida) : null, medida_unidade: Number(it.medida) > 0 ? (it.medida_unidade || 'm') : '', quantidade: q, preco, total: preco * q,
+              prazo: r.lead_time_dias != null ? r.lead_time_dias : null, exige_certificado: !!it.exige_certificado, tem_certificado: !!(r.tem_certificado || r.certificado_url), semPreco: !pf };
+          }).filter(Boolean);
+          return { fornecedor: c.fornecedor_nome || '', moeda, linhas: ls };
+        });
       if (formato === 'xlsx') await window.CotacoesVarejoExport.baixarExcel(lote, linhas, semPedido); else window.CotacoesVarejoExport.baixarPDF(lote, linhas, semPedido);
     } catch (e) { window.toast?.('Não consegui gerar o arquivo: ' + ((e && e.message) || e), 'error'); }
   };

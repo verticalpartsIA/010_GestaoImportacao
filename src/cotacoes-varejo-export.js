@@ -84,7 +84,8 @@
     });
     sp.forEach((f) => {
       const ws = wb.addWorksheet(nomeAba(f.fornecedor, usados)); estiloCab(ws);
-      ws.addRow(['Este fornecedor respondeu a cotação, mas nenhuma quantidade foi decidida para ele — não entra no pedido.']).font = { italic: true, color: { argb: 'FFB45309' } };
+      ws.addRow(['Respondeu a cotação, mas nenhuma quantidade foi decidida para ele — não entra no pedido. Abaixo: o que ele cotou (quantidade = a pedida no lote; sem totais).']).font = { italic: true, color: { argb: 'FFB45309' } };
+      (f.linhas || []).forEach((l) => addLinha(ws, l));
     });
     const buf = await wb.xlsx.writeBuffer();
     baixarBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nomeArquivo(lote, 'xlsx'));
