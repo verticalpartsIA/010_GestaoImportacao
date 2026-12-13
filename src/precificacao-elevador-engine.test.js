@@ -24,6 +24,31 @@ test('creditoElegivel — PIS/COFINS: só Lucro Real aproveita crédito (não-cu
   assert.equal(E.creditoElegivel('Simples', 'cofins'), false);
 });
 
+test('creditoElegivel — Presumido ganha crédito de PIS/COFINS só a partir da data de vigência', () => {
+  const o = (dataRef) => ({ dataRef, aPartirDe: '2027-01-01' });
+  assert.equal(E.creditoElegivel('Presumido', 'pis', o('2026-12-31')), false);
+  assert.equal(E.creditoElegivel('Presumido', 'pis', o('2027-01-01')), true);
+  assert.equal(E.creditoElegivel('Presumido', 'cofins', o('2027-06-15')), true);
+  assert.equal(E.creditoElegivel('Presumido', 'pis', { dataRef: '2027-06-15' }), false, 'sem data de vigência = comportamento antigo');
+  assert.equal(E.creditoElegivel('Presumido', 'pis', { aPartirDe: '2027-01-01' }), false, 'sem data de referência = comportamento antigo');
+  assert.equal(E.creditoElegivel('Simples', 'pis', o('2027-06-15')), false, 'Simples nunca aproveita');
+  assert.equal(E.creditoElegivel('Real', 'pis', o('2020-01-01')), true);
+});
+
+test('calcular — Presumido após a vigência abate PIS/COFINS da importação do custo; antes dela nada muda', () => {
+  const base = { vmleUsd: 100000, txCambial: 5, markUpPct: 0.3,
+    parametros: { regimeTributario: 'Presumido', icmsImportacaoPct: 0.12, iiImportacaoPct: 0.2, pisImportacaoPct: 0.021, cofinsImportacaoPct: 0.1025,
+      pisVendaPct: 0.0065, cofinsVendaPct: 0.03, icmsVendaPct: 0.04, creditoPisCofinsPresumidoAPartirDe: '2027-01-01' } };
+  const antes = E.calcular({ ...base, dataReferencia: '2026-12-13' });
+  const semData = E.calcular({ ...base, parametros: { ...base.parametros, creditoPisCofinsPresumidoAPartirDe: undefined }, dataReferencia: '2027-03-01' });
+  const depois = E.calcular({ ...base, dataReferencia: '2027-03-01' });
+  closeTo(antes.importacao.custoTotalMercadorias, semData.importacao.custoTotalMercadorias, 0.001, 'antes da vigência = sem data configurada');
+  const credito = depois.importacao.pis + depois.importacao.cofins;
+  assert.ok(credito > 0);
+  closeTo(antes.importacao.custoTotalMercadorias - depois.importacao.custoTotalMercadorias, credito, 0.01, 'custo cai exatamente o PIS+COFINS da importação');
+  closeTo(depois.importacao.creditos - antes.importacao.creditos, credito, 0.01, 'U34 sobe o mesmo valor');
+});
+
 test('calcular — entradas todas zeradas não quebra nem gera NaN', () => {
   const out = E.calcular({ parametros: {} });
   assert.equal(out.precificacao.precoVendaProposta, 0);

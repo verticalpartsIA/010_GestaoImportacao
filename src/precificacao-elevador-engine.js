@@ -9,11 +9,23 @@
 (function () {
   'use strict';
 
-  function creditoElegivel(regime, tipo) {
+  /* PIS/COFINS no Presumido (13/12/2026, pedido do Financeiro): a partir de uma data de vigência
+     (padrão do parâmetro: 01/01/2027, CBS não cumulativa — LC 214/2025, a confirmar com o contador)
+     o Presumido também aproveita crédito. `opts` = { dataRef, aPartirDe }, datas 'AAAA-MM-DD'.
+     Sem as duas datas o comportamento é o de sempre (só Real aproveita). */
+  function datasValidas(opts) {
+    const re = /^\d{4}-\d{2}-\d{2}/;
+    return !!(opts && re.test(String(opts.dataRef || '')) && re.test(String(opts.aPartirDe || '')));
+  }
+  function creditoElegivel(regime, tipo, opts) {
     // ICMS/IPI: qualquer regime exceto Simples aproveita crédito.
-    // PIS/COFINS: só Lucro Real aproveita crédito (regime não-cumulativo).
     if (tipo === 'icms' || tipo === 'ipi') return regime !== 'Simples';
-    return regime === 'Real';
+    // PIS/COFINS: Lucro Real sempre; Presumido só a partir da data de vigência.
+    if (regime === 'Real') return true;
+    if (regime === 'Presumido' && datasValidas(opts)) {
+      return String(opts.dataRef).slice(0, 10) >= String(opts.aPartirDe).slice(0, 10);
+    }
+    return false;
   }
 
   /* inputs = {
@@ -28,11 +40,13 @@
          iiImportacaoPct, icmsVendaPct, ipiVendaPct, pisVendaPct, cofinsVendaPct, irpjVendaPct, csllVendaPct,
          irpjAdicionalPct, impostosPagarServicosPct, markUpPct, comissaoConsultoriaPct, comissaoVendedorPct,
          comissaoIndicacaoPct },
+       dataReferencia ('AAAA-MM-DD', opcional; com parametros.creditoPisCofinsPresumidoAPartirDe liga o crédito de PIS/COFINS no Presumido),
        difalCustoRs (0 se não aplicável ou se responsabilidade é do cliente),
      } */
   function calcular(inputs) {
     const p = inputs.parametros || {};
     const regime = p.regimeTributario || 'Presumido';
+    const credOpts = { dataRef: inputs.dataReferencia, aPartirDe: p.creditoPisCofinsPresumidoAPartirDe };
 
     // ---------- Despesas de importação (D6:D13) ----------
     const D6_vmleUsd = Number(inputs.vmleUsd) || 0;
@@ -114,8 +128,8 @@
     const U34_creditos =
       (creditoElegivel(regime, 'icms') ? S30_icms : 0) +
       (creditoElegivel(regime, 'ipi') ? S25_ipi : 0) +
-      (creditoElegivel(regime, 'pis') ? S26_pis : 0) +
-      (creditoElegivel(regime, 'cofins') ? S27_cofins : 0);
+      (creditoElegivel(regime, 'pis', credOpts) ? S26_pis : 0) +
+      (creditoElegivel(regime, 'cofins', credOpts) ? S27_cofins : 0);
 
     const U35_custoTotalMercadorias = M30_bcICMS - U34_creditos;
     const quantidadeEquipamentos = Number(inputs.quantidadeEquipamentos) || 1;
