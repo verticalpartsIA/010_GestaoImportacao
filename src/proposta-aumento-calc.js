@@ -233,7 +233,10 @@
     if (!mudou) return { mudou: false, valores: v, propostaAtendida: null, atendidos: [], total, totalAnterior };
 
     const pg = refazerPagamento(d, v, valoresNovos, total, por, quando, O, atendidos);
-    return { mudou: true, valores: { itens, parcelas: pg.parcelas, formaTipo: pg.formaTipo, qtdParcelas: pg.qtdParcelas, forma: pg.forma }, propostaAtendida: pg.propostaAtendida, atendidos, total, totalAnterior };
+    const valoresSaida = { itens, parcelas: pg.parcelas, formaTipo: pg.formaTipo, qtdParcelas: pg.qtdParcelas, forma: pg.forma };
+    /* CBS/IBS 2027 acompanham a Precificação: vêm as novas alíquotas ou somem as antigas. */
+    if (valoresNovos.reforma || v.reforma) valoresSaida.reforma = valoresNovos.reforma || null;
+    return { mudou: true, valores: valoresSaida, propostaAtendida: pg.propostaAtendida, atendidos, total, totalAnterior };
   }
 
   /* Parcelas (mesmo tipo e quantidade que a proposta já tinha, refeitas sobre o total novo) e o pedido de aumento/desconto
@@ -280,6 +283,7 @@
     const valores = { valorUnit, quantidade: String(qtd), parcelas: pg.parcelas, formaTipo: pg.formaTipo, qtdParcelas: pg.qtdParcelas, forma: pg.forma };
     /* A opção de entrega em 90 dias acompanha a Precificação: vem a nova ou some a antiga (nunca fica um preço de 90 dias velho). */
     if (valoresNovos.opcao90 || v.opcao90) valores.opcao90 = valoresNovos.opcao90 || null;
+    if (valoresNovos.reforma || v.reforma) valores.reforma = valoresNovos.reforma || null;
     return { mudou: true, valores, propostaAtendida: pg.propostaAtendida, atendidos, total, totalAnterior };
   }
 

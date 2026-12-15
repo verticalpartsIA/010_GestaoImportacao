@@ -663,6 +663,8 @@ function PreviewValoresTabelas({ data }) {
      riscado ao lado do atual — vem em `original` de linhasUnitarias. */
   const linhas = window.PropostaOpcoes ? window.PropostaOpcoes.linhasUnitarias(data) : [];
   const totalEq = linhas.reduce((s, l) => s + l.total, 0);
+  const tv = window.PropostaOpcoes ? window.PropostaOpcoes.totaisValores(data) : { reforma: null };
+  const pctRef = (x) => (((Number(x) || 0) * 100).toFixed(2).replace(".", ",")) + "%";
 
   return (
     <div className="pe__pdf">
@@ -686,6 +688,11 @@ function PreviewValoresTabelas({ data }) {
               </tr>
             ))}
             <tr className="pdf-total-row"><td>Total Equipamentos</td><td style={{ textAlign: "right" }}>{fmt(totalEq)}</td></tr>
+            {tv.reforma && (<>
+              <tr><td>(+) CBS ({pctRef(tv.reforma.cbsPct)}) — cobrada por fora do preço</td><td style={{ textAlign: "right" }}>{fmt(tv.cbs)}</td></tr>
+              <tr><td>(+) IBS ({pctRef(tv.reforma.ibsPct)}) — cobrado por fora do preço</td><td style={{ textAlign: "right" }}>{fmt(tv.ibs)}</td></tr>
+              <tr className="pdf-total-row"><td>Valor total da nota (preço + CBS/IBS)</td><td style={{ textAlign: "right" }}>{fmt(tv.totalNota)}</td></tr>
+            </>)}
           </tbody>
         </table>
 
