@@ -249,7 +249,9 @@
       const qtd = Number(v.qtdParcelas) || (Array.isArray(v.parcelas) && v.parcelas.length) || Number(valoresNovos && valoresNovos.qtdParcelas) || 5;
       qtdParcelas = qtd;
       forma = qtd > 1 ? `40% à vista e ${qtd - 1} parcela${qtd - 1 > 1 ? 's' : ''}` : '100% à vista';
-      parcelas = O && O.parcelasPadrao ? O.parcelasPadrao(qtd, total) : [];
+      /* Parcelas sobre o total da nota (preço + CBS/IBS) quando a Precificação traz `reforma` (decisão do Gelson, 15/12/2026). */
+      const base = O && O.totalNotaDe ? O.totalNotaDe(total, valoresNovos && valoresNovos.reforma) : total;
+      parcelas = O && O.parcelasPadrao ? O.parcelasPadrao(qtd, base) : [];
     }
     let propostaAtendida = null;
     if (d.aumentoPendente) {

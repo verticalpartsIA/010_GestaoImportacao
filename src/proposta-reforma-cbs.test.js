@@ -65,3 +65,25 @@ test('aplicarNovosValores: preço novo da Precificação leva as alíquotas nova
   const semReforma = Calc.aplicarNovosValores(atual, { quantidade: '1', valorUnit: '1100000,00' }, { opcoes: O });
   assert.equal(semReforma.valores.reforma, null);
 });
+
+test('parcelas: com CBS/IBS somam o total da nota (preço + CBS/IBS); sem CBS/IBS somam o preço', () => {
+  const p = montarPrefill(fontes({ modelos, precificacao: precif, importacao: { reformaAtiva: true } }, { cbs_pct: 0.104, ibs_pct: 0.001 })).elevador;
+  const soma = p.valores.parcelas.reduce((s, x) => s + Number(String(x.valor).replace(/\./g, '').replace(',', '.')), 0);
+  assert.equal(Math.round(soma * 100), 110500000, 'R$ 1.105.000,00 = R$ 1.000.000 + CBS 104.000 + IBS 1.000');
+  const q = montarPrefill(fontes({ modelos, precificacao: precif, importacao: { reformaAtiva: false } }, {})).elevador;
+  const somaQ = q.valores.parcelas.reduce((s, x) => s + Number(String(x.valor).replace(/\./g, '').replace(',', '.')), 0);
+  assert.equal(Math.round(somaQ * 100), 100000000);
+});
+
+test('totalNotaDe: sem reforma devolve o total; com reforma soma CBS e IBS', () => {
+  assert.equal(O.totalNotaDe(1000, null), 1000);
+  assert.equal(O.totalNotaDe(1000, { cbsSobrePreco: 0.104, ibsSobrePreco: 0.001 }), 1105);
+});
+
+test('sincronização de preço: parcelas refeitas somam o total da nota quando a Precificação traz reforma', () => {
+  const atual = { elevador: { valores: { quantidade: '1', valorUnit: '1000000,00', formaTipo: 'parcelado', qtdParcelas: 5, parcelas: [] } } };
+  const novos = { quantidade: '1', valorUnit: '1000000,00', reforma: { cbsPct: 0.104, ibsPct: 0.001, cbsSobrePreco: 0.104, ibsSobrePreco: 0.001 } };
+  const r = Calc.aplicarNovosValores({ elevador: { valores: { ...atual.elevador.valores, valorUnit: '900000,00' } } }, novos, { opcoes: O });
+  const soma = r.valores.parcelas.reduce((s, x) => s + Number(String(x.valor).replace(/\./g, '').replace(',', '.')), 0);
+  assert.equal(Math.round(soma * 100), 110500000);
+});

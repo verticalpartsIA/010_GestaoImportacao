@@ -397,6 +397,14 @@
     if (!(Number(r.cbsSobrePreco) > 0) && !(Number(r.ibsSobrePreco) > 0)) return null;
     return { cbsPct: Number(r.cbsPct) || 0, ibsPct: Number(r.ibsPct) || 0, cbsSobrePreco: Number(r.cbsSobrePreco), ibsSobrePreco: Number(r.ibsSobrePreco) };
   }
+  /* Valor sobre o qual as PARCELAS são calculadas (decisão do Gelson, 15/12/2026): o total da nota (preço + CBS/IBS) quando há
+     `reforma`; sem ela, o próprio total. `rf` = o que `reformaDe` devolve (ou o `valores.reforma` cru). */
+  function totalNotaDe(total, rf) {
+    const t = c2(total);
+    if (!rf) return t;
+    const cbs = Number(rf.cbsSobrePreco) || 0, ibs = Number(rf.ibsSobrePreco) || 0;
+    return c2(t + c2(t * cbs) + c2(t * ibs));
+  }
   function totaisValores(d, eq) {
     const totalEq = linhasUnitarias(d, eq).reduce((s, l) => s + l.total, 0);
     const rf = reformaDe(d, eq);
@@ -572,11 +580,11 @@
     if (v.formaTipo === 'parcelado' || (Array.isArray(v.parcelas) && v.parcelas.length)) {
       const total = totalOficial(nd, chave);
       const qtd = Number(v.qtdParcelas) || (v.parcelas || []).length || 5;
-      nv = { ...nv, parcelas: total > 0 && v.formaTipo !== 'vista' ? parcelasPadrao(qtd, total) : [] };
+      nv = { ...nv, parcelas: total > 0 && v.formaTipo !== 'vista' ? parcelasPadrao(qtd, totalNotaDe(total, reformaDe(nd, chave))) : [] };
       nd = { ...nd, [chave]: { ...nd[chave], valores: nv } };
     }
     return { data: nd };
   }
 
-  window.PropostaOpcoes = { semDifal, blocosCondicoes, itensNomeados, itensTexto, c2, textoBR, parcelasPadrao, TEXTOS, temOpcoes, temOpcao90, opcoes, aplicarEscolha, totalOficial, modalidadeEscolhida, ocultosDe, projetar, qtdVisiveis, podeOcultarMais, MINIMO_VISIVEIS, semEquipamentoVisivel, alternarOculto, montarOpcao90, linhasUnitarias, totaisValores, reformaDe, ordenarEspecs, resumoEquipamentos, paradasDe, modelosDistintos, linhasAcabamento, tipoChave, rotuloTipo, nomePerfil, faixaCodigos, perfisAcabamento, tituloPerfil, perfisConteudo, contagemPorTipo, resumoFornecimento, tituloEquipamentos, blocosAjustes, eqInfo, linhasEspecEscEst, resumoEscEst, linhasEspecificidades, blocosInstalacao, _num: num };
+  window.PropostaOpcoes = { semDifal, blocosCondicoes, itensNomeados, itensTexto, c2, textoBR, parcelasPadrao, TEXTOS, temOpcoes, temOpcao90, opcoes, aplicarEscolha, totalOficial, modalidadeEscolhida, ocultosDe, projetar, qtdVisiveis, podeOcultarMais, MINIMO_VISIVEIS, semEquipamentoVisivel, alternarOculto, montarOpcao90, linhasUnitarias, totaisValores, reformaDe, totalNotaDe, ordenarEspecs, resumoEquipamentos, paradasDe, modelosDistintos, linhasAcabamento, tipoChave, rotuloTipo, nomePerfil, faixaCodigos, perfisAcabamento, tituloPerfil, perfisConteudo, contagemPorTipo, resumoFornecimento, tituloEquipamentos, blocosAjustes, eqInfo, linhasEspecEscEst, resumoEscEst, linhasEspecificidades, blocosInstalacao, _num: num };
 }());

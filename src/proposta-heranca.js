@@ -552,7 +552,8 @@
         valores.formaTipo = 'parcelado';
         valores.qtdParcelas = QTD_PADRAO;
         valores.forma = `40% à vista e ${restCount} parcelas`;
-        valores.parcelas = window.PropostaOpcoes.parcelasPadrao(QTD_PADRAO, totalComDifal);
+        // Parcelas sobre o total da nota (preço + CBS/IBS) quando o modelo 2027 está ativo (decisão do Gelson, 15/12/2026).
+        valores.parcelas = window.PropostaOpcoes.parcelasPadrao(QTD_PADRAO, window.PropostaOpcoes.totalNotaDe(totalComDifal, valores.reforma));
       }
     }
 

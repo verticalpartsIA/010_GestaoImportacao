@@ -1020,7 +1020,9 @@ function S_Valores({ d, set, eq, recordId, travada }) {
     : temItens
     ? v.itens.reduce((s, it) => s + (parseFloat((it.valorUnit || "0").toString().replace(/\./g, "").replace(",", ".")) || 0) * (Number(it.quantidade) || 1), 0)
     : qtd * unit;
-  const totalDifal = totalEq; // nome histórico: é o total da proposta
+  /* Nome histórico: é o valor sobre o qual as parcelas são calculadas. Com CBS/IBS (modelo 2027) é o total da nota,
+     preço + CBS/IBS (decisão do Gelson, 15/12/2026); sem elas, o total dos equipamentos. */
+  const totalDifal = O && O.totalNotaDe ? O.totalNotaDe(totalEq, O.reformaDe(d, eq)) : totalEq;
   /* Parcelas eram digitadas aqui mas a soma delas nunca aparecia nem era
      conferida contra o Total com DIFAL — vendedor só descobria a conta
      errada depois, olhando o PDF (achado real, 19/08). */
