@@ -960,6 +960,13 @@
       snapshotIcms = { ...snapshotBase, icms_venda_pct: icmsFallback, icms_venda_regra: { sem_regra: true, uf_destino: ufDestinoUp } };
     }
 
+    // Snapshots antigos não têm os campos da reforma (CBS/IBS 2027): completa com o padrão do sistema, sem sobrescrever o que já existe.
+    const camposReforma = ['reforma_a_partir_de', 'cbs_pct', 'ibs_pct', 'cbs_na_base_icms'];
+    if (camposReforma.some((k) => snapshotIcms[k] === undefined || snapshotIcms[k] === null)) {
+      const pf = await listarParametrosFiscais();
+      snapshotIcms = { ...snapshotIcms };
+      camposReforma.forEach((k) => { if ((snapshotIcms[k] === undefined || snapshotIcms[k] === null) && pf[k] !== undefined) snapshotIcms[k] = pf[k]; });
+    }
     const { baseInputs, params, qtdEquipamentos } = montarBaseInputs({ ...pz, parametros_fiscais_snapshot: snapshotIcms });
 
     // 1ª passada — sem DIFAL, só pra ter um "Valor da Operação" de referência.

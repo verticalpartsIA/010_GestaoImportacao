@@ -947,6 +947,7 @@ function PrecificacaoElevadorDetalhe({ id, onVoltar, setRoute, setSubsel }) {
     itens_instalacao_montagem: pz.itens_instalacao_montagem, containers: pz.containers,
     itens_despesas_extras: pz.itens_despesas_extras, percentual_servicos: pz.percentual_servicos,
     modelos: pz.modelos, parametros_fiscais_snapshot: pz.parametros_fiscais_snapshot,
+    data_chegada_prevista: pz.data_chegada_prevista || null,
     mark_up_pct: pz.mark_up_pct, mark_up_pct_expresso: pz.mark_up_pct_expresso ?? null, comissao_consultoria_pct: pz.comissao_consultoria_pct,
     comissao_vendedor_pct: pz.comissao_vendedor_pct, comissao_indicacao_pct: pz.comissao_indicacao_pct,
     modo_formacao_preco: 'planilha', margem_desejada_pct: pz.margem_desejada_pct,
@@ -1388,6 +1389,12 @@ function PrecificacaoElevadorDetalhe({ id, onVoltar, setRoute, setSubsel }) {
             </PZField>
           )}
           <PZField label="Siscomex (R$)"><PZCurrencyInput moeda="BRL" value={pz.siscomex_rs} onChange={set('siscomex_rs')}/></PZField>
+          <PZField label="Data prevista de chegada (NF de entrada)">
+            <input className="input" type="date" value={pz.data_chegada_prevista || ''} onChange={(e) => set('data_chegada_prevista')(e.target.value || null)}/>
+            <div className="small muted" style={{ marginTop: 4 }}>
+              A partir de {params.reforma_a_partir_de ? new Date(params.reforma_a_partir_de + 'T12:00:00').toLocaleDateString('pt-BR') : '01/01/2027'} o cálculo usa CBS/IBS (crédito integral na importação, cobradas por fora na venda) em vez de PIS/COFINS. Sem data, vale o cálculo antigo.
+            </div>
+          </PZField>
           <PZField label="Câmbio (R$/US$)" obrigatorio faltando={f('tx_cambial')}>
             <PZInput type="number" value={pz.tx_cambial} onChange={set('tx_cambial')}/>
             {cambioForaFaixa && <div style={{ color: '#991b1b', fontSize: 11, marginTop: 4 }}>Fora da faixa {CAMBIO_MIN}–{CAMBIO_MAX}. Confira se não digitou aqui um valor de taxa/frete.</div>}
@@ -1612,6 +1619,13 @@ function PrecificacaoElevadorDetalhe({ id, onVoltar, setRoute, setSubsel }) {
             <PZField label="IPI importação (%)"><PZPercentInput value={params.ipi_importacao_pct} onChange={setParam('ipi_importacao_pct')}/></PZField>
             <PZField label="PIS importação (%)"><PZPercentInput value={params.pis_importacao_pct} onChange={setParam('pis_importacao_pct')}/></PZField>
             <PZField label="COFINS importação (%)"><PZPercentInput value={params.cofins_importacao_pct} onChange={setParam('cofins_importacao_pct')}/></PZField>
+            <PZField label="CBS (%) — 2027 em diante"><PZPercentInput value={params.cbs_pct} onChange={setParam('cbs_pct')}/></PZField>
+            <PZField label="IBS (%) — 2027 em diante"><PZPercentInput value={params.ibs_pct} onChange={setParam('ibs_pct')}/></PZField>
+            <PZField label="CBS/IBS entram na base do ICMS da importação?">
+              <select className="input" value={params.cbs_na_base_icms ? 'S' : 'N'} onChange={(e) => setParam('cbs_na_base_icms')(e.target.value === 'S')}>
+                <option value="N">Não</option><option value="S">Sim</option>
+              </select>
+            </PZField>
             <PZField label="II importação (%)"><PZPercentInput value={params.ii_importacao_pct} onChange={setParam('ii_importacao_pct')}/></PZField>
             <PZField label="ICMS venda (%)"><PZPercentInput value={params.icms_venda_pct} onChange={setParam('icms_venda_pct')}/></PZField>
             <PZField label="PIS venda (%)"><PZPercentInput value={params.pis_venda_pct} onChange={setParam('pis_venda_pct')}/></PZField>
@@ -1668,6 +1682,14 @@ function PrecificacaoElevadorDetalhe({ id, onVoltar, setRoute, setSubsel }) {
                   onCeo={(patch) => setPz((p) => { const novo = { ...(p.valores_sugeridos_ceo || {}) }; Object.keys(patch).forEach((k) => { if (patch[k] == null) delete novo[k]; else novo[k] = patch[k]; }); return { ...p, valores_sugeridos_ceo: novo }; })}
                   onAplicar={(campo, valor) => { set(campo)(valor); window.toast?.('Alavanca ajustada — clique em Calcular para refazer o preço.', 'info'); }}/>
               <div><span className="up-eyebrow muted">{quantidadeEquipamentos > 1 ? 'Total da cotação — soma dos equipamentos acima' : 'Preço de venda total'}</span><div className="cell-money" style={{ fontSize: 20, fontWeight: 800 }}>{fmtBRL2(resultadoV2.precificacao.precoVendaProposta)}</div></div>
+              {resultadoV2.importacao && resultadoV2.importacao.reformaAtiva && (
+                <div className="row gap-3" style={{ flexWrap: 'wrap' }}>
+                  <div><span className="up-eyebrow muted">(+) CBS cobrada por fora</span><div className="cell-money" style={{ fontSize: 15 }}>{fmtBRL2(resultadoV2.precificacao.cbsVendaRs)}</div></div>
+                  <div><span className="up-eyebrow muted">(+) IBS cobrado por fora</span><div className="cell-money" style={{ fontSize: 15 }}>{fmtBRL2(resultadoV2.precificacao.ibsVendaRs)}</div></div>
+                  <div><span className="up-eyebrow muted">Valor total da nota (preço + CBS/IBS)</span><div className="cell-money" style={{ fontSize: 18, fontWeight: 800 }}>{fmtBRL2(resultadoV2.precificacao.valorTotalNotaRs)}</div></div>
+                  <p className="small muted" style={{ flexBasis: '100%', margin: 0 }}>Modelo 2027: PIS/COFINS não existem; CBS/IBS são cobradas do cliente por fora do preço e creditadas na importação (não entram no lucro).</p>
+                </div>
+              )}
               {/* 19/10/2026 — pedido do Financeiro: o total se divide em Equipamento e Mão de obra (serviços), pelo "% de Serviços" aplicado. */}
               <div className="row gap-3">
                 <div><span className="up-eyebrow muted">Equipamento ({fmtPct2(1 - (Number(pz.percentual_servicos) || 0))})</span><div className="cell-money" style={{ fontSize: 16 }}>{fmtBRL2(resultadoV2.precificacao.precoVendaProduto)}</div></div>
