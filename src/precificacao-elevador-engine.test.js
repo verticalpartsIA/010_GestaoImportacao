@@ -24,29 +24,58 @@ test('creditoElegivel — PIS/COFINS: só Lucro Real aproveita crédito (não-cu
   assert.equal(E.creditoElegivel('Simples', 'cofins'), false);
 });
 
-test('creditoElegivel — Presumido ganha crédito de PIS/COFINS só a partir da data de vigência', () => {
-  const o = (dataRef) => ({ dataRef, aPartirDe: '2027-01-01' });
-  assert.equal(E.creditoElegivel('Presumido', 'pis', o('2026-12-31')), false);
-  assert.equal(E.creditoElegivel('Presumido', 'pis', o('2027-01-01')), true);
-  assert.equal(E.creditoElegivel('Presumido', 'cofins', o('2027-06-15')), true);
-  assert.equal(E.creditoElegivel('Presumido', 'pis', { dataRef: '2027-06-15' }), false, 'sem data de vigência = comportamento antigo');
-  assert.equal(E.creditoElegivel('Presumido', 'pis', { aPartirDe: '2027-01-01' }), false, 'sem data de referência = comportamento antigo');
-  assert.equal(E.creditoElegivel('Simples', 'pis', o('2027-06-15')), false, 'Simples nunca aproveita');
-  assert.equal(E.creditoElegivel('Real', 'pis', o('2020-01-01')), true);
+test('reformaAtiva — liga só quando a chegada prevista é >= à vigência; sem as duas datas = modelo antigo', () => {
+  assert.equal(E.reformaAtiva('2026-12-31', '2027-01-01'), false);
+  assert.equal(E.reformaAtiva('2027-01-01', '2027-01-01'), true);
+  assert.equal(E.reformaAtiva('2027-06-15', '2027-01-01'), true);
+  assert.equal(E.reformaAtiva('', '2027-01-01'), false);
+  assert.equal(E.reformaAtiva('2027-06-15', undefined), false);
 });
 
-test('calcular — Presumido após a vigência abate PIS/COFINS da importação do custo; antes dela nada muda', () => {
-  const base = { vmleUsd: 100000, txCambial: 5, markUpPct: 0.3,
-    parametros: { regimeTributario: 'Presumido', icmsImportacaoPct: 0.12, iiImportacaoPct: 0.2, pisImportacaoPct: 0.021, cofinsImportacaoPct: 0.1025,
-      pisVendaPct: 0.0065, cofinsVendaPct: 0.03, icmsVendaPct: 0.04, creditoPisCofinsPresumidoAPartirDe: '2027-01-01' } };
-  const antes = E.calcular({ ...base, dataReferencia: '2026-12-13' });
-  const semData = E.calcular({ ...base, parametros: { ...base.parametros, creditoPisCofinsPresumidoAPartirDe: undefined }, dataReferencia: '2027-03-01' });
-  const depois = E.calcular({ ...base, dataReferencia: '2027-03-01' });
-  closeTo(antes.importacao.custoTotalMercadorias, semData.importacao.custoTotalMercadorias, 0.001, 'antes da vigência = sem data configurada');
-  const credito = depois.importacao.pis + depois.importacao.cofins;
-  assert.ok(credito > 0);
-  closeTo(antes.importacao.custoTotalMercadorias - depois.importacao.custoTotalMercadorias, credito, 0.01, 'custo cai exatamente o PIS+COFINS da importação');
-  closeTo(depois.importacao.creditos - antes.importacao.creditos, credito, 0.01, 'U34 sobe o mesmo valor');
+/* Caso da planilha do Financeiro "Precificação 2027 – Elevador Reforma Tributária" (aba Cálculo 2027, valores calculados pelo Excel):
+   4 × US$ 10.000 + 1 × US$ 18.000, câmbio 5,69, frete US$ 18.858,40, II 20%, ICMS imp. 12%, CBS 11,2% + IBS 0,1% (alíquotas da planilha,
+   só para reproduzir os números dela; o padrão do sistema é CBS 10,4%), mark-up 50,5%, IRPJ efetivo 2,2%, CSLL efetiva 1,188%, ICMS venda 4%. */
+const PLANILHA_2027 = {
+  vmleUsd: 58000, seguroUsd: 0, freteSeguroCapataziaUsd: 18858.4, siscomexRs: 214.5, txCambial: 5.69, outrasDespesasImportacaoRs: 0,
+  quantidadeEquipamentos: 5, percentualServicos: 0, markUpPct: 0.505, dataReferencia: '2027-03-01',
+  parametros: { regimeTributario: 'Presumido', icmsImportacaoPct: 0.12, iiImportacaoPct: 0.2, ipiImportacaoPct: 0, pisImportacaoPct: 0.021, cofinsImportacaoPct: 0.1025,
+    icmsVendaPct: 0.04, pisVendaPct: 0.0065, cofinsVendaPct: 0.03, irpjVendaPct: 0.022, csllVendaPct: 0.01188, irpjAdicionalPct: 0,
+    reformaAPartirDe: '2027-01-01', cbsPct: 0.112, ibsPct: 0.001, cbsNaBaseIcms: false },
+};
+
+test('calcular — modelo CBS/IBS 2027 reproduz a planilha do Financeiro (custo, preço sem CBS, CBS/IBS por fora, total da nota)', () => {
+  const r = E.calcular(PLANILHA_2027);
+  assert.equal(r.importacao.reformaAtiva, true);
+  closeTo(r.importacao.cbs, 59761.86, 0.01, 'CBS importação (C56)');
+  closeTo(r.importacao.ibs, 533.59, 0.01, 'IBS importação (C57)');
+  closeTo(r.importacao.custoTotalMercadorias, 533587.999, 0.01, 'custo da mercadoria (C63): CBS/IBS creditadas integralmente');
+  closeTo(r.precificacao.precoVendaProposta, 1267068.77, 0.01, 'preço sem CBS/IBS (C77)');
+  closeTo(r.precificacao.cbsVendaRs, 136235.23, 0.01, 'CBS na venda por fora (C79)');
+  closeTo(r.precificacao.ibsVendaRs, 1216.39, 0.01, 'IBS na venda por fora (C80)');
+  closeTo(r.precificacao.valorTotalNotaRs, 1404520.39, 0.01, 'valor total da nota (C81)');
+  assert.equal(Math.abs(r.precificacao.custosPisVenda), 0);
+  assert.equal(Math.abs(r.precificacao.custosCofinsVenda), 0);
+});
+
+test('calcular — antes da vigência (ou sem data) o modelo é o antigo, com PIS/COFINS e sem CBS/IBS', () => {
+  const antes = E.calcular({ ...PLANILHA_2027, dataReferencia: '2026-12-15' });
+  const semData = E.calcular({ ...PLANILHA_2027, dataReferencia: undefined });
+  for (const r of [antes, semData]) {
+    assert.equal(r.importacao.reformaAtiva, false);
+    assert.ok(r.importacao.pis > 0 && r.importacao.cofins > 0);
+    assert.equal(r.precificacao.cbsVendaRs, 0);
+    assert.equal(r.precificacao.valorTotalNotaRs, r.precificacao.precoVendaProposta);
+  }
+  closeTo(antes.precificacao.precoVendaProposta, semData.precificacao.precoVendaProposta, 0.001, 'mesma conta');
+});
+
+test('calcular — CBS/IBS na base do ICMS (opção) aumenta o ICMS, e o custo só sobe pelo ICMS não aproveitado; Simples não credita', () => {
+  const base = E.calcular(PLANILHA_2027);
+  const naBase = E.calcular({ ...PLANILHA_2027, parametros: { ...PLANILHA_2027.parametros, cbsNaBaseIcms: true } });
+  assert.ok(naBase.importacao.icms > base.importacao.icms);
+  closeTo(naBase.importacao.custoTotalMercadorias, base.importacao.custoTotalMercadorias, 0.01, 'crédito integral de ICMS e CBS: custo igual');
+  const simples = E.calcular({ ...PLANILHA_2027, parametros: { ...PLANILHA_2027.parametros, regimeTributario: 'Simples' } });
+  assert.ok(simples.importacao.custoTotalMercadorias > base.importacao.custoTotalMercadorias);
 });
 
 test('calcular — entradas todas zeradas não quebra nem gera NaN', () => {

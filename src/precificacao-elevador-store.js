@@ -512,6 +512,8 @@
       impostosPagarServicosPct: p.impostos_pagar_servicos_pct, markUpPct: p.mark_up_padrao_pct,
       comissaoConsultoriaPct: p.comissao_consultoria_pct, comissaoVendedorPct: p.comissao_vendedor_pct, comissaoIndicacaoPct: p.comissao_indicacao_pct,
       margemMinimaPct: p.margem_minima_pct,
+      // Reforma tributária 2027 (CBS/IBS). Colunas novas: ausentes = modelo antigo (PIS/COFINS).
+      reformaAPartirDe: p.reforma_a_partir_de, cbsPct: p.cbs_pct, ibsPct: p.ibs_pct, cbsNaBaseIcms: p.cbs_na_base_icms,
     };
   }
 
@@ -875,6 +877,8 @@
       markUpPct: pz.mark_up_pct, comissaoConsultoriaPct: pz.comissao_consultoria_pct,
       comissaoVendedorPct: pz.comissao_vendedor_pct, comissaoIndicacaoPct: pz.comissao_indicacao_pct,
       parametros: params,
+      // Chegada prevista do equipamento (NF de entrada) decide o modelo CBS/IBS de 2027; ausente = modelo antigo.
+      dataReferencia: pz.data_chegada_prevista || undefined,
     };
     return { baseInputs, params, qtdEquipamentos, divisor120 };
   }

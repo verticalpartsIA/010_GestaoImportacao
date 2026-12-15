@@ -9,23 +9,21 @@
 (function () {
   'use strict';
 
-  /* PIS/COFINS no Presumido (13/12/2026, pedido do Financeiro): a partir de uma data de vigência
-     (padrão do parâmetro: 01/01/2027, CBS não cumulativa — LC 214/2025, a confirmar com o contador)
-     o Presumido também aproveita crédito. `opts` = { dataRef, aPartirDe }, datas 'AAAA-MM-DD'.
-     Sem as duas datas o comportamento é o de sempre (só Real aproveita). */
-  function datasValidas(opts) {
-    const re = /^\d{4}-\d{2}-\d{2}/;
-    return !!(opts && re.test(String(opts.dataRef || '')) && re.test(String(opts.aPartirDe || '')));
-  }
-  function creditoElegivel(regime, tipo, opts) {
+  function creditoElegivel(regime, tipo) {
     // ICMS/IPI: qualquer regime exceto Simples aproveita crédito.
+    // PIS/COFINS (até 2026): só Lucro Real aproveita crédito (regime não-cumulativo).
+    // A partir de 2027 (reforma, ver `reformaAtiva`) PIS/COFINS deixam de existir e a CBS/IBS é creditada em qualquer regime exceto Simples.
     if (tipo === 'icms' || tipo === 'ipi') return regime !== 'Simples';
-    // PIS/COFINS: Lucro Real sempre; Presumido só a partir da data de vigência.
-    if (regime === 'Real') return true;
-    if (regime === 'Presumido' && datasValidas(opts)) {
-      return String(opts.dataRef).slice(0, 10) >= String(opts.aPartirDe).slice(0, 10);
-    }
-    return false;
+    return regime === 'Real';
+  }
+
+  /* Reforma tributária (15/12/2026, pedido do Financeiro; planilha "Precificação 2027"; alíquotas da Contabilidade).
+     Vale quando a data prevista de chegada do equipamento (NF de entrada) é >= à data de vigência. Datas 'AAAA-MM-DD'.
+     Sem as duas datas = modelo antigo (PIS/COFINS), nada muda. */
+  function reformaAtiva(dataRef, aPartirDe) {
+    const re = /^\d{4}-\d{2}-\d{2}/;
+    if (!re.test(String(dataRef || '')) || !re.test(String(aPartirDe || ''))) return false;
+    return String(dataRef).slice(0, 10) >= String(aPartirDe).slice(0, 10);
   }
 
   /* inputs = {
@@ -40,13 +38,15 @@
          iiImportacaoPct, icmsVendaPct, ipiVendaPct, pisVendaPct, cofinsVendaPct, irpjVendaPct, csllVendaPct,
          irpjAdicionalPct, impostosPagarServicosPct, markUpPct, comissaoConsultoriaPct, comissaoVendedorPct,
          comissaoIndicacaoPct },
-       dataReferencia ('AAAA-MM-DD', opcional; com parametros.creditoPisCofinsPresumidoAPartirDe liga o crédito de PIS/COFINS no Presumido),
+       dataReferencia ('AAAA-MM-DD' = chegada prevista; com parametros.reformaAPartirDe liga o modelo CBS/IBS de 2027: cbsPct, ibsPct, cbsNaBaseIcms),
        difalCustoRs (0 se não aplicável ou se responsabilidade é do cliente),
      } */
   function calcular(inputs) {
     const p = inputs.parametros || {};
     const regime = p.regimeTributario || 'Presumido';
-    const credOpts = { dataRef: inputs.dataReferencia, aPartirDe: p.creditoPisCofinsPresumidoAPartirDe };
+    const reforma = reformaAtiva(inputs.dataReferencia, p.reformaAPartirDe);
+    const cbsPct = reforma ? (Number(p.cbsPct) || 0) : 0;
+    const ibsPct = reforma ? (Number(p.ibsPct) || 0) : 0;
 
     // ---------- Despesas de importação (D6:D13) ----------
     const D6_vmleUsd = Number(inputs.vmleUsd) || 0;
@@ -107,31 +107,37 @@
     const S25_ipi = M25_bcIPI * P25_aliqIPI;
 
     const M26_bcPIS = S23_vmldRs;
-    const P26_aliqPIS = Number(p.pisImportacaoPct) || 0;
+    const P26_aliqPIS = reforma ? 0 : (Number(p.pisImportacaoPct) || 0);
     const S26_pis = M26_bcPIS * P26_aliqPIS;
 
     const M27_bcCOFINS = S23_vmldRs;
-    const P27_aliqCOFINS = Number(p.cofinsImportacaoPct) || 0;
+    const P27_aliqCOFINS = reforma ? 0 : (Number(p.cofinsImportacaoPct) || 0);
     const S27_cofins = M27_bcCOFINS * P27_aliqCOFINS;
 
     const S28_outrasBaseIcms = D9_siscomexRs + D11_afrmmRs + D13_outrasDespesasRs;
     const U29_totalAntesIcms = S23_vmldRs + S24_ii + S25_ipi + S26_pis + S27_cofins + S28_outrasBaseIcms;
+    // CBS/IBS na importação (2027): base = subtotal antes do ICMS; crédito integral; só entram na base do ICMS se p.cbsNaBaseIcms.
+    const cbsImportacaoRs = U29_totalAntesIcms * cbsPct;
+    const ibsImportacaoRs = U29_totalAntesIcms * ibsPct;
+    const cbsIbsNaBase = reforma && p.cbsNaBaseIcms ? (cbsImportacaoRs + ibsImportacaoRs) : 0;
+    const cbsIbsForaDaBase = reforma ? (cbsImportacaoRs + ibsImportacaoRs) - cbsIbsNaBase : 0;
 
     const P30_aliqICMS = Number(p.icmsImportacaoPct) || 0;
-    const M30_bcICMS = U29_totalAntesIcms / (1 - P30_aliqICMS);
+    const M30_bcICMS = (U29_totalAntesIcms + cbsIbsNaBase) / (1 - P30_aliqICMS);
     const S30_icms = M30_bcICMS * P30_aliqICMS;
 
-    const U31_totalNotaFiscal = U29_totalAntesIcms + S30_icms;
+    const U31_totalNotaFiscal = U29_totalAntesIcms + S30_icms + cbsIbsNaBase + cbsIbsForaDaBase;
     const U32_despesasInstalacaoMontagem = K12_despesasExtrasTotalRs;
     const U33_totalDesembolso = U31_totalNotaFiscal + U32_despesasInstalacaoMontagem;
 
     const U34_creditos =
       (creditoElegivel(regime, 'icms') ? S30_icms : 0) +
       (creditoElegivel(regime, 'ipi') ? S25_ipi : 0) +
-      (creditoElegivel(regime, 'pis', credOpts) ? S26_pis : 0) +
-      (creditoElegivel(regime, 'cofins', credOpts) ? S27_cofins : 0);
+      (creditoElegivel(regime, 'pis') ? S26_pis : 0) +
+      (creditoElegivel(regime, 'cofins') ? S27_cofins : 0) +
+      (reforma && regime !== 'Simples' ? (cbsImportacaoRs + ibsImportacaoRs) : 0);
 
-    const U35_custoTotalMercadorias = M30_bcICMS - U34_creditos;
+    const U35_custoTotalMercadorias = U31_totalNotaFiscal - U34_creditos;
     const quantidadeEquipamentos = Number(inputs.quantidadeEquipamentos) || 1;
     const U36_custoPorEquipamento = U35_custoTotalMercadorias / quantidadeEquipamentos;
 
@@ -148,8 +154,8 @@
     const percentualServicos = Number(inputs.percentualServicos) || 0;
     const K39_icmsVendaPct = Number(p.icmsVendaPct) || 0;
     const K40_ipiVendaPct = Number(p.ipiVendaPct) || 0;
-    const K41_pisVendaPct = Number(p.pisVendaPct) || 0;
-    const K42_cofinsVendaPct = Number(p.cofinsVendaPct) || 0;
+    const K41_pisVendaPct = reforma ? 0 : (Number(p.pisVendaPct) || 0);
+    const K42_cofinsVendaPct = reforma ? 0 : (Number(p.cofinsVendaPct) || 0);
     const K43_irpjVendaPct = Number(p.irpjVendaPct) || 0;
     const K44_csllVendaPct = Number(p.csllVendaPct) || 0;
     const K45_irpjAdicionalPct = Number(p.irpjAdicionalPct) || 0;
@@ -182,8 +188,8 @@
     const S45_custoIrpjAdicional = -(S66_precoVendaProduto * K45_irpjAdicionalPct);
     const S46_creditoIcmsCompra = S30_icms;
     const S47_creditoIpiCompra = S25_ipi;
-    const S48_creditoPisVenda = M26_bcPIS * 0.0165; // crédito PIS 1,65% (não-cumulativo) — referência/exibição
-    const S49_creditoCofinsVenda = M27_bcCOFINS * 0.076; // crédito COFINS 7,6% (não-cumulativo) — referência/exibição
+    const S48_creditoPisVenda = reforma ? 0 : M26_bcPIS * 0.0165; // crédito PIS 1,65% (não-cumulativo) — referência/exibição
+    const S49_creditoCofinsVenda = reforma ? 0 : M27_bcCOFINS * 0.076; // crédito COFINS 7,6% (não-cumulativo) — referência/exibição
     const S50_impostosPagarProdutoRs = S39_custoIcmsVenda + S40_custoIpiVenda + S41_custoPisVenda + S42_custoCofinsVenda + S43_custoIrpjVenda + S44_custoCsllVenda + S45_custoIrpjAdicional + S46_creditoIcmsCompra + S47_creditoIpiCompra;
 
     const S51_impostosPagarServicosRs = -(S67_precoVendaServicos * K51_impostosServicosPct);
@@ -199,6 +205,11 @@
     const S56_comissaoVendedorRs = baseComissaoRs * K56_comissaoVendedorPct;
     const U57_comissaoIndicacaoRs = baseComissaoRs * K57_comissaoIndicacaoPct;
     const U59_totalComissaoRs = S56_comissaoVendedorRs + U57_comissaoIndicacaoRs;
+
+    // CBS/IBS na venda (2027): cobradas POR FORA do preço, sobre (preço − ICMS). Não entram no lucro (débito − crédito é só caixa).
+    const cbsVendaRs = reforma ? (S65_precoVendaProposta + S39_custoIcmsVenda) * cbsPct : 0;
+    const ibsVendaRs = reforma ? (S65_precoVendaProposta + S39_custoIcmsVenda) * ibsPct : 0;
+    const valorTotalNotaRs = S65_precoVendaProposta + cbsVendaRs + ibsVendaRs;
 
     const U70_difalRs = Number(inputs.difalCustoRs) || 0; // custo do DIFAL, só quando responsabilidade é da VerticalParts
 
@@ -225,6 +236,7 @@
         custoTotalMercadorias: U35_custoTotalMercadorias, custoPorEquipamento: U36_custoPorEquipamento,
         afrmm: D11_afrmmRs, adValorem: K7_adValoremRs, despesasExtrasTotal: K12_despesasExtrasTotalRs, containersRs: K13_containersRs, capataziaRs: K13b_capataziaRs, griRs: K13c_griRs, taxaPortoRs: K13d_taxaPortoRs,
         itensDespesasExtrasRs: K14_despesasExtrasItensRs,
+        reformaAtiva: reforma, cbs: cbsImportacaoRs, ibs: ibsImportacaoRs,
       },
       modelos: modelosComRateio,
       precificacao: {
@@ -240,6 +252,7 @@
         markUpRs: S53_markUpRs, comissaoConsultoriaRs: S55_comissaoConsultoriaRs, comissaoVendedorRs: S56_comissaoVendedorRs,
         comissaoIndicacaoRs: U57_comissaoIndicacaoRs, totalComissaoRs: U59_totalComissaoRs, baseComissaoRs, impostosVendaProdutoBrutosRs,
         difalRs: U70_difalRs,
+        cbsVendaRs, ibsVendaRs, valorTotalNotaRs,
         lucroVenda: S71_lucroVenda, lucroFinal: S77_lucroFinal, margemFinalPct: U78_margemFinalPct,
         lucroPorEquipamento: V79_lucroPorEquipamento,
       },
@@ -494,5 +507,5 @@
     return lista.map((l) => (P > 0 ? (L + somaMo) * ((Number(l.preco) || 0) / P) - (Number(l.mo) || 0) : 0));
   }
 
-  window.PrecificacaoElevadorEngine = { calcular, calcularV2, calcularPlanilha, alavancaParaPreco, margemMarginal, ratearLucroPorEquipamento, creditoElegivel, ratearPorModelo };
+  window.PrecificacaoElevadorEngine = { calcular, calcularV2, calcularPlanilha, alavancaParaPreco, margemMarginal, ratearLucroPorEquipamento, creditoElegivel, reformaAtiva, ratearPorModelo };
 }());
