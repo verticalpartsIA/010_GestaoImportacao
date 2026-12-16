@@ -573,3 +573,12 @@ test('alavancaParaPreco — com serviços, o inverso do preço devolve o mark-up
   const al = E.alavancaParaPreco(r, r.precificacao.precoVendaProposta);
   closeTo(al.valor, 0.43, 1e-9, 'mark-up de volta');
 });
+
+test('calcular — valor total da nota = soma das parcelas arredondadas (preço + CBS + IBS), igual à Proposta', () => {
+  const c2 = (v) => Math.round(v * 100) / 100;
+  for (const cbs of [0.104, 0.112]) {
+    const r = E.calcular({ ...PLANILHA_2027, parametros: { ...PLANILHA_2027.parametros, cbsPct: cbs } });
+    const p = r.precificacao;
+    assert.equal(p.valorTotalNotaRs.toFixed(2), (c2(p.precoVendaProposta) + c2(p.cbsVendaRs) + c2(p.ibsVendaRs)).toFixed(2));
+  }
+});

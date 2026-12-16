@@ -849,6 +849,21 @@
     if (error) throw error;
   }
 
+  /* Data de referência do modelo CBS/IBS (16/12/2026, decisão do Gelson: vale para toda precificação calculada a partir da vigência,
+     sem exigir a data de chegada). = a MAIOR entre a chegada prevista informada e a data do cálculo (já calculada: o dia da última
+     gravação, para a Memória não mudar de modelo depois; ainda não calculada: hoje). Função pura, com `hoje` injetável nos testes. */
+  function dataLocalISO(d) {
+    const dt = d instanceof Date ? d : new Date(d);
+    if (isNaN(dt.getTime())) return null;
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  }
+  function dataReferenciaCalculo(pz, hoje) {
+    const dia = (v) => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(v || '')); return m ? m[1] : null; };
+    const calculo = (pz && pz.resultado_v2 && pz.updated_at ? dataLocalISO(pz.updated_at) : null) || dataLocalISO(hoje || new Date());
+    const chegada = dia(pz && pz.data_chegada_prevista);
+    return chegada && chegada > calculo ? chegada : calculo;
+  }
+
   /* Insumos do motor a partir de uma precificação (função pura — também usada pela
      "Memória de cálculo" da tela, que recalcula o método da planilha ao vivo).
      Card base = 120 dias (container compartilhado). Com 1 equipamento o
@@ -877,8 +892,8 @@
       markUpPct: pz.mark_up_pct, comissaoConsultoriaPct: pz.comissao_consultoria_pct,
       comissaoVendedorPct: pz.comissao_vendedor_pct, comissaoIndicacaoPct: pz.comissao_indicacao_pct,
       parametros: params,
-      // Chegada prevista do equipamento (NF de entrada) decide o modelo CBS/IBS de 2027; ausente = modelo antigo.
-      dataReferencia: pz.data_chegada_prevista || undefined,
+      // Modelo CBS/IBS (reforma tributária): vale a MAIOR entre a chegada prevista (NF de entrada) e a data do cálculo — ver dataReferenciaCalculo.
+      dataReferencia: dataReferenciaCalculo(pz),
     };
     return { baseInputs, params, qtdEquipamentos, divisor120 };
   }
@@ -1331,7 +1346,7 @@
     camposObrigatoriosFaltando, divergenciasQuantidade, aprovar, criarPropostaAutomatica, ressincronizarDoFornecedor,
     parseContainerNo, buscarContainerCustoPorIso, enriquecerContainersComCusto, divergenciasContainerComCadastro,
     isoDoTipoCustos, aplicarIdTagNaLinha, linhaTemValorDiferenteDoIdTag, difalPendente, MOTIVO_DIFAL_PENDENTE, avaliarAlcada, conferirAlcada, exigirAlcada,
-    classificarMaoDeObraUnidade, buscarMaoDeObraAutomatica, atualizarMaoDeObra, renumerarPorParadas, montarBaseInputs,
+    classificarMaoDeObraUnidade, buscarMaoDeObraAutomatica, atualizarMaoDeObra, renumerarPorParadas, montarBaseInputs, dataReferenciaCalculo,
     acrescentarEquipamento, removerEquipamento, restaurarEquipamentoMO,
   };
 }());

@@ -677,3 +677,13 @@ test('divergenciasQuantidade — equipamento acrescentado à mão (id avulso-) e
   assert.deepEqual(window.PrecificacaoElevadorStore.divergenciasQuantidade([{ unidadeId: 'avulso-1', quantidade: 3 }], [{ id: 'U1', quantidade: 1 }]), []);
   assert.deepEqual(window.PrecificacaoElevadorStore.divergenciasQuantidade(null, null), []);
 });
+
+test('dataReferenciaCalculo — vale a maior entre a chegada prevista e a data do cálculo (CBS/IBS desde a vigência, sem exigir chegada)', () => {
+  const { dataReferenciaCalculo } = window.PrecificacaoElevadorStore;
+  const hoje = new Date(2026, 11, 16, 10, 0, 0); // 16/12/2026 (local)
+  assert.equal(dataReferenciaCalculo({}, hoje), '2026-12-16');
+  assert.equal(dataReferenciaCalculo({ data_chegada_prevista: '2026-11-01' }, hoje), '2026-12-16');
+  assert.equal(dataReferenciaCalculo({ data_chegada_prevista: '2027-03-01' }, hoje), '2027-03-01');
+  // já calculada: vale o dia da última gravação, para a Memória não trocar de modelo depois
+  assert.equal(dataReferenciaCalculo({ resultado_v2: {}, updated_at: new Date(2026, 11, 15, 12).toISOString() }, hoje), '2026-12-15');
+});

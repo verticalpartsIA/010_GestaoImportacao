@@ -209,7 +209,9 @@
     // CBS/IBS na venda (2027): cobradas POR FORA do preço, sobre (preço − ICMS). Não entram no lucro (débito − crédito é só caixa).
     const cbsVendaRs = reforma ? (S65_precoVendaProposta + S39_custoIcmsVenda) * cbsPct : 0;
     const ibsVendaRs = reforma ? (S65_precoVendaProposta + S39_custoIcmsVenda) * ibsPct : 0;
-    const valorTotalNotaRs = S65_precoVendaProposta + cbsVendaRs + ibsVendaRs;
+    // Total da nota = soma das três parcelas já em centavos, como a Proposta e o PDF somam (sem diferença de 1 centavo entre as telas).
+    const c2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+    const valorTotalNotaRs = reforma ? c2(S65_precoVendaProposta) + c2(cbsVendaRs) + c2(ibsVendaRs) : S65_precoVendaProposta;
 
     const U70_difalRs = Number(inputs.difalCustoRs) || 0; // custo do DIFAL, só quando responsabilidade é da VerticalParts
 

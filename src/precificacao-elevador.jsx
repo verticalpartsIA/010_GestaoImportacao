@@ -1145,6 +1145,26 @@ function PrecificacaoElevadorDetalhe({ id, onVoltar, setRoute, setSubsel }) {
         </div>
       )}
 
+      {(() => {
+        /* Aviso fixo dos novos impostos (reforma tributária, CBS/IBS) — vigência pelo parâmetro (16/12/2026); vale a maior entre a
+           chegada prevista e a data do cálculo, então toda precificação calculada a partir da vigência já usa CBS/IBS. */
+        const S = window.PrecificacaoElevadorStore, E = window.PrecificacaoElevadorEngine;
+        const vig = params.reforma_a_partir_de;
+        const ativo = !!(vig && S && E && E.reformaAtiva(S.dataReferenciaCalculo(pz), vig));
+        const fmtD = (d) => new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('pt-BR');
+        const ult = resultadoV2 && resultadoV2.importacao ? !!resultadoV2.importacao.reformaAtiva : null;
+        const msg = !vig
+          ? <>Novos impostos <b>CBS/IBS</b> (reforma tributária) substituem PIS/COFINS. Clique em <b>Calcular</b>: este cálculo passa a usar CBS/IBS.</>
+          : ativo
+          ? <>Novos impostos <b>CBS/IBS</b> em vigor desde {fmtD(vig)}: este cálculo usa CBS {fmtPct2(params.cbs_pct)} + IBS {fmtPct2(params.ibs_pct)} no lugar de PIS/COFINS (crédito integral na importação, cobradas por fora na venda).{ult === false ? <> <b>O último cálculo foi feito no modelo antigo — clique em Calcular.</b></> : null}</>
+          : <>Cálculo no modelo antigo (PIS/COFINS): os novos impostos CBS/IBS valem a partir de {fmtD(vig)}.</>;
+        return (
+          <div style={{ margin: '0 0 16px', padding: '10px 16px', background: ativo ? '#ecfdf5' : '#fffbeb', border: '1px solid ' + (ativo ? '#6ee7b7' : '#fcd34d'), borderRadius: 6, color: '#1f2937', fontSize: 13 }}>
+            {msg}
+          </div>
+        );
+      })()}
+
       {window.PZRevisaoValor && (
         <window.PZRevisaoValor numeroCotacao={pz.numero_cotacao} res={resultadoV2} pz={pz}
           onAplicar={(campo, valor) => { set(campo)(valor); window.toast?.('Mark-up preenchido — clique em Calcular para refazer o preço.', 'info'); }}
@@ -1389,10 +1409,10 @@ function PrecificacaoElevadorDetalhe({ id, onVoltar, setRoute, setSubsel }) {
             </PZField>
           )}
           <PZField label="Siscomex (R$)"><PZCurrencyInput moeda="BRL" value={pz.siscomex_rs} onChange={set('siscomex_rs')}/></PZField>
-          <PZField label="Data prevista de chegada (NF de entrada)">
+          <PZField label="Data prevista de chegada (NF de entrada) — opcional">
             <input className="input" type="date" value={pz.data_chegada_prevista || ''} onChange={(e) => set('data_chegada_prevista')(e.target.value || null)}/>
             <div className="small muted" style={{ marginTop: 4 }}>
-              A partir de {params.reforma_a_partir_de ? new Date(params.reforma_a_partir_de + 'T12:00:00').toLocaleDateString('pt-BR') : '01/01/2027'} o cálculo usa CBS/IBS (crédito integral na importação, cobradas por fora na venda) em vez de PIS/COFINS. Sem data, vale o cálculo antigo.
+              Os novos impostos (CBS/IBS) valem para todo cálculo feito a partir de {params.reforma_a_partir_de ? new Date(params.reforma_a_partir_de + 'T12:00:00').toLocaleDateString('pt-BR') : 'hoje'}. Se a chegada for depois dessa data, ela é que conta.
             </div>
           </PZField>
           <PZField label="Câmbio (R$/US$)" obrigatorio faltando={f('tx_cambial')}>
