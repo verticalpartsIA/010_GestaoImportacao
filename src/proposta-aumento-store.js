@@ -315,7 +315,9 @@
           continue;
         }
         if (vista && !temPedido) {
-          /* o cliente já viu: não muda; só marca (uma vez por valor) */
+          /* o cliente já viu: não muda. Se só a CBS/IBS mudou (preço igual) nem há o que marcar (o selo é de PREÇO defasado) */
+          if (res.soReforma) continue;
+          /* o cliente já viu: só marca (uma vez por valor) */
           if (!dj.precoDefasado || Math.abs((Number(dj.precoDefasado.total) || 0) - res.total) >= 0.01) {
             await c.from('propostas').update({ data_json: { ...dj, precoDefasado: { total: res.total, anterior: res.totalAnterior, em: new Date().toISOString() } } }).eq('id', row.id);
             saida.marcadas.push({ id: row.id, total: res.total, anterior: res.totalAnterior });
@@ -326,9 +328,10 @@
         if (res.propostaAtendida) novoDj = { ...novoDj, ...res.propostaAtendida };
         const { error } = await c.from('propostas').update({ data_json: novoDj, valor_total: res.total, atualizado_em: new Date().toISOString() }).eq('id', row.id);
         if (error) { console.warn('[PropostaAumentoStore] não gravou o preço novo', error); continue; }
-        try { window.VPLog?.registrar({ modulo: 'Propostas', acao: 'Preço atualizado pela Precificação', alvo: 'Proposta', alvo_id: row.id, detalhe: { de: res.totalAnterior, para: res.total, status: row.status } }); } catch (_) {}
+        try { window.VPLog?.registrar({ modulo: 'Propostas', acao: 'Preço atualizado pela Precificação', alvo: 'Proposta', alvo_id: row.id, detalhe: { de: res.totalAnterior, para: res.total, status: row.status, soReforma: !!res.soReforma } }); } catch (_) {}
         saida.atualizadas.push({ id: row.id, resultado: res, valores: novoDj.elevador.valores, propostaAtendida: res.propostaAtendida });
         /* avisos: dono sempre recebe o "preço atualizado"; se havia pedido, os três recebem o aviso de volta */
+        if (res.soReforma) continue; // só a CBS/IBS mudou (preço igual): nada de aviso de "preço atualizado"
         const cliente = (dj.cliente && dj.cliente.nome) || row.numero_documento;
         const dono = await emailDono(c, row.vendedor_id);
         if (res.atendidos.length) {
