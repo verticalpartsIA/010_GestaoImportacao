@@ -912,6 +912,10 @@
       parametros: params,
       // Modelo CBS/IBS (reforma tributária): vale a MAIOR entre a chegada prevista (NF de entrada) e a data do cálculo — ver dataReferenciaCalculo.
       dataReferencia: dataReferenciaCalculo(pz),
+      // Resultado salvo no modelo CBS/IBS ANTES da regra "ICMS sobre o total da nota" (16/12/2026): a Memória reproduz a fórmula daquele cálculo
+      // até alguém clicar em Calcular (o cálculo novo chama com resultado_v2 nulo e grava icmsSobreTotalNota: true).
+      icmsSobreTotalNota: !(pz.resultado_v2 && pz.resultado_v2.importacao && pz.resultado_v2.importacao.reformaAtiva
+        && pz.resultado_v2.precificacao && pz.resultado_v2.precificacao.icmsSobreTotalNota !== true),
     };
     return { baseInputs, params, qtdEquipamentos, divisor120 };
   }

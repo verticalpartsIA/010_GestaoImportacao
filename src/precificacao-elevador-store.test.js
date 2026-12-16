@@ -714,3 +714,16 @@ test('refrescarVigenciaReforma — troca a vigência antiga pela vigente e prese
   assert.equal(r.cbs_pct, 0.112); assert.equal(r.ibs_pct, 0.002); assert.equal(r.cbs_na_base_icms, true); assert.equal(r.icms_venda_pct, 0.04);
   assert.deepEqual(refrescarVigenciaReforma({ a: 1 }, {}), { a: 1 });
 });
+
+test('montarBaseInputs — resultado CBS/IBS salvo antes da regra do ICMS sobre o total da nota segue a fórmula antiga; recálculo usa a nova', () => {
+  const { montarBaseInputs } = window.PrecificacaoElevadorStore;
+  const base = { modelos: [], parametros_fiscais_snapshot: {} };
+  const legado = { ...base, resultado_v2: { importacao: { reformaAtiva: true }, precificacao: { precoVendaProposta: 1 } } };
+  const novo = { ...base, resultado_v2: { importacao: { reformaAtiva: true }, precificacao: { icmsSobreTotalNota: true } } };
+  const modeloAntigo = { ...base, resultado_v2: { importacao: { reformaAtiva: false }, precificacao: {} } };
+  assert.equal(montarBaseInputs(legado).baseInputs.icmsSobreTotalNota, false);
+  assert.equal(montarBaseInputs(novo).baseInputs.icmsSobreTotalNota, true);
+  assert.equal(montarBaseInputs(modeloAntigo).baseInputs.icmsSobreTotalNota, true);
+  assert.equal(montarBaseInputs({ ...legado, resultado_v2: null }).baseInputs.icmsSobreTotalNota, true);
+});
+

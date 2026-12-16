@@ -598,3 +598,15 @@ test('calcular — valor total da nota = soma das parcelas arredondadas (preço 
     assert.equal(p.valorTotalNotaRs.toFixed(2), (c2(p.precoVendaProposta) + c2(p.cbsVendaRs) + c2(p.ibsVendaRs)).toFixed(2));
   }
 });
+
+test('calcular — icmsSobreTotalNota:false reproduz o cálculo CBS/IBS salvo antes da regra (a Memória não diverge do cartão)', () => {
+  const novo = E.calcular(PLANILHA_2027).precificacao;
+  assert.equal(novo.icmsSobreTotalNota, true);
+  const legado = E.calcular({ ...PLANILHA_2027, icmsSobreTotalNota: false }).precificacao;
+  assert.equal(legado.icmsSobreTotalNota, false);
+  closeTo(legado.cbsVendaRs, 136235.23, 0.01, 'CBS da planilha (base = preço − ICMS do preço)');
+  closeTo(legado.ibsVendaRs, 1216.39, 0.01, 'IBS da planilha');
+  closeTo(legado.valorTotalNotaRs, 1404520.39, 0.01, 'total da nota da planilha');
+  closeTo(legado.precoVendaProposta, novo.precoVendaProposta, 0.001, 'o preço é o mesmo nos dois');
+});
+

@@ -184,9 +184,11 @@
        sai da forma fechada: N = preço ÷ (1 − (CBS+IBS) × (1 − ICMS do produto ÷ N)). O PREÇO do equipamento não muda (decisão do Gelson);
        o ICMS maior só reduz o lucro. Sem reforma, o ICMS é o de sempre (sobre o preço do produto). */
     const icmsFracNota = K39_icmsVendaPct * (1 - percentualServicos);
-    const gReforma = reforma ? (cbsPct + ibsPct) * (1 - icmsFracNota) : 0;
-    const totalNotaBaseRs = reforma && gReforma < 1 ? S65_precoVendaProposta / (1 - gReforma) : S65_precoVendaProposta;
-    const S39_custoIcmsVenda = reforma ? -totalNotaBaseRs * icmsFracNota : -S66_precoVendaProduto * K39_icmsVendaPct;
+    // inputs.icmsSobreTotalNota === false: reprodução do cálculo SALVO antes desta regra (a Memória não pode mostrar números diferentes do cartão).
+    const usaIcmsTotalNota = reforma && inputs.icmsSobreTotalNota !== false;
+    const gReforma = usaIcmsTotalNota ? (cbsPct + ibsPct) * (1 - icmsFracNota) : 0;
+    const totalNotaBaseRs = usaIcmsTotalNota && gReforma < 1 ? S65_precoVendaProposta / (1 - gReforma) : S65_precoVendaProposta;
+    const S39_custoIcmsVenda = usaIcmsTotalNota ? -totalNotaBaseRs * icmsFracNota : -S66_precoVendaProduto * K39_icmsVendaPct;
     const S40_custoIpiVenda = -S66_precoVendaProduto * K40_ipiVendaPct;
     const S41_custoPisVenda = -(S66_precoVendaProduto + S39_custoIcmsVenda) * K41_pisVendaPct;
     const S42_custoCofinsVenda = -(S66_precoVendaProduto + S39_custoIcmsVenda) * K42_cofinsVendaPct;
@@ -261,7 +263,7 @@
         markUpRs: S53_markUpRs, comissaoConsultoriaRs: S55_comissaoConsultoriaRs, comissaoVendedorRs: S56_comissaoVendedorRs,
         comissaoIndicacaoRs: U57_comissaoIndicacaoRs, totalComissaoRs: U59_totalComissaoRs, baseComissaoRs, impostosVendaProdutoBrutosRs,
         difalRs: U70_difalRs,
-        cbsVendaRs, ibsVendaRs, valorTotalNotaRs,
+        cbsVendaRs, ibsVendaRs, valorTotalNotaRs, icmsSobreTotalNota: usaIcmsTotalNota,
         lucroVenda: S71_lucroVenda, lucroFinal: S77_lucroFinal, margemFinalPct: U78_margemFinalPct,
         lucroPorEquipamento: V79_lucroPorEquipamento,
       },
