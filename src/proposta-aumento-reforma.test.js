@@ -99,3 +99,15 @@ test('sincronizarPreco — proposta que o cliente já viu: não é alterada e n�
     assert.deepEqual(rows[0].data_json.elevador.valores.reforma, REFORMA_ANTIGA, status);
   }
 });
+
+test('sincronizarPreco — proposta vista com selo de preço defasado antigo: o preço voltou a bater e só a CBS/IBS mudou, então o selo some e a CBS/IBS da proposta fica como estava', async () => {
+  const { w, sb, rows } = montar('enviada');
+  rows[0].data_json = { ...rows[0].data_json, precoDefasado: { total: 500000, anterior: 410376.02, em: '2026-12-10T00:00:00Z' } };
+  const r = await w.PropostaAumentoStore.sincronizarPreco(1077, 'P1');
+  assert.equal(r.atualizadas.length, 0);
+  assert.equal(r.marcadas.length, 0);
+  assert.equal(sb.escritas.length, 1, 'só a limpeza do selo');
+  assert.equal(rows[0].data_json.precoDefasado, null);
+  assert.deepEqual(rows[0].data_json.elevador.valores.reforma, REFORMA_ANTIGA);
+});
+

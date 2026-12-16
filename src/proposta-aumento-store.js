@@ -316,7 +316,11 @@
         }
         if (vista && !temPedido) {
           /* o cliente já viu: não muda. Se só a CBS/IBS mudou (preço igual) nem há o que marcar (o selo é de PREÇO defasado) */
-          if (res.soReforma) continue;
+          if (res.soReforma) {
+            /* o preço já voltou a bater com a Precificação: o selo antigo de "preço defasado" não vale mais (como no caminho sem mudança) */
+            if (dj.precoDefasado) await c.from('propostas').update({ data_json: { ...dj, precoDefasado: null } }).eq('id', row.id);
+            continue;
+          }
           /* o cliente já viu: só marca (uma vez por valor) */
           if (!dj.precoDefasado || Math.abs((Number(dj.precoDefasado.total) || 0) - res.total) >= 0.01) {
             await c.from('propostas').update({ data_json: { ...dj, precoDefasado: { total: res.total, anterior: res.totalAnterior, em: new Date().toISOString() } } }).eq('id', row.id);
