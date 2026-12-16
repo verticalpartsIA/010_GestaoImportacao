@@ -168,12 +168,12 @@ function PZMemoriaCalculo({ pz }) {
 
       {aba === 'venda' && (
         <PMTabela colunas={['Item', 'Alíquota · Valor']}>
-          <PMLinha rotulo="ICMS na venda" nota={(pz.parametros_fiscais_snapshot || {}).icms_venda_regra && (pz.parametros_fiscais_snapshot || {}).icms_venda_regra.id ? `regra ${(pz.parametros_fiscais_snapshot.icms_venda_regra.uf_origem)}→${(pz.parametros_fiscais_snapshot.icms_venda_regra.uf_destino)} (Atualização de Custos › Regras de ICMS)` : (pz.parametros_fiscais_snapshot || {}).icms_venda_regra && (pz.parametros_fiscais_snapshot.icms_venda_regra.sem_regra) ? 'ATENÇÃO: sem regra de ICMS para esta UF de destino — usando o ICMS venda global' : 'sobre o preço de venda do produto'} valor={`${pmPct(par.icmsVendaPct)}  ·  ${pmBrl(pv.custosIcmsVenda)}`}/>
+          <PMLinha rotulo={imp.reformaAtiva ? 'ICMS na venda (sobre o total da nota)' : 'ICMS na venda'} nota={(imp.reformaAtiva ? 'CBS/IBS compõem a base do ICMS (SEFAZ/SP) · ' : '') + ((pz.parametros_fiscais_snapshot || {}).icms_venda_regra && (pz.parametros_fiscais_snapshot || {}).icms_venda_regra.id ? `regra ${(pz.parametros_fiscais_snapshot.icms_venda_regra.uf_origem)}→${(pz.parametros_fiscais_snapshot.icms_venda_regra.uf_destino)} (Atualização de Custos › Regras de ICMS)` : (pz.parametros_fiscais_snapshot || {}).icms_venda_regra && (pz.parametros_fiscais_snapshot.icms_venda_regra.sem_regra) ? 'ATENÇÃO: sem regra de ICMS para esta UF de destino — usando o ICMS venda global' : 'sobre o preço de venda do produto')} valor={`${pmPct(par.icmsVendaPct)}  ·  ${pmBrl(pv.custosIcmsVenda)}`}/>
           <PMLinha rotulo="IPI na venda" valor={`${pmPct(par.ipiVendaPct)}  ·  ${pmBrl(pv.custosIpiVenda)}`}/>
           {imp.reformaAtiva ? (<>
             <PMLinha rotulo="PIS/COFINS na venda" nota="extintos em 2027 (substituídos pela CBS/IBS)" valor="—"/>
-            <PMLinha rotulo="CBS na venda (por fora do preço)" nota="base = preço − ICMS; não entra no lucro" valor={`${pmPct(par.cbsPct, 2)}  ·  ${pmBrl(pv.cbsVendaRs)}`}/>
-            <PMLinha rotulo="IBS na venda (por fora do preço)" nota="base = preço − ICMS; não entra no lucro" valor={`${pmPct(par.ibsPct, 2)}  ·  ${pmBrl(pv.ibsVendaRs)}`}/>
+            <PMLinha rotulo="CBS na venda (por fora do preço)" nota="base = total da nota − ICMS; não entra no lucro" valor={`${pmPct(par.cbsPct, 2)}  ·  ${pmBrl(pv.cbsVendaRs)}`}/>
+            <PMLinha rotulo="IBS na venda (por fora do preço)" nota="base = total da nota − ICMS; não entra no lucro" valor={`${pmPct(par.ibsPct, 2)}  ·  ${pmBrl(pv.ibsVendaRs)}`}/>
             <PMLinha rotulo="VALOR TOTAL DA NOTA (preço + CBS/IBS)" valor={pmBrl(pv.valorTotalNotaRs)} forte/>
           </>) : (<>
           <PMLinha rotulo="PIS na venda" nota="base = preço − ICMS" valor={`${pmPct(par.pisVendaPct, 3)}  ·  ${pmBrl(pv.custosPisVenda)}`}/>

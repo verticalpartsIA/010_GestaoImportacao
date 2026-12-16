@@ -43,18 +43,34 @@ const PLANILHA_2027 = {
     reformaAPartirDe: '2027-01-01', cbsPct: 0.112, ibsPct: 0.001, cbsNaBaseIcms: false },
 };
 
-test('calcular — modelo CBS/IBS 2027 reproduz a planilha do Financeiro (custo, preço sem CBS, CBS/IBS por fora, total da nota)', () => {
+test('calcular — modelo CBS/IBS 2027: custo e preço reproduzem a planilha; CBS/IBS/ICMS seguem a regra do Fiscal (ICMS sobre o total da nota)', () => {
   const r = E.calcular(PLANILHA_2027);
   assert.equal(r.importacao.reformaAtiva, true);
   closeTo(r.importacao.cbs, 59761.86, 0.01, 'CBS importação (C56)');
   closeTo(r.importacao.ibs, 533.59, 0.01, 'IBS importação (C57)');
   closeTo(r.importacao.custoTotalMercadorias, 533587.999, 0.01, 'custo da mercadoria (C63): CBS/IBS creditadas integralmente');
-  closeTo(r.precificacao.precoVendaProposta, 1267068.77, 0.01, 'preço sem CBS/IBS (C77)');
-  closeTo(r.precificacao.cbsVendaRs, 136235.23, 0.01, 'CBS na venda por fora (C79)');
-  closeTo(r.precificacao.ibsVendaRs, 1216.39, 0.01, 'IBS na venda por fora (C80)');
-  closeTo(r.precificacao.valorTotalNotaRs, 1404520.39, 0.01, 'valor total da nota (C81)');
+  closeTo(r.precificacao.precoVendaProposta, 1267068.77, 0.01, 'preço sem CBS/IBS (C77): o preço do equipamento não muda');
+  /* A planilha (C79:C81) calculava CBS/IBS sobre (preço − ICMS de 4% do preço): CBS 136.235,23 e total 1.404.520,39. Em 16/12/2026 o Fiscal
+     informou que, pela SEFAZ/SP (consulta 40.123/2026), a CBS/IBS entram na base do ICMS: o ICMS passa a ser 4% do TOTAL DA NOTA e a
+     CBS/IBS incidem sobre (total − ICMS). Valores abaixo derivados da forma fechada N = preço ÷ (1 − 11,3% × 96%). */
+  closeTo(r.precificacao.custosIcmsVenda, -56849.82, 0.01, 'ICMS = 4% do total da nota');
+  closeTo(r.precificacao.cbsVendaRs, 152812.31, 0.01, 'CBS por fora sobre (total − ICMS)');
+  closeTo(r.precificacao.ibsVendaRs, 1364.40, 0.01, 'IBS por fora sobre (total − ICMS)');
+  closeTo(r.precificacao.valorTotalNotaRs, 1421245.48, 0.01, 'valor total da nota');
   assert.equal(Math.abs(r.precificacao.custosPisVenda), 0);
   assert.equal(Math.abs(r.precificacao.custosCofinsVenda), 0);
+});
+
+test('calcular — modelo CBS/IBS: total da nota = preço + CBS + IBS e ICMS = alíquota × total da nota (também com serviços)', () => {
+  for (const servicos of [0, 0.3]) {
+    const r = E.calcular({ ...PLANILHA_2027, percentualServicos: servicos });
+    const p = r.precificacao;
+    const total = p.valorTotalNotaRs;
+    closeTo(total, p.precoVendaProposta + p.cbsVendaRs + p.ibsVendaRs, 0.01, 'total = preço + CBS + IBS');
+    closeTo(Math.abs(p.custosIcmsVenda), 0.04 * (1 - servicos) * total, 0.01, 'ICMS do produto = alíquota × total da nota');
+    closeTo(p.cbsVendaRs, 0.112 * (total - Math.abs(p.custosIcmsVenda)), 0.01, 'CBS sobre (total − ICMS)');
+    closeTo(p.precoVendaProposta, 1267068.77, 0.01, 'o preço não muda');
+  }
 });
 
 test('calcular — antes da vigência (ou sem data) o modelo é o antigo, com PIS/COFINS e sem CBS/IBS', () => {
