@@ -678,12 +678,39 @@ test('divergenciasQuantidade — equipamento acrescentado à mão (id avulso-) e
   assert.deepEqual(window.PrecificacaoElevadorStore.divergenciasQuantidade(null, null), []);
 });
 
-test('dataReferenciaCalculo — vale a maior entre a chegada prevista e a data do cálculo (CBS/IBS desde a vigência, sem exigir chegada)', () => {
+test('dataReferenciaCalculo — nunca calculada: maior entre a chegada e hoje', () => {
   const { dataReferenciaCalculo } = window.PrecificacaoElevadorStore;
-  const hoje = new Date(2026, 11, 16, 10, 0, 0); // 16/12/2026 (local)
+  const hoje = new Date(2026, 11, 16, 10, 0, 0);
   assert.equal(dataReferenciaCalculo({}, hoje), '2026-12-16');
   assert.equal(dataReferenciaCalculo({ data_chegada_prevista: '2026-11-01' }, hoje), '2026-12-16');
   assert.equal(dataReferenciaCalculo({ data_chegada_prevista: '2027-03-01' }, hoje), '2027-03-01');
-  // já calculada: vale o dia da última gravação, para a Memória não trocar de modelo depois
-  assert.equal(dataReferenciaCalculo({ resultado_v2: {}, updated_at: new Date(2026, 11, 15, 12).toISOString() }, hoje), '2026-12-15');
+});
+
+test('dataReferenciaCalculo — já calculada: vale a data gravada, não o updated_at (salvar/aprovar depois não troca o modelo)', () => {
+  const { dataReferenciaCalculo } = window.PrecificacaoElevadorStore;
+  const hoje = new Date(2027, 0, 5);
+  const pz = { resultado_v2: { dataReferencia: '2026-12-30' }, updated_at: new Date(2027, 0, 1, 12).toISOString(), parametros_fiscais_snapshot: { reforma_a_partir_de: '2027-01-01' } };
+  assert.equal(dataReferenciaCalculo(pz, hoje), '2026-12-30');
+});
+
+test('dataReferenciaCalculo — resultado antigo sem a data gravada: deriva do flag salvo', () => {
+  const { dataReferenciaCalculo } = window.PrecificacaoElevadorStore;
+  const hoje = new Date(2027, 0, 5);
+  const snap = { reforma_a_partir_de: '2027-01-01' };
+  // calculado no modelo antigo (sem chegada): continua antigo mesmo depois da vigência
+  assert.equal(dataReferenciaCalculo({ resultado_v2: { importacao: { reformaAtiva: false } }, parametros_fiscais_snapshot: snap }, hoje), null);
+  // calculado no modelo antigo com chegada anterior à vigência
+  assert.equal(dataReferenciaCalculo({ resultado_v2: { importacao: { reformaAtiva: false } }, data_chegada_prevista: '2026-12-20', parametros_fiscais_snapshot: snap }, hoje), '2026-12-20');
+  // calculado no modelo novo sem chegada: vale a vigência do snapshot
+  assert.equal(dataReferenciaCalculo({ resultado_v2: { importacao: { reformaAtiva: true } }, parametros_fiscais_snapshot: snap }, hoje), '2027-01-01');
+  // calculado no modelo novo com chegada posterior
+  assert.equal(dataReferenciaCalculo({ resultado_v2: { importacao: { reformaAtiva: true } }, data_chegada_prevista: '2027-03-01', parametros_fiscais_snapshot: snap }, hoje), '2027-03-01');
+});
+
+test('refrescarVigenciaReforma — troca a vigência antiga pela vigente e preserva CBS/IBS e a base do ICMS do snapshot', () => {
+  const { refrescarVigenciaReforma } = window.PrecificacaoElevadorStore;
+  const r = refrescarVigenciaReforma({ reforma_a_partir_de: '2027-01-01', cbs_pct: 0.112, ibs_pct: 0.002, cbs_na_base_icms: true, icms_venda_pct: 0.04 }, { reforma_a_partir_de: '2026-12-16', cbs_pct: 0.104 });
+  assert.equal(r.reforma_a_partir_de, '2026-12-16');
+  assert.equal(r.cbs_pct, 0.112); assert.equal(r.ibs_pct, 0.002); assert.equal(r.cbs_na_base_icms, true); assert.equal(r.icms_venda_pct, 0.04);
+  assert.deepEqual(refrescarVigenciaReforma({ a: 1 }, {}), { a: 1 });
 });

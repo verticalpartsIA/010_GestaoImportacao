@@ -850,8 +850,11 @@
   }
 
   /* Data de referência do modelo CBS/IBS (16/12/2026, decisão do Gelson: vale para toda precificação calculada a partir da vigência,
-     sem exigir a data de chegada). = a MAIOR entre a chegada prevista informada e a data do cálculo (já calculada: o dia da última
-     gravação, para a Memória não mudar de modelo depois; ainda não calculada: hoje). Função pura, com `hoje` injetável nos testes. */
+     sem exigir a data de chegada). Ordem:
+     1) já calculada com a data gravada em resultado_v2.dataReferencia → usa EXATAMENTE ela (salvar/aprovar depois não muda o modelo);
+     2) calculada antes de a data ser gravada → deriva do flag salvo (resultado_v2.importacao.reformaAtiva): ligado = maior entre a
+        chegada e a vigência do snapshot; desligado = a chegada se for anterior à vigência, senão nenhuma (modelo antigo);
+     3) nunca calculada → a MAIOR entre a chegada prevista e hoje. Função pura, com `hoje` injetável nos testes. */
   function dataLocalISO(d) {
     const dt = d instanceof Date ? d : new Date(d);
     if (isNaN(dt.getTime())) return null;
@@ -859,9 +862,24 @@
   }
   function dataReferenciaCalculo(pz, hoje) {
     const dia = (v) => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(v || '')); return m ? m[1] : null; };
-    const calculo = (pz && pz.resultado_v2 && pz.updated_at ? dataLocalISO(pz.updated_at) : null) || dataLocalISO(hoje || new Date());
     const chegada = dia(pz && pz.data_chegada_prevista);
+    const rv2 = pz && pz.resultado_v2;
+    if (rv2 && dia(rv2.dataReferencia)) return dia(rv2.dataReferencia);
+    const flag = rv2 && rv2.importacao ? rv2.importacao.reformaAtiva : undefined;
+    if (typeof flag === 'boolean') {
+      const vig = dia(pz.parametros_fiscais_snapshot && pz.parametros_fiscais_snapshot.reforma_a_partir_de);
+      if (flag) return vig && (!chegada || vig > chegada) ? vig : chegada;
+      return chegada && vig && chegada < vig ? chegada : null;
+    }
+    const calculo = dataLocalISO(hoje || new Date());
     return chegada && chegada > calculo ? chegada : calculo;
+  }
+
+  /* Recálculo: a vigência do snapshot passa a ser a do parâmetro vigente (um rascunho criado com a vigência antiga, 01/01/2027, não pode
+     ficar preso a ela). Alíquotas CBS/IBS e a base do ICMS continuam as do snapshot (editáveis por precificação). Função pura. */
+  function refrescarVigenciaReforma(snapshot, parametros) {
+    const vig = parametros && parametros.reforma_a_partir_de;
+    return vig ? { ...(snapshot || {}), reforma_a_partir_de: vig } : (snapshot || {});
   }
 
   /* Insumos do motor a partir de uma precificação (função pura — também usada pela
@@ -977,12 +995,12 @@
 
     // Snapshots antigos não têm os campos da reforma (CBS/IBS 2027): completa com o padrão do sistema, sem sobrescrever o que já existe.
     const camposReforma = ['reforma_a_partir_de', 'cbs_pct', 'ibs_pct', 'cbs_na_base_icms'];
-    if (camposReforma.some((k) => snapshotIcms[k] === undefined || snapshotIcms[k] === null)) {
-      const pf = await listarParametrosFiscais();
-      snapshotIcms = { ...snapshotIcms };
-      camposReforma.forEach((k) => { if ((snapshotIcms[k] === undefined || snapshotIcms[k] === null) && pf[k] !== undefined) snapshotIcms[k] = pf[k]; });
-    }
-    const { baseInputs, params, qtdEquipamentos } = montarBaseInputs({ ...pz, parametros_fiscais_snapshot: snapshotIcms });
+    const pfReforma = await listarParametrosFiscais();
+    snapshotIcms = { ...snapshotIcms };
+    camposReforma.forEach((k) => { if ((snapshotIcms[k] === undefined || snapshotIcms[k] === null) && pfReforma[k] !== undefined) snapshotIcms[k] = pfReforma[k]; });
+    snapshotIcms = refrescarVigenciaReforma(snapshotIcms, pfReforma); // vigência antiga do snapshot é substituída pela vigente
+    // resultado_v2 anterior fora: o recálculo decide a data de referência agora (hoje/chegada), não pela data do cálculo antigo.
+    const { baseInputs, params, qtdEquipamentos } = montarBaseInputs({ ...pz, resultado_v2: null, parametros_fiscais_snapshot: snapshotIcms });
 
     // 1ª passada — sem DIFAL, só pra ter um "Valor da Operação" de referência.
     const pass1 = window.PrecificacaoElevadorEngine.calcular({ ...baseInputs, difalCustoRs: 0 });
@@ -1107,6 +1125,7 @@
 
     /* 10/10/2026 — o método da planilha do Financeiro é o ÚNICO método de formação de preço; precificação antiga
        (markup sobre o custo / margem sobre a venda) é convertida ao calcular de novo. */
+    resultadoV2 = { ...resultadoV2, dataReferencia: baseInputs.dataReferencia }; // data usada: a Memória e a Proposta não trocam de modelo depois
     await salvar(id, { resultado, resultado_v2: resultadoV2, resultado_v2_expresso: resultadoV2Expresso, difal, parametros_fiscais_snapshot: snapshotIcms, modo_formacao_preco: 'planilha', status: 'calculado' });
     /* 06/11/2026 — pedido de aumento de valor da Proposta: se o preço mudou, avisa quem pediu (best-effort, não espera). */
     try { if (window.PropostaAumentoStore) window.PropostaAumentoStore.aoSalvarPrecificacao(formulario.numero_cotacao); } catch (_) { /* aviso nunca impede o cálculo */ }
@@ -1346,7 +1365,7 @@
     camposObrigatoriosFaltando, divergenciasQuantidade, aprovar, criarPropostaAutomatica, ressincronizarDoFornecedor,
     parseContainerNo, buscarContainerCustoPorIso, enriquecerContainersComCusto, divergenciasContainerComCadastro,
     isoDoTipoCustos, aplicarIdTagNaLinha, linhaTemValorDiferenteDoIdTag, difalPendente, MOTIVO_DIFAL_PENDENTE, avaliarAlcada, conferirAlcada, exigirAlcada,
-    classificarMaoDeObraUnidade, buscarMaoDeObraAutomatica, atualizarMaoDeObra, renumerarPorParadas, montarBaseInputs, dataReferenciaCalculo,
+    classificarMaoDeObraUnidade, buscarMaoDeObraAutomatica, atualizarMaoDeObra, renumerarPorParadas, montarBaseInputs, dataReferenciaCalculo, refrescarVigenciaReforma,
     acrescentarEquipamento, removerEquipamento, restaurarEquipamentoMO,
   };
 }());
