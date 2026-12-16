@@ -190,6 +190,14 @@
        de pagamento e a quantidade de parcelas que a proposta já tinha;
      - pedido de aumento: fecha o que a Precificação atendeu (mudou em relação à base do pedido).
      Pura: devolve { mudou, valores, propostaAtendida, atendidos, total, totalAnterior }. */
+  /* CBS/IBS (reforma tributária): a Precificação pode mudar só as alíquotas/proporções (ex.: ICMS sobre o total da nota, 16/12/2026)
+     com o PREÇO igual. Compara o que a proposta guardou com o que a Precificação traz agora. */
+  function reformaDiferente(a, b) {
+    if (!a && !b) return false;
+    if (!a || !b) return true;
+    return ['cbsPct', 'ibsPct', 'cbsSobrePreco', 'ibsSobrePreco'].some((k) => Math.abs((Number(a[k]) || 0) - (Number(b[k]) || 0)) > 1e-9);
+  }
+
   function aplicarNovosValores(dataAtual, valoresNovos, opts) {
     const o = opts || {};
     const O = o.opcoes || (typeof window !== 'undefined' ? window.PropostaOpcoes : null);
@@ -230,13 +238,16 @@
     /* proposta que era de 1 equipamento (sem `itens`) e passou a ter lista: o total anterior é valorUnit × quantidade */
     const totalAnterior = arred(antigos.length ? somaVisivel(antigos) : parseNum(v.valorUnit) * (Number(v.quantidade) || 1));
     if (Math.abs(total - totalAnterior) >= 0.01) mudou = true;
+    /* preço igual, só a CBS/IBS mudou: atualiza a proposta (alíquotas e parcelas sobre o total da nota) sem tratar como reprecificação */
+    const soReforma = !mudou && reformaDiferente(v.reforma, valoresNovos && valoresNovos.reforma);
+    if (soReforma) mudou = true;
     if (!mudou) return { mudou: false, valores: v, propostaAtendida: null, atendidos: [], total, totalAnterior };
 
     const pg = refazerPagamento(d, v, valoresNovos, total, por, quando, O, atendidos);
     const valoresSaida = { itens, parcelas: pg.parcelas, formaTipo: pg.formaTipo, qtdParcelas: pg.qtdParcelas, forma: pg.forma };
     /* CBS/IBS 2027 acompanham a Precificação: vêm as novas alíquotas ou somem as antigas. */
     if (valoresNovos.reforma || v.reforma) valoresSaida.reforma = valoresNovos.reforma || null;
-    return { mudou: true, valores: valoresSaida, propostaAtendida: pg.propostaAtendida, atendidos, total, totalAnterior };
+    return { mudou: true, soReforma, valores: valoresSaida, propostaAtendida: pg.propostaAtendida, atendidos, total, totalAnterior };
   }
 
   /* Parcelas (mesmo tipo e quantidade que a proposta já tinha, refeitas sobre o total novo) e o pedido de aumento/desconto
@@ -276,7 +287,8 @@
     const unitNovo = parseNum(valoresNovos.valorUnit);
     const totalAnterior = arred(parseNum(v.valorUnit) * (Number(v.quantidade) || 1));
     const total = arred(unitNovo * qtd);
-    if (!(unitNovo > 0) || Math.abs(total - totalAnterior) < 0.01) {
+    const soReforma = unitNovo > 0 && Math.abs(total - totalAnterior) < 0.01 && reformaDiferente(v.reforma, valoresNovos.reforma);
+    if (!soReforma && (!(unitNovo > 0) || Math.abs(total - totalAnterior) < 0.01)) {
       return { mudou: false, valores: v, propostaAtendida: null, atendidos: [], total: totalAnterior, totalAnterior };
     }
     const atendidos = [];
@@ -286,7 +298,7 @@
     /* A opção de entrega em 90 dias acompanha a Precificação: vem a nova ou some a antiga (nunca fica um preço de 90 dias velho). */
     if (valoresNovos.opcao90 || v.opcao90) valores.opcao90 = valoresNovos.opcao90 || null;
     if (valoresNovos.reforma || v.reforma) valores.reforma = valoresNovos.reforma || null;
-    return { mudou: true, valores, propostaAtendida: pg.propostaAtendida, atendidos, total, totalAnterior };
+    return { mudou: true, soReforma, valores, propostaAtendida: pg.propostaAtendida, atendidos, total, totalAnterior };
   }
 
   /* Há pedido aberto em algum nível da proposta? (proposta inteira ou itens) */
