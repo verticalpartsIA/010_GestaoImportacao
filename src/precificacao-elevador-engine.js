@@ -179,7 +179,16 @@
     const S67_precoVendaServicos = S65_precoVendaProposta * percentualServicos;
     const U69_precoVendaPorEquipamento = S65_precoVendaProposta / quantidadeEquipamentos;
 
-    const S39_custoIcmsVenda = -S66_precoVendaProduto * K39_icmsVendaPct;
+    /* Modelo CBS/IBS (16/12/2026): a CBS/IBS compõem a base do ICMS (SEFAZ/SP, Resposta à Consulta nº 40.123/2026) e o ICMS sai da base da
+       CBS/IBS (Fiscal). O ICMS passa a incidir sobre o TOTAL DA NOTA (preço + CBS + IBS) e, como as bases dependem uma da outra, o total
+       sai da forma fechada: N = preço ÷ (1 − (CBS+IBS) × (1 − ICMS do produto ÷ N)). O PREÇO do equipamento não muda (decisão do Gelson);
+       o ICMS maior só reduz o lucro. Sem reforma, o ICMS é o de sempre (sobre o preço do produto). */
+    const icmsFracNota = K39_icmsVendaPct * (1 - percentualServicos);
+    // inputs.icmsSobreTotalNota === false: reprodução do cálculo SALVO antes desta regra (a Memória não pode mostrar números diferentes do cartão).
+    const usaIcmsTotalNota = reforma && inputs.icmsSobreTotalNota !== false;
+    const gReforma = usaIcmsTotalNota ? (cbsPct + ibsPct) * (1 - icmsFracNota) : 0;
+    const totalNotaBaseRs = usaIcmsTotalNota && gReforma < 1 ? S65_precoVendaProposta / (1 - gReforma) : S65_precoVendaProposta;
+    const S39_custoIcmsVenda = usaIcmsTotalNota ? -totalNotaBaseRs * icmsFracNota : -S66_precoVendaProduto * K39_icmsVendaPct;
     const S40_custoIpiVenda = -S66_precoVendaProduto * K40_ipiVendaPct;
     const S41_custoPisVenda = -(S66_precoVendaProduto + S39_custoIcmsVenda) * K41_pisVendaPct;
     const S42_custoCofinsVenda = -(S66_precoVendaProduto + S39_custoIcmsVenda) * K42_cofinsVendaPct;
@@ -206,9 +215,9 @@
     const U57_comissaoIndicacaoRs = baseComissaoRs * K57_comissaoIndicacaoPct;
     const U59_totalComissaoRs = S56_comissaoVendedorRs + U57_comissaoIndicacaoRs;
 
-    // CBS/IBS na venda (2027): cobradas POR FORA do preço, sobre (preço − ICMS). Não entram no lucro (débito − crédito é só caixa).
-    const cbsVendaRs = reforma ? (S65_precoVendaProposta + S39_custoIcmsVenda) * cbsPct : 0;
-    const ibsVendaRs = reforma ? (S65_precoVendaProposta + S39_custoIcmsVenda) * ibsPct : 0;
+    // CBS/IBS na venda (2027): cobradas POR FORA do preço, sobre (total da nota − ICMS). Não entram no lucro (débito − crédito é só caixa).
+    const cbsVendaRs = reforma ? (totalNotaBaseRs + S39_custoIcmsVenda) * cbsPct : 0;
+    const ibsVendaRs = reforma ? (totalNotaBaseRs + S39_custoIcmsVenda) * ibsPct : 0;
     // Total da nota = soma das três parcelas já em centavos, como a Proposta e o PDF somam (sem diferença de 1 centavo entre as telas).
     const c2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
     const valorTotalNotaRs = reforma ? c2(S65_precoVendaProposta) + c2(cbsVendaRs) + c2(ibsVendaRs) : S65_precoVendaProposta;
@@ -254,7 +263,7 @@
         markUpRs: S53_markUpRs, comissaoConsultoriaRs: S55_comissaoConsultoriaRs, comissaoVendedorRs: S56_comissaoVendedorRs,
         comissaoIndicacaoRs: U57_comissaoIndicacaoRs, totalComissaoRs: U59_totalComissaoRs, baseComissaoRs, impostosVendaProdutoBrutosRs,
         difalRs: U70_difalRs,
-        cbsVendaRs, ibsVendaRs, valorTotalNotaRs,
+        cbsVendaRs, ibsVendaRs, valorTotalNotaRs, icmsSobreTotalNota: usaIcmsTotalNota,
         lucroVenda: S71_lucroVenda, lucroFinal: S77_lucroFinal, margemFinalPct: U78_margemFinalPct,
         lucroPorEquipamento: V79_lucroPorEquipamento,
       },
