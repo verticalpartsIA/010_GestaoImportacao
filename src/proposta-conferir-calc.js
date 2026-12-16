@@ -68,7 +68,9 @@
     }
 
     /* ---- pagamento ---- */
-    const total = O && O.totalOficial ? O.totalOficial(d, eq) : 0;
+    const totalEqs = O && O.totalOficial ? O.totalOficial(d, eq) : 0;
+    // Parcelas somam o total da nota (preço + CBS/IBS) quando há `reforma` (decisão do Gelson, 15/12/2026).
+    const total = O && O.totalNotaDe && O.reformaDe ? O.totalNotaDe(totalEqs, O.reformaDe(d, eq)) : totalEqs;
     const parcelas = Array.isArray(v.parcelas) ? v.parcelas : [];
     if (vazio(v.formaTipo)) add('forma-vazia', 'atencao', 'valores', 'Forma de pagamento não escolhida', 'Escolha À vista ou Parcelado.', { falta: true });
     if (v.formaTipo === 'parcelado' && !parcelas.length) add('parcelas-vazias', 'impede', 'valores', 'Pagamento parcelado sem parcelas', 'Defina a quantidade de parcelas ou use "Recalcular".');

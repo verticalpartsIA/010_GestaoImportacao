@@ -596,6 +596,14 @@ function PgValores(S, data) {
   const totalParcelas = parcelas.reduce((s, p) => s + numBR(p.valor), 0);
   const linhasEq = linhas.map((l) => [l.equipamento || 'Elevador de Passageiros', l.total ? fmtBRL(l.total) : '—']);
   linhasEq.push(['Total Equipamentos', fmtBRL(totalEq)]);
+  /* Reforma 2027: preço + CBS/IBS (cobradas por fora do preço). Mesma regra de proposta-preview.jsx (totaisValores). */
+  const tvR = O ? O.totaisValores(data) : null;
+  if (tvR && tvR.reforma) {
+    const pctR = (x) => (((Number(x) || 0) * 100).toFixed(2).replace('.', ',')) + '%';
+    linhasEq.push(['(+) CBS (' + pctR(tvR.reforma.cbsPct) + ') — cobrada por fora do preço', fmtBRL(tvR.cbs)]);
+    linhasEq.push(['(+) IBS (' + pctR(tvR.reforma.ibsPct) + ') — cobrado por fora do preço', fmtBRL(tvR.ibs)]);
+    linhasEq.push(['Valor total da nota (preço + CBS/IBS)', fmtBRL(tvR.totalNota)]);
+  }
   const linhasParc = parcelas.map(p => [p.desc || '—', p.valor ? 'R$ ' + p.valor : '—']);
   if (parcelas.length) linhasParc.push(['Total Parcelado', fmtBRL(totalParcelas)]);
   return h(Page, { size: 'A4', style: S.page }, [

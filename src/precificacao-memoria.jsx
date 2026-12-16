@@ -126,8 +126,13 @@ function PZMemoriaCalculo({ pz }) {
         <PMTabela colunas={['Imposto', 'Base de cálculo', 'Alíquota', 'Valor']}>
           <tr><td>II — Imposto de Importação</td><td className="pl-calc-cell mono">{pmBrl(imp.vmldRs)}</td><td className="pl-calc-cell mono">{pmPct(par.iiImportacaoPct)}</td><td className="pl-calc-cell mono">{pmBrl(imp.ii)}</td></tr>
           <tr><td>IPI</td><td className="pl-calc-cell mono">{pmBrl(imp.vmldRs + imp.ii)}</td><td className="pl-calc-cell mono">{pmPct(par.ipiImportacaoPct)}</td><td className="pl-calc-cell mono">{pmBrl(imp.ipi)}</td></tr>
+          {imp.reformaAtiva ? (<>
+            <tr><td>CBS (importação, 2027) — creditada integralmente</td><td className="pl-calc-cell mono">{pmBrl(imp.totalAntesIcms)}</td><td className="pl-calc-cell mono">{pmPct(par.cbsPct, 2)}</td><td className="pl-calc-cell mono">{pmBrl(imp.cbs)}</td></tr>
+            <tr><td>IBS (importação, 2027) — creditado integralmente</td><td className="pl-calc-cell mono">{pmBrl(imp.totalAntesIcms)}</td><td className="pl-calc-cell mono">{pmPct(par.ibsPct, 2)}</td><td className="pl-calc-cell mono">{pmBrl(imp.ibs)}</td></tr>
+          </>) : (<>
           <tr><td>PIS (importação)</td><td className="pl-calc-cell mono">{pmBrl(imp.vmldRs)}</td><td className="pl-calc-cell mono">{pmPct(par.pisImportacaoPct)}</td><td className="pl-calc-cell mono">{pmBrl(imp.pis)}</td></tr>
           <tr><td>COFINS (importação)</td><td className="pl-calc-cell mono">{pmBrl(imp.vmldRs)}</td><td className="pl-calc-cell mono">{pmPct(par.cofinsImportacaoPct)}</td><td className="pl-calc-cell mono">{pmBrl(imp.cofins)}</td></tr>
+          </>)}
           <tr><td>Outras despesas da base do ICMS (Siscomex + AFRMM + outras)</td><td className="pl-calc-cell mono">—</td><td className="pl-calc-cell mono">—</td><td className="pl-calc-cell mono">{pmBrl(imp.outrasBaseIcms)}</td></tr>
           <tr><td>AFRMM (8% do frete marítimo, em R$)</td><td className="pl-calc-cell mono">{pmBrl(r.planilha.freteSeguroCapataziaUsdNaBase * (Number(baseInputs.txCambial) || 0))}</td><td className="pl-calc-cell mono">8,00%</td><td className="pl-calc-cell mono">{pmBrl(imp.afrmm)}</td></tr>
           <tr className="pl-total"><td>Total dos custos da nota antes do ICMS</td><td className="pl-calc-cell mono">—</td><td className="pl-calc-cell mono">—</td><td className="pl-calc-cell mono">{pmBrl(imp.totalAntesIcms)}</td></tr>
@@ -160,14 +165,21 @@ function PZMemoriaCalculo({ pz }) {
         <PMTabela colunas={['Item', 'Alíquota · Valor']}>
           <PMLinha rotulo="ICMS na venda" nota={(pz.parametros_fiscais_snapshot || {}).icms_venda_regra && (pz.parametros_fiscais_snapshot || {}).icms_venda_regra.id ? `regra ${(pz.parametros_fiscais_snapshot.icms_venda_regra.uf_origem)}→${(pz.parametros_fiscais_snapshot.icms_venda_regra.uf_destino)} (Atualização de Custos › Regras de ICMS)` : (pz.parametros_fiscais_snapshot || {}).icms_venda_regra && (pz.parametros_fiscais_snapshot.icms_venda_regra.sem_regra) ? 'ATENÇÃO: sem regra de ICMS para esta UF de destino — usando o ICMS venda global' : 'sobre o preço de venda do produto'} valor={`${pmPct(par.icmsVendaPct)}  ·  ${pmBrl(pv.custosIcmsVenda)}`}/>
           <PMLinha rotulo="IPI na venda" valor={`${pmPct(par.ipiVendaPct)}  ·  ${pmBrl(pv.custosIpiVenda)}`}/>
+          {imp.reformaAtiva ? (<>
+            <PMLinha rotulo="PIS/COFINS na venda" nota="extintos em 2027 (substituídos pela CBS/IBS)" valor="—"/>
+            <PMLinha rotulo="CBS na venda (por fora do preço)" nota="base = preço − ICMS; não entra no lucro" valor={`${pmPct(par.cbsPct, 2)}  ·  ${pmBrl(pv.cbsVendaRs)}`}/>
+            <PMLinha rotulo="IBS na venda (por fora do preço)" nota="base = preço − ICMS; não entra no lucro" valor={`${pmPct(par.ibsPct, 2)}  ·  ${pmBrl(pv.ibsVendaRs)}`}/>
+            <PMLinha rotulo="VALOR TOTAL DA NOTA (preço + CBS/IBS)" valor={pmBrl(pv.valorTotalNotaRs)} forte/>
+          </>) : (<>
           <PMLinha rotulo="PIS na venda" nota="base = preço − ICMS" valor={`${pmPct(par.pisVendaPct, 3)}  ·  ${pmBrl(pv.custosPisVenda)}`}/>
           <PMLinha rotulo="COFINS na venda" nota="base = preço − ICMS" valor={`${pmPct(par.cofinsVendaPct)}  ·  ${pmBrl(pv.custosCofinsVenda)}`}/>
+          </>)}
           <PMLinha rotulo="IRPJ" valor={`${pmPct(par.irpjVendaPct)}  ·  ${pmBrl(pv.custosIrpjVenda)}`}/>
           <PMLinha rotulo="CSLL" valor={`${pmPct(par.csllVendaPct, 3)}  ·  ${pmBrl(pv.custosCsllVenda)}`}/>
           <PMLinha rotulo="Crédito de ICMS da compra" valor={pmBrl(pv.creditoIcmsCompra)}/>
           <PMLinha rotulo="Crédito de IPI da compra" valor={pmBrl(pv.creditoIpiCompra)}/>
-          <PMLinha rotulo="Crédito de PIS (1,65%) — só informativo no Presumido" valor={pmBrl(pv.creditoPisVenda)}/>
-          <PMLinha rotulo="Crédito de COFINS (7,60%) — só informativo no Presumido" valor={pmBrl(pv.creditoCofinsVenda)}/>
+          {!imp.reformaAtiva && <PMLinha rotulo="Crédito de PIS (1,65%) — só informativo no Presumido" valor={pmBrl(pv.creditoPisVenda)}/>}
+          {!imp.reformaAtiva && <PMLinha rotulo="Crédito de COFINS (7,60%) — só informativo no Presumido" valor={pmBrl(pv.creditoCofinsVenda)}/>}
           <PMLinha rotulo={`IMPOSTOS A PAGAR — PRODUTO (${pmPct(pv.impostosPagarProdutoPct, 3)} do preço, líquido de créditos)`} valor={pmBrl(pv.impostosPagarProdutoRs)} forte/>
           <PMLinha rotulo={`Impostos a pagar — serviços (${pmPct(par.impostosPagarServicosPct)} sobre a parte de serviços)`} valor={pmBrl(pv.impostosPagarServicosRs)}/>
         </PMTabela>

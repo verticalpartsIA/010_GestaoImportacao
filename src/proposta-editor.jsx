@@ -416,7 +416,9 @@ function calcularValorTotal(dataBruta, eq) {
 }
 
 function fmtValorProposta(data, eq) {
-  const total = calcularValorTotal(data, eq);
+  /* Com CBS/IBS (modelo 2027) o chip mostra o total da nota (preço + CBS/IBS); o valor_total gravado segue sendo o preço. */
+  const O = window.PropostaOpcoes;
+  const total = O && O.totalNotaDe && O.reformaDe ? O.totalNotaDe(calcularValorTotal(data, eq), O.reformaDe(data, eq)) : calcularValorTotal(data, eq);
   if (!total) return '—';
   return total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 }

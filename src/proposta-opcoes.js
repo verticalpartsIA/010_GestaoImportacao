@@ -387,9 +387,41 @@
 
   /* Total da proposta = soma dos equipamentos. O DIFAL nunca aparece nem soma (Financeiro, 13/10/2026):
      o preço de venda já o contém. `difal` fica 0 só por compatibilidade com quem ainda lê o campo. */
+  /* Reforma tributária 2027 (15/12/2026, decisão do Gelson: a proposta mostra preço + CBS/IBS). A Precificação grava em
+     `valores.reforma` só as alíquotas e a proporção de CBS/IBS sobre o preço; a proposta calcula na hora sobre o total
+     visível, então desconto, ocultos e preço novo acompanham sozinhos. Sem `reforma` (proposta antiga) nada aparece. */
+  function reformaDe(d, eq) {
+    const e = (d && d[eq || 'elevador']) || (d && d.elevador) || {};
+    const r = e.valores && e.valores.reforma;
+    if (!r || !(Number(r.cbsSobrePreco) >= 0) || !(Number(r.ibsSobrePreco) >= 0)) return null;
+    if (!(Number(r.cbsSobrePreco) > 0) && !(Number(r.ibsSobrePreco) > 0)) return null;
+    return { cbsPct: Number(r.cbsPct) || 0, ibsPct: Number(r.ibsPct) || 0, cbsSobrePreco: Number(r.cbsSobrePreco), ibsSobrePreco: Number(r.ibsSobrePreco) };
+  }
+  /* Valor sobre o qual as PARCELAS são calculadas (decisão do Gelson, 15/12/2026): o total da nota (preço + CBS/IBS) quando há
+     `reforma`; sem ela, o próprio total. `rf` = o que `reformaDe` devolve (ou o `valores.reforma` cru). */
+  function totalNotaDe(total, rf) {
+    const t = c2(total);
+    if (!rf) return t;
+    const cbs = Number(rf.cbsSobrePreco) || 0, ibs = Number(rf.ibsSobrePreco) || 0;
+    return c2(t + c2(t * cbs) + c2(t * ibs));
+  }
+  /* Valor que o Contrato de Venda herda da proposta (decisão do Gelson, 15/12/2026): o total da nota (preço + CBS/IBS) quando a
+     proposta tem `reforma`; sem ela, o próprio valor_total (preço). `valor_total` da coluna continua sendo o preço. */
+  function valorParaContrato(proposta) {
+    const p = proposta || {};
+    const dj = p.data_json || {};
+    const v = (dj.elevador && dj.elevador.valores) || {};
+    const qtd = Number(v.quantidade) || 1;
+    const unit = num(v.valorUnit);
+    const preco = Number(p.valor_total) || (unit * qtd) || 0;
+    return totalNotaDe(preco, reformaDe(dj, 'elevador'));
+  }
   function totaisValores(d, eq) {
     const totalEq = linhasUnitarias(d, eq).reduce((s, l) => s + l.total, 0);
-    return { totalEq, difal: 0, totalGeral: totalEq };
+    const rf = reformaDe(d, eq);
+    const cbs = rf ? c2(totalEq * rf.cbsSobrePreco) : 0;
+    const ibs = rf ? c2(totalEq * rf.ibsSobrePreco) : 0;
+    return { totalEq, difal: 0, totalGeral: totalEq, reforma: rf, cbs, ibs, totalNota: rf ? c2(totalEq + cbs + ibs) : totalEq };
   }
 
   /* Dinheiro em CENTAVOS exatos (o valor da Precificação tem centavos: R$ 8.961.402,72). Texto no padrão pt-BR
@@ -559,11 +591,11 @@
     if (v.formaTipo === 'parcelado' || (Array.isArray(v.parcelas) && v.parcelas.length)) {
       const total = totalOficial(nd, chave);
       const qtd = Number(v.qtdParcelas) || (v.parcelas || []).length || 5;
-      nv = { ...nv, parcelas: total > 0 && v.formaTipo !== 'vista' ? parcelasPadrao(qtd, total) : [] };
+      nv = { ...nv, parcelas: total > 0 && v.formaTipo !== 'vista' ? parcelasPadrao(qtd, totalNotaDe(total, reformaDe(nd, chave))) : [] };
       nd = { ...nd, [chave]: { ...nd[chave], valores: nv } };
     }
     return { data: nd };
   }
 
-  window.PropostaOpcoes = { semDifal, blocosCondicoes, itensNomeados, itensTexto, c2, textoBR, parcelasPadrao, TEXTOS, temOpcoes, temOpcao90, opcoes, aplicarEscolha, totalOficial, modalidadeEscolhida, ocultosDe, projetar, qtdVisiveis, podeOcultarMais, MINIMO_VISIVEIS, semEquipamentoVisivel, alternarOculto, montarOpcao90, linhasUnitarias, totaisValores, ordenarEspecs, resumoEquipamentos, paradasDe, modelosDistintos, linhasAcabamento, tipoChave, rotuloTipo, nomePerfil, faixaCodigos, perfisAcabamento, tituloPerfil, perfisConteudo, contagemPorTipo, resumoFornecimento, tituloEquipamentos, blocosAjustes, eqInfo, linhasEspecEscEst, resumoEscEst, linhasEspecificidades, blocosInstalacao, _num: num };
+  window.PropostaOpcoes = { semDifal, blocosCondicoes, itensNomeados, itensTexto, c2, textoBR, parcelasPadrao, TEXTOS, temOpcoes, temOpcao90, opcoes, aplicarEscolha, totalOficial, modalidadeEscolhida, ocultosDe, projetar, qtdVisiveis, podeOcultarMais, MINIMO_VISIVEIS, semEquipamentoVisivel, alternarOculto, montarOpcao90, linhasUnitarias, totaisValores, reformaDe, totalNotaDe, valorParaContrato, ordenarEspecs, resumoEquipamentos, paradasDe, modelosDistintos, linhasAcabamento, tipoChave, rotuloTipo, nomePerfil, faixaCodigos, perfisAcabamento, tituloPerfil, perfisConteudo, contagemPorTipo, resumoFornecimento, tituloEquipamentos, blocosAjustes, eqInfo, linhasEspecEscEst, resumoEscEst, linhasEspecificidades, blocosInstalacao, _num: num };
 }());

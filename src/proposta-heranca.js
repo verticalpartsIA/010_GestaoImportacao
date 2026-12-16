@@ -455,6 +455,17 @@
     if (resultado && resultado.precoVendaPorEquipamento) {
       valores.valorUnit = window.PropostaOpcoes ? window.PropostaOpcoes.textoBR(resultado.precoVendaPorEquipamento) : String(Math.round(resultado.precoVendaPorEquipamento));
     }
+    /* Reforma tributária 2027: com o modelo CBS/IBS ativo na Precificação, a proposta guarda só as alíquotas e a proporção
+       de CBS/IBS sobre o preço (a tela e o PDF calculam sobre o total visível e mostram "preço + CBS/IBS"). */
+    const resV2 = precificacao && precificacao.resultado_v2;
+    if (resV2 && resV2.importacao && resV2.importacao.reformaAtiva && resultado && Number(resultado.precoVendaProposta) > 0) {
+      const par = (precificacao.parametros_fiscais_snapshot) || {};
+      const prc = Number(resultado.precoVendaProposta);
+      valores.reforma = {
+        cbsPct: Number(par.cbs_pct) || 0, ibsPct: Number(par.ibs_pct) || 0,
+        cbsSobrePreco: (Number(resultado.cbsVendaRs) || 0) / prc, ibsSobrePreco: (Number(resultado.ibsVendaRs) || 0) / prc,
+      };
+    }
     /* DIFAL NÃO vai para a proposta (Financeiro, 13/10/2026): o preço de venda já o contém, a proposta mostra
        só o valor da venda. Ele continua na Precificação como custo da VerticalParts. */
     /* Mais de 1 equipamento na cotação: monta uma linha por unidade (não só
@@ -541,7 +552,8 @@
         valores.formaTipo = 'parcelado';
         valores.qtdParcelas = QTD_PADRAO;
         valores.forma = `40% à vista e ${restCount} parcelas`;
-        valores.parcelas = window.PropostaOpcoes.parcelasPadrao(QTD_PADRAO, totalComDifal);
+        // Parcelas sobre o total da nota (preço + CBS/IBS) quando o modelo 2027 está ativo (decisão do Gelson, 15/12/2026).
+        valores.parcelas = window.PropostaOpcoes.parcelasPadrao(QTD_PADRAO, window.PropostaOpcoes.totalNotaDe(totalComDifal, valores.reforma));
       }
     }
 
