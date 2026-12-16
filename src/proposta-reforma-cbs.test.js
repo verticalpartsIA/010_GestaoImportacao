@@ -87,3 +87,11 @@ test('sincronização de preço: parcelas refeitas somam o total da nota quando 
   const soma = r.valores.parcelas.reduce((s, x) => s + Number(String(x.valor).replace(/\./g, '').replace(',', '.')), 0);
   assert.equal(Math.round(soma * 100), 110500000);
 });
+
+test('valorParaContrato: o contrato herda o total da nota (preço + CBS/IBS) quando a proposta tem reforma; senão o valor_total', () => {
+  const comReforma = { valor_total: 1000000, data_json: { elevador: { valores: { quantidade: '1', valorUnit: '1000000,00', reforma: { cbsPct: 0.104, ibsPct: 0.001, cbsSobrePreco: 0.104, ibsSobrePreco: 0.001 } } } } };
+  assert.equal(O.valorParaContrato(comReforma), 1105000);
+  const antiga = { valor_total: 500000, data_json: { elevador: { valores: { quantidade: '1', valorUnit: '500000,00' } } } };
+  assert.equal(O.valorParaContrato(antiga), 500000);
+  assert.equal(O.valorParaContrato({ valor_total: null, data_json: { elevador: { valores: { quantidade: '2', valorUnit: '100,00' } } } }), 200, 'sem valor_total cai em valorUnit × quantidade');
+});

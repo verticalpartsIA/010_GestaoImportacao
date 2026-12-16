@@ -745,7 +745,10 @@ function CVWizard({ onCreated, initial, prefillProposta, rascunho }) {
     /* Valor: a coluna valor_total da proposta é a fonte de verdade do total
        do contrato; só cai pro valorUnit×qtd do data_json se ela faltar. Antes
        lia só valorUnit e o contrato podia nascer R$ 0 (achado E2E C). */
-    const totalProposta = Number(p.valor_total) || (Number(valores.valorUnit) || 0) * qtd || 0;
+    /* Reforma 2027 (decisão do Gelson, 15/12/2026): o contrato herda o total da nota (preço + CBS/IBS) quando a proposta o tem. */
+    const totalProposta = window.PropostaOpcoes && window.PropostaOpcoes.valorParaContrato
+      ? window.PropostaOpcoes.valorParaContrato(p)
+      : (Number(p.valor_total) || (Number(valores.valorUnit) || 0) * qtd || 0);
 
     /* Discriminação por equipamento (Fase 2 da granularidade de valor) —
        só informativa na cláusula 3.1.1, não muda o valor total do contrato

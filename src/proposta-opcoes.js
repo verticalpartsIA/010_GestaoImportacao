@@ -405,6 +405,17 @@
     const cbs = Number(rf.cbsSobrePreco) || 0, ibs = Number(rf.ibsSobrePreco) || 0;
     return c2(t + c2(t * cbs) + c2(t * ibs));
   }
+  /* Valor que o Contrato de Venda herda da proposta (decisão do Gelson, 15/12/2026): o total da nota (preço + CBS/IBS) quando a
+     proposta tem `reforma`; sem ela, o próprio valor_total (preço). `valor_total` da coluna continua sendo o preço. */
+  function valorParaContrato(proposta) {
+    const p = proposta || {};
+    const dj = p.data_json || {};
+    const v = (dj.elevador && dj.elevador.valores) || {};
+    const qtd = Number(v.quantidade) || 1;
+    const unit = num(v.valorUnit);
+    const preco = Number(p.valor_total) || (unit * qtd) || 0;
+    return totalNotaDe(preco, reformaDe(dj, 'elevador'));
+  }
   function totaisValores(d, eq) {
     const totalEq = linhasUnitarias(d, eq).reduce((s, l) => s + l.total, 0);
     const rf = reformaDe(d, eq);
@@ -586,5 +597,5 @@
     return { data: nd };
   }
 
-  window.PropostaOpcoes = { semDifal, blocosCondicoes, itensNomeados, itensTexto, c2, textoBR, parcelasPadrao, TEXTOS, temOpcoes, temOpcao90, opcoes, aplicarEscolha, totalOficial, modalidadeEscolhida, ocultosDe, projetar, qtdVisiveis, podeOcultarMais, MINIMO_VISIVEIS, semEquipamentoVisivel, alternarOculto, montarOpcao90, linhasUnitarias, totaisValores, reformaDe, totalNotaDe, ordenarEspecs, resumoEquipamentos, paradasDe, modelosDistintos, linhasAcabamento, tipoChave, rotuloTipo, nomePerfil, faixaCodigos, perfisAcabamento, tituloPerfil, perfisConteudo, contagemPorTipo, resumoFornecimento, tituloEquipamentos, blocosAjustes, eqInfo, linhasEspecEscEst, resumoEscEst, linhasEspecificidades, blocosInstalacao, _num: num };
+  window.PropostaOpcoes = { semDifal, blocosCondicoes, itensNomeados, itensTexto, c2, textoBR, parcelasPadrao, TEXTOS, temOpcoes, temOpcao90, opcoes, aplicarEscolha, totalOficial, modalidadeEscolhida, ocultosDe, projetar, qtdVisiveis, podeOcultarMais, MINIMO_VISIVEIS, semEquipamentoVisivel, alternarOculto, montarOpcao90, linhasUnitarias, totaisValores, reformaDe, totalNotaDe, valorParaContrato, ordenarEspecs, resumoEquipamentos, paradasDe, modelosDistintos, linhasAcabamento, tipoChave, rotuloTipo, nomePerfil, faixaCodigos, perfisAcabamento, tituloPerfil, perfisConteudo, contagemPorTipo, resumoFornecimento, tituloEquipamentos, blocosAjustes, eqInfo, linhasEspecEscEst, resumoEscEst, linhasEspecificidades, blocosInstalacao, _num: num };
 }());
