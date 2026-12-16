@@ -89,6 +89,11 @@ function PZMemoriaCalculo({ pz }) {
         <span><i className="pl-l-edit"/> Campo editável (preenchido nas seções acima)</span>
         <span><i className="pl-l-calc"/> Campo calculado automaticamente</span>
       </div>
+      <div className="pl-note" style={{ marginBottom: 8 }}>
+        <b>Modelo de impostos:</b> {imp.reformaAtiva
+          ? <>novos impostos <b>CBS/IBS</b> (reforma tributária, em vigor desde {par.reformaAPartirDe ? new Date(String(par.reformaAPartirDe).slice(0, 10) + 'T12:00:00').toLocaleDateString('pt-BR') : 'a vigência'}) no lugar de PIS/COFINS.</>
+          : <>modelo antigo (PIS/COFINS); CBS/IBS valem a partir de {par.reformaAPartirDe ? new Date(String(par.reformaAPartirDe).slice(0, 10) + 'T12:00:00').toLocaleDateString('pt-BR') : 'data não definida'}.</>}
+      </div>
       <div className="pl-note" style={{ marginBottom: 12 }}>
         <b>MARK-UP usado:</b> {pmPct(markEff)} do preço de venda (campo "MARK-UP" das Alavancas do Financeiro). Para mudar, altere lá e clique em Calcular.
       </div>
