@@ -242,3 +242,74 @@ test('reaproveitar cotação: copia o que descreve o produto, tira os desmarcado
   assert.equal(L[1].ordem, 1); assert.equal('preco' in L[1], false); assert.equal('faixas' in L[1], false);
   assert.equal(C.itensParaReaproveitar(itens, { a: { incluir: true, quantidade: '' } }).find((x) => x.codigo === 'R1').quantidade_pedida, 8);
 });
+
+/* ---- Perguntas por item aos fornecedores (spec 7.10) ---- */
+const DIA = 86400000;
+const hoje = new Date('2026-12-21T12:00:00Z').getTime();
+const ha = (d) => new Date(hoje - d * DIA).toISOString();
+
+test('prazo da pergunta: verde abaixo de 3 dias, amarelo de 3 a 7, vermelho acima de 7', () => {
+  assert.equal(C.slaPergunta(ha(2), hoje).cor, 'verde');
+  assert.equal(C.slaPergunta(ha(3), hoje).cor, 'amarelo');
+  assert.equal(C.slaPergunta(ha(7), hoje).cor, 'amarelo');
+  assert.equal(C.slaPergunta(ha(8), hoje).cor, 'vermelho');
+  assert.equal(C.slaPergunta(ha(8), hoje).dias, 8);
+});
+
+test('prazo da pergunta: data inválida não quebra e conta como verde', () => {
+  assert.deepEqual(C.slaPergunta('lixo', hoje), { dias: 0, cor: 'verde' });
+});
+
+test('selo da pergunta: aguardando, respondido, divergente e resolvido', () => {
+  assert.equal(C.estadoSeloPergunta({ enviado_em: ha(1) }), 'aguardando');
+  assert.equal(C.estadoSeloPergunta({ respondido_em: ha(0) }), 'respondido');
+  assert.equal(C.estadoSeloPergunta({ respondido_em: ha(0), divergente: true }), 'divergente');
+  assert.equal(C.estadoSeloPergunta({ respondido_em: ha(0), divergente: true, resolvido_em: ha(0) }), 'resolvido');
+  assert.equal(C.estadoSeloPergunta(null), null);
+});
+
+test('divergência: preço diferente do atual marca, diferença de meio centavo não', () => {
+  assert.equal(C.perguntaDivergente(4.5, 4.45), true);
+  assert.equal(C.perguntaDivergente(4.45, 4.45), false);
+  assert.equal(C.perguntaDivergente(4.451, 4.45), false);
+  assert.equal(C.perguntaDivergente(null, 4.45), false);
+});
+
+test('célula sem preço não pode receber pergunta', () => {
+  assert.equal(C.celulaPodePerguntar(null), false);
+  assert.equal(C.celulaPodePerguntar({ faixas: [] }), false);
+  assert.equal(C.celulaPodePerguntar({ faixas: [{ min: 1, preco: 0 }] }), false);
+  assert.equal(C.celulaPodePerguntar({ faixas: [{ min: 1, preco: 4.45 }] }), true);
+});
+
+test('pendências: conta abertas, respondidas, aguardando e a mais antiga sem resposta', () => {
+  const r = C.resumoPendencias([
+    { id: 'a', enviado_em: ha(1) },
+    { id: 'b', enviado_em: ha(9) },
+    { id: 'c', enviado_em: ha(4), respondido_em: ha(2) },
+    { id: 'd', enviado_em: ha(20), resolvido_em: ha(1) },
+  ], hoje);
+  assert.equal(r.enviadas, 3);
+  assert.equal(r.respondidas, 1);
+  assert.equal(r.aguardando, 2);
+  assert.equal(r.vermelhas, 1);
+  assert.deepEqual(r.maisAntiga, { id: 'b', dias: 9, cor: 'vermelho' });
+  assert.equal(C.resumoPendencias([], hoje).maisAntiga, null);
+});
+
+test('envio seletivo: uma mensagem por fornecedor e quem ficou de fora de cada item', () => {
+  const convites = [{ id: 'g' }, { id: 's' }, { id: 'n' }];
+  const r = C.agruparPerguntasPorConvite([
+    { item_id: 'i521', convite_id: 'g' }, { item_id: 'i521', convite_id: 's' },
+    { item_id: 'i501', convite_id: 'g' }, { item_id: 'i501', convite_id: 'g' },
+  ], convites);
+  assert.equal(r.grupos.length, 2);
+  assert.deepEqual(r.grupos.find((g) => g.convite_id === 'g').item_ids, ['i521', 'i501']);
+  assert.deepEqual(r.grupos.find((g) => g.convite_id === 's').item_ids, ['i521']);
+  assert.deepEqual(r.foraPorItem.i521, ['n']);
+  assert.deepEqual(r.foraPorItem.i501, ['s', 'n']);
+});
+
+test('envio seletivo: sem seleção não há grupo', () => {
+  assert.deepEqual(C.agruparPerguntasPorConvite([], [{ id: 'g' }]).grupos, []);
+});

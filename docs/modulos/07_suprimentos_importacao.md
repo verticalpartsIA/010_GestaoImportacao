@@ -564,7 +564,7 @@ Não testados com clique real (Herdado): criar lote → convidar → responder p
 - **Regras:** resposta de um fornecedor **nunca** aparece para outro; reply-all do fornecedor não vaza; resposta **não** sobrescreve preço sem confirmação; preço extraído diferente do atual marca "divergente"; pergunta e resposta ficam registradas com data e hora (auditoria).
 - **Fora (fase 2):** ID de conversa no assunto e caixa "não vinculada" nova (exigem mexer em `send-email`/`read-inbox`, área blindada; hoje valem Message-ID e o "Vincular" manual do Inbox), NLP, WhatsApp, follow-up automático.
 - **Cenário:** *Dado* que o item X foi cotado por 4 fornecedores, *quando* marco 2 e envio a pergunta, *então* só esses 2 recebem, a janela mostra os 2 que ficaram de fora e a resposta de um não aparece no outro.
-- **Próximo passo:** migration de `iv_cotacao_perguntas` (nasce fechada; só com "Confirmo") e implementação conforme o plano.
+- **Fase A (21/12/2026; **Conferido** por teste de unidade; **Não verificado** no banco):** arquivo `supabase/migrations/20261221100000_iv_cotacao_perguntas.sql` preparado e **NÃO aplicado** (nasce fechada, sem DELETE, texto e autor imutáveis; só com "Confirmo"); regras puras de prazo, selo, divergência, pendências e agrupamento por fornecedor em `cotacoes-varejo-calc.js`, com testes. **Falta (fase B):** checkbox, barra e janela no mapa, envio pela tratativa, aviso a quem perguntou e as ações sobre a resposta.
 
 ### 7.10.11 Histórico
 Criada em 16/10/2026 como "cotação antes da compra" e reformulada em 25/10/2026 (aprovar gera P.I.). Spec completa em `docs/superpowers/specs/2026-10-25-rfq-importacao-vencedor-pi/`. Mapa comparativo compacto em 29/11/2026 (ver 7.10.8).

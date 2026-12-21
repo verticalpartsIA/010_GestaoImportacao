@@ -268,5 +268,67 @@
     });
     return out;
   }
-  window.CotacoesVarejoCalc = { itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
+
+  /* ---- Perguntas por item aos fornecedores (spec 7.10, 21/12/2026) ---- */
+  // Prazo sem resposta: verde < 3 dias, amarelo de 3 a 7, vermelho acima de 7. Valores da spec da Andreia, ainda NÃO confirmados por ela.
+  const SLA_PERGUNTA_DIAS = { amarelo: 3, vermelho: 7 };
+  const DIA_MS = 86400000;
+
+  function slaPergunta(enviadoEm, agora, limites) {
+    const lim = limites || SLA_PERGUNTA_DIAS;
+    const t0 = new Date(enviadoEm).getTime();
+    const t1 = new Date(agora || Date.now()).getTime();
+    if (!Number.isFinite(t0) || !Number.isFinite(t1)) return { dias: 0, cor: 'verde' };
+    const dias = Math.max(0, Math.floor((t1 - t0) / DIA_MS));
+    return { dias, cor: dias > lim.vermelho ? 'vermelho' : dias >= lim.amarelo ? 'amarelo' : 'verde' };
+  }
+  // Resposta com preço diferente do que está na cotação (tolerância de 1 centavo).
+  function perguntaDivergente(precoRespondido, precoAtual) {
+    if (precoRespondido == null || precoRespondido === '' || precoAtual == null || precoAtual === '') return false;
+    return Math.abs(num(precoRespondido) - num(precoAtual)) > 0.005;
+  }
+  // aguardando (cinza) → respondido (verde) | divergente (vermelho) → resolvido (some da célula)
+  function estadoSeloPergunta(p) {
+    if (!p) return null;
+    if (p.resolvido_em) return 'resolvido';
+    if (!p.respondido_em) return 'aguardando';
+    return p.divergente ? 'divergente' : 'respondido';
+  }
+  // Pendências abertas: quantas aguardam, quantas já têm resposta para decidir e a mais antiga sem resposta.
+  function resumoPendencias(perguntas, agora) {
+    const abertas = (perguntas || []).filter((p) => !p.resolvido_em);
+    const aguardando = abertas.filter((p) => !p.respondido_em).map((p) => ({ p, sla: slaPergunta(p.enviado_em, agora) }));
+    const maisAntiga = aguardando.reduce((m, x) => (!m || x.sla.dias > m.sla.dias ? x : m), null);
+    return {
+      enviadas: abertas.length,
+      respondidas: abertas.length - aguardando.length,
+      aguardando: aguardando.length,
+      vermelhas: aguardando.filter((x) => x.sla.cor === 'vermelho').length,
+      maisAntiga: maisAntiga ? { id: maisAntiga.p.id, dias: maisAntiga.sla.dias, cor: maisAntiga.sla.cor } : null,
+    };
+  }
+  // A célula só aceita pergunta se o fornecedor já cotou o item (tem preço).
+  function celulaPodePerguntar(resposta) {
+    if (!resposta) return false;
+    const faixas = Array.isArray(resposta.faixas) ? resposta.faixas : [];
+    return faixas.some((f) => num(f && f.preco) > 0);
+  }
+  // selecao = [{ item_id, convite_id }]; devolve 1 grupo por fornecedor (uma mensagem cada) e, por item, quem ficou de fora.
+  function agruparPerguntasPorConvite(selecao, convitesDoLote) {
+    const porConvite = new Map();
+    const porItem = new Map();
+    (selecao || []).forEach((s) => {
+      if (!s || !s.item_id || !s.convite_id) return;
+      if (!porConvite.has(s.convite_id)) porConvite.set(s.convite_id, []);
+      const lista = porConvite.get(s.convite_id);
+      if (lista.indexOf(s.item_id) < 0) lista.push(s.item_id);
+      if (!porItem.has(s.item_id)) porItem.set(s.item_id, new Set());
+      porItem.get(s.item_id).add(s.convite_id);
+    });
+    const todos = (convitesDoLote || []).map((c) => c.id);
+    const foraPorItem = {};
+    porItem.forEach((dest, itemId) => { foraPorItem[itemId] = todos.filter((id) => !dest.has(id)); });
+    return { grupos: Array.from(porConvite, ([convite_id, item_ids]) => ({ convite_id, item_ids })), foraPorItem };
+  }
+  window.CotacoesVarejoCalc = { SLA_PERGUNTA_DIAS, slaPergunta, perguntaDivergente, estadoSeloPergunta, resumoPendencias, celulaPodePerguntar, agruparPerguntasPorConvite, itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
 }());
