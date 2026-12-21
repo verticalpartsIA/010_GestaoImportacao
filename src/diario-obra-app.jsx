@@ -227,10 +227,15 @@
       .map((s) => s.acompanhamento_obra_itens)
       .filter(Boolean)
       .sort((a, b) => a.ordem - b.ordem);
-    const total = itens.length;
-    const feitos = aplicaveis.filter((s) => s.flegado).length;
+    // Cabeçalho num escopo só: o elevador escolhido ou, na tela de escolha, a obra inteira.
+    const linhasEscopo = elevador ? elevador.linhas : (estado.status || []);
+    const noEscopo = linhasEscopo.filter((s) => s.aplica !== false);
+    const total = noEscopo.length;
+    const feitos = noEscopo.filter((s) => s.flegado).length;
     // Mesma conta ponderada do sistema (resumoProgresso) para o montador e o operador verem o mesmo número.
-    const pct = total ? window.AcompanhamentoObraStore.resumoProgresso(estado.status || []).pct : 0;
+    const pct = total ? window.AcompanhamentoObraStore.resumoProgresso(linhasEscopo).pct : 0;
+    // Só vai no envio o que está na tela: o marcado em outro elevador fica guardado, sem ser enviado junto.
+    const marcados = itens.map((i) => i.id).filter((id) => selecionados[id]);
 
     const toggle = (itemId) => {
       setSelecionados((p) => { const n = { ...p }; if (n[itemId]) delete n[itemId]; else n[itemId] = true; return n; });
@@ -285,7 +290,7 @@
     };
 
     const enviar = async () => {
-      const idsSelecionados = Object.keys(selecionados);
+      const idsSelecionados = marcados;
       if (!idsSelecionados.length) { window.alert('Marque ao menos 1 atividade feita hoje.'); return; }
       const semFoto = idsSelecionados.find((id) => !(fotos[id] || []).length);
       if (semFoto) { window.alert('Toda atividade marcada precisa de pelo menos 1 foto.'); return; }
@@ -303,7 +308,8 @@
         }
         await window.AcompanhamentoObraStore.registrarLancamento(estado.link.dossier_id, itensHoje, null);
         window.alert('Enviado! Obrigado — até amanhã.');
-        setSelecionados({}); setFotos({}); setObservacoes({}); setDatas({});
+        const semEnviados = (p) => Object.fromEntries(Object.entries(p).filter(([id]) => !idsSelecionados.includes(id)));
+        setSelecionados(semEnviados); setFotos(semEnviados); setObservacoes(semEnviados); setDatas(semEnviados);
         carregar();
       } catch (e) {
         window.alert('Erro ao enviar: ' + e.message);
@@ -379,9 +385,9 @@
         )}
 
         <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, background: '#fff', borderTop: '1px solid #ddd', padding: 12 }}>
-          <button onClick={enviar} disabled={enviando || !Object.keys(selecionados).length}
+          <button onClick={enviar} disabled={enviando || !marcados.length}
             style={{ width: '100%', maxWidth: 480, margin: '0 auto', display: 'block', background: '#0066cc', color: '#fff', border: 'none', borderRadius: 8, padding: '14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: enviando ? 0.6 : 1 }}>
-            {enviando ? 'Enviando…' : `Enviar (${Object.keys(selecionados).length})`}
+            {enviando ? 'Enviando…' : `Enviar (${marcados.length})`}
           </button>
         </div>
       </div>

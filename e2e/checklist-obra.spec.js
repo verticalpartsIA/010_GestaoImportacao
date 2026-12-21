@@ -8,7 +8,7 @@ const { coletarErros } = require('./helpers');
 const doisElevadores = [{ id: 'E1', descricao: 'Elevador do saguão', numero_serie: null }, { id: 'E2', descricao: 'Elevador panorâmico', numero_serie: null }];
 const porElevador = ['E1', 'E2'].flatMap((eq, i) => ['Remoção do quadro antigo', 'Troca do cabo de manobra'].map((texto, j) => {
   const id = `${eq}-${j}`;
-  return { id: 's' + id, item_id: id, flegado: false, aplica: true, fotos: [], acompanhamento_obra_itens: { id, texto, ordem: j + 1, peso: 1, dossier_id: 'DOS-T', equipamento_id: eq } };
+  return { id: 's' + id, item_id: id, flegado: j === 0, flegado_em: j === 0 ? '2026-12-20T12:00:00Z' : null, aplica: true, fotos: [], acompanhamento_obra_itens: { id, texto, ordem: j + 1, peso: 1, dossier_id: 'DOS-T', equipamento_id: eq } };
 }));
 
 const item = (n, texto) => ({ id: 'i' + n, texto, ordem: n, peso: 1, dossier_id: 'DOS-T' });
@@ -92,13 +92,24 @@ test('Dois elevadores: um bloco por elevador no Dossiê e escolha no link do mon
   await expect(bloco).toBeVisible({ timeout: 60000 });
   await expect(bloco).toContainText('E2 · Elevador panorâmico');
   await bloco.click();
-  await expect(page.getByRole('button', { name: 'Não se aplica', exact: true })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Não se aplica', exact: true })).toHaveCount(1);
 
   await page.goto('/diario-obra/tokendeteste123');
   await expect(page.getByText('Em qual elevador você trabalhou?')).toBeVisible({ timeout: 60000 });
+  // Tela de escolha: conta a obra inteira e não diz que está sem tarefas
+  await expect(page.getByText('2/4 atividades feitas')).toBeVisible();
+  await expect(page.getByText(/ainda não foram cadastradas/)).toHaveCount(0);
+
+  // Marcado num elevador não vai junto ao trocar para o outro, e continua guardado
+  await page.getByRole('button', { name: /Elevador do saguão/ }).click();
+  await page.getByRole('checkbox').nth(1).check();
+  await expect(page.getByRole('button', { name: 'Enviar (1)' })).toBeVisible();
+  await page.getByText('← Trocar de elevador').click();
   await page.getByRole('button', { name: /Elevador panorâmico/ }).click();
   await expect(page).toHaveURL(/e=E2/);
-  await expect(page.getByText(/E2 · Elevador panorâmico · 0%/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enviar (0)' })).toBeDisabled();
+  await expect(page.getByText('1/2 atividades feitas')).toBeVisible();
+  await expect(page.getByText(/E2 · Elevador panorâmico · 50%/)).toBeVisible();
   await expect(page.getByText('Cliente: Cliente Teste')).toBeVisible();
   await expect(page.getByText('Troca do cabo de manobra')).toHaveCount(1);
   await page.reload();
