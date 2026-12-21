@@ -56,6 +56,23 @@ test('percentualDepois simula marcar "não se aplica" sem alterar as linhas', ()
   assert.equal(rows[2].aplica, undefined);
 });
 
+test('agruparPorEquipamento: um bloco por elevador, na ordem da obra, com o nome de cada um', () => {
+  const de = (id, eq) => { const l = linha(id, 1); l.acompanhamento_obra_itens.equipamento_id = eq; return l; };
+  const equipamentos = [{ id: 'E2', descricao: 'Panorâmico', numero_serie: '500.1' }, { id: 'E1', descricao: '' }, { id: 'E3', descricao: 'Sem lista' }];
+  const grupos = C.agruparPorEquipamento([de(1, 'E1'), de(2, 'E2'), de(3, 'E2')], equipamentos);
+  assert.deepEqual(grupos.map((g) => [g.id, g.rotulo, g.linhas.length]), [['E2', 'E2 · Panorâmico · Nº de série 500.1', 2], ['E1', 'E1 · Elevador 2', 1]]);
+  assert.deepEqual(C.semChecklist([de(1, 'E1'), de(2, 'E2')], equipamentos).map((e) => e.id), ['E3']);
+  assert.deepEqual(C.semChecklist([linha(1, 1)], equipamentos), []); // lista única da obra: ninguém está "sem checklist"
+  assert.equal(C.agruparPorEquipamento([linha(1, 1)], equipamentos).length, 1);
+});
+
+test('percentualDepois em todos os elevadores muda a mesma tarefa, menos a já feita', () => {
+  const de = (id, texto, extra) => { const l = linha(id, 1, extra); l.acompanhamento_obra_itens.texto = texto; return l; };
+  const rows = [de(1, 'A', { flegado: true }), de(2, 'B'), de(3, 'A'), de(4, 'B')];
+  assert.equal(C.percentualDepois(rows, 2, false, R, true), 50);
+  assert.equal(C.percentualDepois(rows, 2, false, R, false), 33);
+});
+
 test('validarModelo exige nome, tarefa com texto e peso maior que zero', () => {
   assert.deepEqual(C.validarModelo({ nome: 'Troca de quadro', itens: [{ texto: 'Remoção', peso: '1' }] }), []);
   const erros = C.validarModelo({ nome: ' ', itens: [{ texto: '', peso: 0 }] }).join(' | ');

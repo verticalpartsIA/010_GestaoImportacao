@@ -36,7 +36,7 @@
     return (data || []).map((m) => ({
       id: m.id, nome: m.nome, ativo: m.ativo, atualizadoEm: m.atualizado_em, atualizadoPor: m.atualizado_por,
       itens: (m.acompanhamento_obra_modelo_itens || []).slice().sort((a, b) => a.ordem - b.ordem)
-        .map((i) => ({ texto: i.texto, peso: String(i.peso) })),
+        .map((i) => ({ ordem: i.ordem, texto: i.texto, peso: String(i.peso) })),
     }));
   }
 
@@ -47,23 +47,29 @@
     return novoId;
   }
 
-  async function aplicarModelo(dossierId, modeloId) {
-    const n = await rpc('acomp_obra_aplicar_modelo', { p_dossier_id: dossierId, p_modelo_id: modeloId });
-    registrar('Aplicou um modelo de checklist na obra', dossierId, { modeloId, tarefas: n });
+  /* "ordens" = tarefas marcadas na seleção; as demais entram como "não se aplica". */
+  async function aplicarModelo(dossierId, modeloId, ordens) {
+    const n = await rpc('acomp_obra_aplicar_modelo', { p_dossier_id: dossierId, p_modelo_id: modeloId, p_ordens: ordens });
+    registrar('Definiu o checklist da obra', dossierId, { modeloId, tarefasMarcadas: ordens.length, equipamentos: n });
     return n;
   }
 
-  async function definirAplica(dossierId, itemId, aplica, motivo) {
-    await rpc('acomp_obra_definir_aplica', { p_dossier_id: dossierId, p_item_id: itemId, p_aplica: aplica, p_motivo: motivo || null });
-    registrar(aplica ? 'Voltou a aplicar uma tarefa do checklist' : 'Marcou tarefa do checklist como não se aplica', dossierId, { itemId, motivo: motivo || null });
+  async function incluirEquipamento(dossierId, equipamentoId) {
+    await rpc('acomp_obra_incluir_equipamento', { p_dossier_id: dossierId, p_equipamento_id: equipamentoId });
+    registrar('Deu o checklist da obra a um equipamento', dossierId, { equipamentoId });
     await reavaliarMarco(dossierId);
   }
 
-  async function incluirTarefa(dossierId, texto, peso, motivo) {
-    const id = await rpc('acomp_obra_incluir_tarefa', { p_dossier_id: dossierId, p_texto: texto, p_peso: window.ChecklistObraCalc.pesoNumero(peso), p_motivo: motivo || null });
-    registrar('Incluiu tarefa no checklist da obra', dossierId, { itemId: id, texto, motivo: motivo || null });
-    return id;
+  async function definirAplica(dossierId, itemId, aplica, motivo, todos) {
+    await rpc('acomp_obra_definir_aplica', { p_dossier_id: dossierId, p_item_id: itemId, p_aplica: aplica, p_motivo: motivo || null, p_todos: !!todos });
+    registrar(aplica ? 'Voltou a aplicar uma tarefa do checklist' : 'Marcou tarefa do checklist como não se aplica', dossierId, { itemId, todos: !!todos, motivo: motivo || null });
+    await reavaliarMarco(dossierId);
   }
 
-  window.ChecklistObraStore = { podeMontar, listarModelos, salvarModelo, aplicarModelo, definirAplica, incluirTarefa };
+  async function incluirTarefa(dossierId, texto, peso, motivo, equipamentoId) {
+    await rpc('acomp_obra_incluir_tarefa', { p_dossier_id: dossierId, p_texto: texto, p_peso: window.ChecklistObraCalc.pesoNumero(peso), p_motivo: motivo || null, p_equipamento_id: equipamentoId || null });
+    registrar('Incluiu tarefa no checklist da obra', dossierId, { texto, equipamentoId: equipamentoId || null, motivo: motivo || null });
+  }
+
+  window.ChecklistObraStore = { podeMontar, listarModelos, salvarModelo, aplicarModelo, incluirEquipamento, definirAplica, incluirTarefa };
 }());

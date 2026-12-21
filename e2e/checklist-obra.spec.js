@@ -4,6 +4,13 @@
 const { test, expect } = require('./fixtures');
 const { coletarErros } = require('./helpers');
 
+/* Dois elevadores numa obra, como no aeroporto de Curitiba. */
+const doisElevadores = [{ id: 'E1', descricao: 'Elevador do saguão', numero_serie: null }, { id: 'E2', descricao: 'Elevador panorâmico', numero_serie: null }];
+const porElevador = ['E1', 'E2'].flatMap((eq, i) => ['Remoção do quadro antigo', 'Troca do cabo de manobra'].map((texto, j) => {
+  const id = `${eq}-${j}`;
+  return { id: 's' + id, item_id: id, flegado: false, aplica: true, fotos: [], acompanhamento_obra_itens: { id, texto, ordem: j + 1, peso: 1, dossier_id: 'DOS-T', equipamento_id: eq } };
+}));
+
 const item = (n, texto) => ({ id: 'i' + n, texto, ordem: n, peso: 1, dossier_id: 'DOS-T' });
 const linha = (n, texto, extra) => ({ id: 's' + n, dossier_id: 'DOS-T', item_id: 'i' + n, flegado: false, aplica: true, fotos: [], acompanhamento_obra_itens: item(n, texto), ...extra });
 const STATUS = [
@@ -15,16 +22,16 @@ const STATUS = [
 const MODELOS = [{ id: 'm1', nome: 'Troca de quadro de comando', ativo: true, acompanhamento_obra_modelo_itens: [{ ordem: 1, texto: 'Remoção do quadro antigo', peso: 1 }, { ordem: 2, texto: 'Troca do cabo de manobra', peso: 1 }] }];
 const DOSSIE = { id: 'DOS-T', client_name: 'Cliente Teste', building_name: 'Obra Teste', equip_type: 'elevador', status_master: 'Instalação' };
 
-async function simular(page) {
+async function simular(page, { status = STATUS, equipamentos = [] } = {}) {
   await page.route(/\.supabase\.co\/rest\/v1\//, async (route) => {
     const req = route.request();
     const tabela = new URL(req.url()).pathname.replace('/rest/v1/', '');
     const json = (b) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
-    if (tabela === 'rpc/public_diario_obter') return json({ link: { dossier_id: 'DOS-T' }, dossier: DOSSIE, status: STATUS, lancamentos: [], equipamentos: [] });
+    if (tabela === 'rpc/public_diario_obter') return json({ link: { dossier_id: 'DOS-T' }, dossier: DOSSIE, status, lancamentos: [], equipamentos });
     if (req.method() !== 'GET') return route.fallback();
     const um = (req.headers().accept || '').includes('vnd.pgrst.object');
     const dados = {
-      dossier_obra: [DOSSIE], acompanhamento_obra_status: STATUS, acompanhamento_obra_modelos: MODELOS,
+      dossier_obra: [DOSSIE], acompanhamento_obra_status: status, acompanhamento_obra_modelos: MODELOS, equipamentos_obra: equipamentos,
       acompanhamento_obra_links: [{ dossier_id: 'DOS-T', token: 'tokendeteste123' }],
     }[tabela];
     if (!dados) return route.fallback();
@@ -59,6 +66,43 @@ test('Dossiê: "Não se aplica" mostra o percentual antes e depois e exige motiv
   await expect(page.getByRole('alert')).toContainText('parcela de metade');
   await page.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'informe o motivo' })).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
+test('Dossiê sem checklist: o operador marca as tarefas uma única vez', async ({ page }) => {
+  test.setTimeout(90000);
+  const erros = coletarErros(page);
+  await simular(page, { status: [], equipamentos: doisElevadores });
+  await page.goto('/engenharia/dossier-obra/DOS-T/acompanhamento-obra?dev=admin');
+  await page.getByLabel('Modelo de checklist').selectOption('m1', { timeout: 60000 });
+  const confirmar = page.getByRole('button', { name: /Confirmar checklist da obra/ });
+  await expect(confirmar).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Troca do cabo de manobra' }).check();
+  await expect(confirmar).toHaveText(/1 de 2/);
+  await expect(page.getByText('vale para os 2 elevadores')).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
+test('Dois elevadores: um bloco por elevador no Dossiê e escolha no link do montador', async ({ page }) => {
+  test.setTimeout(90000);
+  const erros = coletarErros(page);
+  await simular(page, { status: porElevador, equipamentos: doisElevadores });
+  await page.goto('/engenharia/dossier-obra/DOS-T/acompanhamento-obra?dev=admin');
+  const bloco = page.getByRole('button', { name: /Elevador panorâmico/ });
+  await expect(bloco).toBeVisible({ timeout: 60000 });
+  await expect(bloco).toContainText('E2 · Elevador panorâmico');
+  await bloco.click();
+  await expect(page.getByRole('button', { name: 'Não se aplica', exact: true })).toHaveCount(2);
+
+  await page.goto('/diario-obra/tokendeteste123');
+  await expect(page.getByText('Em qual elevador você trabalhou?')).toBeVisible({ timeout: 60000 });
+  await page.getByRole('button', { name: /Elevador panorâmico/ }).click();
+  await expect(page).toHaveURL(/e=E2/);
+  await expect(page.getByText(/E2 · Elevador panorâmico · 0%/)).toBeVisible();
+  await expect(page.getByText('Cliente: Cliente Teste')).toBeVisible();
+  await expect(page.getByText('Troca do cabo de manobra')).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByText('← Trocar de elevador')).toBeVisible({ timeout: 60000 });
   expect(erros).toEqual([]);
 });
 

@@ -1,4 +1,4 @@
--- Checklist de obra personalizável (módulo 9, Acompanhamento de Obra): modelos reutilizáveis + cópia por obra + "não se aplica".
+-- Checklist de obra personalizável (módulo 9, Acompanhamento de Obra): modelos reutilizáveis + cópia POR ELEVADOR da obra + "não se aplica".
 -- A lista antiga (acompanhamento_obra_itens com dossier_id nulo) e os links existentes NÃO mudam.
 
 -- 1) Modelos (fechados à chave pública; gravação só pela função acomp_modelo_salvar)
@@ -28,6 +28,7 @@ create policy acomp_modelo_itens_ler on public.acompanhamento_obra_modelo_itens 
 -- 2) Cópia por obra e "não se aplica"
 alter table public.acompanhamento_obra_itens
   add column dossier_id text references public.dossier_obra(id),
+  add column equipamento_id text references public.equipamentos_obra(id),
   add column incluido_por text,
   add column incluido_motivo text;
 create index acompanhamento_obra_itens_dossier on public.acompanhamento_obra_itens (dossier_id) where dossier_id is not null;
@@ -97,10 +98,11 @@ begin
   return v_id;
 end $$;
 
--- 5) Aplicar um modelo na obra (só enquanto a obra não tem nenhum envio: nada de histórico se perde)
-create or replace function public.acomp_obra_aplicar_modelo(p_dossier_id text, p_modelo_id uuid) returns integer
+-- 5) Aplicar na obra as tarefas marcadas de um modelo (seleção única). Só enquanto a obra não tem nenhum envio.
+--    Cada elevador ganha as suas cópias; as tarefas não marcadas nascem como "não se aplica".
+create or replace function public.acomp_obra_aplicar_modelo(p_dossier_id text, p_modelo_id uuid, p_ordens integer[]) returns integer
 language plpgsql security definer set search_path to 'public' as $$
-declare v_tipo text; v_n integer;
+declare v_tipo text; v_eq text; v_n integer := 0;
 begin
   perform public._acomp_exigir_checklist();
   select coalesce(equip_type, 'elevador') into v_tipo from dossier_obra where id = p_dossier_id for update;
@@ -108,21 +110,76 @@ begin
   if not exists (select 1 from acompanhamento_obra_modelos where id = p_modelo_id and ativo) then
     raise exception 'Modelo não encontrado ou desativado.';
   end if;
+  if not exists (select 1 from acompanhamento_obra_modelo_itens where modelo_id = p_modelo_id and ordem = any(p_ordens)) then
+    raise exception 'Marque ao menos 1 tarefa.';
+  end if;
   if exists (select 1 from acompanhamento_obra_status where dossier_id = p_dossier_id and (flegado or desflegado_em is not null))
      or exists (select 1 from acompanhamento_obra_lancamentos where dossier_id = p_dossier_id) then
-    raise exception 'Esta obra já tem envios: não dá para trocar o modelo. Marque "Não se aplica" ou inclua tarefas.';
+    raise exception 'Esta obra já tem envios: não dá para trocar o checklist. Marque "Não se aplica" ou inclua tarefas.';
   end if;
   delete from acompanhamento_obra_status where dossier_id = p_dossier_id;
   delete from acompanhamento_obra_itens where dossier_id = p_dossier_id;
-  with novos as (
-    insert into acompanhamento_obra_itens (tipo_equipamento, ordem, texto, peso, dossier_id, incluido_por)
-    select v_tipo, m.ordem, m.texto, m.peso, p_dossier_id, public.vp_email()
-      from acompanhamento_obra_modelo_itens m where m.modelo_id = p_modelo_id
-    returning id)
-  insert into acompanhamento_obra_status (dossier_id, item_id, flegado) select p_dossier_id, id, false from novos;
-  get diagnostics v_n = row_count;
+  for v_eq in
+    select id from equipamentos_obra where dossier_id = p_dossier_id
+    union all
+    select null where not exists (select 1 from equipamentos_obra where dossier_id = p_dossier_id)
+  loop
+    perform public._acomp_copiar(p_dossier_id, v_eq, i.ordem, i.texto, i.peso, v_tipo, i.ordem = any(p_ordens))
+       from acompanhamento_obra_modelo_itens i where i.modelo_id = p_modelo_id order by i.ordem;
+    v_n := v_n + 1;
+  end loop;
   return v_n;
 end $$;
+
+-- Uma tarefa de um elevador (cópia + linha de status). Uso interno das funções acima e abaixo.
+create or replace function public._acomp_copiar(p_dossier_id text, p_equipamento_id text, p_ordem integer, p_texto text, p_peso numeric,
+                                                p_tipo text, p_aplica boolean, p_motivo text default null) returns uuid
+language plpgsql set search_path to 'public' as $$
+declare v_id uuid;
+begin
+  insert into acompanhamento_obra_itens (tipo_equipamento, ordem, texto, peso, dossier_id, equipamento_id, incluido_por, incluido_motivo)
+  values (p_tipo, p_ordem, p_texto, p_peso, p_dossier_id, p_equipamento_id, public.vp_email(), p_motivo) returning id into v_id;
+  insert into acompanhamento_obra_status (dossier_id, item_id, flegado, aplica) values (p_dossier_id, v_id, false, p_aplica);
+  return v_id;
+end $$;
+
+-- Elevador incluído na obra depois: recebe a mesma seleção de outro elevador da obra.
+create or replace function public.acomp_obra_incluir_equipamento(p_dossier_id text, p_equipamento_id text) returns integer
+language plpgsql security definer set search_path to 'public' as $$
+declare v_ref text; v_n integer;
+begin
+  perform public._acomp_exigir_checklist();
+  perform 1 from dossier_obra where id = p_dossier_id for update;
+  if not exists (select 1 from equipamentos_obra where id = p_equipamento_id and dossier_id = p_dossier_id) then
+    raise exception 'Equipamento não é desta obra.';
+  end if;
+  if exists (select 1 from acompanhamento_obra_itens where equipamento_id = p_equipamento_id) then
+    raise exception 'Este equipamento já tem checklist.';
+  end if;
+  select equipamento_id into v_ref from acompanhamento_obra_itens
+   where dossier_id = p_dossier_id and equipamento_id is not null order by equipamento_id limit 1;
+  if v_ref is null then raise exception 'Nenhum equipamento da obra tem checklist para copiar.'; end if;
+  select count(public._acomp_copiar(p_dossier_id, p_equipamento_id, i.ordem, i.texto, i.peso, i.tipo_equipamento, s.aplica)) into v_n
+    from acompanhamento_obra_itens i join acompanhamento_obra_status s on s.item_id = i.id and s.dossier_id = i.dossier_id
+   where i.dossier_id = p_dossier_id and i.equipamento_id = v_ref;
+  return v_n;
+end $$;
+
+-- Excluir equipamento: sem tarefa feita, o checklist dele sai junto; com tarefa feita, recusa.
+create or replace function public.equipamento_obra_checklist_excluir() returns trigger
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  if exists (select 1 from acompanhamento_obra_status s join acompanhamento_obra_itens i on i.id = s.item_id
+              where i.equipamento_id = old.id and (s.flegado or s.desflegado_em is not null)) then
+    raise exception 'Este equipamento já tem tarefas enviadas no checklist da obra e não pode ser excluído.' using errcode = '23503';
+  end if;
+  delete from acompanhamento_obra_status where item_id in (select id from acompanhamento_obra_itens where equipamento_id = old.id);
+  delete from acompanhamento_obra_itens where equipamento_id = old.id;
+  return old;
+end $$;
+create trigger trg_equipamento_obra_checklist_excluir
+  before delete on public.equipamentos_obra
+  for each row execute function public.equipamento_obra_checklist_excluir();
 
 create or replace function public._acomp_obra_iniciada(p_dossier_id text) returns boolean
 language sql stable set search_path to 'public' as $$
@@ -130,27 +187,34 @@ language sql stable set search_path to 'public' as $$
       or exists (select 1 from acompanhamento_obra_lancamentos where dossier_id = p_dossier_id)
 $$;
 
--- 6) Aplica / Não se aplica
-create or replace function public.acomp_obra_definir_aplica(p_dossier_id text, p_item_id uuid, p_aplica boolean, p_motivo text) returns void
+-- 6) Aplica / Não se aplica (num elevador, ou a mesma tarefa em todos; tarefa já feita nunca muda)
+create or replace function public.acomp_obra_definir_aplica(p_dossier_id text, p_item_id uuid, p_aplica boolean, p_motivo text, p_todos boolean default false) returns integer
 language plpgsql security definer set search_path to 'public' as $$
-declare v_flegado boolean;
+declare v_flegado boolean; v_texto text; v_n integer;
 begin
   perform public._acomp_exigir_checklist();
-  select flegado into v_flegado from acompanhamento_obra_status where dossier_id = p_dossier_id and item_id = p_item_id for update;
+  perform 1 from dossier_obra where id = p_dossier_id for update;
+  select s.flegado, i.texto into v_flegado, v_texto
+    from acompanhamento_obra_status s join acompanhamento_obra_itens i on i.id = s.item_id
+   where s.dossier_id = p_dossier_id and s.item_id = p_item_id;
   if not found then raise exception 'Tarefa não encontrada nesta obra.'; end if;
-  if v_flegado then raise exception 'Tarefa já feita não muda.'; end if;
+  if v_flegado and not p_todos then raise exception 'Tarefa já feita não muda.'; end if;
   if public._acomp_obra_iniciada(p_dossier_id) and length(btrim(coalesce(p_motivo, ''))) < 5 then
     raise exception 'A obra já começou: informe o motivo (pelo menos 5 letras).';
   end if;
-  update acompanhamento_obra_status
+  update acompanhamento_obra_status s
      set aplica = p_aplica, na_motivo = nullif(btrim(coalesce(p_motivo, '')), ''), na_por = public.vp_email(), na_em = now()
-   where dossier_id = p_dossier_id and item_id = p_item_id;
+    from acompanhamento_obra_itens i
+   where i.id = s.item_id and s.dossier_id = p_dossier_id and not s.flegado and s.aplica is distinct from p_aplica
+     and (s.item_id = p_item_id or (p_todos and i.texto = v_texto));
+  get diagnostics v_n = row_count;
+  return v_n;
 end $$;
 
--- 7) Incluir tarefa extra só nesta obra
-create or replace function public.acomp_obra_incluir_tarefa(p_dossier_id text, p_texto text, p_peso numeric, p_motivo text) returns uuid
+-- 7) Incluir tarefa extra nesta obra (num elevador; sem informar, em todos)
+create or replace function public.acomp_obra_incluir_tarefa(p_dossier_id text, p_texto text, p_peso numeric, p_motivo text, p_equipamento_id text default null) returns integer
 language plpgsql security definer set search_path to 'public' as $$
-declare v_tipo text; v_ordem integer; v_id uuid;
+declare v_tipo text; v_ordem integer; v_n integer;
 begin
   perform public._acomp_exigir_checklist();
   select coalesce(equip_type, 'elevador') into v_tipo from dossier_obra where id = p_dossier_id for update;
@@ -165,18 +229,22 @@ begin
   end if;
   select coalesce(max(i.ordem), 0) + 1 into v_ordem
     from acompanhamento_obra_status s join acompanhamento_obra_itens i on i.id = s.item_id where s.dossier_id = p_dossier_id;
-  insert into acompanhamento_obra_itens (tipo_equipamento, ordem, texto, peso, dossier_id, incluido_por, incluido_motivo)
-  values (v_tipo, v_ordem, btrim(p_texto), p_peso, p_dossier_id, public.vp_email(), nullif(btrim(coalesce(p_motivo, '')), ''))
-  returning id into v_id;
-  insert into acompanhamento_obra_status (dossier_id, item_id, flegado) values (p_dossier_id, v_id, false);
-  return v_id;
+  select count(public._acomp_copiar(p_dossier_id, e.equipamento_id, v_ordem, btrim(p_texto), p_peso, v_tipo, true,
+                                    nullif(btrim(coalesce(p_motivo, '')), ''))) into v_n
+    from (select distinct i.equipamento_id from acompanhamento_obra_status s join acompanhamento_obra_itens i on i.id = s.item_id
+           where s.dossier_id = p_dossier_id and (p_equipamento_id is null or i.equipamento_id = p_equipamento_id)) e;
+  if v_n = 0 then raise exception 'Equipamento sem checklist nesta obra.'; end if;
+  return v_n;
 end $$;
 
-revoke all on function public._acomp_exigir_checklist(), public._acomp_obra_iniciada(text) from public, anon, authenticated;
-revoke all on function public.acomp_modelo_salvar(uuid, text, boolean, jsonb), public.acomp_obra_aplicar_modelo(text, uuid),
-  public.acomp_obra_definir_aplica(text, uuid, boolean, text), public.acomp_obra_incluir_tarefa(text, text, numeric, text) from public, anon;
-grant execute on function public.acomp_modelo_salvar(uuid, text, boolean, jsonb), public.acomp_obra_aplicar_modelo(text, uuid),
-  public.acomp_obra_definir_aplica(text, uuid, boolean, text), public.acomp_obra_incluir_tarefa(text, text, numeric, text) to authenticated;
+revoke all on function public._acomp_exigir_checklist(), public._acomp_obra_iniciada(text),
+  public._acomp_copiar(text, text, integer, text, numeric, text, boolean, text), public.equipamento_obra_checklist_excluir() from public, anon, authenticated;
+revoke all on function public.acomp_modelo_salvar(uuid, text, boolean, jsonb), public.acomp_obra_aplicar_modelo(text, uuid, integer[]),
+  public.acomp_obra_incluir_equipamento(text, text), public.acomp_obra_definir_aplica(text, uuid, boolean, text, boolean),
+  public.acomp_obra_incluir_tarefa(text, text, numeric, text, text) from public, anon;
+grant execute on function public.acomp_modelo_salvar(uuid, text, boolean, jsonb), public.acomp_obra_aplicar_modelo(text, uuid, integer[]),
+  public.acomp_obra_incluir_equipamento(text, text), public.acomp_obra_definir_aplica(text, uuid, boolean, text, boolean),
+  public.acomp_obra_incluir_tarefa(text, text, numeric, text, text) to authenticated;
 
 -- 8) Página pública do montador: devolve "aplica" e se a tarefa é da obra (resto igual)
 create or replace function public.public_diario_obter(p_token text)
@@ -199,12 +267,12 @@ begin
       select jsonb_agg(jsonb_build_object('id', s.id, 'dossier_id', s.dossier_id, 'item_id', s.item_id, 'flegado', s.flegado, 'aplica', s.aplica,
                'flegado_em', s.flegado_em, 'concluido_em', s.concluido_em, 'fotos', s.fotos, 'observacao', s.observacao,
                'acompanhamento_obra_itens', case when it.id is null then null else
-                 jsonb_build_object('id', it.id, 'texto', it.texto, 'ordem', it.ordem, 'peso', it.peso, 'dossier_id', it.dossier_id) end))
+                 jsonb_build_object('id', it.id, 'texto', it.texto, 'ordem', it.ordem, 'peso', it.peso, 'dossier_id', it.dossier_id, 'equipamento_id', it.equipamento_id) end))
         from acompanhamento_obra_status s left join acompanhamento_obra_itens it on it.id = s.item_id
        where s.dossier_id = l.dossier_id), '[]'::jsonb),
     'lancamentos', '[]'::jsonb,
     'equipamentos', coalesce((
-      select jsonb_agg(jsonb_build_object('id', e.id, 'numero_serie', e.numero_serie, 'tipo', e.tipo))
+      select jsonb_agg(jsonb_build_object('id', e.id, 'numero_serie', e.numero_serie, 'tipo', e.tipo, 'descricao', e.descricao) order by e.id)
         from equipamentos_obra e where e.dossier_id = l.dossier_id), '[]'::jsonb));
 end $function$;
 
@@ -259,6 +327,7 @@ with m as (insert into public.acompanhamento_obra_modelos (nome, criado_por) val
 insert into public.acompanhamento_obra_modelo_itens (modelo_id, ordem, texto, peso)
 select m.id, t.n, t.texto, 1 from m, unnest(array[
   'Remoção do quadro antigo',
+  'Instalação do quadro de comando novo',
   'Troca da fiação da máquina',
   'Troca da fiação dos freios das máquinas',
   'Troca da fiação do limitador de velocidade',
@@ -282,5 +351,6 @@ select m.id, t.n, t.texto, 1 from m, unnest(array[
   'Troca da fiação da polia tensora',
   'Troca da fiação dos micros dos amortecedores',
   'Troca do operador de portas',
-  'Troca das folhas de porta'
+  'Troca das folhas de porta',
+  'Testes e parametrização'
 ]) with ordinality as t(texto, n);

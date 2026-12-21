@@ -1709,17 +1709,13 @@ function TabAcompanhamentoObra({ dossier }) {
   const [datas, setDatas] = React.useState({});
   const [podeMontar, setPodeMontar] = React.useState(false);
   const [modelos, setModelos] = React.useState([]);
-  const [modeloId, setModeloId] = React.useState('');
   const [mudarAplica, setMudarAplica] = React.useState(null); // linha em confirmação de "Aplica / Não se aplica"
 
   React.useEffect(() => {
     window.ChecklistObraStore?.podeMontar().then((pode) => {
       setPodeMontar(pode);
       if (!pode) return;
-      window.ChecklistObraStore.listarModelos().then((l) => {
-        setModelos(l);
-        if ((dossier.equip_type || 'elevador') === 'elevador') setModeloId((v) => v || l.find((m) => m.ativo && m.nome === 'Instalação de elevador')?.id || '');
-      }).catch((e) => window.toast?.('Erro ao carregar os modelos de checklist: ' + e.message, 'error'));
+      window.ChecklistObraStore.listarModelos().then(setModelos).catch((e) => window.toast?.('Erro ao carregar os modelos de checklist: ' + e.message, 'error'));
     });
   }, [dossier.id]);
 
@@ -1736,13 +1732,9 @@ function TabAcompanhamentoObra({ dossier }) {
   const gerarLink = async () => {
     setBusy(true);
     try {
-      /* Quem monta checklist escolhe o modelo antes do 1º link; o link nunca nasce por cima de uma lista já aplicada. */
-      let temLista = (estado?.status || []).length > 0;
-      if (!link && !temLista && podeMontar) {
-        if (!modeloId) { window.toast?.('Escolha o modelo de checklist antes de gerar o link.', 'warning'); return; }
-        await window.ChecklistObraStore.aplicarModelo(dossier.id, modeloId);
-        temLista = true;
-      }
+      /* Quem monta checklist marca as tarefas antes do 1º link; o link nunca nasce por cima de uma lista já definida. */
+      const temLista = (estado?.status || []).length > 0;
+      if (!link && !temLista && podeMontar) { window.toast?.('Marque as tarefas da obra e confirme o checklist antes de gerar o link.', 'warning'); return; }
       const l = await store.criarOuObterLink(dossier.id, window.__VP_USER?.email, dossier.equip_type || 'elevador', { semListaPadrao: temLista });
       const url = window.location.origin + '/diario-obra/' + l.token;
       const numsEquip = (estado?.equipamentos || []).map((e) => e.numero_serie).filter(Boolean).join(' + ');
@@ -1827,10 +1819,17 @@ function TabAcompanhamentoObra({ dossier }) {
   const qtdSelecionados = Object.keys(selecionados).length;
   const aplicaveis = statusOrdenado.filter((s) => s.aplica !== false);
   const iniciada = estado.status.some((s) => s.flegado) || estado.lancamentos.length > 0;
+  const calc = window.ChecklistObraCalc;
+  const grupos = calc.agruparPorEquipamento(statusOrdenado, estado.equipamentos);
+  const nomeDaTarefa = (itemId) => {
+    const g = grupos.find((x) => x.linhas.some((s) => s.item_id === itemId));
+    const texto = g?.linhas.find((s) => s.item_id === itemId)?.acompanhamento_obra_itens?.texto || itemId;
+    return g?.id ? `${g.rotulo}: ${texto}` : texto;
+  };
 
   return (
     <div>
-      {(estado.equipamentos || []).length > 0 && (
+      {(estado.equipamentos || []).length > 0 && !grupos.some((g) => g.id) && (
         <div style={{ marginBottom: 12, display: 'inline-block', background: 'var(--vp-success-tint)', color: 'var(--vp-success-ink)', fontWeight: 800, fontSize: 13, padding: '5px 12px', borderRadius: 6 }}>
           Nº do Equipamento: {estado.equipamentos.map((e) => e.numero_serie || '—').join(' + ')}
         </div>
@@ -1856,10 +1855,11 @@ function TabAcompanhamentoObra({ dossier }) {
 
       {podeMontar && (
         <window.ChecklistObraFerramentas dossierId={dossier.id} temLista={statusOrdenado.length > 0} iniciada={iniciada}
-          modelos={modelos} modeloId={modeloId} onModelo={setModeloId} onMudou={carregar} />
+          modelos={modelos} grupos={grupos} semLista={calc.semChecklist(statusOrdenado, estado.equipamentos)}
+          qtdElevadores={(estado.equipamentos || []).length} onMudou={carregar} />
       )}
       {mudarAplica && (
-        <window.ChecklistAplicaModal dossierId={dossier.id} linha={mudarAplica} statusRows={estado.status} iniciada={iniciada}
+        <window.ChecklistAplicaModal dossierId={dossier.id} linha={mudarAplica} statusRows={estado.status} iniciada={iniciada} variosElevadores={grupos.length > 1}
           onClose={() => setMudarAplica(null)} onMudou={carregar} />
       )}
 
@@ -1870,7 +1870,7 @@ function TabAcompanhamentoObra({ dossier }) {
       )}
       {link && statusOrdenado.length === 0 && (
         <div role="alert" style={{ textAlign: 'center', padding: '16px', color: 'var(--vp-warning-ink)', fontSize: 13 }}>
-          Este link está sem tarefas. {podeMontar ? 'Escolha um modelo acima e clique em "Aplicar na obra".' : 'Peça a quem monta checklists para aplicar um modelo.'}
+          Este link está sem tarefas. {podeMontar ? 'Escolha um modelo acima, marque as tarefas e confirme.' : 'Peça a quem monta checklists para definir as tarefas.'}
         </div>
       )}
 
@@ -1883,7 +1883,7 @@ function TabAcompanhamentoObra({ dossier }) {
             </div>
           )}
           <div style={{ marginBottom: 24 }}>
-            {statusOrdenado.map((s) => {
+            <window.ChecklistGrupos grupos={grupos} renderLinha={(s) => {
               const item = s.acompanhamento_obra_itens || {};
               const selecionado = !!selecionados[item.id];
               const fotosItem = fotos[item.id] || [];
@@ -1981,7 +1981,7 @@ function TabAcompanhamentoObra({ dossier }) {
                   </div>
                 </div>
               );
-            })}
+            }} />
           </div>
 
           <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>Linha do tempo ({estado.lancamentos.length} envio{estado.lancamentos.length === 1 ? '' : 's'})</div>
@@ -1994,7 +1994,7 @@ function TabAcompanhamentoObra({ dossier }) {
               <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 12 }}>
                 {(l.itens || []).map((it, i) => (
                   <li key={i}>
-                    {(statusOrdenado.find((s) => s.acompanhamento_obra_itens?.id === it.item_id)?.acompanhamento_obra_itens?.texto) || it.item_id}
+                    {nomeDaTarefa(it.item_id)}
                     {it.observacao && <span style={{ color: 'var(--fg2)' }}> — 📝 {it.observacao}</span>}
                   </li>
                 ))}
