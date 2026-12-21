@@ -53,6 +53,7 @@ drop trigger if exists trg_iv_cotacao_perguntas_guarda on public.iv_cotacao_perg
 create trigger trg_iv_cotacao_perguntas_guarda before update on public.iv_cotacao_perguntas
   for each row execute function public.iv_cotacao_perguntas_guarda();
 
-revoke all on public.iv_cotacao_perguntas from anon;
+-- O Supabase concede tudo por padrão a tabela nova e 'grant' só soma: tira tudo de anon E de authenticated antes de dar o mínimo (sem DELETE/TRUNCATE).
+revoke all on public.iv_cotacao_perguntas from anon, authenticated;
 grant select, insert, update on public.iv_cotacao_perguntas to authenticated;
 grant all on public.iv_cotacao_perguntas to service_role;
