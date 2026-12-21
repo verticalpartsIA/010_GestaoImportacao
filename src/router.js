@@ -36,7 +36,7 @@
     'engenharia', 'eng-projeto-elevadores', 'eng-configurador', 'ficha-tecnica',
     'solicitacoes-produto',
     'ncm-kanban', 'ncm-detail',
-    'status-obras', 'linha-do-tempo', 'central-documentos', 'dossier-obra', 'vistorias-envio', 'vistorias', 'instalacao', 'mapa-obras',
+    'status-obras', 'linha-do-tempo', 'central-documentos', 'dossier-obra', 'vistorias-envio', 'vistorias', 'instalacao', 'mapa-obras', 'checklists-obra',
     'art', 'cronograma', 'databook', 'handover', 'repositorio-documentos',
     'rh-homologacao',
     'almoxarifado', 'carga-maquina', 'montagem-produto', 'evolucao-fabricacao', 'fabricacao-corrimao', 'fabricacao-corte', 'simulacao-producao', 'pcp', 'relatorios-pcp', 'expedicao', 'separacao', 'etiquetas', 'emissao-nf', 'boletos-avisos',

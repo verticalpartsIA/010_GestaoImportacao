@@ -74,6 +74,7 @@ const ROUTE_TITLE = {
   vistorias: "Resultado Vistorias de Obras",
   instalacao: "Instalação em Campo",
   "mapa-obras": "Mapa de Obras",
+  "checklists-obra": "Modelos de Checklist",
   "central-documentos": "Central de Documentos",
   art: "ART de Instalação",
   cronograma: "Cronograma de Instalação",
@@ -402,6 +403,7 @@ function App() {
       case "vistorias": return <VistoriasObras obraId={subsel} setRoute={setRoute}/>;
       case "instalacao": return <InstalacaoPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "mapa-obras": return <window.MapaObrasPage setRoute={setRoute} setSubsel={setSubsel}/>;
+      case "checklists-obra": return <window.ChecklistsObraPage/>;
       case "central-documentos": return <window.CentralDocumentosPage setRoute={setRoute} setSubsel={setSubsel} subsel={subsel}/>;
       case "art": return <window.ObraArtPage/>;
       case "cronograma": return <CronogramaPage/>;
