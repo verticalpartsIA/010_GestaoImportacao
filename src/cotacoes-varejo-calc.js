@@ -303,6 +303,7 @@
       enviadas: abertas.length,
       respondidas: abertas.length - aguardando.length,
       aguardando: aguardando.length,
+      divergentes: abertas.filter((p) => p.respondido_em && p.divergente).length,
       vermelhas: aguardando.filter((x) => x.sla.cor === 'vermelho').length,
       maisAntiga: maisAntiga ? { id: maisAntiga.p.id, dias: maisAntiga.sla.dias, cor: maisAntiga.sla.cor } : null,
     };
@@ -347,6 +348,34 @@
     return { mensagem, tabela: { intro, colunas: ['Code', 'Description', 'Question'], linhas } };
   }
 
+
+  /* ---- Selo 💬 da célula e lista de pendências (fase B3) ---- */
+  // Perguntas ainda abertas (não resolvidas) agrupadas por 'item|convite'.
+  function perguntasPorCelula(perguntas) {
+    const m = new Map();
+    (perguntas || []).filter((p) => !p.resolvido_em).forEach((p) => {
+      const k = chaveSel(p.item_id, p.convite_id);
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(p);
+    });
+    return m;
+  }
+  // Selo de uma célula: o mais urgente entre as perguntas abertas dela (divergente > respondido > aguardando). null = sem selo.
+  function seloDaCelula(abertas, agora) {
+    if (!abertas || !abertas.length) return null;
+    const estados = abertas.map(estadoSeloPergunta);
+    const estado = estados.includes('divergente') ? 'divergente' : estados.includes('respondido') ? 'respondido' : 'aguardando';
+    const aguardando = abertas.filter((p) => !p.respondido_em);
+    const maisAntiga = aguardando.reduce((m, p) => { const d = slaPergunta(p.enviado_em, agora).dias; return !m || d > m.dias ? { dias: d } : m; }, null);
+    return { estado, n: abertas.length, diasAguardando: maisAntiga ? maisAntiga.dias : null };
+  }
+  // Lista da barra de pendências: perguntas abertas, da mais antiga para a mais nova, com prazo e estado.
+  function listaPendencias(perguntas, agora) {
+    return (perguntas || []).filter((p) => !p.resolvido_em)
+      .sort((a, b) => new Date(a.enviado_em).getTime() - new Date(b.enviado_em).getTime())
+      .map((p) => ({ pergunta: p, estado: estadoSeloPergunta(p), sla: slaPergunta(p.enviado_em, agora) }));
+  }
+
   /* ---- Seleção de células para perguntar (checkbox produto × fornecedor). Chave = item_id + '|' + convite_id (mesma do mapa) ---- */
   const chaveSel = (itemId, conviteId) => itemId + '|' + conviteId;
   // Chaves de um item: só os fornecedores que já deram preço (a célula sem preço fica desabilitada).
@@ -381,5 +410,5 @@
   function selecaoDeChaves(marcadas) {
     return Array.from(marcadas, (k) => { const [item_id, convite_id] = String(k).split('|'); return { item_id, convite_id }; });
   }
-  window.CotacoesVarejoCalc = { SLA_PERGUNTA_DIAS, TEXTO_MIN_PERGUNTA, itensSemTexto, montarMensagemPerguntas, chaveSel, chavesDoItem, chavesDoConvite, estadoMarcaTodos, alternarChaves, resumoSelecao, selecaoDeChaves, slaPergunta, perguntaDivergente, estadoSeloPergunta, resumoPendencias, celulaPodePerguntar, agruparPerguntasPorConvite, itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
+  window.CotacoesVarejoCalc = { perguntasPorCelula, seloDaCelula, listaPendencias, SLA_PERGUNTA_DIAS, TEXTO_MIN_PERGUNTA, itensSemTexto, montarMensagemPerguntas, chaveSel, chavesDoItem, chavesDoConvite, estadoMarcaTodos, alternarChaves, resumoSelecao, selecaoDeChaves, slaPergunta, perguntaDivergente, estadoSeloPergunta, resumoPendencias, celulaPodePerguntar, agruparPerguntasPorConvite, itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
 }());

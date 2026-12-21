@@ -121,4 +121,37 @@ test.describe('Cotações de Varejo › seleção para perguntar', () => {
     expect(postsTratativa).toBe(0);
     expect(emails).toBe(0);
   });
+  test('selo 💬 na célula e barra de pendências com prazo', async ({ page }) => {
+    const ha = (d) => new Date(Date.now() - d * 86400000).toISOString();
+    const base = { lote_id: LOTE_ID, lote_numero: 'COTV-PERG', texto: 'Is it original?', criado_por: 'a@x.com', divergente: false, respondido_em: null, resolvido_em: null };
+    const PERGUNTAS = [
+      { ...base, id: 'p1', item_id: 'i521', convite_id: 'cG', item_codigo: 'VPEL-521', fornecedor_nome: 'GUANGZHOU', enviado_em: ha(8) },                                   // aguardando, vermelho
+      { ...base, id: 'p2', item_id: 'i521', convite_id: 'cS', item_codigo: 'VPEL-521', fornecedor_nome: 'SHANGHAI', enviado_em: ha(3), respondido_em: ha(1) },               // respondido
+      { ...base, id: 'p3', item_id: 'i664', convite_id: 'cG', item_codigo: 'VPEL-664', fornecedor_nome: 'GUANGZHOU', enviado_em: ha(5), respondido_em: ha(2), divergente: true }, // divergente
+      { ...base, id: 'p4', item_id: 'i664', convite_id: 'cG', item_codigo: 'VPEL-664', fornecedor_nome: 'GUANGZHOU', enviado_em: ha(20), resolvido_em: ha(10) },             // resolvida: some
+    ];
+    const tabelas = { iv_cotacao_lotes: () => [LOTE], iv_cotacao_itens: () => ITENS, iv_cotacao_convites: () => CONVITES, iv_cotacao_decisoes: () => [], iv_cotacao_respostas: () => RESPOSTAS, iv_cotacao_perguntas: () => PERGUNTAS };
+    await page.route('**/rest/v1/*', (r) => {
+      const t = new URL(r.request().url()).pathname.split('/').pop();
+      if (tabelas[t] && r.request().method() === 'GET') return json(r, tabelas[t]());
+      return r.fallback();
+    });
+    await page.route('**/olinda.bcb.gov.br/**', (r) => json(r, { value: [{ cotacaoCompra: 5.5, dataHoraCotacao: '2026-12-01 13:00:00.000' }] }));
+    await page.goto('/gestao-importacao/rfq-importacao/' + LOTE_ID + '/comparar?dev=admin');
+
+    const barra = page.locator('.cvm-pend');
+    await expect(barra).toContainText('3 perguntas enviadas', { timeout: 60_000 });
+    await expect(barra).toContainText('2 respondidas');
+    await expect(barra).toContainText('1 com preço divergente');
+    await expect(barra).toContainText('1 aguardando há 8 dias ⚠️');
+
+    await expect(page.getByRole('img', { name: 'Pergunta aguardando resposta: GUANGZHOU sobre VPEL-521' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Pergunta o fornecedor respondeu: SHANGHAI sobre VPEL-521' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Pergunta resposta com preço diferente da cotação: GUANGZHOU sobre VPEL-664' })).toBeVisible();
+
+    await barra.getByRole('button', { name: 'Ver pendências' }).click();
+    const linhas = barra.locator('tbody tr');
+    await expect(linhas).toHaveCount(3);                                  // a resolvida não entra
+    await expect(linhas.first()).toContainText('aguardando há 8 dias — cotação provavelmente vencida');
+  });
 });

@@ -378,3 +378,44 @@ test('pergunta: com um item só a introdução fica no singular', () => {
   const m = C.montarMensagemPerguntas({ lote: { numero: 'X' }, itens: [{ id: 'a', codigo: 'A' }], textos: { a: 'abc' }, descricaoEn: () => '' });
   assert.match(m.tabela.intro, /^We have a question about quotation X\./);
 });
+
+/* ---- Selo da célula e lista de pendências ---- */
+const pq = (extra) => ({ item_id: 'i521', convite_id: 'g', enviado_em: ha(1), ...extra });
+
+test('selo: sem pergunta aberta não há selo (resolvida some)', () => {
+  assert.equal(C.seloDaCelula([], hoje), null);
+  assert.equal(C.perguntasPorCelula([pq({ resolvido_em: ha(0) })]).size, 0);
+});
+
+test('selo: divergente vence respondido, que vence aguardando', () => {
+  assert.equal(C.seloDaCelula([pq()], hoje).estado, 'aguardando');
+  assert.equal(C.seloDaCelula([pq(), pq({ respondido_em: ha(0) })], hoje).estado, 'respondido');
+  assert.equal(C.seloDaCelula([pq({ respondido_em: ha(0) }), pq({ respondido_em: ha(0), divergente: true })], hoje).estado, 'divergente');
+});
+
+test('selo: conta as perguntas abertas e os dias da mais antiga sem resposta', () => {
+  const s = C.seloDaCelula([pq({ enviado_em: ha(2) }), pq({ enviado_em: ha(9) }), pq({ enviado_em: ha(30), respondido_em: ha(1) })], hoje);
+  assert.equal(s.n, 3);
+  assert.equal(s.diasAguardando, 9);
+});
+
+test('selo: perguntas agrupadas por item e fornecedor', () => {
+  const m = C.perguntasPorCelula([pq(), pq({ convite_id: 's' }), pq()]);
+  assert.equal(m.get('i521|g').length, 2);
+  assert.equal(m.get('i521|s').length, 1);
+});
+
+test('pendências: abertas da mais antiga para a mais nova, com prazo e estado', () => {
+  const l = C.listaPendencias([
+    { id: 'n', enviado_em: ha(1) }, { id: 'v', enviado_em: ha(9) }, { id: 'r', enviado_em: ha(4), respondido_em: ha(2), divergente: true }, { id: 'x', enviado_em: ha(40), resolvido_em: ha(1) },
+  ], hoje);
+  assert.deepEqual(l.map((x) => x.pergunta.id), ['v', 'r', 'n']);
+  assert.deepEqual(l.map((x) => x.estado), ['aguardando', 'divergente', 'aguardando']);
+  assert.equal(l[0].sla.cor, 'vermelho');
+});
+
+test('pendências: o resumo também conta as respostas divergentes', () => {
+  const r = C.resumoPendencias([{ id: 'a', enviado_em: ha(2), respondido_em: ha(1), divergente: true }, { id: 'b', enviado_em: ha(1) }], hoje);
+  assert.equal(r.divergentes, 1);
+  assert.equal(r.aguardando, 1);
+});

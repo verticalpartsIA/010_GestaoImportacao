@@ -620,6 +620,13 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   }, []);
   React.useEffect(() => { if (dados) buscarPtax(); }, [dados && dados.lote.id]);
 
+  // Perguntas por item aos fornecedores. A tabela só existe depois da migration 20261221100000: se a leitura falhar, o mapa fica sem selo
+  // e sem barra (decisão escrita: recurso ainda desligado, não erro de gravação) e o motivo vai para o console.
+  const [perguntas, setPerguntas] = React.useState([]);
+  const carregarPerguntas = React.useCallback(() => {
+    window.CVPerguntasStore.listarDoLote(loteId).then(setPerguntas).catch((e) => { console.warn('[perguntas] indisponível:', e && e.message); setPerguntas([]); });
+  }, [loteId]);
+  React.useEffect(() => { carregarPerguntas(); }, [carregarPerguntas]);
   const carregarNps = React.useCallback(() => { S.npsDosFornecedores().then(setNpsMap).catch(() => {}); }, []);
   React.useEffect(() => { carregarNps(); }, [carregarNps]);
   // 11/11/2026 (Gelson): a descrição técnica NÃO entra mais sozinha no item; o operador digita à mão
@@ -1070,6 +1077,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
           respDe, qtdCompradaDe, qtdRefDe, melhorDe, nomeConvite, S, previaItens, previaLote, previaBRL, previaBRLok,
           busca, setBusca: (v) => { setBusca(v); setLimite(50); }, filtro, setFiltro: (v) => { setFiltro(v); setLimite(50); }, maisLinhas: () => setLimite((l) => l + 50),
           podePerguntar: podeGerenciar && (lote.status === 'em_cotacao' || lote.status === 'aprovado'),
+          perguntas,
           abrirPergunta: (marcadas, limpar) => setPerguntando({ marcadas, limpar }),
           cvTh, comprarTudoDe, escolherMenorPreco, menorPrecoEmTodos, setQ, setDescItem, setMoverIt, tirarItem, trocarFoto, addFotosManuais, tirarFotoManual, tirarFotoBanco, editarItem, ajustarMinhaQtd,
         }} />
@@ -1082,7 +1090,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
         onFeito={(r) => { const cod = moverIt.codigo; setMoverIt(null); window.toast?.(cod + ' foi para o lote ' + (r && r.numero) + (r && r.somado ? ' (quantidade somada)' : '') + '.', 'success'); carregar(); }} />}
       {reaproveitando && <CVModalReaproveitar loteId={lote.id} onClose={() => setReaproveitando(false)} onCriado={(r) => { setReaproveitando(false); window.toast?.('Nova cotação ' + r.lote.numero + ' criada a partir de ' + r.de + '.', 'success'); window.history.pushState({}, '', '/gestao-importacao/rfq-importacao/' + r.lote.id + '/comparar'); window.dispatchEvent(new PopStateEvent('popstate')); }} />}
       {perguntando && <window.CVModalPerguntar lote={lote} convites={convites} itens={itens} marcadas={perguntando.marcadas} respDe={respDe} onClose={() => setPerguntando(null)}
-        onEnviado={(okIds) => { if (okIds.length) perguntando.limpar(okIds); }} />}
+        onEnviado={(okIds) => { if (okIds.length) { perguntando.limpar(okIds); carregarPerguntas(); } }} />}
       {renomeando && <CVModalRenomear lote={lote} onClose={() => setRenomeando(false)} onFeito={() => { setRenomeando(false); window.toast?.('Lote renomeado.', 'success'); carregar(); }} />}
       {descItem && <CVModalDescricao item={descItem} onClose={() => setDescItem(null)} onSalvo={carregar} />}
       {npsConvite && <CVModalNPS lote={lote} convite={npsConvite} onClose={() => setNpsConvite(null)} onSalvo={carregarNps} />}

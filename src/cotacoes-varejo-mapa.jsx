@@ -120,6 +120,8 @@ function CVMapaCompacto({ ctx }) {
   const [recolher, setRecolher] = React.useState(true);
   const [marcadas, setMarcadas] = React.useState(() => new Set());   // pares 'item|fornecedor' marcados para perguntar (só da sessão)
   const perguntar = !!ctx.podePerguntar;
+  const perguntasPorCel = React.useMemo(() => C.perguntasPorCelula(ctx.perguntas || []), [ctx.perguntas]);
+  const temSelo = perguntasPorCel.size > 0;
   const alternarPerg = (chaves) => setMarcadas((m) => C.alternarChaves(m, chaves));
   const [compacta, setCompacta] = React.useState(cvmLerCompacta);
   const trocarLinhas = () => setCompacta((c) => { const n = !c; try { localStorage.setItem('cvm_linhas', n ? 'compacta' : 'confortavel'); } catch (e) { /* sem armazenamento: vale só nesta tela */ } return n; });
@@ -177,7 +179,7 @@ function CVMapaCompacto({ ctx }) {
         '.cvm-c .cvm-desc{-webkit-line-clamp:1}',
         '.cvm-c .cvm-cell{flex-direction:row;align-items:center;justify-content:space-between;gap:6px}',
         '.cvm-c .cvm-acoes{margin-top:0}',
-        '.cvm tbody td.cvm-tdp{position:relative;padding-left:24px}.cvm-pchk{position:absolute;left:5px;top:50%;transform:translateY(-50%)}',
+        '.cvm tbody td.cvm-tdp{position:relative;padding-left:24px}.cvm-pchk{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:3px}',
         '.cvm-chip{border:1px solid var(--border,#e5e7eb);background:var(--surface,#fff);border-radius:16px;padding:3px 10px;cursor:pointer;font-size:12px}.cvm-chip.on{background:#111;color:#fff;border-color:#111}',
       ].join('')}</style>
 
@@ -196,6 +198,7 @@ function CVMapaCompacto({ ctx }) {
         </label>
       )}
 
+      <CVMBarraPendencias perguntas={ctx.perguntas || []} nomeConvite={ctx.nomeConvite} />
       <div className="table-wrap" style={{ overflow: 'auto', maxHeight: '75vh' }}>
         <table className={'t cvm' + (compacta ? ' cvm-c' : '')} style={{ width: larg }}>
           <colgroup>
@@ -273,8 +276,8 @@ function CVMapaCompacto({ ctx }) {
                       )}
                     </td>
                     {cols.map((cv) => (
-                      <td key={cv.id} className={perguntar ? 'cvm-tdp' : undefined}>
-                        {perguntar && (() => { const ch = C.chaveSel(it.id, cv.id); const pode = C.celulaPodePerguntar(ctx.respDe(cv.id, it.id)); return <span className="cvm-pchk"><CVMCheck estado={marcadas.has(ch) ? 'todos' : 'nenhum'} desabilitado={!pode} dica={pode ? '' : 'Fornecedor não cotou este item'} ariaLabel={'Perguntar a ' + cv.fornecedor_nome + ' sobre ' + it.codigo} onChange={() => alternarPerg([ch])} /></span>; })()}
+                      <td key={cv.id} className={perguntar || temSelo ? 'cvm-tdp' : undefined}>
+                        {(perguntar || temSelo) && (() => { const ch = C.chaveSel(it.id, cv.id); const pode = C.celulaPodePerguntar(ctx.respDe(cv.id, it.id)); return <span className="cvm-pchk">{perguntar && <CVMCheck estado={marcadas.has(ch) ? 'todos' : 'nenhum'} desabilitado={!pode} dica={pode ? '' : 'Fornecedor não cotou este item'} ariaLabel={'Perguntar a ' + cv.fornecedor_nome + ' sobre ' + it.codigo} onChange={() => alternarPerg([ch])} />}<CVMSelo abertas={perguntasPorCel.get(ch)} fornecedor={cv.fornecedor_nome} codigo={it.codigo} /></span>; })()}
                         <CVMCelula resp={ctx.respDe(cv.id, it.id)} qtdRef={qtdRef} melhor={mel === cv.id} editavel={editaDecisao}
                           valorQtd={qtd[it.id + '|' + cv.id]} onQtd={(v) => ctx.setQ(it.id, cv.id, v)} onTudo={() => ctx.setQ(it.id, cv.id, String(it.quantidade_pedida))} />
                       </td>
