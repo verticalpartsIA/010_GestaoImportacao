@@ -330,5 +330,40 @@
     porItem.forEach((dest, itemId) => { foraPorItem[itemId] = todos.filter((id) => !dest.has(id)); });
     return { grupos: Array.from(porConvite, ([convite_id, item_ids]) => ({ convite_id, item_ids })), foraPorItem };
   }
-  window.CotacoesVarejoCalc = { SLA_PERGUNTA_DIAS, slaPergunta, perguntaDivergente, estadoSeloPergunta, resumoPendencias, celulaPodePerguntar, agruparPerguntasPorConvite, itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
+
+  /* ---- Seleção de células para perguntar (checkbox produto × fornecedor). Chave = item_id + '|' + convite_id (mesma do mapa) ---- */
+  const chaveSel = (itemId, conviteId) => itemId + '|' + conviteId;
+  // Chaves de um item: só os fornecedores que já deram preço (a célula sem preço fica desabilitada).
+  function chavesDoItem(item, convites, respDe) {
+    return (convites || []).filter((cv) => celulaPodePerguntar(respDe(cv.id, item.id))).map((cv) => chaveSel(item.id, cv.id));
+  }
+  // Chaves de um fornecedor em todos os itens dados (a "coluna" do mapa).
+  function chavesDoConvite(convite, itens, respDe) {
+    return (itens || []).filter((it) => celulaPodePerguntar(respDe(convite.id, it.id))).map((it) => chaveSel(it.id, convite.id));
+  }
+  // 'nenhum' | 'parcial' | 'todos' — para o checkbox de "marcar todos" (parcial = traço no meio).
+  function estadoMarcaTodos(chaves, marcadas) {
+    if (!chaves.length) return 'nenhum';
+    const n = chaves.filter((k) => marcadas.has(k)).length;
+    return n === 0 ? 'nenhum' : n === chaves.length ? 'todos' : 'parcial';
+  }
+  // Liga/desliga um conjunto de chaves: se todas já estão marcadas desmarca, senão marca todas. Devolve um Set novo.
+  function alternarChaves(marcadas, chaves) {
+    const novo = new Set(marcadas);
+    const todas = chaves.length > 0 && chaves.every((k) => novo.has(k));
+    chaves.forEach((k) => { if (todas) novo.delete(k); else novo.add(k); });
+    return novo;
+  }
+  // Texto da barra: [{ item_id, codigo, n }] por item, e o total de pares item × fornecedor.
+  function resumoSelecao(marcadas, itens) {
+    const cont = new Map();
+    marcadas.forEach((k) => { const [itemId] = String(k).split('|'); cont.set(itemId, (cont.get(itemId) || 0) + 1); });
+    const porItem = (itens || []).filter((it) => cont.has(it.id)).map((it) => ({ item_id: it.id, codigo: it.codigo, n: cont.get(it.id) }));
+    return { porItem, total: marcadas.size };
+  }
+  // Chaves → [{ item_id, convite_id }] (entrada de agruparPerguntasPorConvite).
+  function selecaoDeChaves(marcadas) {
+    return Array.from(marcadas, (k) => { const [item_id, convite_id] = String(k).split('|'); return { item_id, convite_id }; });
+  }
+  window.CotacoesVarejoCalc = { SLA_PERGUNTA_DIAS, chaveSel, chavesDoItem, chavesDoConvite, estadoMarcaTodos, alternarChaves, resumoSelecao, selecaoDeChaves, slaPergunta, perguntaDivergente, estadoSeloPergunta, resumoPendencias, celulaPodePerguntar, agruparPerguntasPorConvite, itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
 }());

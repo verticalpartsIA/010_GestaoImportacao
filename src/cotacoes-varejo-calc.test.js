@@ -313,3 +313,47 @@ test('envio seletivo: uma mensagem por fornecedor e quem ficou de fora de cada i
 test('envio seletivo: sem seleção não há grupo', () => {
   assert.deepEqual(C.agruparPerguntasPorConvite([], [{ id: 'g' }]).grupos, []);
 });
+
+/* ---- Seleção de células para perguntar ---- */
+const cvs = [{ id: 'g' }, { id: 's' }, { id: 'n' }];
+const respPreco = { faixas: [{ min: 1, preco: 4.45 }] };
+const respDeTeste = (c, i) => ((c === 'n' && i === 'i664') || (c === 'g' && i === 'i664') ? null : respPreco);
+
+test('seleção: item marca só quem deu preço', () => {
+  assert.deepEqual(C.chavesDoItem({ id: 'i521' }, cvs, respDeTeste), ['i521|g', 'i521|s', 'i521|n']);
+  assert.deepEqual(C.chavesDoItem({ id: 'i664' }, cvs, respDeTeste), ['i664|s']);
+});
+
+test('seleção: coluna do fornecedor pula item sem preço dele', () => {
+  assert.deepEqual(C.chavesDoConvite({ id: 'g' }, [{ id: 'i521' }, { id: 'i664' }], respDeTeste), ['i521|g']);
+});
+
+test('seleção: marcar todos alterna e o estado vira parcial com um só marcado', () => {
+  const ch = ['a|g', 'a|s'];
+  let m = C.alternarChaves(new Set(), ch);
+  assert.equal(C.estadoMarcaTodos(ch, m), 'todos');
+  m = C.alternarChaves(m, ch);
+  assert.equal(C.estadoMarcaTodos(ch, m), 'nenhum');
+  assert.equal(C.estadoMarcaTodos(ch, new Set(['a|g'])), 'parcial');
+  assert.equal(C.estadoMarcaTodos([], new Set()), 'nenhum');
+});
+
+test('seleção: alternar não altera o conjunto original e não marca lista vazia', () => {
+  const orig = new Set(['x|y']);
+  const novo = C.alternarChaves(orig, ['a|g']);
+  assert.equal(orig.size, 1);
+  assert.equal(novo.size, 2);
+  assert.equal(C.alternarChaves(orig, []).size, 1);
+});
+
+test('seleção: resumo da barra conta pares e agrupa por item', () => {
+  const r = C.resumoSelecao(new Set(['i521|g', 'i521|s', 'i501|n']), [{ id: 'i501', codigo: 'VPEL-501' }, { id: 'i521', codigo: 'VPEL-521' }]);
+  assert.equal(r.total, 3);
+  assert.deepEqual(r.porItem, [{ item_id: 'i501', codigo: 'VPEL-501', n: 1 }, { item_id: 'i521', codigo: 'VPEL-521', n: 2 }]);
+});
+
+test('seleção: chaves viram a entrada do agrupamento por fornecedor', () => {
+  const sel = C.selecaoDeChaves(new Set(['i521|g', 'i501|g']));
+  assert.deepEqual(sel, [{ item_id: 'i521', convite_id: 'g' }, { item_id: 'i501', convite_id: 'g' }]);
+  assert.equal(C.agruparPerguntasPorConvite(sel, cvs).grupos.length, 1);
+});

@@ -1068,6 +1068,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
           convites, itens, itensVisiveis, itensFiltrados, totalItens: itens.length, editavel, editaDecisao, lote, aberto, meusItens, origens, qtd, calc, cambioNum, totaisLinha,
           respDe, qtdCompradaDe, qtdRefDe, melhorDe, nomeConvite, S, previaItens, previaLote, previaBRL, previaBRLok,
           busca, setBusca: (v) => { setBusca(v); setLimite(50); }, filtro, setFiltro: (v) => { setFiltro(v); setLimite(50); }, maisLinhas: () => setLimite((l) => l + 50),
+          podePerguntar: podeGerenciar && (lote.status === 'em_cotacao' || lote.status === 'aprovado'),
           cvTh, comprarTudoDe, escolherMenorPreco, menorPrecoEmTodos, setQ, setDescItem, setMoverIt, tirarItem, trocarFoto, addFotosManuais, tirarFotoManual, tirarFotoBanco, editarItem, ajustarMinhaQtd,
         }} />
       </Card>

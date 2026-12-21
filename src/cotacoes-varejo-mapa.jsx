@@ -118,6 +118,9 @@ function CVMapaCompacto({ ctx }) {
   const [abertos, setAbertos] = React.useState(() => new Set());
   const [menu, setMenu] = React.useState(null);
   const [recolher, setRecolher] = React.useState(true);
+  const [marcadas, setMarcadas] = React.useState(() => new Set());   // pares 'item|fornecedor' marcados para perguntar (só da sessão)
+  const perguntar = !!ctx.podePerguntar;
+  const alternarPerg = (chaves) => setMarcadas((m) => C.alternarChaves(m, chaves));
   const [compacta, setCompacta] = React.useState(cvmLerCompacta);
   const trocarLinhas = () => setCompacta((c) => { const n = !c; try { localStorage.setItem('cvm_linhas', n ? 'compacta' : 'confortavel'); } catch (e) { /* sem armazenamento: vale só nesta tela */ } return n; });
   const wf = compacta ? CVM_FORN_COMPACTA : CVM_W.forn;
@@ -174,6 +177,7 @@ function CVMapaCompacto({ ctx }) {
         '.cvm-c .cvm-desc{-webkit-line-clamp:1}',
         '.cvm-c .cvm-cell{flex-direction:row;align-items:center;justify-content:space-between;gap:6px}',
         '.cvm-c .cvm-acoes{margin-top:0}',
+        '.cvm tbody td.cvm-tdp{position:relative;padding-left:24px}.cvm-pchk{position:absolute;left:5px;top:50%;transform:translateY(-50%)}',
         '.cvm-chip{border:1px solid var(--border,#e5e7eb);background:var(--surface,#fff);border-radius:16px;padding:3px 10px;cursor:pointer;font-size:12px}.cvm-chip.on{background:#111;color:#fff;border-color:#111}',
       ].join('')}</style>
 
@@ -205,7 +209,7 @@ function CVMapaCompacto({ ctx }) {
               {ctx.cvTh('codigo', 'Código', { className: 'cvm-s', style: sl('cod') })}
               {ctx.cvTh('descricao', 'Descrição', { className: 'cvm-s', style: sl('desc') })}
               {ctx.cvTh('qtd', 'Qtd. pedida', { className: 'cvm-s cvm-edge-l text-right', style: sl('qtd') })}
-              {cols.map((cv) => ctx.cvTh('f:' + cv.id, <><span style={{ fontWeight: 700 }}>{cv.fornecedor_nome}</span><div><span className="cv-moeda">{cv.moeda}</span></div>{editaDecisao && <div><button type="button" className="link-btn" style={{ fontSize: 11 }} title={'Preencher a quantidade pedida com ' + cv.fornecedor_nome + ' em todos os itens em que ele deu preço'} onClick={(e) => { e.stopPropagation(); ctx.comprarTudoDe(cv); }}>★ comprar tudo</button></div>}</>, { key: cv.id, title: cv.fornecedor_nome + ' — clique para ordenar pelo menor preço' }))}
+              {cols.map((cv) => ctx.cvTh('f:' + cv.id, <><span style={{ fontWeight: 700 }}>{cv.fornecedor_nome}</span><div><span className="cv-moeda">{cv.moeda}</span></div>{perguntar && <div><CVMCheck rotulo="perguntar" dica={'Marca ' + cv.fornecedor_nome + ' em todos os itens da lista em que ele deu preço'} ariaLabel={'Perguntar a ' + cv.fornecedor_nome + ' em todos os itens'} estado={C.estadoMarcaTodos(C.chavesDoConvite(cv, itensFiltrados, ctx.respDe), marcadas)} desabilitado={!C.chavesDoConvite(cv, itensFiltrados, ctx.respDe).length} onChange={() => alternarPerg(C.chavesDoConvite(cv, itensFiltrados, ctx.respDe))} /></div>}{editaDecisao && <div><button type="button" className="link-btn" style={{ fontSize: 11 }} title={'Preencher a quantidade pedida com ' + cv.fornecedor_nome + ' em todos os itens em que ele deu preço'} onClick={(e) => { e.stopPropagation(); ctx.comprarTudoDe(cv); }}>★ comprar tudo</button></div>}</>, { key: cv.id, title: cv.fornecedor_nome + ' — clique para ordenar pelo menor preço' }))}
               <th className="text-center" title="Marque (em detalhes) se o item exige certificado">Cert.</th>
               {ctx.cvTh('comprar', 'Comprar', { className: 'cvm-s cvm-edge-r text-right', style: { right: CVM_W.total } })}
               {ctx.cvTh('total', 'Total', { className: 'cvm-s text-right', style: { right: 0 }, title: 'Preço unitário × quantidade. Em cinza: prévia (menor preço × qtd. pedida), ainda não decidido. Clique para ordenar.' })}
@@ -229,6 +233,7 @@ function CVMapaCompacto({ ctx }) {
                       <div className="cvm-desc" title={it.descricao || ''}>{it.descricao || '—'}</div>
                       <div className="cvm-acoes" onMouseLeave={() => setMenu(null)}>
                         <button type="button" className="link-btn small" onClick={() => alternar(it.id)}>detalhes {aberta ? '▴' : '▾'}</button>
+                        {perguntar && <CVMCheck rotulo="todos" dica="Marca todos os fornecedores que deram preço neste item" ariaLabel={'Perguntar a todos sobre ' + it.codigo} estado={C.estadoMarcaTodos(C.chavesDoItem(it, convites, ctx.respDe), marcadas)} desabilitado={!C.chavesDoItem(it, convites, ctx.respDe).length} onChange={() => alternarPerg(C.chavesDoItem(it, convites, ctx.respDe))} />}
                         {(origens[it.id] || []).length > 0 && <span className="small" style={{ color: 'var(--vp-info,#1d6fd1)', fontWeight: 700 }} title={origens[it.id].map((o) => 'Pedido de ' + o.vendedor + ' (' + o.numero + ', ' + o.quantidade + ')').join(' · ')}>👤</span>}
                         {it.obs_vp && <span className="small" title={'Obs. VP: ' + it.obs_vp}>📝</span>}
                         {editavel && <button type="button" className="link-btn small" title="Mais ações" aria-label={'Mais ações de ' + it.codigo} onClick={() => setMenu(menu === it.id ? null : it.id)}>⋯</button>}
@@ -268,7 +273,8 @@ function CVMapaCompacto({ ctx }) {
                       )}
                     </td>
                     {cols.map((cv) => (
-                      <td key={cv.id}>
+                      <td key={cv.id} className={perguntar ? 'cvm-tdp' : undefined}>
+                        {perguntar && (() => { const ch = C.chaveSel(it.id, cv.id); const pode = C.celulaPodePerguntar(ctx.respDe(cv.id, it.id)); return <span className="cvm-pchk"><CVMCheck estado={marcadas.has(ch) ? 'todos' : 'nenhum'} desabilitado={!pode} dica={pode ? '' : 'Fornecedor não cotou este item'} ariaLabel={'Perguntar a ' + cv.fornecedor_nome + ' sobre ' + it.codigo} onChange={() => alternarPerg([ch])} /></span>; })()}
                         <CVMCelula resp={ctx.respDe(cv.id, it.id)} qtdRef={qtdRef} melhor={mel === cv.id} editavel={editaDecisao}
                           valorQtd={qtd[it.id + '|' + cv.id]} onQtd={(v) => ctx.setQ(it.id, cv.id, v)} onTudo={() => ctx.setQ(it.id, cv.id, String(it.quantidade_pedida))} />
                       </td>
@@ -311,6 +317,7 @@ function CVMapaCompacto({ ctx }) {
           )}
         </table>
       </div>
+      {perguntar && <CVMBarraPerguntas marcadas={marcadas} itens={ctx.itens} onLimpar={() => setMarcadas(new Set())} onPerguntar={ctx.onPerguntar} />}
       {itensFiltrados.length > itensVisiveis.length && (
         <div style={{ textAlign: 'center', marginTop: 8 }}><Button variant="outline" size="sm" onClick={ctx.maisLinhas}>Mostrar mais 50 ({itensFiltrados.length - itensVisiveis.length} restantes)</Button></div>
       )}
