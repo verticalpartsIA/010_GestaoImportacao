@@ -29,7 +29,10 @@ function CVModalPerguntar({ lote, convites, itens, marcadas, respDe, onClose, on
   const enviar = async () => {
     setErro(''); setEnviando(true);
     try {
-      const r = await P.enviar({ lote, convites, itens, grupos, textos, arquivos });
+      // preço do fornecedor hoje para a quantidade pedida: é com ele que a resposta será comparada ('divergente')
+      const precos = {};
+      sel.forEach((s) => { const it = itens.find((x) => x.id === s.item_id); const resp = respDe(s.convite_id, s.item_id); const f = resp && C.precoNaQuantidade(resp.faixas || [], it ? it.quantidade_pedida : 0); if (f && f.preco != null) precos[C.chaveSel(s.item_id, s.convite_id)] = f.preco; });
+      const r = await P.enviar({ lote, convites, itens, grupos, textos, arquivos, precos });
       setResultados(r);
       onEnviado && onEnviado(r.filter((x) => x.ok).map((x) => x.convite_id));
     } catch (e) { setErro(e.message || String(e)); }

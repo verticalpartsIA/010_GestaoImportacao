@@ -24,14 +24,20 @@ function CVMSelo({ abertas, fornecedor, codigo }) {
   );
 }
 
-function CVMBarraPendencias({ perguntas, nomeConvite }) {
+/* Navega sem recarregar (mesmo caminho do Voltar do navegador: o roteador escuta o popstate). */
+function cvmIrPara(url) { window.history.pushState({}, '', url); window.dispatchEvent(new PopStateEvent('popstate')); }
+
+function CVMBarraPendencias({ perguntas, nomeConvite, convites, itens, respDe, podeAgir, onResponder, onResolver }) {
   const C = window.CotacoesVarejoCalc;
   const [aberta, setAberta] = React.useState(false);
+  const [ocupada, setOcupada] = React.useState(null);   // id da pergunta com ação em andamento
   const agora = Date.now();
   const r = C.resumoPendencias(perguntas, agora);
   if (!r.enviadas) return null;
   const lista = C.listaPendencias(perguntas, agora);
   const s = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+  const moedaDe = (cid) => ((convites || []).find((c) => c.id === cid) || {}).moeda || 'USD';
+  const resolver = async (p) => { setOcupada(p.id); try { await onResolver(p); } finally { setOcupada(null); } };
   return (
     <div className="cvm-pend" style={{ border: '1px solid var(--border,#e5e7eb)', borderRadius: 6, padding: '8px 12px', marginBottom: 8, background: '#fafafa' }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -45,18 +51,31 @@ function CVMBarraPendencias({ perguntas, nomeConvite }) {
       {aberta && (
         <div className="table-wrap" style={{ marginTop: 8 }}>
           <table className="t">
-            <thead><tr><th>Item</th><th>Fornecedor</th><th>Pergunta</th><th>Enviada</th><th>Situação</th></tr></thead>
+            <thead><tr><th>Item</th><th>Fornecedor</th><th>Pergunta</th><th>Enviada</th><th>Situação</th><th>Ações</th></tr></thead>
             <tbody>
               {lista.map((x) => {
                 const p = x.pergunta; const d = CVM_SELO[x.estado];
+                const item = (itens || []).find((i) => i.id === p.item_id);
+                const resp = respDe && respDe(p.convite_id, p.item_id);
+                const moeda = moedaDe(p.convite_id);
                 return (
                   <tr key={p.id}>
                     <td className="mono">{p.item_codigo}</td>
                     <td>{p.fornecedor_nome || nomeConvite(p.convite_id)}</td>
                     <td className="small" title={p.texto}>{String(p.texto || '').length > 90 ? p.texto.slice(0, 90) + '…' : p.texto}</td>
                     <td className="small">{cvmDia(p.enviado_em)}</td>
-                    <td className="small" style={{ color: x.estado === 'aguardando' ? CVM_SLA_COR[x.sla.cor] : d.cor, fontWeight: 700 }}>
-                      {x.estado === 'aguardando' ? 'aguardando há ' + x.sla.dias + (x.sla.dias === 1 ? ' dia' : ' dias') + (x.sla.cor === 'vermelho' ? ' — cotação provavelmente vencida: reenviar ou descartar' : '') : d.rotulo}
+                    <td className="small">
+                      <div style={{ color: x.estado === 'aguardando' ? CVM_SLA_COR[x.sla.cor] : d.cor, fontWeight: 700 }}>
+                        {x.estado === 'aguardando' ? 'aguardando há ' + x.sla.dias + (x.sla.dias === 1 ? ' dia' : ' dias') + (x.sla.cor === 'vermelho' ? ' — cotação provavelmente vencida: reenviar ou descartar' : '') : d.rotulo}
+                      </div>
+                      {x.estado === 'divergente' && p.preco_na_pergunta != null && p.resposta_preco != null && <div>preço: {cvFmtMoeda(p.preco_na_pergunta, moeda)} → <b>{cvFmtMoeda(p.resposta_preco, moeda)}</b> (confira e aplique no Inbox)</div>}
+                      {item && item.exige_certificado && <div title="Item que exige certificado">📎 Certificado: {resp && resp.tem_certificado ? 'o fornecedor diz que tem' : 'ainda não confirmado'}</div>}
+                    </td>
+                    <td className="small" style={{ whiteSpace: 'nowrap' }}>
+                      <button type="button" className="link-btn small" onClick={() => cvmIrPara('/gestao-importacao/rfq-importacao/' + p.lote_id + '/' + p.convite_id)}>Abrir conversa</button>
+                      {p.resposta_email_id && <> · <button type="button" className="link-btn small" title="Abre o e-mail no Inbox; lá o 'Extrair preço' aplica o preço com confirmação e guarda o histórico" onClick={() => cvmIrPara('/geral/inbox/' + p.resposta_email_id)}>Ver e-mail no Inbox</button></>}
+                      {podeAgir && <> · <button type="button" className="link-btn small" onClick={() => onResponder(p)}>{C.acaoPrincipalPergunta(x.estado, x.sla.cor)}</button>
+                        {' · '}<button type="button" className="link-btn small" disabled={ocupada === p.id} onClick={() => resolver(p)}>{ocupada === p.id ? 'Resolvendo…' : 'Marcar resolvido'}</button></>}
                     </td>
                   </tr>
                 );

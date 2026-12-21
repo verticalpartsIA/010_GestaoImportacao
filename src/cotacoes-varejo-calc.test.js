@@ -419,3 +419,10 @@ test('pendências: o resumo também conta as respostas divergentes', () => {
   assert.equal(r.divergentes, 1);
   assert.equal(r.aguardando, 1);
 });
+
+test('pendência: o botão principal muda conforme o estado e o prazo', () => {
+  assert.equal(C.acaoPrincipalPergunta('aguardando', 'verde'), 'Perguntar de novo');
+  assert.equal(C.acaoPrincipalPergunta('aguardando', 'vermelho'), 'Reenviar');
+  assert.equal(C.acaoPrincipalPergunta('respondido', 'verde'), 'Responder de volta');
+  assert.equal(C.acaoPrincipalPergunta('divergente', 'vermelho'), 'Responder de volta');
+});

@@ -198,7 +198,8 @@ function CVMapaCompacto({ ctx }) {
         </label>
       )}
 
-      <CVMBarraPendencias perguntas={ctx.perguntas || []} nomeConvite={ctx.nomeConvite} />
+      <CVMBarraPendencias perguntas={ctx.perguntas || []} nomeConvite={ctx.nomeConvite} convites={convites} itens={ctx.itens} respDe={ctx.respDe} podeAgir={perguntar && !!ctx.abrirPergunta}
+        onResponder={(p) => ctx.abrirPergunta(new Set([C.chaveSel(p.item_id, p.convite_id)]), () => {})} onResolver={ctx.resolverPergunta} />
       <div className="table-wrap" style={{ overflow: 'auto', maxHeight: '75vh' }}>
         <table className={'t cvm' + (compacta ? ' cvm-c' : '')} style={{ width: larg }}>
           <colgroup>

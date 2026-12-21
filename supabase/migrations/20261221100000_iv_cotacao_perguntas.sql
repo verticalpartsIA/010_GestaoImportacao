@@ -15,7 +15,9 @@ create table if not exists public.iv_cotacao_perguntas (
   criado_por text not null,
   enviado_em timestamptz not null default now(),
   respondido_em timestamptz,
+  preco_na_pergunta numeric,   -- preço do fornecedor para o item quando a pergunta saiu (base para marcar 'divergente')
   resposta_preco numeric,
+  resposta_email_id uuid,      -- e-mail do Inbox que respondeu (sem FK: o Inbox é área blindada)
   divergente boolean not null default false,
   resolvido_em timestamptz,
   resolvido_por text
@@ -41,7 +43,7 @@ begin
   if new.id is distinct from old.id or new.lote_id is distinct from old.lote_id or new.item_id is distinct from old.item_id
      or new.convite_id is distinct from old.convite_id or new.texto is distinct from old.texto
      or new.criado_por is distinct from old.criado_por or new.enviado_em is distinct from old.enviado_em
-     or new.anexos is distinct from old.anexos then
+     or new.anexos is distinct from old.anexos or new.preco_na_pergunta is distinct from old.preco_na_pergunta then
     raise exception 'iv_cotacao_perguntas: texto, autor e itens da pergunta não podem ser alterados';
   end if;
   return new;

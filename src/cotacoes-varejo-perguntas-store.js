@@ -29,7 +29,7 @@
 
   /* grupos = [{ convite_id, item_ids }] (CotacoesVarejoCalc.agruparPerguntasPorConvite); textos = { item_id: texto }; arquivos = File[] (opcional).
      Devolve 1 resultado por fornecedor: { convite_id, nome, codigos, ok, erro?, email: { ok, motivo } }. Um fornecedor com erro não derruba os outros. */
-  async function enviar({ lote, convites, itens, grupos, textos, arquivos } = {}) {
+  async function enviar({ lote, convites, itens, grupos, textos, arquivos, precos } = {}) {
     const C = window.CotacoesVarejoCalc; const R = window.RFQVarejoStore; const S = window.CotacoesVarejoStore;
     const c = sb(); if (!c) throw new Error('Sem conexão com o banco.');
     if (!lote || !(grupos || []).length) throw new Error('Nada selecionado para perguntar.');
@@ -52,6 +52,7 @@
         const linhas = itensG.map((it) => ({
           lote_id: lote.id, item_id: it.id, convite_id: convite.id, lote_numero: lote.numero, item_codigo: it.codigo,
           fornecedor_nome: convite.fornecedor_nome, texto: String(textos[it.id]).trim(), anexos, criado_por: autor,
+          preco_na_pergunta: (precos && precos[C.chaveSel(it.id, convite.id)]) != null ? precos[C.chaveSel(it.id, convite.id)] : null,   // base para marcar 'divergente'
         }));
         const { error } = await c.from('iv_cotacao_perguntas').insert(linhas);
         if (error) throw new Error('A mensagem JÁ FOI enviada (veja nas Tratativas), mas as perguntas não foram registradas: ' + error.message);
@@ -63,5 +64,14 @@
     return resultados;
   }
 
-  window.CVPerguntasStore = { tabelaExiste, listarDoLote, enviar };
+  /* Marca a pergunta como resolvida (some do selo e da barra). O histórico fica: nada é apagado. */
+  async function resolver(id) {
+    const c = sb(); if (!c) throw new Error('Sem conexão com o banco.');
+    const { data, error } = await c.from('iv_cotacao_perguntas').update({ resolvido_em: new Date().toISOString(), resolvido_por: emailAtual() }).eq('id', id).is('resolvido_em', null).select('id');
+    if (error) throw new Error(error.message);
+    if (!data || !data.length) throw new Error('Não foi possível marcar como resolvida (sem permissão ou já resolvida).');
+    if (window.VPLog) window.VPLog.registrar({ modulo: 'RFQ Importação (varejo)', acao: 'Resolveu pergunta ao fornecedor', alvo: String(id), alvo_id: id });
+  }
+
+  window.CVPerguntasStore = { tabelaExiste, listarDoLote, enviar, resolver };
 }());

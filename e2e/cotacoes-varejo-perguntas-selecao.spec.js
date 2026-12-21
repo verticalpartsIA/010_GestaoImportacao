@@ -97,6 +97,8 @@ test.describe('Cotações de Varejo › seleção para perguntar', () => {
     expect(enviados.tratativas[0].mensagem).toContain('VPEL-664');
     expect(enviados.perguntas.map((p) => p.item_codigo).sort()).toEqual(['VPEL-521', 'VPEL-664']);
     expect(enviados.perguntas.every((p) => p.convite_id === 'cG')).toBe(true);
+    expect(enviados.perguntas.find((p) => p.item_codigo === 'VPEL-521').preco_na_pergunta).toBe(4.45);   // guarda o preço do momento, base do 'divergente'
+    expect(enviados.perguntas.find((p) => p.item_codigo === 'VPEL-664').preco_na_pergunta).toBe(76);
     await page.locator('.modal').getByRole('button', { name: 'Fechar' }).click();
     await expect(page.getByRole('region', { name: 'Seleção para perguntar aos fornecedores' })).toHaveCount(0);   // enviou: seleção limpa
   });
@@ -153,5 +155,43 @@ test.describe('Cotações de Varejo › seleção para perguntar', () => {
     const linhas = barra.locator('tbody tr');
     await expect(linhas).toHaveCount(3);                                  // a resolvida não entra
     await expect(linhas.first()).toContainText('aguardando há 8 dias — cotação provavelmente vencida');
+  });
+  test('ações da pendência: responder de volta só àquele fornecedor, ver e-mail no Inbox e marcar resolvido', async ({ page }) => {
+    const ha = (d) => new Date(Date.now() - d * 86400000).toISOString();
+    const base = { lote_id: LOTE_ID, lote_numero: 'COTV-PERG', criado_por: 'a@x.com', divergente: false, respondido_em: null, resolvido_em: null, texto: 'Is it original?' };
+    const PERGUNTAS = [
+      { ...base, id: 'p1', item_id: 'i521', convite_id: 'cS', item_codigo: 'VPEL-521', fornecedor_nome: 'SHANGHAI', enviado_em: ha(4), respondido_em: ha(1), divergente: true, preco_na_pergunta: 11, resposta_preco: 12, resposta_email_id: 'em-123' },
+    ];
+    const patches = [];
+    const tabelas = { iv_cotacao_lotes: () => [LOTE], iv_cotacao_itens: () => ITENS, iv_cotacao_convites: () => CONVITES, iv_cotacao_decisoes: () => [], iv_cotacao_respostas: () => RESPOSTAS, iv_cotacao_perguntas: () => PERGUNTAS };
+    await page.route('**/rest/v1/*', (r) => {
+      const t = new URL(r.request().url()).pathname.split('/').pop(); const m = r.request().method();
+      if (m === 'GET' && tabelas[t]) return json(r, tabelas[t]());
+      if (m === 'PATCH' && t === 'iv_cotacao_perguntas') { patches.push(r.request().postDataJSON()); return json(r, [{ id: 'p1' }]); }
+      return r.fallback();
+    });
+    await page.route('**/olinda.bcb.gov.br/**', (r) => json(r, { value: [{ cotacaoCompra: 5.5, dataHoraCotacao: '2026-12-01 13:00:00.000' }] }));
+    await page.goto('/gestao-importacao/rfq-importacao/' + LOTE_ID + '/comparar?dev=admin');
+
+    const barra = page.locator('.cvm-pend');
+    await expect(barra).toContainText('1 pergunta enviada', { timeout: 60_000 });
+    await barra.getByRole('button', { name: 'Ver pendências' }).click();
+    await expect(barra).toContainText('US$ 11,00 → US$ 12,00');            // divergente mostra o preço de antes e o de agora
+    await expect(barra.getByRole('button', { name: 'Ver e-mail no Inbox' })).toBeVisible();
+
+    // responder de volta: janela só com aquele fornecedor e aquele item
+    await barra.getByRole('button', { name: 'Responder de volta' }).click();
+    const janela = page.locator('.modal');
+    await expect(janela).toContainText('Perguntar fornecedores — VPEL-521');
+    await expect(janela).toContainText('Para: ☑ SHANGHAI');
+    await expect(janela).toContainText('Não selecionados neste item: GUANGZHOU');   // o outro fornecedor fica de fora
+    await expect(janela).not.toContainText('☑ GUANGZHOU');
+    await janela.getByRole('button', { name: 'Cancelar' }).click();
+
+    // marcar resolvido grava só o andamento
+    await barra.getByRole('button', { name: 'Marcar resolvido' }).click();
+    await expect.poll(() => patches.length).toBe(1);
+    expect(patches[0].resolvido_em).toBeTruthy();
+    expect(patches[0].texto).toBeUndefined();
   });
 });

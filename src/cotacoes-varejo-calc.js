@@ -376,6 +376,12 @@
       .map((p) => ({ pergunta: p, estado: estadoSeloPergunta(p), sla: slaPergunta(p.enviado_em, agora) }));
   }
 
+  // Rótulo do botão principal de uma pendência: aguardando há muito (vermelho) = reenviar; aguardando = perguntar de novo; com resposta = responder de volta.
+  function acaoPrincipalPergunta(estado, corSla) {
+    if (estado === 'aguardando') return corSla === 'vermelho' ? 'Reenviar' : 'Perguntar de novo';
+    return 'Responder de volta';
+  }
+
   /* ---- Seleção de células para perguntar (checkbox produto × fornecedor). Chave = item_id + '|' + convite_id (mesma do mapa) ---- */
   const chaveSel = (itemId, conviteId) => itemId + '|' + conviteId;
   // Chaves de um item: só os fornecedores que já deram preço (a célula sem preço fica desabilitada).
@@ -410,5 +416,5 @@
   function selecaoDeChaves(marcadas) {
     return Array.from(marcadas, (k) => { const [item_id, convite_id] = String(k).split('|'); return { item_id, convite_id }; });
   }
-  window.CotacoesVarejoCalc = { perguntasPorCelula, seloDaCelula, listaPendencias, SLA_PERGUNTA_DIAS, TEXTO_MIN_PERGUNTA, itensSemTexto, montarMensagemPerguntas, chaveSel, chavesDoItem, chavesDoConvite, estadoMarcaTodos, alternarChaves, resumoSelecao, selecaoDeChaves, slaPergunta, perguntaDivergente, estadoSeloPergunta, resumoPendencias, celulaPodePerguntar, agruparPerguntasPorConvite, itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
+  window.CotacoesVarejoCalc = { acaoPrincipalPergunta, perguntasPorCelula, seloDaCelula, listaPendencias, SLA_PERGUNTA_DIAS, TEXTO_MIN_PERGUNTA, itensSemTexto, montarMensagemPerguntas, chaveSel, chavesDoItem, chavesDoConvite, estadoMarcaTodos, alternarChaves, resumoSelecao, selecaoDeChaves, slaPergunta, perguntaDivergente, estadoSeloPergunta, resumoPendencias, celulaPodePerguntar, agruparPerguntasPorConvite, itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
 }());
