@@ -205,12 +205,14 @@
     const dataMinima = new Date(Date.parse(hoje + 'T00:00:00Z') - window.AcompanhamentoObraStore.CONCLUIDO_EM_JANELA_DIAS * 864e5).toISOString().slice(0, 10);
     const statusPorItem = {};
     (estado.status || []).forEach((s) => { statusPorItem[s.item_id] = s; });
-    const itens = (estado.status || [])
+    // Tarefa marcada como "não se aplica" não aparece para o montador.
+    const aplicaveis = (estado.status || []).filter((s) => s.aplica !== false);
+    const itens = aplicaveis
       .map((s) => s.acompanhamento_obra_itens)
       .filter(Boolean)
       .sort((a, b) => a.ordem - b.ordem);
     const total = itens.length;
-    const feitos = (estado.status || []).filter((s) => s.flegado).length;
+    const feitos = aplicaveis.filter((s) => s.flegado).length;
     // Mesma conta ponderada do sistema (resumoProgresso) para o montador e o operador verem o mesmo número.
     const pct = total ? window.AcompanhamentoObraStore.resumoProgresso(estado.status || []).pct : 0;
 
@@ -314,6 +316,7 @@
           Marque o que você fez <b>hoje</b> e anexe uma foto de cada item. O que já está feito fica travado — só o pessoal da VerticalParts consegue desmarcar.
         </div>
 
+        {total === 0 && <div style={{ fontSize: 13, color: '#a15c00', marginBottom: 12 }}>As tarefas desta obra ainda não foram cadastradas. Avise a VerticalParts.</div>}
         {itens.map((item) => (
           <ItemLinha key={item.id} item={item} status={statusPorItem[item.id]}
             selecionado={!!selecionados[item.id]} fotos={fotos[item.id] || []} observacao={observacoes[item.id] || ''} enviando={enviando}

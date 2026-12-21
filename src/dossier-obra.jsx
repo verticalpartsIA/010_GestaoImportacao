@@ -1707,6 +1707,21 @@ function TabAcompanhamentoObra({ dossier }) {
   const [fotos, setFotos] = React.useState({});
   const [observacoes, setObservacoes] = React.useState({});
   const [datas, setDatas] = React.useState({});
+  const [podeMontar, setPodeMontar] = React.useState(false);
+  const [modelos, setModelos] = React.useState([]);
+  const [modeloId, setModeloId] = React.useState('');
+  const [mudarAplica, setMudarAplica] = React.useState(null); // linha em confirmação de "Aplica / Não se aplica"
+
+  React.useEffect(() => {
+    window.ChecklistObraStore?.podeMontar().then((pode) => {
+      setPodeMontar(pode);
+      if (!pode) return;
+      window.ChecklistObraStore.listarModelos().then((l) => {
+        setModelos(l);
+        if ((dossier.equip_type || 'elevador') === 'elevador') setModeloId((v) => v || l.find((m) => m.ativo && m.nome === 'Instalação de elevador')?.id || '');
+      }).catch((e) => window.toast?.('Erro ao carregar os modelos de checklist: ' + e.message, 'error'));
+    });
+  }, [dossier.id]);
 
   const carregar = React.useCallback(() => {
     Promise.all([store.obterEstadoDossier(dossier.id), store.obterLink(dossier.id)])
@@ -1721,7 +1736,14 @@ function TabAcompanhamentoObra({ dossier }) {
   const gerarLink = async () => {
     setBusy(true);
     try {
-      const l = await store.criarOuObterLink(dossier.id, window.__VP_USER?.email, dossier.equip_type || 'elevador');
+      /* Quem monta checklist escolhe o modelo antes do 1º link; o link nunca nasce por cima de uma lista já aplicada. */
+      let temLista = (estado?.status || []).length > 0;
+      if (!link && !temLista && podeMontar) {
+        if (!modeloId) { window.toast?.('Escolha o modelo de checklist antes de gerar o link.', 'warning'); return; }
+        await window.ChecklistObraStore.aplicarModelo(dossier.id, modeloId);
+        temLista = true;
+      }
+      const l = await store.criarOuObterLink(dossier.id, window.__VP_USER?.email, dossier.equip_type || 'elevador', { semListaPadrao: temLista });
       const url = window.location.origin + '/diario-obra/' + l.token;
       const numsEquip = (estado?.equipamentos || []).map((e) => e.numero_serie).filter(Boolean).join(' + ');
       setLink(l);
@@ -1803,6 +1825,8 @@ function TabAcompanhamentoObra({ dossier }) {
   const resumo = store.resumoProgresso(estado.status);
   const statusOrdenado = [...estado.status].sort((a, b) => (a.acompanhamento_obra_itens?.ordem || 0) - (b.acompanhamento_obra_itens?.ordem || 0));
   const qtdSelecionados = Object.keys(selecionados).length;
+  const aplicaveis = statusOrdenado.filter((s) => s.aplica !== false);
+  const iniciada = estado.status.some((s) => s.flegado) || estado.lancamentos.length > 0;
 
   return (
     <div>
@@ -1830,15 +1854,29 @@ function TabAcompanhamentoObra({ dossier }) {
         </div>
       )}
 
+      {podeMontar && (
+        <window.ChecklistObraFerramentas dossierId={dossier.id} temLista={statusOrdenado.length > 0} iniciada={iniciada}
+          modelos={modelos} modeloId={modeloId} onModelo={setModeloId} onMudou={carregar} />
+      )}
+      {mudarAplica && (
+        <window.ChecklistAplicaModal dossierId={dossier.id} linha={mudarAplica} statusRows={estado.status} iniciada={iniciada}
+          onClose={() => setMudarAplica(null)} onMudou={carregar} />
+      )}
+
       {!link && (
         <div style={{ textAlign: 'center', padding: '32px 20px', color: 'var(--fg3)', fontSize: 13 }}>
           Ainda não foi gerado o link do Diário de Obra pra esta obra.
         </div>
       )}
+      {link && statusOrdenado.length === 0 && (
+        <div role="alert" style={{ textAlign: 'center', padding: '16px', color: 'var(--vp-warning-ink)', fontSize: 13 }}>
+          Este link está sem tarefas. {podeMontar ? 'Escolha um modelo acima e clique em "Aplicar na obra".' : 'Peça a quem monta checklists para aplicar um modelo.'}
+        </div>
+      )}
 
-      {link && (
+      {(link || statusOrdenado.length > 0) && (
         <>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>Checklist ({statusOrdenado.filter((s) => s.flegado).length}/{statusOrdenado.length})</div>
+          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>Checklist ({aplicaveis.filter((s) => s.flegado).length}/{aplicaveis.length})</div>
           {podeEditar && (
             <div style={{ fontSize: 12, color: 'var(--fg3)', marginBottom: 10 }}>
               Você tem alçada pra flegar atividades direto por aqui (ex.: o Montador esqueceu de enviar) — marque, anexe a foto e envie.
@@ -1849,20 +1887,26 @@ function TabAcompanhamentoObra({ dossier }) {
               const item = s.acompanhamento_obra_itens || {};
               const selecionado = !!selecionados[item.id];
               const fotosItem = fotos[item.id] || [];
+              const naoSeAplica = s.aplica === false;
               return (
                 <div key={s.id} style={{
                   border: '1px solid ' + (s.flegado ? 'var(--vp-success)' : selecionado ? 'var(--vp-info)' : 'var(--border)'),
                   background: s.flegado ? 'var(--vp-success-tint)' : selecionado ? 'var(--vp-info-tint)' : 'var(--bg)',
-                  borderRadius: 6, padding: 10, marginBottom: 6,
+                  borderRadius: 6, padding: 10, marginBottom: 6, opacity: naoSeAplica ? 0.6 : 1,
                 }}>
                   <div className="row sb" style={{ alignItems: 'flex-start' }}>
                     <div style={{ flex: 1, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                      {!s.flegado && podeEditar && (
+                      {!s.flegado && !naoSeAplica && podeEditar && (
                         <input type="checkbox" checked={selecionado} disabled={busy}
                           onChange={() => toggleSelecionar(item.id)} style={{ marginTop: 3, width: 16, height: 16 }} />
                       )}
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600 }}>{s.flegado ? '✅' : '⬜'} {item.texto} <span style={{ fontWeight: 400, color: 'var(--fg3)' }}>({item.peso}%)</span></div>
+                        <div style={{ fontSize: 13, fontWeight: 600 }}>{naoSeAplica ? '⊘' : s.flegado ? '✅' : '⬜'} {item.texto} <span style={{ fontWeight: 400, color: 'var(--fg3)' }}>({item.dossier_id ? 'peso ' + item.peso : item.peso + '%'})</span></div>
+                        {naoSeAplica && (
+                          <div style={{ fontSize: 11, color: 'var(--fg3)', marginTop: 4 }}>
+                            Não se aplica{s.na_motivo ? ' — ' + s.na_motivo : ''}{s.na_por ? ` · por ${s.na_por}` : ''}
+                          </div>
+                        )}
                         {s.flegado && (
                           <div style={{ fontSize: 11, color: 'var(--fg3)', marginTop: 4 }}>
                             Flegado em {s.flegado_em ? new Date(s.flegado_em).toLocaleString('pt-BR') : '—'}
@@ -1899,7 +1943,7 @@ function TabAcompanhamentoObra({ dossier }) {
                         {s.flegado && s.observacao && (
                           <div style={{ fontSize: 12, color: 'var(--fg2)', marginTop: 6 }}>📝 {s.observacao}</div>
                         )}
-                        {!s.flegado && selecionado && (
+                        {!s.flegado && !naoSeAplica && selecionado && (
                           <div style={{ marginTop: 8 }}>
                             <label style={{ display: 'block', fontSize: 11, color: 'var(--fg2)', marginBottom: 6 }}>
                               Dia em que concluiu{' '}
@@ -1930,6 +1974,9 @@ function TabAcompanhamentoObra({ dossier }) {
                     </div>
                     {s.flegado && podeEditar && (
                       <Button variant="ghost" size="sm" disabled={busy} onClick={() => desflegar(item.id)}>Desflegar</Button>
+                    )}
+                    {!s.flegado && podeMontar && (
+                      <Button variant="ghost" size="sm" disabled={busy} onClick={() => setMudarAplica(s)}>{naoSeAplica ? 'Voltar a aplicar' : 'Não se aplica'}</Button>
                     )}
                   </div>
                 </div>

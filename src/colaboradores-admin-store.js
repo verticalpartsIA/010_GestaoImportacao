@@ -250,6 +250,7 @@
         ...ACOES_PADRAO,
         /* 13/10/2026: declarada no vpsistema; antes sem caixa nesta tela. */
         { chave: 'editar_status_obra', label: 'Edita status do Acompanhamento de Obra' },
+        { chave: 'montar_checklist', label: 'Montar checklist (modelos, "Não se aplica" e tarefas da obra)' },
       ]},
       { modulo: 'mapa-obras', label: 'Mapa de Obras', capacidades: [
         ...ACOES_PADRAO,
@@ -262,6 +263,7 @@
         { chave: 'cadastrar_manual', label: 'Cadastra obra manualmente (sem Lead nem Proposta)' },
       ]},
       { modulo: 'linha-do-tempo', label: 'Linha do Tempo da Cotação' },
+      { modulo: 'checklists-obra', label: 'Modelos de Checklist' },
       { modulo: 'art', label: 'ART', capacidades: [
         ...ACOES_PADRAO,
         /* 30/10/2026: a Juliana (Financeiro) marca o boleto da ART como pago. */
@@ -358,7 +360,7 @@
     /* 29/10/2026: 'cronograma' mudou de lugar no menu (ver shell.jsx) — fica também aqui.
        Mantido também em 'Obras & Instalação' de propósito, pra quem já tinha esse
        grupo alocado não perder a alçada (mesmo padrão de Matérias-Primas/Produtos, 18/10). */
-    'Obras & Instalação': ['status-obras', 'vistorias', 'instalacao', 'mapa-obras', 'cronograma', 'art'],
+    'Obras & Instalação': ['status-obras', 'vistorias', 'instalacao', 'mapa-obras', 'checklists-obra', 'cronograma', 'art'],
     'Entrega & Documentação': ['central-documentos', 'databook', 'handover', 'repositorio-documentos'],
     'Parceiros & Instaladores': ['cadastro-instaladores', 'rh-homologacao', 'contrato-instalador', 'cronograma'],
     'Logística Interna': ['almoxarifado', 'carga-maquina', 'montagem-produto', 'lista-fios', 'simulacao-producao', 'pcp', 'relatorios-pcp', 'expedicao', 'separacao', 'etiquetas', 'fabricacao-corrimao', 'fabricacao-corte'],

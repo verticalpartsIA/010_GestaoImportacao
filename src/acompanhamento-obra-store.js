@@ -33,10 +33,11 @@
     return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
   }
 
+  /* Só a lista antiga (sem obra): as cópias de checklist de cada obra têm dossier_id e não entram aqui. */
   async function listarItens(tipoEquipamento) {
     const c = sb();
     const { data, error } = await c.from('acompanhamento_obra_itens')
-      .select('*').eq('tipo_equipamento', tipoEquipamento || 'elevador').order('ordem');
+      .select('*').eq('tipo_equipamento', tipoEquipamento || 'elevador').is('dossier_id', null).order('ordem');
     if (error) throw error;
     return data || [];
   }
@@ -50,12 +51,13 @@
   /* Gera o link (se ainda não existir) e semeia acompanhamento_obra_status
      com um item por linha (flegado:false) — é essa semeadura que faz
      `criado` virar true no resumo, mesmo antes do 1º lançamento. */
-  async function criarOuObterLink(dossierId, criadoPor, tipoEquipamento) {
+  async function criarOuObterLink(dossierId, criadoPor, tipoEquipamento, opcoes) {
     const c = sb();
     const existente = await obterLink(dossierId);
     if (existente) return existente;
 
-    const itens = await listarItens(tipoEquipamento);
+    // Com checklist próprio já aplicado na obra (ChecklistObraStore), não semeia a lista antiga por cima.
+    const itens = opcoes && opcoes.semListaPadrao ? [] : await listarItens(tipoEquipamento);
     const token = gerarToken();
     const { data: link, error } = await c.from('acompanhamento_obra_links')
       .insert({ dossier_id: dossierId, token, criado_por: criadoPor || null })
@@ -74,7 +76,7 @@
   async function obterEstadoDossier(dossierId) {
     const c = sb();
     const [{ data: status }, { data: lancamentos }, { data: dossier }, { data: equipamentos }] = await Promise.all([
-      c.from('acompanhamento_obra_status').select('*, acompanhamento_obra_itens(id, texto, ordem, peso)').eq('dossier_id', dossierId),
+      c.from('acompanhamento_obra_status').select('*, acompanhamento_obra_itens(id, texto, ordem, peso, dossier_id)').eq('dossier_id', dossierId),
       c.from('acompanhamento_obra_lancamentos').select('*').eq('dossier_id', dossierId).order('data', { ascending: false }).order('enviado_em', { ascending: false }),
       c.from('dossier_obra').select('id, client_name, building_name, equip_type, numero_cotacao').eq('id', dossierId).maybeSingle(),
       /* Nº do Equipamento (Master ID) no cabeçalho — pedido do usuário
@@ -179,10 +181,11 @@
     if (semFoto) throw new Error('Toda atividade marcada precisa de ao menos 1 foto.');
 
     const { data: statusAtual } = await c.from('acompanhamento_obra_status')
-      .select('item_id, flegado').eq('dossier_id', dossierId).in('item_id', itensHoje.map((i) => i.item_id));
+      .select('item_id, flegado, aplica').eq('dossier_id', dossierId).in('item_id', itensHoje.map((i) => i.item_id));
     const jaFlegados = new Set((statusAtual || []).filter((s) => s.flegado).map((s) => s.item_id));
-    const novos = itensHoje.filter((i) => !jaFlegados.has(i.item_id));
-    if (!novos.length) throw new Error('Os itens selecionados já estavam marcados.');
+    const naoSeAplicam = new Set((statusAtual || []).filter((s) => s.aplica === false).map((s) => s.item_id));
+    const novos = itensHoje.filter((i) => !jaFlegados.has(i.item_id) && !naoSeAplicam.has(i.item_id));
+    if (!novos.length) throw new Error('Os itens selecionados já estavam marcados ou não se aplicam a esta obra.');
 
     // Data real em que a etapa foi concluída (ver validarConcluidoEm); sem informar, vale hoje.
     novos.forEach((i) => { i.concluido_em = validarConcluidoEm(i.concluido_em); });
@@ -262,27 +265,36 @@
   function resumoProgresso(statusRows) {
     if (!statusRows || !statusRows.length) return { criado: false, pct: 0, marcos: [], iniciadoEm: null };
     const ordenados = [...statusRows].sort((a, b) => (a.acompanhamento_obra_itens?.ordem || 0) - (b.acompanhamento_obra_itens?.ordem || 0));
+    const peso = (s) => Number(s.acompanhamento_obra_itens?.peso) || 0;
+    const soma = (lista) => lista.reduce((a, s) => a + peso(s), 0);
+    /* "Não se aplica" (aplica === false) sai da conta. */
+    const aplicaveis = ordenados.filter((s) => s.aplica !== false);
+    /* Lista antiga (item sem dossier_id): os pesos valem sobre 100. Lista própria da obra: peso é relativo. */
+    const antigos = ordenados.filter((s) => !s.acompanhamento_obra_itens?.dossier_id);
+    const pesoAntigo = soma(antigos);
+    const base = (antigos.length ? Math.max(pesoAntigo, 100) : 0) + soma(ordenados) - pesoAntigo
+      - soma(ordenados.filter((s) => s.aplica === false));
     const marcosDef = [50, 75, 100];
     const marcos = marcosDef.map((t) => ({ id: 'm' + t, label: t + '%', completo: false, dataConclusao: null }));
     let acumulado = 0, iniciadoEm = null, marcoIdx = 0;
-    ordenados.forEach((s) => {
+    aplicaveis.forEach((s) => {
       if (!s.flegado) return;
-      const peso = Number(s.acompanhamento_obra_itens?.peso) || 0;
-      acumulado += peso;
+      acumulado += peso(s);
       if (!iniciadoEm || s.flegado_em < iniciadoEm) iniciadoEm = s.flegado_em;
-      while (marcoIdx < marcos.length && acumulado >= marcosDef[marcoIdx] - 0.001) {
+      const pctAcumulado = base > 0 ? (acumulado * 100) / base : 0;
+      while (marcoIdx < marcos.length && pctAcumulado >= marcosDef[marcoIdx] - 0.001) {
         marcos[marcoIdx].completo = true;
         marcos[marcoIdx].dataConclusao = s.flegado_em;
         marcoIdx++;
       }
     });
-    /* 100% só com TODOS os itens flegados (inclui Pendências/acabamento);
+    /* 100% só com TODOS os itens que se aplicam flegados (inclui Pendências/acabamento);
        enquanto houver item aberto, o teto é 99% e o arredondamento é para baixo. */
-    /* Também exige que as linhas devolvidas cubram o checklist completo (pesos somam 100):
+    /* Na lista antiga, também exige que as linhas devolvidas cubram o checklist completo (pesos somam 100):
        link antigo sem alguma linha semeada não pode virar 100% só porque o que existe está marcado. */
-    const pesoTotal = ordenados.reduce((a, s) => a + (Number(s.acompanhamento_obra_itens?.peso) || 0), 0);
-    const completo = ordenados.every((s) => s.flegado) && pesoTotal >= 100 - 0.001;
-    const pct = completo ? 100 : Math.min(99, Math.floor(acumulado + 0.001));
+    const completo = aplicaveis.length > 0 && aplicaveis.every((s) => s.flegado)
+      && (!antigos.length || pesoAntigo >= 100 - 0.001);
+    const pct = completo ? 100 : Math.min(99, base > 0 ? Math.floor((acumulado * 100) / base + 0.001) : 0);
     return { criado: true, pct, marcos, iniciadoEm };
   }
 
@@ -293,7 +305,7 @@
     const c = sb();
     if (!dossierIds || !dossierIds.length) return {};
     const { data } = await c.from('acompanhamento_obra_status')
-      .select('dossier_id, flegado, flegado_em, acompanhamento_obra_itens(id, ordem, peso)')
+      .select('dossier_id, flegado, flegado_em, aplica, acompanhamento_obra_itens(id, ordem, peso, dossier_id)')
       .in('dossier_id', dossierIds);
     const agrupado = {};
     (data || []).forEach((row) => { (agrupado[row.dossier_id] = agrupado[row.dossier_id] || []).push(row); });
@@ -304,7 +316,7 @@
 
   window.AcompanhamentoObraStore = {
     listarItens, obterLink, criarOuObterLink, obterEstadoDossier, obterEstadoPorToken,
-    uploadFoto, registrarLancamento, flegarItensOperador, desflegarItem, resumoProgresso, resumoProgressoBatch,
+    uploadFoto, registrarLancamento, checarMetadeExecucao: _checarMetadeExecucao, flegarItensOperador, desflegarItem, resumoProgresso, resumoProgressoBatch,
     hojeSP, diaSP, validarConcluidoEm, corrigirConcluidoEm, CONCLUIDO_EM_JANELA_DIAS,
   };
 }());
