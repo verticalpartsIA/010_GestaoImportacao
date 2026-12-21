@@ -382,6 +382,36 @@
     return 'Responder de volta';
   }
 
+
+  /* ---- Barra lateral do item (U1, 22/12/2026) ---- */
+  // Diferença de preço (em %) abaixo da qual dois fornecedores contam como EMPATE TÉCNICO e o menor prazo desempata.
+  // Valor sugerido na conversa da Andreia: NÃO confirmado. Só muda a ordem dos cartões e um aviso; nunca decide compra.
+  const TOLERANCIA_EMPATE_PCT = 2;
+  // linhas = [{ convite_id, moeda, preco, prazo }] (só quem deu preço). Devolve:
+  //  ordem: do mais barato ao mais caro, com o grupo de empate com o melhor preço reordenado pelo menor prazo (cada linha ganha valor e empate);
+  //  melhorPreco / melhorPrazo: a linha vencedora de cada critério. Moedas diferentes comparam em R$ pelo câmbio; sem câmbio a linha vai ao fim.
+  function ordenarCotacoesDoItem(linhas, cambio, tolerancia) {
+    const tol = (tolerancia == null ? TOLERANCIA_EMPATE_PCT : tolerancia) / 100;
+    const lista = (linhas || []).map((l) => ({ ...l }));
+    const moedas = new Set(lista.map((l) => String(l.moeda || 'USD').toUpperCase()));
+    lista.forEach((l) => { l.valor = moedas.size <= 1 ? num(l.preco) : paraReais(l.preco, l.moeda, cambio); l.empate = false; });
+    const comValor = lista.filter((l) => l.valor != null && l.valor > 0).sort((a, b) => a.valor - b.valor);
+    const semValor = lista.filter((l) => !(l.valor != null && l.valor > 0));
+    let ordem = comValor.concat(semValor);
+    if (comValor.length) {
+      const melhor = comValor[0].valor;
+      const grupo = comValor.filter((l) => l.valor <= melhor * (1 + tol));
+      if (grupo.length > 1) {
+        grupo.forEach((l) => { l.empate = true; });
+        grupo.sort((a, b) => (a.prazo ? num(a.prazo) : 1e9) - (b.prazo ? num(b.prazo) : 1e9) || a.valor - b.valor);
+        ordem = grupo.concat(comValor.filter((l) => !grupo.includes(l)), semValor);
+      }
+    }
+    const melhorPreco = comValor.length ? comValor[0] : null;
+    const comPrazo = lista.filter((l) => l.prazo && num(l.prazo) > 0).sort((a, b) => num(a.prazo) - num(b.prazo));
+    return { ordem, melhorPreco, melhorPrazo: comPrazo[0] || null, empate: ordem.filter((l) => l.empate).length > 1 };
+  }
+
   /* ---- Seleção de células para perguntar (checkbox produto × fornecedor). Chave = item_id + '|' + convite_id (mesma do mapa) ---- */
   const chaveSel = (itemId, conviteId) => itemId + '|' + conviteId;
   // Chaves de um item: só os fornecedores que já deram preço (a célula sem preço fica desabilitada).
@@ -416,5 +446,5 @@
   function selecaoDeChaves(marcadas) {
     return Array.from(marcadas, (k) => { const [item_id, convite_id] = String(k).split('|'); return { item_id, convite_id }; });
   }
-  window.CotacoesVarejoCalc = { acaoPrincipalPergunta, perguntasPorCelula, seloDaCelula, listaPendencias, SLA_PERGUNTA_DIAS, TEXTO_MIN_PERGUNTA, itensSemTexto, montarMensagemPerguntas, chaveSel, chavesDoItem, chavesDoConvite, estadoMarcaTodos, alternarChaves, resumoSelecao, selecaoDeChaves, slaPergunta, perguntaDivergente, estadoSeloPergunta, resumoPendencias, celulaPodePerguntar, agruparPerguntasPorConvite, itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
+  window.CotacoesVarejoCalc = { TOLERANCIA_EMPATE_PCT, ordenarCotacoesDoItem, acaoPrincipalPergunta, perguntasPorCelula, seloDaCelula, listaPendencias, SLA_PERGUNTA_DIAS, TEXTO_MIN_PERGUNTA, itensSemTexto, montarMensagemPerguntas, chaveSel, chavesDoItem, chavesDoConvite, estadoMarcaTodos, alternarChaves, resumoSelecao, selecaoDeChaves, slaPergunta, perguntaDivergente, estadoSeloPergunta, resumoPendencias, celulaPodePerguntar, agruparPerguntasPorConvite, itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
 }());

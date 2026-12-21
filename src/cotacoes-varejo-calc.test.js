@@ -426,3 +426,34 @@ test('pendência: o botão principal muda conforme o estado e o prazo', () => {
   assert.equal(C.acaoPrincipalPergunta('respondido', 'verde'), 'Responder de volta');
   assert.equal(C.acaoPrincipalPergunta('divergente', 'vermelho'), 'Responder de volta');
 });
+
+/* ---- Barra lateral do item: ordem dos cartões ---- */
+test('barra lateral: ordena por preço e, em empate técnico (< 2%), pelo menor prazo', () => {
+  const r = C.ordenarCotacoesDoItem([
+    { convite_id: 'a', moeda: 'USD', preco: 10, prazo: 30 },
+    { convite_id: 'b', moeda: 'USD', preco: 10.1, prazo: 10 },
+    { convite_id: 'c', moeda: 'USD', preco: 12, prazo: 5 },
+  ], 5.5);
+  assert.deepEqual(r.ordem.map((l) => l.convite_id), ['b', 'a', 'c']);
+  assert.equal(r.empate, true);
+  assert.equal(r.melhorPreco.convite_id, 'a');                      // o menor preço continua sendo o 'a'
+  assert.equal(r.melhorPrazo.convite_id, 'c');
+  assert.deepEqual(r.ordem.map((l) => l.empate), [true, true, false]);
+});
+
+test('barra lateral: sem empate a ordem é só por preço', () => {
+  const r = C.ordenarCotacoesDoItem([{ convite_id: 'a', moeda: 'USD', preco: 12, prazo: 5 }, { convite_id: 'b', moeda: 'USD', preco: 10, prazo: 40 }], 5.5);
+  assert.deepEqual(r.ordem.map((l) => l.convite_id), ['b', 'a']);
+  assert.equal(r.empate, false);
+});
+
+test('barra lateral: moedas diferentes comparam em reais; sem câmbio a moeda estrangeira vai ao fim', () => {
+  const l = [{ convite_id: 'u', moeda: 'USD', preco: 2, prazo: 10 }, { convite_id: 'r', moeda: 'BRL', preco: 9.5, prazo: 10 }];
+  assert.deepEqual(C.ordenarCotacoesDoItem(l, 5).ordem.map((x) => x.convite_id), ['r', 'u']);   // US$ 2 × 5 = R$ 10 > R$ 9,5
+  assert.deepEqual(C.ordenarCotacoesDoItem(l, 0).ordem.map((x) => x.convite_id), ['r', 'u']);   // sem câmbio: BRL primeiro, USD sem valor no fim
+});
+
+test('barra lateral: lista vazia não quebra', () => {
+  const r = C.ordenarCotacoesDoItem([], 5);
+  assert.deepEqual(r, { ordem: [], melhorPreco: null, melhorPrazo: null, empate: false });
+});

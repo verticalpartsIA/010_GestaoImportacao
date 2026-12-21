@@ -87,4 +87,4 @@ function CVMBarraPendencias({ perguntas, nomeConvite, convites, itens, respDe, p
     </div>
   );
 }
-Object.assign(window, { CVMSelo, CVMBarraPendencias });
+Object.assign(window, { CVMSelo, CVMBarraPendencias, CVM_SELO });

@@ -24,7 +24,7 @@ function CVMFotoPrincipal({ it }) {
 
 /* Unidades de CONTAGEM da quantidade (o que está em iv_cotacao_itens.unidade; vem do Omie na criação do lote). A medida de cada peça tem a sua própria lista. */
 const CVM_UNID_CONTAGEM = [['UN', 'un'], ['PC', 'pç'], ['PAR', 'par'], ['KIT', 'kit'], ['JG', 'jg'], ['CJ', 'cj'], ['CX', 'cx'], ['PCT', 'pct'], ['ROL', 'rol']];
-const cvUnidRotulo = (u) => { const k = String(u || '').toUpperCase(); const h = CVM_UNID_CONTAGEM.find((x) => x[0] === k); return h ? h[1] : (u || ''); };
+function cvUnidRotulo(u) { const k = String(u || '').toUpperCase(); const h = CVM_UNID_CONTAGEM.find((x) => x[0] === k); return h ? h[1] : (u || ''); }   // função (não const): a barra lateral usa em outro arquivo
 function CVMCelula({ resp, qtdRef, melhor, editavel, valorQtd, onQtd, onTudo }) {
   const M = window.CVMapaCalc;
   const r = M.resumoCelula(resp, qtdRef);
@@ -120,6 +120,8 @@ function CVMapaCompacto({ ctx }) {
   const [recolher, setRecolher] = React.useState(true);
   const [marcadas, setMarcadas] = React.useState(() => new Set());   // pares 'item|fornecedor' marcados para perguntar (só da sessão)
   const perguntar = !!ctx.podePerguntar;
+  const [drawerId, setDrawerId] = React.useState(null);   // item aberto na barra lateral (estado de tela, não vai para a URL)
+  const fecharDrawer = React.useCallback(() => setDrawerId(null), []);
   const perguntasPorCel = React.useMemo(() => C.perguntasPorCelula(ctx.perguntas || []), [ctx.perguntas]);
   const temSelo = perguntasPorCel.size > 0;
   const alternarPerg = (chaves) => setMarcadas((m) => C.alternarChaves(m, chaves));
@@ -198,6 +200,7 @@ function CVMapaCompacto({ ctx }) {
         </label>
       )}
 
+      {drawerId && (() => { const itD = (ctx.itens || []).find((x) => x.id === drawerId); return itD ? <CVMDrawerItem it={itD} ctx={ctx} onClose={fecharDrawer} /> : null; })()}
       <CVMBarraPendencias perguntas={ctx.perguntas || []} nomeConvite={ctx.nomeConvite} convites={convites} itens={ctx.itens} respDe={ctx.respDe} podeAgir={perguntar && !!ctx.abrirPergunta}
         onResponder={(p) => ctx.abrirPergunta(new Set([C.chaveSel(p.item_id, p.convite_id)]), () => {})} onResolver={ctx.resolverPergunta} />
       <div className="table-wrap" style={{ overflow: 'auto', maxHeight: '75vh' }}>
@@ -236,6 +239,7 @@ function CVMapaCompacto({ ctx }) {
                     <td className="cvm-s" style={sl('desc')}>
                       <div className="cvm-desc" title={it.descricao || ''}>{it.descricao || '—'}</div>
                       <div className="cvm-acoes" onMouseLeave={() => setMenu(null)}>
+                        <button type="button" className="link-btn small" aria-label={'Abrir painel de ' + it.codigo} title="Resumo do item: fornecedores lado a lado, prazo, observações e quantidade" onClick={() => setDrawerId(it.id)}>painel ▸</button>
                         <button type="button" className="link-btn small" onClick={() => alternar(it.id)}>detalhes {aberta ? '▴' : '▾'}</button>
                         {perguntar && <CVMCheck rotulo="todos" dica="Marca todos os fornecedores que deram preço neste item" ariaLabel={'Perguntar a todos sobre ' + it.codigo} estado={C.estadoMarcaTodos(C.chavesDoItem(it, convites, ctx.respDe), marcadas)} desabilitado={!C.chavesDoItem(it, convites, ctx.respDe).length} onChange={() => alternarPerg(C.chavesDoItem(it, convites, ctx.respDe))} />}
                         {(origens[it.id] || []).length > 0 && <span className="small" style={{ color: 'var(--vp-info,#1d6fd1)', fontWeight: 700 }} title={origens[it.id].map((o) => 'Pedido de ' + o.vendedor + ' (' + o.numero + ', ' + o.quantidade + ')').join(' · ')}>👤</span>}

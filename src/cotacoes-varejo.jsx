@@ -928,6 +928,15 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       setConfirmar({ titulo: 'Trocar a decisão de ' + it.codigo + '?', texto: 'O item já tem quantidade decidida. Ela será trocada pela quantidade pedida (' + cvFmtNum(pl[0].qtd) + ') com o menor preço: ' + venc + '. Nada é gravado até você clicar em "Salvar decisões".', rotulo: 'Trocar para ' + venc, acao: async () => aplicarPlanoMenor(pl) });
     } else aplicarPlanoMenor(pl);
   };
+  // Barra lateral: a quantidade pedida vai para ESTE fornecedor e as dos demais do item são zeradas. Nada é gravado até "Salvar decisões".
+  const escolherFornecedor = (it, cv) => {
+    const qp = cvNum(it.quantidade_pedida);
+    if (!(qp > 0)) { window.toast?.(it.codigo + ' está sem quantidade pedida.', 'warning'); return; }
+    const plano = [{ itemId: it.id, conviteId: cv.id, qtd: qp, zerar: convites.filter((c) => c.id !== cv.id).map((c) => c.id) }];
+    const jaTemOutro = decisoesAtuais.some((d) => d.item_id === it.id && d.convite_id !== cv.id);
+    if (jaTemOutro) setConfirmar({ titulo: 'Trocar a decisão de ' + it.codigo + '?', texto: 'O item já tem quantidade com outro fornecedor. Ela será trocada pela quantidade pedida (' + cvFmtNum(qp) + ') com ' + cv.fornecedor_nome + '. Nada é gravado até você clicar em "Salvar decisões".', rotulo: 'Trocar para ' + cv.fornecedor_nome, acao: async () => aplicarPlanoMenor(plano) });
+    else aplicarPlanoMenor(plano);
+  };
   const menorPrecoEmTodos = () => {
     const pl = planoMenor(itens, true);
     if (!pl.length) { window.toast?.('Não há item sem decisão com preço e quantidade pedida.', 'warning'); return; }
@@ -1080,7 +1089,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
           perguntas,
           resolverPergunta: async (p) => { try { await window.CVPerguntasStore.resolver(p.id); window.toast?.('Pergunta de ' + p.item_codigo + ' marcada como resolvida.', 'success'); carregarPerguntas(); } catch (e) { window.toast?.(e.message || String(e), 'error'); } },
           abrirPergunta: (marcadas, limpar) => setPerguntando({ marcadas, limpar }),
-          cvTh, comprarTudoDe, escolherMenorPreco, menorPrecoEmTodos, setQ, setDescItem, setMoverIt, tirarItem, trocarFoto, addFotosManuais, tirarFotoManual, tirarFotoBanco, editarItem, ajustarMinhaQtd,
+          cvTh, comprarTudoDe, escolherMenorPreco, escolherFornecedor, menorPrecoEmTodos, setQ, setDescItem, setMoverIt, tirarItem, trocarFoto, addFotosManuais, tirarFotoManual, tirarFotoBanco, editarItem, ajustarMinhaQtd,
         }} />
       </Card>
 
