@@ -78,6 +78,8 @@ Ligação do módulo: **ainda não ligado** (sem tutorial de módulo no menu).
 
 | Tela | Rota | Ligação |
 |---|---|---|
+| modelos-de-checklist | `checklists-obra` (`/engenharia/checklists-obra`) | — |
+| acompanhamento-de-obra | `dossier-obra` (aba `/acompanhamento-obra`) e `/diario-obra/<token>` | — |
 | mapa-de-obras | `mapa-obras` (`/engenharia/mapa-obras`, aba `/evolucao`) | — |
 
 ### engenharia-produto — "Engenharia & Produto"
