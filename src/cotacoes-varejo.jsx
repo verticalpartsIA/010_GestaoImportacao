@@ -560,6 +560,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   const [forn, setForn] = React.useState([]);
   const [novoForn, setNovoForn] = React.useState('');
   const [podeGerenciar, setPodeGerenciar] = React.useState(false);
+  const [perguntando, setPerguntando] = React.useState(null);   // { marcadas, limpar } — janela de pergunta por item
   const [salvando, setSalvando] = React.useState(false);
   const [aprovando, setAprovando] = React.useState(false);
   const [modalAprovar, setModalAprovar] = React.useState(false);
@@ -619,6 +620,13 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   }, []);
   React.useEffect(() => { if (dados) buscarPtax(); }, [dados && dados.lote.id]);
 
+  // Perguntas por item aos fornecedores. A tabela só existe depois da migration 20261221100000: se a leitura falhar, o mapa fica sem selo
+  // e sem barra (decisão escrita: recurso ainda desligado, não erro de gravação) e o motivo vai para o console.
+  const [perguntas, setPerguntas] = React.useState([]);
+  const carregarPerguntas = React.useCallback(() => {
+    window.CVPerguntasStore.listarDoLote(loteId).then(setPerguntas).catch((e) => { console.warn('[perguntas] indisponível:', e && e.message); setPerguntas([]); });
+  }, [loteId]);
+  React.useEffect(() => { carregarPerguntas(); }, [carregarPerguntas]);
   const carregarNps = React.useCallback(() => { S.npsDosFornecedores().then(setNpsMap).catch(() => {}); }, []);
   React.useEffect(() => { carregarNps(); }, [carregarNps]);
   // 11/11/2026 (Gelson): a descrição técnica NÃO entra mais sozinha no item; o operador digita à mão
@@ -920,6 +928,15 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       setConfirmar({ titulo: 'Trocar a decisão de ' + it.codigo + '?', texto: 'O item já tem quantidade decidida. Ela será trocada pela quantidade pedida (' + cvFmtNum(pl[0].qtd) + ') com o menor preço: ' + venc + '. Nada é gravado até você clicar em "Salvar decisões".', rotulo: 'Trocar para ' + venc, acao: async () => aplicarPlanoMenor(pl) });
     } else aplicarPlanoMenor(pl);
   };
+  // Barra lateral: a quantidade pedida vai para ESTE fornecedor e as dos demais do item são zeradas. Nada é gravado até "Salvar decisões".
+  const escolherFornecedor = (it, cv) => {
+    const qp = cvNum(it.quantidade_pedida);
+    if (!(qp > 0)) { window.toast?.(it.codigo + ' está sem quantidade pedida.', 'warning'); return; }
+    const plano = [{ itemId: it.id, conviteId: cv.id, qtd: qp, zerar: convites.filter((c) => c.id !== cv.id).map((c) => c.id) }];
+    const jaTemOutro = decisoesAtuais.some((d) => d.item_id === it.id && d.convite_id !== cv.id);
+    if (jaTemOutro) setConfirmar({ titulo: 'Trocar a decisão de ' + it.codigo + '?', texto: 'O item já tem quantidade com outro fornecedor. Ela será trocada pela quantidade pedida (' + cvFmtNum(qp) + ') com ' + cv.fornecedor_nome + '. Nada é gravado até você clicar em "Salvar decisões".', rotulo: 'Trocar para ' + cv.fornecedor_nome, acao: async () => aplicarPlanoMenor(plano) });
+    else aplicarPlanoMenor(plano);
+  };
   const menorPrecoEmTodos = () => {
     const pl = planoMenor(itens, true);
     if (!pl.length) { window.toast?.('Não há item sem decisão com preço e quantidade pedida.', 'warning'); return; }
@@ -931,7 +948,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
     const sn = snapFiltro.current;
     if (sn && sn.filtro === filtro && sn.dados === dados) idsFiltro = sn.ids;
     else {
-      idsFiltro = new Set(itens.filter((it) => window.CVMapaCalc.itemPassa(filtro, { comprada: qtdCompradaDe(it), qtdRef: qtdRefDe(it), resps: convites.map((cv) => respDe(cv.id, it.id)) })).map((it) => it.id));
+      idsFiltro = new Set(itens.filter((it) => window.CVMapaCalc.itemPassa(filtro, { comprada: qtdCompradaDe(it), qtdRef: qtdRefDe(it), resps: convites.map((cv) => respDe(cv.id, it.id)), cambio: cambioNum })).map((it) => it.id));
       snapFiltro.current = { filtro, dados, ids: idsFiltro };
     }
   }
@@ -1068,7 +1085,11 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
           convites, itens, itensVisiveis, itensFiltrados, totalItens: itens.length, editavel, editaDecisao, lote, aberto, meusItens, origens, qtd, calc, cambioNum, totaisLinha,
           respDe, qtdCompradaDe, qtdRefDe, melhorDe, nomeConvite, S, previaItens, previaLote, previaBRL, previaBRLok,
           busca, setBusca: (v) => { setBusca(v); setLimite(50); }, filtro, setFiltro: (v) => { setFiltro(v); setLimite(50); }, maisLinhas: () => setLimite((l) => l + 50),
-          cvTh, comprarTudoDe, escolherMenorPreco, menorPrecoEmTodos, setQ, setDescItem, setMoverIt, tirarItem, trocarFoto, addFotosManuais, tirarFotoManual, tirarFotoBanco, editarItem, ajustarMinhaQtd,
+          podePerguntar: podeGerenciar && (lote.status === 'em_cotacao' || lote.status === 'aprovado'),
+          perguntas,
+          resolverPergunta: async (p) => { try { await window.CVPerguntasStore.resolver(p.id); window.toast?.('Pergunta de ' + p.item_codigo + ' marcada como resolvida.', 'success'); carregarPerguntas(); } catch (e) { window.toast?.(e.message || String(e), 'error'); } },
+          abrirPergunta: (marcadas, limpar) => setPerguntando({ marcadas, limpar }),
+          cvTh, comprarTudoDe, escolherMenorPreco, escolherFornecedor, menorPrecoEmTodos, setQ, setDescItem, setMoverIt, tirarItem, trocarFoto, addFotosManuais, tirarFotoManual, tirarFotoBanco, editarItem, ajustarMinhaQtd,
         }} />
       </Card>
 
@@ -1078,6 +1099,8 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       {moverIt && <CVModalMover item={moverIt} loteAtualId={lote.id} onClose={() => setMoverIt(null)}
         onFeito={(r) => { const cod = moverIt.codigo; setMoverIt(null); window.toast?.(cod + ' foi para o lote ' + (r && r.numero) + (r && r.somado ? ' (quantidade somada)' : '') + '.', 'success'); carregar(); }} />}
       {reaproveitando && <CVModalReaproveitar loteId={lote.id} onClose={() => setReaproveitando(false)} onCriado={(r) => { setReaproveitando(false); window.toast?.('Nova cotação ' + r.lote.numero + ' criada a partir de ' + r.de + '.', 'success'); window.history.pushState({}, '', '/gestao-importacao/rfq-importacao/' + r.lote.id + '/comparar'); window.dispatchEvent(new PopStateEvent('popstate')); }} />}
+      {perguntando && <window.CVModalPerguntar lote={lote} convites={convites} itens={itens} marcadas={perguntando.marcadas} respDe={respDe} onClose={() => setPerguntando(null)}
+        onEnviado={(okIds) => { if (okIds.length) { perguntando.limpar(okIds); carregarPerguntas(); } }} />}
       {renomeando && <CVModalRenomear lote={lote} onClose={() => setRenomeando(false)} onFeito={() => { setRenomeando(false); window.toast?.('Lote renomeado.', 'success'); carregar(); }} />}
       {descItem && <CVModalDescricao item={descItem} onClose={() => setDescItem(null)} onSalvo={carregar} />}
       {npsConvite && <CVModalNPS lote={lote} convite={npsConvite} onClose={() => setNpsConvite(null)} onSalvo={carregarNps} />}

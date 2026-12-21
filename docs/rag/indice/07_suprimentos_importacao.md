@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/07_suprimentos_importacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fe50b5b`)
-- **Palavras:** 20460 · **blocos:** 371 · **seções com selo próprio:** 84 de 157
-- **Origem do selo dos blocos:** próprio 117 · da seção 115 · da seção-pai 0 · do cabeçalho 113 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
-- **Selo efetivo dos blocos:** Conferido 192 · Herdado 60 · Não verificado 93
+- **Palavras:** 22118 · **blocos:** 386 · **seções com selo próprio:** 84 de 157
+- **Origem do selo dos blocos:** próprio 121 · da seção 126 · da seção-pai 0 · do cabeçalho 113 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
+- **Selo efetivo dos blocos:** Conferido 193 · Herdado 60 · Não verificado 107
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -134,7 +134,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 7.10.7 Dados | `docs/modulos/07_suprimentos_importacao.md#7107-dados` | 3 | — | 1 | c1 |
 | 7.10.8 Regras e armadilhas | `docs/modulos/07_suprimentos_importacao.md#7108-regras-e-armadilhas` | 3 | Não verificado (misto (vale o mais fraco)) | 11 | b5 s6 |
 | 7.10.9 Testes | `docs/modulos/07_suprimentos_importacao.md#7109-testes` | 3 | Não verificado (misto (vale o mais fraco)) | 4 | b3 s1 |
-| 7.10.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#71010-pendências-e-decisões` | 3 | Herdado (uniforme) | 1 | b1 |
+| 7.10.10 Pendências e decisões | `docs/modulos/07_suprimentos_importacao.md#71010-pendências-e-decisões` | 3 | Não verificado (misto (vale o mais fraco)) | 16 | b5 s11 |
 | 7.10.11 Histórico | `docs/modulos/07_suprimentos_importacao.md#71011-histórico` | 3 | — | 1 | c1 |
 | 7.11 Pedidos | `docs/modulos/07_suprimentos_importacao.md#711-pedidos` | 2 | — | 0 | — |
 | 7.11.1 O que é | `docs/modulos/07_suprimentos_importacao.md#7111-o-que-é` | 3 | Não verificado (misto (vale o mais fraco)) | 2 | b1 s1 |

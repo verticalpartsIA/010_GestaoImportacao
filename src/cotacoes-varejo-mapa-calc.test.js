@@ -87,3 +87,21 @@ test('resumo da célula: compromissoEm só existe quando o aceite do portal foi 
   assert.equal(M.resumoCelula(resp([{ min: 1, preco: 4 }], { tem_certificado: true, compromisso_certificado_em: '2026-12-02T12:00:00Z' }), 10).compromissoEm, '2026-12-02T12:00:00Z');
   assert.equal(M.resumoCelula(resp([{ min: 1, preco: 4 }], { tem_certificado: true }), 10).compromissoEm, null);
 });
+
+test('filtro "Empate técnico": só itens com preços quase iguais entre fornecedores', () => {
+  const r = (preco, prazo, moeda) => ({ faixas: [{ min: 1, preco }], lead_time_dias: prazo, rodada: 1, _moeda: moeda || 'USD' });
+  const ctx = (resps) => ({ comprada: 0, qtdRef: 10, resps, cambio: 5.5 });
+  assert.equal(M.itemPassa('empate', ctx([r(4.45, 15), r(4.5, 10), r(11, 20)])), true);      // 1,1% de diferença
+  assert.equal(M.itemPassa('empate', ctx([r(4.45, 15), r(5, 10)])), false);                  // 12%
+  assert.equal(M.itemPassa('empate', ctx([r(4.45, 15)])), false);                            // um fornecedor só
+  assert.equal(M.itemPassa('empate', ctx([r(4.45, 15), null, { faixas: [] }])), false);      // quem não cotou não conta
+  assert.equal(M.itemPassa('empate', ctx([r(10, 5, 'USD'), r(55.5, 5, 'BRL')])), true);      // US$ 10 × 5,5 = R$ 55 ≈ R$ 55,5 (0,9%)
+  const misto = [r(10, 5, 'USD'), r(55.5, 5, 'BRL')];
+  assert.equal(M.itemPassa('empate', { ...ctx(misto), cambio: 0 }), false);                  // sem câmbio não compara moedas diferentes
+});
+
+test('filtro "Empate técnico" está na lista de filtros do mapa, com dica', () => {
+  const f = M.FILTROS.find((x) => x.id === 'empate');
+  assert.equal(f.rotulo, 'Empate técnico');
+  assert.match(f.dica, /abaixo de 2%/);
+});

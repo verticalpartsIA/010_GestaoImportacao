@@ -242,3 +242,218 @@ test('reaproveitar cotação: copia o que descreve o produto, tira os desmarcado
   assert.equal(L[1].ordem, 1); assert.equal('preco' in L[1], false); assert.equal('faixas' in L[1], false);
   assert.equal(C.itensParaReaproveitar(itens, { a: { incluir: true, quantidade: '' } }).find((x) => x.codigo === 'R1').quantidade_pedida, 8);
 });
+
+/* ---- Perguntas por item aos fornecedores (spec 7.10) ---- */
+const DIA = 86400000;
+const hoje = new Date('2026-12-21T12:00:00Z').getTime();
+const ha = (d) => new Date(hoje - d * DIA).toISOString();
+
+test('prazo da pergunta: verde abaixo de 3 dias, amarelo de 3 a 7, vermelho acima de 7', () => {
+  assert.equal(C.slaPergunta(ha(2), hoje).cor, 'verde');
+  assert.equal(C.slaPergunta(ha(3), hoje).cor, 'amarelo');
+  assert.equal(C.slaPergunta(ha(7), hoje).cor, 'amarelo');
+  assert.equal(C.slaPergunta(ha(8), hoje).cor, 'vermelho');
+  assert.equal(C.slaPergunta(ha(8), hoje).dias, 8);
+});
+
+test('prazo da pergunta: data inválida não quebra e conta como verde', () => {
+  assert.deepEqual(C.slaPergunta('lixo', hoje), { dias: 0, cor: 'verde' });
+});
+
+test('selo da pergunta: aguardando, respondido, divergente e resolvido', () => {
+  assert.equal(C.estadoSeloPergunta({ enviado_em: ha(1) }), 'aguardando');
+  assert.equal(C.estadoSeloPergunta({ respondido_em: ha(0) }), 'respondido');
+  assert.equal(C.estadoSeloPergunta({ respondido_em: ha(0), divergente: true }), 'divergente');
+  assert.equal(C.estadoSeloPergunta({ respondido_em: ha(0), divergente: true, resolvido_em: ha(0) }), 'resolvido');
+  assert.equal(C.estadoSeloPergunta(null), null);
+});
+
+test('divergência: preço diferente do atual marca, diferença de meio centavo não', () => {
+  assert.equal(C.perguntaDivergente(4.5, 4.45), true);
+  assert.equal(C.perguntaDivergente(4.45, 4.45), false);
+  assert.equal(C.perguntaDivergente(4.451, 4.45), false);
+  assert.equal(C.perguntaDivergente(null, 4.45), false);
+});
+
+test('célula sem preço não pode receber pergunta', () => {
+  assert.equal(C.celulaPodePerguntar(null), false);
+  assert.equal(C.celulaPodePerguntar({ faixas: [] }), false);
+  assert.equal(C.celulaPodePerguntar({ faixas: [{ min: 1, preco: 0 }] }), false);
+  assert.equal(C.celulaPodePerguntar({ faixas: [{ min: 1, preco: 4.45 }] }), true);
+});
+
+test('pendências: conta abertas, respondidas, aguardando e a mais antiga sem resposta', () => {
+  const r = C.resumoPendencias([
+    { id: 'a', enviado_em: ha(1) },
+    { id: 'b', enviado_em: ha(9) },
+    { id: 'c', enviado_em: ha(4), respondido_em: ha(2) },
+    { id: 'd', enviado_em: ha(20), resolvido_em: ha(1) },
+  ], hoje);
+  assert.equal(r.enviadas, 3);
+  assert.equal(r.respondidas, 1);
+  assert.equal(r.aguardando, 2);
+  assert.equal(r.vermelhas, 1);
+  assert.deepEqual(r.maisAntiga, { id: 'b', dias: 9, cor: 'vermelho' });
+  assert.equal(C.resumoPendencias([], hoje).maisAntiga, null);
+});
+
+test('envio seletivo: uma mensagem por fornecedor e quem ficou de fora de cada item', () => {
+  const convites = [{ id: 'g' }, { id: 's' }, { id: 'n' }];
+  const r = C.agruparPerguntasPorConvite([
+    { item_id: 'i521', convite_id: 'g' }, { item_id: 'i521', convite_id: 's' },
+    { item_id: 'i501', convite_id: 'g' }, { item_id: 'i501', convite_id: 'g' },
+  ], convites);
+  assert.equal(r.grupos.length, 2);
+  assert.deepEqual(r.grupos.find((g) => g.convite_id === 'g').item_ids, ['i521', 'i501']);
+  assert.deepEqual(r.grupos.find((g) => g.convite_id === 's').item_ids, ['i521']);
+  assert.deepEqual(r.foraPorItem.i521, ['n']);
+  assert.deepEqual(r.foraPorItem.i501, ['s', 'n']);
+});
+
+test('envio seletivo: sem seleção não há grupo', () => {
+  assert.deepEqual(C.agruparPerguntasPorConvite([], [{ id: 'g' }]).grupos, []);
+});
+
+/* ---- Seleção de células para perguntar ---- */
+const cvs = [{ id: 'g' }, { id: 's' }, { id: 'n' }];
+const respPreco = { faixas: [{ min: 1, preco: 4.45 }] };
+const respDeTeste = (c, i) => ((c === 'n' && i === 'i664') || (c === 'g' && i === 'i664') ? null : respPreco);
+
+test('seleção: item marca só quem deu preço', () => {
+  assert.deepEqual(C.chavesDoItem({ id: 'i521' }, cvs, respDeTeste), ['i521|g', 'i521|s', 'i521|n']);
+  assert.deepEqual(C.chavesDoItem({ id: 'i664' }, cvs, respDeTeste), ['i664|s']);
+});
+
+test('seleção: coluna do fornecedor pula item sem preço dele', () => {
+  assert.deepEqual(C.chavesDoConvite({ id: 'g' }, [{ id: 'i521' }, { id: 'i664' }], respDeTeste), ['i521|g']);
+});
+
+test('seleção: marcar todos alterna e o estado vira parcial com um só marcado', () => {
+  const ch = ['a|g', 'a|s'];
+  let m = C.alternarChaves(new Set(), ch);
+  assert.equal(C.estadoMarcaTodos(ch, m), 'todos');
+  m = C.alternarChaves(m, ch);
+  assert.equal(C.estadoMarcaTodos(ch, m), 'nenhum');
+  assert.equal(C.estadoMarcaTodos(ch, new Set(['a|g'])), 'parcial');
+  assert.equal(C.estadoMarcaTodos([], new Set()), 'nenhum');
+});
+
+test('seleção: alternar não altera o conjunto original e não marca lista vazia', () => {
+  const orig = new Set(['x|y']);
+  const novo = C.alternarChaves(orig, ['a|g']);
+  assert.equal(orig.size, 1);
+  assert.equal(novo.size, 2);
+  assert.equal(C.alternarChaves(orig, []).size, 1);
+});
+
+test('seleção: resumo da barra conta pares e agrupa por item', () => {
+  const r = C.resumoSelecao(new Set(['i521|g', 'i521|s', 'i501|n']), [{ id: 'i501', codigo: 'VPEL-501' }, { id: 'i521', codigo: 'VPEL-521' }]);
+  assert.equal(r.total, 3);
+  assert.deepEqual(r.porItem, [{ item_id: 'i501', codigo: 'VPEL-501', n: 1 }, { item_id: 'i521', codigo: 'VPEL-521', n: 2 }]);
+});
+
+test('seleção: chaves viram a entrada do agrupamento por fornecedor', () => {
+  const sel = C.selecaoDeChaves(new Set(['i521|g', 'i501|g']));
+  assert.deepEqual(sel, [{ item_id: 'i521', convite_id: 'g' }, { item_id: 'i501', convite_id: 'g' }]);
+  assert.equal(C.agruparPerguntasPorConvite(sel, cvs).grupos.length, 1);
+});
+
+/* ---- Mensagem de pergunta ---- */
+test('pergunta: item sem texto (ou com menos de 3 letras) bloqueia o envio', () => {
+  assert.deepEqual(C.itensSemTexto(['a', 'b', 'c'], { a: 'cor cinza vale p/ 40 un?', b: '  ', c: 'ok' }), ['b', 'c']);
+  assert.deepEqual(C.itensSemTexto([], {}), []);
+});
+
+test('pergunta: a mensagem sai em inglês, com uma linha por item e o texto do comprador', () => {
+  const itens = [{ id: 'a', codigo: 'VPEL-521' }, { id: 'b', codigo: 'VPEL-501' }];
+  const m = C.montarMensagemPerguntas({ lote: { numero: 'COTV-0027' }, itens, textos: { a: ' Is grey 4.50 valid for 40 pcs? ', b: 'Lead time?' }, descricaoEn: (it) => (it.id === 'a' ? 'Limit switch' : '') });
+  assert.match(m.mensagem, /^We have questions about quotation COTV-0027\./);
+  assert.match(m.mensagem, /VPEL-521 — Limit switch:\nIs grey 4\.50 valid for 40 pcs\?/);
+  assert.match(m.mensagem, /VPEL-501:\nLead time\?/);
+  assert.deepEqual(m.tabela.colunas, ['Code', 'Description', 'Question']);
+  assert.deepEqual(m.tabela.linhas[1], ['VPEL-501', '—', 'Lead time?']);
+});
+
+test('pergunta: com um item só a introdução fica no singular', () => {
+  const m = C.montarMensagemPerguntas({ lote: { numero: 'X' }, itens: [{ id: 'a', codigo: 'A' }], textos: { a: 'abc' }, descricaoEn: () => '' });
+  assert.match(m.tabela.intro, /^We have a question about quotation X\./);
+});
+
+/* ---- Selo da célula e lista de pendências ---- */
+const pq = (extra) => ({ item_id: 'i521', convite_id: 'g', enviado_em: ha(1), ...extra });
+
+test('selo: sem pergunta aberta não há selo (resolvida some)', () => {
+  assert.equal(C.seloDaCelula([], hoje), null);
+  assert.equal(C.perguntasPorCelula([pq({ resolvido_em: ha(0) })]).size, 0);
+});
+
+test('selo: divergente vence respondido, que vence aguardando', () => {
+  assert.equal(C.seloDaCelula([pq()], hoje).estado, 'aguardando');
+  assert.equal(C.seloDaCelula([pq(), pq({ respondido_em: ha(0) })], hoje).estado, 'respondido');
+  assert.equal(C.seloDaCelula([pq({ respondido_em: ha(0) }), pq({ respondido_em: ha(0), divergente: true })], hoje).estado, 'divergente');
+});
+
+test('selo: conta as perguntas abertas e os dias da mais antiga sem resposta', () => {
+  const s = C.seloDaCelula([pq({ enviado_em: ha(2) }), pq({ enviado_em: ha(9) }), pq({ enviado_em: ha(30), respondido_em: ha(1) })], hoje);
+  assert.equal(s.n, 3);
+  assert.equal(s.diasAguardando, 9);
+});
+
+test('selo: perguntas agrupadas por item e fornecedor', () => {
+  const m = C.perguntasPorCelula([pq(), pq({ convite_id: 's' }), pq()]);
+  assert.equal(m.get('i521|g').length, 2);
+  assert.equal(m.get('i521|s').length, 1);
+});
+
+test('pendências: abertas da mais antiga para a mais nova, com prazo e estado', () => {
+  const l = C.listaPendencias([
+    { id: 'n', enviado_em: ha(1) }, { id: 'v', enviado_em: ha(9) }, { id: 'r', enviado_em: ha(4), respondido_em: ha(2), divergente: true }, { id: 'x', enviado_em: ha(40), resolvido_em: ha(1) },
+  ], hoje);
+  assert.deepEqual(l.map((x) => x.pergunta.id), ['v', 'r', 'n']);
+  assert.deepEqual(l.map((x) => x.estado), ['aguardando', 'divergente', 'aguardando']);
+  assert.equal(l[0].sla.cor, 'vermelho');
+});
+
+test('pendências: o resumo também conta as respostas divergentes', () => {
+  const r = C.resumoPendencias([{ id: 'a', enviado_em: ha(2), respondido_em: ha(1), divergente: true }, { id: 'b', enviado_em: ha(1) }], hoje);
+  assert.equal(r.divergentes, 1);
+  assert.equal(r.aguardando, 1);
+});
+
+test('pendência: o botão principal muda conforme o estado e o prazo', () => {
+  assert.equal(C.acaoPrincipalPergunta('aguardando', 'verde'), 'Perguntar de novo');
+  assert.equal(C.acaoPrincipalPergunta('aguardando', 'vermelho'), 'Reenviar');
+  assert.equal(C.acaoPrincipalPergunta('respondido', 'verde'), 'Responder de volta');
+  assert.equal(C.acaoPrincipalPergunta('divergente', 'vermelho'), 'Responder de volta');
+});
+
+/* ---- Barra lateral do item: ordem dos cartões ---- */
+test('barra lateral: ordena por preço e, em empate técnico (< 2%), pelo menor prazo', () => {
+  const r = C.ordenarCotacoesDoItem([
+    { convite_id: 'a', moeda: 'USD', preco: 10, prazo: 30 },
+    { convite_id: 'b', moeda: 'USD', preco: 10.1, prazo: 10 },
+    { convite_id: 'c', moeda: 'USD', preco: 12, prazo: 5 },
+  ], 5.5);
+  assert.deepEqual(r.ordem.map((l) => l.convite_id), ['b', 'a', 'c']);
+  assert.equal(r.empate, true);
+  assert.equal(r.melhorPreco.convite_id, 'a');                      // o menor preço continua sendo o 'a'
+  assert.equal(r.melhorPrazo.convite_id, 'c');
+  assert.deepEqual(r.ordem.map((l) => l.empate), [true, true, false]);
+});
+
+test('barra lateral: sem empate a ordem é só por preço', () => {
+  const r = C.ordenarCotacoesDoItem([{ convite_id: 'a', moeda: 'USD', preco: 12, prazo: 5 }, { convite_id: 'b', moeda: 'USD', preco: 10, prazo: 40 }], 5.5);
+  assert.deepEqual(r.ordem.map((l) => l.convite_id), ['b', 'a']);
+  assert.equal(r.empate, false);
+});
+
+test('barra lateral: moedas diferentes comparam em reais; sem câmbio a moeda estrangeira vai ao fim', () => {
+  const l = [{ convite_id: 'u', moeda: 'USD', preco: 2, prazo: 10 }, { convite_id: 'r', moeda: 'BRL', preco: 9.5, prazo: 10 }];
+  assert.deepEqual(C.ordenarCotacoesDoItem(l, 5).ordem.map((x) => x.convite_id), ['r', 'u']);   // US$ 2 × 5 = R$ 10 > R$ 9,5
+  assert.deepEqual(C.ordenarCotacoesDoItem(l, 0).ordem.map((x) => x.convite_id), ['r', 'u']);   // sem câmbio: BRL primeiro, USD sem valor no fim
+});
+
+test('barra lateral: lista vazia não quebra', () => {
+  const r = C.ordenarCotacoesDoItem([], 5);
+  assert.deepEqual(r, { ordem: [], melhorPreco: null, melhorPrazo: null, empate: false });
+});
