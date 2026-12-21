@@ -791,6 +791,6 @@
     historicoDePrecos, MAX_FOTOS_MANUAIS, adicionarFotoManual, removerFotoManual, convitesEmCotacao, registrarRespostaPorEmail,
     portalUrl, codigosEmCotacao, listarLotes, obterLote, criarLote, reaproveitarLote, adicionarItens, atualizarLote, atualizarItem, removerItem, moverItem, devolverItem, itensEditaveis, ajustarQuantidade, renomearLote, cancelarLote,
     obterDescricao, descricoesGuardadas, salvarDescricao, montarObsVP, aplicarDescricoesGuardadas, sugerirDescricaoIA, NPS_CRITERIOS, avaliarFornecedor, npsDosFornecedores, avaliacoesDoFornecedor, registrarCambioDia, fixarCambioCotacao, fornecedoresCadastrados, convidarFornecedor, removerConvite, substituirConvite, atualizarConvite, marcarEnviado, novaRodada,
-    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, planejarAjuste, aplicarAjuste, reenviarProforma, tabelaProforma, itensSemIngles, fotosDoBanco, enviarFoto, resolverFotos,
+    textoConvite, enviarPorEmail, whatsAppHref, salvarDecisoes, aprovarLote, planejarAjuste, aplicarAjuste, reenviarProforma, tabelaProforma, itensSemIngles, descricaoEn, fotosDoBanco, enviarFoto, resolverFotos,
   };
 }());

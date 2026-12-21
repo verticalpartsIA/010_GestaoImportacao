@@ -357,3 +357,24 @@ test('seleção: chaves viram a entrada do agrupamento por fornecedor', () => {
   assert.deepEqual(sel, [{ item_id: 'i521', convite_id: 'g' }, { item_id: 'i501', convite_id: 'g' }]);
   assert.equal(C.agruparPerguntasPorConvite(sel, cvs).grupos.length, 1);
 });
+
+/* ---- Mensagem de pergunta ---- */
+test('pergunta: item sem texto (ou com menos de 3 letras) bloqueia o envio', () => {
+  assert.deepEqual(C.itensSemTexto(['a', 'b', 'c'], { a: 'cor cinza vale p/ 40 un?', b: '  ', c: 'ok' }), ['b', 'c']);
+  assert.deepEqual(C.itensSemTexto([], {}), []);
+});
+
+test('pergunta: a mensagem sai em inglês, com uma linha por item e o texto do comprador', () => {
+  const itens = [{ id: 'a', codigo: 'VPEL-521' }, { id: 'b', codigo: 'VPEL-501' }];
+  const m = C.montarMensagemPerguntas({ lote: { numero: 'COTV-0027' }, itens, textos: { a: ' Is grey 4.50 valid for 40 pcs? ', b: 'Lead time?' }, descricaoEn: (it) => (it.id === 'a' ? 'Limit switch' : '') });
+  assert.match(m.mensagem, /^We have questions about quotation COTV-0027\./);
+  assert.match(m.mensagem, /VPEL-521 — Limit switch:\nIs grey 4\.50 valid for 40 pcs\?/);
+  assert.match(m.mensagem, /VPEL-501:\nLead time\?/);
+  assert.deepEqual(m.tabela.colunas, ['Code', 'Description', 'Question']);
+  assert.deepEqual(m.tabela.linhas[1], ['VPEL-501', '—', 'Lead time?']);
+});
+
+test('pergunta: com um item só a introdução fica no singular', () => {
+  const m = C.montarMensagemPerguntas({ lote: { numero: 'X' }, itens: [{ id: 'a', codigo: 'A' }], textos: { a: 'abc' }, descricaoEn: () => '' });
+  assert.match(m.tabela.intro, /^We have a question about quotation X\./);
+});

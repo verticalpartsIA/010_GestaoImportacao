@@ -317,7 +317,7 @@ function CVMapaCompacto({ ctx }) {
           )}
         </table>
       </div>
-      {perguntar && <CVMBarraPerguntas marcadas={marcadas} itens={ctx.itens} onLimpar={() => setMarcadas(new Set())} onPerguntar={ctx.onPerguntar} />}
+      {perguntar && <CVMBarraPerguntas marcadas={marcadas} itens={ctx.itens} onLimpar={() => setMarcadas(new Set())} onPerguntar={ctx.abrirPergunta ? () => ctx.abrirPergunta(marcadas, (okIds) => setMarcadas((m) => new Set(Array.from(m).filter((k) => !okIds.includes(String(k).split('|')[1]))))) : undefined} />}
       {itensFiltrados.length > itensVisiveis.length && (
         <div style={{ textAlign: 'center', marginTop: 8 }}><Button variant="outline" size="sm" onClick={ctx.maisLinhas}>Mostrar mais 50 ({itensFiltrados.length - itensVisiveis.length} restantes)</Button></div>
       )}

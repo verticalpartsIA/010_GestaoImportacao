@@ -331,6 +331,22 @@
     return { grupos: Array.from(porConvite, ([convite_id, item_ids]) => ({ convite_id, item_ids })), foraPorItem };
   }
 
+
+  /* ---- Mensagem de pergunta ao fornecedor (portal e e-mail são só em inglês, decisão de 11/11/2026) ---- */
+  const TEXTO_MIN_PERGUNTA = 3;
+  // ids dos itens marcados que ainda não têm texto de pergunta.
+  function itensSemTexto(itemIds, textos) {
+    return (itemIds || []).filter((id) => String((textos || {})[id] || '').trim().length < TEXTO_MIN_PERGUNTA);
+  }
+  // itens = os itens da pergunta (objetos do lote); descricaoEn(it) = descrição em inglês do item ('' se não houver).
+  function montarMensagemPerguntas({ lote, itens, textos, descricaoEn }) {
+    const lista = itens || [];
+    const intro = 'We have ' + (lista.length === 1 ? 'a question' : 'questions') + ' about quotation ' + (lote && lote.numero) + '. Please reply to this e-mail with your answer (and the updated unit price or lead time, if they change).';
+    const linhas = lista.map((it) => [it.codigo, (descricaoEn && descricaoEn(it)) || '—', String((textos || {})[it.id] || '').trim()]);
+    const mensagem = intro + '\n\n' + linhas.map((l) => l[0] + (l[1] !== '—' ? ' — ' + l[1] : '') + ':\n' + l[2]).join('\n\n');
+    return { mensagem, tabela: { intro, colunas: ['Code', 'Description', 'Question'], linhas } };
+  }
+
   /* ---- Seleção de células para perguntar (checkbox produto × fornecedor). Chave = item_id + '|' + convite_id (mesma do mapa) ---- */
   const chaveSel = (itemId, conviteId) => itemId + '|' + conviteId;
   // Chaves de um item: só os fornecedores que já deram preço (a célula sem preço fica desabilitada).
@@ -365,5 +381,5 @@
   function selecaoDeChaves(marcadas) {
     return Array.from(marcadas, (k) => { const [item_id, convite_id] = String(k).split('|'); return { item_id, convite_id }; });
   }
-  window.CotacoesVarejoCalc = { SLA_PERGUNTA_DIAS, chaveSel, chavesDoItem, chavesDoConvite, estadoMarcaTodos, alternarChaves, resumoSelecao, selecaoDeChaves, slaPergunta, perguntaDivergente, estadoSeloPergunta, resumoPendencias, celulaPodePerguntar, agruparPerguntasPorConvite, itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
+  window.CotacoesVarejoCalc = { SLA_PERGUNTA_DIAS, TEXTO_MIN_PERGUNTA, itensSemTexto, montarMensagemPerguntas, chaveSel, chavesDoItem, chavesDoConvite, estadoMarcaTodos, alternarChaves, resumoSelecao, selecaoDeChaves, slaPergunta, perguntaDivergente, estadoSeloPergunta, resumoPendencias, celulaPodePerguntar, agruparPerguntasPorConvite, itensParaReaproveitar, totalMedido, lotesEmAndamento, loteAceitaItens, itensParaAdicionar, faixasOrdenadas,faixasForaDeOrdem, precoNaQuantidade, melhorConvite, totalDaLinha, valorOrdenavel, simboloMoeda, dataDaPtax, paraReais, resumoItem, consolidarPorFornecedor, piRascunhoEditavel, mesmosItens, planoAjuste, acharCompradoDoLote, linhasDoPedido, itensParaConfirmarCertificado };
 }());

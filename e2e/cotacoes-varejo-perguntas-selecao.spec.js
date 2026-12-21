@@ -57,4 +57,68 @@ test.describe('Cotações de Varejo › seleção para perguntar', () => {
     await barra.getByRole('button', { name: 'Limpar seleção' }).click();
     await expect(barra).toHaveCount(0);
   });
+  test('janela de pergunta: lista quem recebe e quem ficou de fora, exige texto e envia 1 mensagem por fornecedor', async ({ page }) => {
+    const enviados = { tratativas: [], perguntas: [], emails: [] };
+    const tabelas = { iv_cotacao_lotes: () => [LOTE], iv_cotacao_itens: () => ITENS, iv_cotacao_convites: () => CONVITES, iv_cotacao_decisoes: () => [], iv_cotacao_respostas: () => RESPOSTAS, iv_cotacao_perguntas: () => [] };
+    await page.route('**/rest/v1/*', (r) => {
+      const t = new URL(r.request().url()).pathname.split('/').pop(); const m = r.request().method();
+      if (m === 'GET' && tabelas[t]) return json(r, tabelas[t]());
+      if (m === 'POST' && t === 'iv_cotacao_tratativas') { const b = r.request().postDataJSON(); enviados.tratativas.push(b); return r.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: 't' + enviados.tratativas.length, ...b }) }); }
+      if (m === 'POST' && t === 'iv_cotacao_perguntas') { enviados.perguntas.push(...r.request().postDataJSON()); return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' }); }
+      return r.fallback();
+    });
+    await page.route('**/functions/v1/send-email', (r) => { enviados.emails.push(r.request().postDataJSON()); return json(r, { ok: true }); });
+    await page.route('**/olinda.bcb.gov.br/**', (r) => json(r, { value: [{ cotacaoCompra: 5.5, dataHoraCotacao: '2026-12-01 13:00:00.000' }] }));
+    await page.goto('/gestao-importacao/rfq-importacao/' + LOTE_ID + '/comparar?dev=admin');
+
+    await expect(page.getByLabel('Perguntar a GUANGZHOU sobre VPEL-521')).toBeVisible({ timeout: 60_000 });
+    await page.getByLabel('Perguntar a GUANGZHOU sobre VPEL-521').check();
+    await page.getByLabel('Perguntar a GUANGZHOU sobre VPEL-664').check();
+    await page.getByRole('button', { name: /Perguntar aos selecionados \(2\)/ }).click();
+
+    const janela = page.locator('.modal');
+    await expect(janela).toContainText('2 itens');
+    await expect(janela).toContainText('Para: ☑ GUANGZHOU');
+    await expect(janela).toContainText('Não selecionados neste item: SHANGHAI');
+    const enviar = janela.getByRole('button', { name: /Enviar 2 perguntas/ });
+    await expect(enviar).toBeDisabled();
+
+    await janela.getByLabel('Pergunta sobre VPEL-521').fill('Is grey at US$ 4.50 valid for 40 pcs?');
+    await expect(enviar).toBeDisabled();                      // falta o 2º item
+    await janela.getByText('VPEL-664').first().click();
+    await janela.getByLabel('Pergunta sobre VPEL-664').fill('What is the lead time?');
+    await expect(enviar).toBeEnabled();
+    await enviar.click();
+
+    await expect(page.locator('.modal')).toContainText('Enviada e registrada.');
+    expect(enviados.tratativas).toHaveLength(1);                         // 1 mensagem para o GUANGZHOU, com os 2 itens
+    expect(enviados.tratativas[0].convite_id).toBe('cG');
+    expect(enviados.tratativas[0].mensagem).toContain('VPEL-521');
+    expect(enviados.tratativas[0].mensagem).toContain('VPEL-664');
+    expect(enviados.perguntas.map((p) => p.item_codigo).sort()).toEqual(['VPEL-521', 'VPEL-664']);
+    expect(enviados.perguntas.every((p) => p.convite_id === 'cG')).toBe(true);
+    await page.locator('.modal').getByRole('button', { name: 'Fechar' }).click();
+    await expect(page.getByRole('region', { name: 'Seleção para perguntar aos fornecedores' })).toHaveCount(0);   // enviou: seleção limpa
+  });
+  test('sem a tabela de perguntas no banco, nada é enviado e o erro aparece', async ({ page }) => {
+    let postsTratativa = 0; let emails = 0;
+    const tabelas = { iv_cotacao_lotes: () => [LOTE], iv_cotacao_itens: () => ITENS, iv_cotacao_convites: () => CONVITES, iv_cotacao_decisoes: () => [], iv_cotacao_respostas: () => RESPOSTAS };
+    await page.route('**/rest/v1/*', (r) => {
+      const t = new URL(r.request().url()).pathname.split('/').pop(); const m = r.request().method();
+      if (m === 'GET' && tabelas[t]) return json(r, tabelas[t]());
+      if (m === 'GET' && t === 'iv_cotacao_perguntas') return r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'relation does not exist' }) });
+      if (m === 'POST' && t === 'iv_cotacao_tratativas') postsTratativa += 1;
+      return r.fallback();
+    });
+    await page.route('**/functions/v1/send-email', (r) => { emails += 1; return json(r, { ok: true }); });
+    await page.route('**/olinda.bcb.gov.br/**', (r) => json(r, { value: [{ cotacaoCompra: 5.5, dataHoraCotacao: '2026-12-01 13:00:00.000' }] }));
+    await page.goto('/gestao-importacao/rfq-importacao/' + LOTE_ID + '/comparar?dev=admin');
+    await page.getByLabel('Perguntar a GUANGZHOU sobre VPEL-521').check({ timeout: 60_000 });
+    await page.getByRole('button', { name: /Perguntar aos selecionados \(1\)/ }).click();
+    await page.locator('.modal').getByLabel('Pergunta sobre VPEL-521').fill('Is it original?');
+    await page.locator('.modal').getByRole('button', { name: /Enviar para 1/ }).click();
+    await expect(page.locator('.modal')).toContainText('Nada foi enviado');
+    expect(postsTratativa).toBe(0);
+    expect(emails).toBe(0);
+  });
 });

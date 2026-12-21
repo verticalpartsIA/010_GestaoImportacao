@@ -560,6 +560,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
   const [forn, setForn] = React.useState([]);
   const [novoForn, setNovoForn] = React.useState('');
   const [podeGerenciar, setPodeGerenciar] = React.useState(false);
+  const [perguntando, setPerguntando] = React.useState(null);   // { marcadas, limpar } — janela de pergunta por item
   const [salvando, setSalvando] = React.useState(false);
   const [aprovando, setAprovando] = React.useState(false);
   const [modalAprovar, setModalAprovar] = React.useState(false);
@@ -1069,6 +1070,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
           respDe, qtdCompradaDe, qtdRefDe, melhorDe, nomeConvite, S, previaItens, previaLote, previaBRL, previaBRLok,
           busca, setBusca: (v) => { setBusca(v); setLimite(50); }, filtro, setFiltro: (v) => { setFiltro(v); setLimite(50); }, maisLinhas: () => setLimite((l) => l + 50),
           podePerguntar: podeGerenciar && (lote.status === 'em_cotacao' || lote.status === 'aprovado'),
+          abrirPergunta: (marcadas, limpar) => setPerguntando({ marcadas, limpar }),
           cvTh, comprarTudoDe, escolherMenorPreco, menorPrecoEmTodos, setQ, setDescItem, setMoverIt, tirarItem, trocarFoto, addFotosManuais, tirarFotoManual, tirarFotoBanco, editarItem, ajustarMinhaQtd,
         }} />
       </Card>
@@ -1079,6 +1081,8 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
       {moverIt && <CVModalMover item={moverIt} loteAtualId={lote.id} onClose={() => setMoverIt(null)}
         onFeito={(r) => { const cod = moverIt.codigo; setMoverIt(null); window.toast?.(cod + ' foi para o lote ' + (r && r.numero) + (r && r.somado ? ' (quantidade somada)' : '') + '.', 'success'); carregar(); }} />}
       {reaproveitando && <CVModalReaproveitar loteId={lote.id} onClose={() => setReaproveitando(false)} onCriado={(r) => { setReaproveitando(false); window.toast?.('Nova cotação ' + r.lote.numero + ' criada a partir de ' + r.de + '.', 'success'); window.history.pushState({}, '', '/gestao-importacao/rfq-importacao/' + r.lote.id + '/comparar'); window.dispatchEvent(new PopStateEvent('popstate')); }} />}
+      {perguntando && <window.CVModalPerguntar lote={lote} convites={convites} itens={itens} marcadas={perguntando.marcadas} respDe={respDe} onClose={() => setPerguntando(null)}
+        onEnviado={(okIds) => { if (okIds.length) perguntando.limpar(okIds); }} />}
       {renomeando && <CVModalRenomear lote={lote} onClose={() => setRenomeando(false)} onFeito={() => { setRenomeando(false); window.toast?.('Lote renomeado.', 'success'); carregar(); }} />}
       {descItem && <CVModalDescricao item={descItem} onClose={() => setDescItem(null)} onSalvo={carregar} />}
       {npsConvite && <CVModalNPS lote={lote} convite={npsConvite} onClose={() => setNpsConvite(null)} onSalvo={carregarNps} />}
