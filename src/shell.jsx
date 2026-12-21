@@ -100,6 +100,7 @@ const NAV_GROUPS = [
     { id: "vistorias", label: "Resultado Vistorias de Obras", icon: "history" },
     { id: "instalacao", label: "Instalação em Campo", icon: "hardhat" },
     { id: "mapa-obras", label: "Mapa de Obras", icon: "pin" },
+    { id: "checklists-obra", label: "Modelos de Checklist", icon: "layers" },
     { id: "art", label: "ART", icon: "scale" },
   ]},
   /* Novo grupo — fechamento documental/entrega, separado de execução de obra.
@@ -507,6 +508,7 @@ const BREADCRUMB_MAP = {
   vistorias:     { module: "Obras & Instalação", page: "Resultado Vistorias de Obras", icon: "history" },
   instalacao:    { module: "Obras & Instalação", page: "Instalação em Campo", icon: "hardhat" },
   "mapa-obras":  { module: "Obras & Instalação", page: "Mapa de Obras", icon: "pin" },
+  "checklists-obra": { module: "Obras & Instalação", page: "Modelos de Checklist", icon: "layers" },
   art:           { module: "Obras & Instalação", page: "ART de Instalação", icon: "scale" },
   cronograma:    { module: "Parceiros & Instaladores", page: "Cronograma de Pagamento da Instalação", icon: "clock" },
   databook:      { module: "Entrega & Documentação", page: "Data Book & Termo", icon: "fileSearch" },
@@ -545,6 +547,7 @@ const MODULE_HOME = {
 
 /* Ajuda contextual por rota — texto curto do que a tela faz / próximos passos. */
 const HELP_TOPICS = {
+  "checklists-obra": "Modelos do checklist que o montador responde no Diário de Obra. Crie, copie ou edite (tarefas e peso de cada uma). Para usar numa obra: Dossiê, aba Acompanhamento de Obra, escolha o modelo. Ali também se marca \"Não se aplica\" e se incluem tarefas só daquela obra. Mudar um modelo não altera obras já criadas.",
   "mapa-obras": "Duas abas. Mapa: amarelo = em andamento, verde = concluída, azul = aguardando os equipamentos; passe o mouse sobre um ponto para ver a obra (em andamento: status e quem está instalando) e clique para abrir o Dossiê. A posição vem do endereço da obra no Dossiê (sem endereço, centro da cidade). Evolução dos equipamentos: uma linha do tempo por equipamento (obra aberta, saída da fábrica, chegada ao Brasil e na obra, início, 50%, 75%, conclusão e entrega), com datas reais, previstas e a etapa atual; \"Ver no mapa\" leva ao ponto da obra.",
   "mes-cadastros": "A base do chão de fábrica (MES). Frentes: as linhas de produção (quadro, fiação, botoeiras, cabos de aço…). Postos: as bancadas e máquinas de cada frente (são os mesmos recursos da Carga Máquina, agora ligados a uma frente). Etapas modelo: as etapas que toda OP nova herda, com tipo (produção ou inspeção) e nº de operadores. Jornada: o horário normal da fábrica. Operadores: o posto onde cada colaborador costuma trabalhar. Nada é apagado: itens saem de uso ao serem desativados.",
   dashboard: "Visão geral do dia: KPIs, tarefas de hoje, projetos em andamento (Gantt/Lista/Kanban) e alertas críticos. Os cartões seguem o seu departamento e o que a sua alçada permite; se algum não aparece, peça ao administrador em Administração › Alçadas.",

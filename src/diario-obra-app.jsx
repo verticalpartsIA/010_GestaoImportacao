@@ -187,6 +187,13 @@
     const [enviando, setEnviando] = React.useState(false);
     const [datas, setDatas] = React.useState({});
     const [cameraItem, setCameraItem] = React.useState(null);
+    // Elevador escolhido fica na URL (?e=), para o F5 do celular voltar no mesmo lugar.
+    const [equipId, setEquipId] = React.useState(() => new URLSearchParams(window.location.search).get('e'));
+    const escolherEquip = (id) => {
+      setEquipId(id);
+      window.history.replaceState(null, '', window.location.pathname + (id ? '?e=' + encodeURIComponent(id) : ''));
+      window.scrollTo(0, 0);
+    };
     const fallbackInput = React.useRef(null);
     const fallbackItem = React.useRef(null);
     const [fallbackPendente, setFallbackPendente] = React.useState(null);
@@ -205,14 +212,30 @@
     const dataMinima = new Date(Date.parse(hoje + 'T00:00:00Z') - window.AcompanhamentoObraStore.CONCLUIDO_EM_JANELA_DIAS * 864e5).toISOString().slice(0, 10);
     const statusPorItem = {};
     (estado.status || []).forEach((s) => { statusPorItem[s.item_id] = s; });
-    const itens = (estado.status || [])
+    // Tarefa marcada como "não se aplica" não aparece para o montador.
+    const aplicaveis = (estado.status || []).filter((s) => s.aplica !== false);
+    // Obra com vários elevadores: um checklist por elevador, o montador escolhe qual.
+    const doElevador = (s) => s.acompanhamento_obra_itens?.equipamento_id;
+    const elevadores = (estado.equipamentos || []).map((e, i) => ({ ...e, rotulo: [e.id, e.descricao || `Elevador ${i + 1}`, e.numero_serie && 'Nº de série ' + e.numero_serie].filter(Boolean).join(' · '), linhas: (estado.status || []).filter((s) => doElevador(s) === e.id) }))
+      .filter((e) => e.linhas.length);
+    const variosElevadores = elevadores.length > 1;
+    const elevador = variosElevadores ? elevadores.find((e) => e.id === equipId) : null;
+    // Lista única da obra (sem checklist por equipamento): o cabeçalho mostra os equipamentos da obra.
+    const idsDaObra = (estado.equipamentos || []).map((e) => [e.id, e.numero_serie && 'Nº de série ' + e.numero_serie].filter(Boolean).join(' · ')).join(' + ');
+    const itens = aplicaveis
+      .filter((s) => !variosElevadores || (elevador && doElevador(s) === elevador.id))
       .map((s) => s.acompanhamento_obra_itens)
       .filter(Boolean)
       .sort((a, b) => a.ordem - b.ordem);
-    const total = itens.length;
-    const feitos = (estado.status || []).filter((s) => s.flegado).length;
+    // Cabeçalho num escopo só: o elevador escolhido ou, na tela de escolha, a obra inteira.
+    const linhasEscopo = elevador ? elevador.linhas : (estado.status || []);
+    const noEscopo = linhasEscopo.filter((s) => s.aplica !== false);
+    const total = noEscopo.length;
+    const feitos = noEscopo.filter((s) => s.flegado).length;
     // Mesma conta ponderada do sistema (resumoProgresso) para o montador e o operador verem o mesmo número.
-    const pct = total ? window.AcompanhamentoObraStore.resumoProgresso(estado.status || []).pct : 0;
+    const pct = total ? window.AcompanhamentoObraStore.resumoProgresso(linhasEscopo).pct : 0;
+    // Só vai no envio o que está na tela: o marcado em outro elevador fica guardado, sem ser enviado junto.
+    const marcados = itens.map((i) => i.id).filter((id) => selecionados[id]);
 
     const toggle = (itemId) => {
       setSelecionados((p) => { const n = { ...p }; if (n[itemId]) delete n[itemId]; else n[itemId] = true; return n; });
@@ -267,7 +290,7 @@
     };
 
     const enviar = async () => {
-      const idsSelecionados = Object.keys(selecionados);
+      const idsSelecionados = marcados;
       if (!idsSelecionados.length) { window.alert('Marque ao menos 1 atividade feita hoje.'); return; }
       const semFoto = idsSelecionados.find((id) => !(fotos[id] || []).length);
       if (semFoto) { window.alert('Toda atividade marcada precisa de pelo menos 1 foto.'); return; }
@@ -285,7 +308,8 @@
         }
         await window.AcompanhamentoObraStore.registrarLancamento(estado.link.dossier_id, itensHoje, null);
         window.alert('Enviado! Obrigado — até amanhã.');
-        setSelecionados({}); setFotos({}); setObservacoes({}); setDatas({});
+        const semEnviados = (p) => Object.fromEntries(Object.entries(p).filter(([id]) => !idsSelecionados.includes(id)));
+        setSelecionados(semEnviados); setFotos(semEnviados); setObservacoes(semEnviados); setDatas(semEnviados);
         carregar();
       } catch (e) {
         window.alert('Erro ao enviar: ' + e.message);
@@ -299,9 +323,10 @@
         <div style={{ background: '#0b1220', color: '#fff', borderRadius: 10, padding: '18px 16px', marginBottom: 16 }}>
           <div style={{ fontSize: 12, opacity: 0.75 }}>Diário de Obra</div>
           <div style={{ fontSize: 17, fontWeight: 700, marginTop: 2 }}>{estado.dossier?.building_name || estado.dossier?.client_name || '—'}</div>
-          {(estado.equipamentos || []).length > 0 && (
+          {estado.dossier?.building_name && estado.dossier?.client_name && <div style={{ fontSize: 12, opacity: 0.85, marginTop: 2 }}>Cliente: {estado.dossier.client_name}</div>}
+          {!variosElevadores && (estado.equipamentos || []).length > 0 && (
             <div style={{ marginTop: 8, display: 'inline-block', background: '#22c55e', color: '#04240f', fontWeight: 800, fontSize: 14, padding: '5px 12px', borderRadius: 6 }}>
-              Nº do Equipamento: {estado.equipamentos.map((e) => e.numero_serie || '—').join(' + ')}
+              Equipamento: {elevadores.length === 1 ? elevadores[0].rotulo : idsDaObra}
             </div>
           )}
           <div style={{ marginTop: 10, background: 'rgba(255,255,255,.15)', height: 6, borderRadius: 3, overflow: 'hidden' }}>
@@ -314,6 +339,24 @@
           Marque o que você fez <b>hoje</b> e anexe uma foto de cada item. O que já está feito fica travado — só o pessoal da VerticalParts consegue desmarcar.
         </div>
 
+        {total === 0 && <div style={{ fontSize: 13, color: '#a15c00', marginBottom: 12 }}>As tarefas desta obra ainda não foram cadastradas. Avise a VerticalParts.</div>}
+        {variosElevadores && !elevador && (
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>Em qual elevador você trabalhou?</div>
+            {elevadores.map((e) => (
+              <button key={e.id} type="button" onClick={() => escolherEquip(e.id)}
+                style={{ width: '100%', display: 'flex', justifyContent: 'space-between', gap: 10, textAlign: 'left', background: '#fff', border: '1px solid #ddd', borderRadius: 8, padding: 14, marginBottom: 8, fontSize: 14 }}>
+                <b>{e.rotulo}</b><span style={{ color: '#666', whiteSpace: 'nowrap' }}>{window.AcompanhamentoObraStore.resumoProgresso(e.linhas).pct}%</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {elevador && (
+          <div style={{ marginBottom: 12 }}>
+            <button type="button" onClick={() => escolherEquip(null)} style={{ background: 'none', border: 'none', color: '#0066cc', padding: 0, fontSize: 13 }}>← Trocar de elevador</button>
+            <div style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>{elevador.rotulo} · {window.AcompanhamentoObraStore.resumoProgresso(elevador.linhas).pct}%</div>
+          </div>
+        )}
         {itens.map((item) => (
           <ItemLinha key={item.id} item={item} status={statusPorItem[item.id]}
             selecionado={!!selecionados[item.id]} fotos={fotos[item.id] || []} observacao={observacoes[item.id] || ''} enviando={enviando}
@@ -342,9 +385,9 @@
         )}
 
         <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, background: '#fff', borderTop: '1px solid #ddd', padding: 12 }}>
-          <button onClick={enviar} disabled={enviando || !Object.keys(selecionados).length}
+          <button onClick={enviar} disabled={enviando || !marcados.length}
             style={{ width: '100%', maxWidth: 480, margin: '0 auto', display: 'block', background: '#0066cc', color: '#fff', border: 'none', borderRadius: 8, padding: '14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: enviando ? 0.6 : 1 }}>
-            {enviando ? 'Enviando…' : `Enviar (${Object.keys(selecionados).length})`}
+            {enviando ? 'Enviando…' : `Enviar (${marcados.length})`}
           </button>
         </div>
       </div>
