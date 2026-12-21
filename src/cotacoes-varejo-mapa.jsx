@@ -187,7 +187,7 @@ function CVMapaCompacto({ ctx }) {
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
         <input className="input" style={{ minWidth: 280 }} placeholder="Buscar produto por código ou descrição…" value={ctx.busca} onChange={(e) => ctx.setBusca(e.target.value)} />
-        {M.FILTROS.map((f) => <button key={f.id} type="button" className={'cvm-chip' + (ctx.filtro === f.id ? ' on' : '')} onClick={() => ctx.setFiltro(f.id)}>{f.rotulo}</button>)}
+        {M.FILTROS.map((f) => <button key={f.id} type="button" className={'cvm-chip' + (ctx.filtro === f.id ? ' on' : '')} title={f.dica || undefined} onClick={() => ctx.setFiltro(f.id)}>{f.rotulo}</button>)}
         <button type="button" className="cvm-chip" onClick={trocarLinhas} title="Alterna a altura das linhas da tabela">Linhas: {compacta ? 'compactas' : 'confortáveis'}</button>
         {editaDecisao && <button type="button" className="cvm-chip" onClick={ctx.menorPrecoEmTodos} title="Preenche a quantidade pedida no fornecedor mais barato de cada item ainda sem decisão">Menor preço nos sem decisão</button>}
         <span className="small muted">{itensFiltrados.length === totalItens ? totalItens + ' produto(s)' : itensFiltrados.length + ' de ' + totalItens + ' produto(s)'}</span>

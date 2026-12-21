@@ -69,4 +69,23 @@ test.describe('Cotações de Varejo › barra lateral do item', () => {
     await page.mouse.click(40, 300);                                   // sobre o fundo escurecido
     await expect(p2).toHaveCount(0);
   });
+  test('filtro "Empate técnico" deixa só os itens com preços quase iguais', async ({ page }) => {
+    const tabelas = { iv_cotacao_lotes: () => [LOTE], iv_cotacao_itens: () => ITENS, iv_cotacao_convites: () => CONVITES, iv_cotacao_decisoes: () => [], iv_cotacao_respostas: () => RESPOSTAS };
+    await page.route('**/rest/v1/*', (r) => {
+      const t = new URL(r.request().url()).pathname.split('/').pop();
+      if (tabelas[t] && r.request().method() === 'GET') return json(r, tabelas[t]());
+      return r.fallback();
+    });
+    await page.route('**/olinda.bcb.gov.br/**', (r) => json(r, { value: [{ cotacaoCompra: 5.5, dataHoraCotacao: '2026-12-01 13:00:00.000' }] }));
+    await page.goto('/gestao-importacao/rfq-importacao/' + LOTE_ID + '/comparar?dev=admin');
+
+    await expect(page.getByRole('button', { name: 'Abrir painel de VPEL-664' })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText('2 produto(s)')).toBeVisible();
+    await page.getByRole('button', { name: 'Empate técnico' }).click();
+    await expect(page.getByText('1 de 2 produto(s)')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Abrir painel de VPEL-521' })).toBeVisible();   // GUANGZHOU 4,45 × SHANGHAI 4,50
+    await expect(page.getByRole('button', { name: 'Abrir painel de VPEL-664' })).toHaveCount(0);  // só um fornecedor cotou
+    await page.getByRole('button', { name: 'Todos', exact: true }).click();
+    await expect(page.getByText('2 produto(s)')).toBeVisible();
+  });
 });

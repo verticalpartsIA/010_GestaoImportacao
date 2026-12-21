@@ -12,6 +12,7 @@
     { id: 'preco', rotulo: 'Só com preço' },
     { id: 'obs', rotulo: 'Com obs. do fornecedor' },
     { id: 'aviso', rotulo: 'Com aviso' },
+    { id: 'empate', rotulo: 'Empate técnico', dica: 'Itens em que dois ou mais fornecedores têm preço quase igual (diferença abaixo de ' + window.CotacoesVarejoCalc.TOLERANCIA_EMPATE_PCT + '%): vale olhar o prazo antes de decidir' },
   ];
 
   /* O que a célula compacta do fornecedor precisa mostrar. `qtdRef` = quantidade que escolhe a faixa de preço. */
@@ -47,6 +48,11 @@
     if (filtro === 'preco') return rs.some((r) => r.temPreco);
     if (filtro === 'obs') return rs.some((r) => r.temPreco && r.obs) || (ctx.resps || []).some((r) => r && r.obs);
     if (filtro === 'aviso') return rs.some((r) => r.aviso);
+    if (filtro === 'empate') {   // preço quase igual entre fornecedores (mesma regra da barra lateral)
+      const linhas = [];
+      (ctx.resps || []).forEach((resp, i) => { const r = rs[i]; if (r && r.temPreco) linhas.push({ convite_id: i, moeda: (resp && resp._moeda) || 'USD', preco: r.preco, prazo: r.prazo }); });
+      return window.CotacoesVarejoCalc.ordenarCotacoesDoItem(linhas, ctx.cambio).empate;
+    }
     return true;
   }
 

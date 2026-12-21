@@ -948,7 +948,7 @@ function CVDetalhe({ loteId, onVoltar, setRoute }) {
     const sn = snapFiltro.current;
     if (sn && sn.filtro === filtro && sn.dados === dados) idsFiltro = sn.ids;
     else {
-      idsFiltro = new Set(itens.filter((it) => window.CVMapaCalc.itemPassa(filtro, { comprada: qtdCompradaDe(it), qtdRef: qtdRefDe(it), resps: convites.map((cv) => respDe(cv.id, it.id)) })).map((it) => it.id));
+      idsFiltro = new Set(itens.filter((it) => window.CVMapaCalc.itemPassa(filtro, { comprada: qtdCompradaDe(it), qtdRef: qtdRefDe(it), resps: convites.map((cv) => respDe(cv.id, it.id)), cambio: cambioNum })).map((it) => it.id));
       snapFiltro.current = { filtro, dados, ids: idsFiltro };
     }
   }
