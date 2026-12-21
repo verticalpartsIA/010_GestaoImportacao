@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/09_obras_instalacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `fed8e4a`)
-- **Palavras:** 7509 · **blocos:** 175 · **seções com selo próprio:** 53 de 85
-- **Origem do selo dos blocos:** próprio 88 · da seção 27 · da seção-pai 0 · do cabeçalho 38 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 22
-- **Selo efetivo dos blocos:** Conferido 119 · Herdado 31 · Não verificado 3
+- **Palavras:** 8677 · **blocos:** 187 · **seções com selo próprio:** 54 de 85
+- **Origem do selo dos blocos:** próprio 92 · da seção 36 · da seção-pai 0 · do cabeçalho 37 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 22
+- **Selo efetivo dos blocos:** Conferido 121 · Herdado 31 · Não verificado 13
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -26,7 +26,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 9.1.7 Dados | `docs/modulos/09_obras_instalacao.md#917-dados` | 3 | Conferido (uniforme) | 3 | b2 s1 |
 | 9.1.8 Regras e armadilhas | `docs/modulos/09_obras_instalacao.md#918-regras-e-armadilhas` | 3 | Conferido (uniforme) | 8 | b7 s1 |
 | 9.1.9 Testes | `docs/modulos/09_obras_instalacao.md#919-testes` | 3 | Herdado (uniforme) | 1 | b1 |
-| 9.1.10 Pendências e decisões | `docs/modulos/09_obras_instalacao.md#9110-pendências-e-decisões` | 3 | — | 1 | c1 |
+| 9.1.10 Pendências e decisões | `docs/modulos/09_obras_instalacao.md#9110-pendências-e-decisões` | 3 | Não verificado (misto (vale o mais fraco)) | 13 | b4 s9 |
 | 9.1.11 Histórico | `docs/modulos/09_obras_instalacao.md#9111-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 9.2 Vistorias de Obras | `docs/modulos/09_obras_instalacao.md#92-vistorias-de-obras` | 2 | — | 0 | — |
 | 9.2.1 O que é | `docs/modulos/09_obras_instalacao.md#921-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |

@@ -256,7 +256,11 @@
         /* 25/10/2026: pausa de obra legitimamente parada (para de cobrar o Felipe até a data). */
         { chave: 'pausar', label: 'Pausa a obra (some da cobrança diária até a data)' },
       ]},
-      { modulo: 'status-obras', label: 'Status de Obras' },
+      { modulo: 'status-obras', label: 'Status de Obras', capacidades: [
+        ...ACOES_PADRAO,
+        /* 21/12/2026 (9.1.10): cadastra obra e equipamentos à mão, sem Lead nem Proposta (obras anteriores ao hub). */
+        { chave: 'cadastrar_manual', label: 'Cadastra obra manualmente (sem Lead nem Proposta)' },
+      ]},
       { modulo: 'linha-do-tempo', label: 'Linha do Tempo da Cotação' },
       { modulo: 'art', label: 'ART', capacidades: [
         ...ACOES_PADRAO,

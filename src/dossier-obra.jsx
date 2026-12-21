@@ -33,6 +33,14 @@ function ObrasStatusPage({ setRoute, setSubsel }) {
   // Filtro e busca vivem na URL (?status=…&q=…): F5 e link direto reabrem a lista filtrada.
   const [statusFiltro, setStatusFiltro] = window.useQueryParam('status', 'Todos');
   const [busca, setBusca] = window.useQueryParam('q', '');
+  /* 21/12/2026 (9.1.10): "Nova obra (cadastro manual)" — janela aberta por ?nova=1; só com a alçada status-obras.cadastrar_manual. */
+  const [nova, setNova] = window.useQueryParam('nova', '');
+  const [podeCadastrar, setPodeCadastrar] = React.useState(false);
+  React.useEffect(() => {
+    let vivo = true;
+    if (window.ObraManualStore) window.ObraManualStore.podeCadastrar().then((ok) => { if (vivo) setPodeCadastrar(!!ok); });
+    return () => { vivo = false; };
+  }, []);
   const statusFlow = (window.__DOSSIER && window.__DOSSIER.STATUS_FLOW) || [];
   const statuses = ['Todos', ...statusFlow];
 
@@ -78,7 +86,15 @@ function ObrasStatusPage({ setRoute, setSubsel }) {
           <h1 className="page-head__title">Dossiês de Obras</h1>
           <p className="page-head__sub">Visão consolidada de todas as obras em andamento — onde cada uma está parada e quem é o responsável.</p>
         </div>
+        {podeCadastrar && (
+          <div className="page-head__r">
+            <Button variant="primary" icon="plus" onClick={() => setNova("1")}>Nova obra (manual)</Button>
+          </div>
+        )}
       </div>
+      {nova === '1' && podeCadastrar && window.ObraManualModal && (
+        <window.ObraManualModal onClose={() => setNova('')} onCriada={() => reload()} />
+      )}
 
       <input className="input" style={{ marginBottom: 12 }}
         placeholder="Buscar por cliente, instalador, obra, nº de série…"
