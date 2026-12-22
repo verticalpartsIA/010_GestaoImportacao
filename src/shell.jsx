@@ -585,6 +585,8 @@ const HELP_TOPICS = {
    Rota sem linha: o item "Treinamento" do menu "?" (src/ajuda-suporte.jsx) aparece apagado ("em breve"). */
 const TUTORIAIS = {
   "mapa-obras": "obras-instalacao/mapa-de-obras",
+  "checklists-obra": "obras-instalacao/modelos-de-checklist",
+  "dossier-obra": "obras-instalacao/acompanhamento-de-obra",
   dashboard: "geral/dashboard",
   decisoes: "geral/central-de-decisoes",
   notificacoes: "geral/notificacoes",
