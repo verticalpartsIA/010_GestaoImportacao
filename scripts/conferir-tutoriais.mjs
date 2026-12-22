@@ -18,6 +18,8 @@ const noMenu = Object.fromEntries([...bloco.matchAll(/(?:(\w+)|"([^"]+)"):\s*"([
 // Chave = caminho do tutorial (pai/tela). Tela sem lista aqui aparece como aviso "desatualização não conferida".
 const TELAS = {
   'geral/central-de-decisoes': ['src/decisoes.jsx', 'src/decisoes-store.js'],
+  'obras-instalacao/modelos-de-checklist': ['src/checklist-obra.jsx', 'src/checklist-obra-calc.js', 'src/checklist-obra-store.js'],
+  'obras-instalacao/acompanhamento-de-obra': ['src/checklist-obra.jsx', 'src/acompanhamento-obra-store.js', 'src/diario-obra-app.jsx', 'src/dossier-obra.jsx'],
   'obras-instalacao/mapa-de-obras': ['src/mapa-obras.jsx', 'src/mapa-obras-calc.js', 'src/evolucao-equipamentos.jsx', 'src/evolucao-equipamentos-calc.js', 'src/rolagens-calc.js'],
   'engenharia-produto/ficha-tecnica': ['src/ficha-tecnica.jsx', 'src/ficha-tecnica-engine.js', 'src/ficha-tecnica-store.js', 'src/ficha-tecnica-imagens.js'],
   'geral/dashboard': ['src/dashboard.jsx'],
