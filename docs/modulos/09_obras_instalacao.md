@@ -129,7 +129,7 @@ A lista e o Dossiê **não chamam `temCapacidade`** para ver ou editar; a alçad
 - **Fora do escopo:** o Cronograma de Instalação (outro checklist); texto do Contrato do Instalador; mais de uma lista por Dossiê; fechar as tabelas antigas (#571).
 - **Pendente:** aplicar a migration ("Confirmo"), conceder a alçada ao Felipe, tutorial pela sessão de tutoriais.
 
-**Tutoriais (22/12/2026, pedido do Gelson).** *Selo: **Conferido** (telas capturadas do app local com dados fictícios).* `TreinamentoVP/obras-instalacao/modelos-de-checklist` abre no "?" da tela Modelos de Checklist; `.../acompanhamento-de-obra` abre no "?" do Dossiê da Obra (em todas as abas). Publicados **sem** a nota do Codex (indisponível na sessão) e fora da lista geral da Central de Ajuda (o gerador só enxerga os roteiros locais).
+**Tutoriais (22/12/2026, pedido do Gelson).** Telas capturadas do app local com dados fictícios. `TreinamentoVP/obras-instalacao/modelos-de-checklist` abre no "?" da tela Modelos de Checklist; `.../acompanhamento-de-obra` abre no "?" do Dossiê da Obra (em todas as abas). Publicados **sem** a nota do Codex (indisponível na sessão) e fora da lista geral da Central de Ajuda (o gerador só enxerga os roteiros locais).
 
 ### 9.1.11 Histórico
 Dossiê criado no início do projeto (obras legadas `DOS-M0NN` vieram da planilha); equipamentos da obra em 19/08/2026; Acompanhamento de Obra e Diário de Obra públicos em outubro; endereço completo e posição em 19/10; `codigo_obra` gravado em 29/10; pausa de obra em 25/10/2026. **Herdado.**
