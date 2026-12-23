@@ -5,8 +5,8 @@
    (painel por cotação, mora em Projeto de Elevadores). Regra e dados: aval-engenharia-store.js.
    ============================================================ */
 
-const AE_VARIANTE = { ok: 'success', aguardando: 'warning', recusado: 'danger', sem_projeto: 'warning', erro: 'neutral' };
-const AE_TEXTO = { ok: 'Aval Engenharia OK', aguardando: 'Aval Engenharia pendente', recusado: 'Aval Engenharia: projeto recusado', sem_projeto: 'Aval Engenharia pendente (projeto não salvo)', erro: 'Aval Engenharia: sem leitura' };
+const AE_VARIANTE = { aguardando_aval: 'warning', divergencia: 'danger', ok: 'success', aguardando: 'warning', recusado: 'danger', sem_projeto: 'warning', erro: 'neutral' };
+const AE_TEXTO = { aguardando_aval: 'Aval Engenharia: falta o clique no desenho importado', divergencia: 'Aval Engenharia: divergência apontada', ok: 'Aval Engenharia OK', aguardando: 'Aval Engenharia pendente', recusado: 'Aval Engenharia: projeto recusado', sem_projeto: 'Aval Engenharia pendente (projeto não salvo)', erro: 'Aval Engenharia: sem leitura' };
 
 function useAvalEngenharia(numeroCotacao, versao) {
   const [st, setSt] = React.useState(undefined); // undefined = carregando
@@ -55,6 +55,19 @@ function AvaisDaCotacao({ numeroCotacao, juridicoStatus }) {
 function AvalEngenhariaCard({ versao }) {
   const [linhas, setLinhas] = React.useState(null);
   const [erro, setErro] = React.useState(null);
+  const [recarga, setRecarga] = React.useState(0);
+  const [podeAval, setPodeAval] = React.useState(false);
+  React.useEffect(() => { window.ContratoImportadoStore?.temAlcada('eng-projeto-elevadores', 'aval_externo').then(setPodeAval); }, []);
+  const agir = async (fn, ok) => {
+    try { await fn(); window.toast?.(ok, 'success'); setRecarga((r) => r + 1); }
+    catch (e) { window.toast?.(e.message, 'error'); }
+  };
+  const divergir = (imp) => {
+    const motivo = window.prompt('Qual é a divergência? (10 letras ou mais) Ela volta para o Jurídico e a compra fica bloqueada.');
+    if (motivo != null) agir(() => window.ContratoImportadoStore.apontarDivergencia(imp.id, motivo), 'Divergência registrada.');
+  };
+  /* desenho salvo depois da assinatura do contrato e fora da importação = revisão mais nova que a assinada */
+  const temMaisNovo = (l) => l.itens.some((i) => !i.externo && i.estado !== 'assinado') && l.itens.some((i) => i.externo);
   React.useEffect(() => {
     let vivo = true;
     setErro(null);
@@ -63,8 +76,8 @@ function AvalEngenhariaCard({ versao }) {
       .then((r) => { if (vivo) setLinhas(r.sort((a, b) => Number(b.numero_cotacao) - Number(a.numero_cotacao))); })
       .catch((e) => { if (vivo) { setErro(e.message || String(e)); setLinhas([]); } });
     return () => { vivo = false; };
-  }, [versao]);
-  const ROT = { assinado: 'assinado', aguardando: 'aguardando o cliente', recusado: 'recusado', sem_link: 'sem link de assinatura' };
+  }, [versao, recarga]);
+  const ROT = { aguardando_aval: 'assinado fora, falta o aval da Engenharia', divergencia: 'divergência apontada', assinado: 'assinado', aguardando: 'aguardando o cliente', recusado: 'recusado', sem_link: 'sem link de assinatura' };
   return (
     <Card title="Aval Engenharia — assinatura do Projeto de Instalação" sub="Por cotação: o cliente precisa assinar todos os Projetos de Instalação para liberar a compra na China (junto com o Aval de Pagamento e o Aval Jurídico)." style={{ marginTop: 18 }}>
       {erro && <div className="small" style={{ color: '#9f1239' }}>Não foi possível carregar: {erro}</div>}
@@ -79,8 +92,28 @@ function AvalEngenhariaCard({ versao }) {
                 <tr key={l.numero_cotacao}>
                   <td><span className="mono small">{l.numero_cotacao}</span></td>
                   <td>{l.cliente_nome || '—'}</td>
-                  <td><Badge variant={AE_VARIANTE[l.estado]} dot>{l.estado === 'ok' ? 'OK' : l.estado === 'recusado' ? 'Recusado' : 'Pendente'} · {l.assinados}/{l.total} assinado{l.total === 1 ? '' : 's'}</Badge></td>
-                  <td className="small">{l.itens.map((i) => <div key={i.id}>{i.referencia || i.arquivo_nome} — {ROT[i.estado] || i.estado}</div>)}</td>
+                  <td><Badge variant={AE_VARIANTE[l.estado]} dot>{l.estado === 'ok' ? 'OK' : l.estado === 'recusado' ? 'Recusado' : l.estado === 'divergencia' ? 'Divergência' : 'Pendente'} · {l.assinados}/{l.total} assinado{l.total === 1 ? '' : 's'}</Badge></td>
+                  <td className="small">
+                    {l.itens.map((i) => (
+                      <div key={i.id} style={{ marginBottom: i.externo ? 6 : 0 }}>
+                        {i.referencia || i.arquivo_nome} — {ROT[i.estado] || i.estado}
+                        {i.externo && (
+                          <div className="row gap-2" style={{ flexWrap: 'wrap', marginTop: 4 }}>
+                            <Badge variant="info">Contrato importado</Badge>
+                            <span>assinado em {String(i.externo.data_assinatura || '').split('-').reverse().join('/')}</span>
+                            {i.externo.desenho_modo !== 'cadastrado' && (
+                              <Button variant="ghost" size="sm" onClick={() => window.ContratoImportadoStore.abrirArquivo(i.externo.id, i.externo.desenho_modo === 'separado' ? 'desenho' : 'contrato').catch((e) => window.toast?.(e.message, 'error'))}>Abrir desenho</Button>
+                            )}
+                            {podeAval && i.estado !== 'assinado' && (
+                              <Button variant="primary" size="sm" onClick={() => agir(() => window.ContratoImportadoStore.darAval(i.externo), 'Aval da Engenharia registrado.')}>Dar aval</Button>
+                            )}
+                            {podeAval && <Button variant="outline" size="sm" onClick={() => divergir(i.externo)}>Apontar divergência</Button>}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    {temMaisNovo(l) && <div style={{ color: '#9f1239' }}>Há projeto fora do contrato assinado: confira qual revisão vale antes de dar o aval.</div>}
+                  </td>
                 </tr>
               ))}
             </tbody>

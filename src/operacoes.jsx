@@ -152,7 +152,7 @@ function ModalNovoContrato({ onClose, onSaved, tipoDefault = 'cliente' }) {
           {fld('Valor (R$)', 'value', 'number', '0')}
           {fld('Data de emissão', 'issued_date', 'date')}
         </div>
-        {fld('Status inicial', 'status', 'text', '', ['Em redação','Aguardando assinatura','Em assinatura digital','Assinado'])}
+        {fld('Status inicial', 'status', 'text', '', ['Em redação','Aguardando assinatura','Em assinatura digital'])}
       </div>
     </Modal>
   );
@@ -346,6 +346,13 @@ function JuridicoPage({ setRoute, setSubsel }) {
   const [contratos, setContratos] = React.useState([]);
   const [loading, setLoading]     = React.useState(true);
   const [showNovo, setShowNovo]   = React.useState(false);
+  /* Importação de contrato assinado fora do sistema: 'importar' ou o id do contrato importado, na URL. */
+  const [rotaImport, setRotaImport] = window.useRotaId('juridico');
+  const [podeImportar, setPodeImportar] = React.useState(false);
+  React.useEffect(() => {
+    window.ContratoImportadoStore?.temAlcada('juridico', 'importar_contrato').then(setPodeImportar);
+  }, []);
+  const importadoAberto = contratos.find((c) => c.id === rotaImport && c.origem === 'importado');
 
   const reload = () => {
     setLoading(true);
@@ -355,6 +362,7 @@ function JuridicoPage({ setRoute, setSubsel }) {
   React.useEffect(() => { reload(); }, []);
 
   const openEditor = (c) => {
+    if (c && c.origem === 'importado') { setRotaImport(c.id); return; }   // nunca abrir no editor: o PDF assinado é o contrato
     // Contrato do fluxo novo (tem token) abre na tela própria, não no editor legado (que o rebaixaria/marcaria "Assinado" sem gates).
     if (c && c.token) { setSubsel && setSubsel(null); setRoute('contrato-venda-equipamentos'); return; }
     setSubsel && setSubsel(c);
@@ -370,7 +378,8 @@ function JuridicoPage({ setRoute, setSubsel }) {
           <p className="page-head__sub">Minuta contratual, preenchimento, redação de páginas confidenciais e envio para assinatura digital.</p>
         </div>
         <div className="page-head__r">
-          <Button variant="outline" icon="upload" disabled title="Em desenvolvimento — upload de minuta ainda não persiste o arquivo">Importar minuta</Button>
+          <Button variant="outline" icon="upload" disabled={!podeImportar} onClick={() => setRotaImport('importar')}
+            title={podeImportar ? 'Contrato já assinado fora do sistema' : 'Precisa da permissão "Importar contrato assinado"'}>Importar contrato assinado</Button>
           <Button variant="primary" icon="plus" onClick={() => setShowNovo(true)}>Novo contrato</Button>
         </div>
       </div>
@@ -402,11 +411,14 @@ function JuridicoPage({ setRoute, setSubsel }) {
                     <div className="cell-main" style={{ fontSize: 14 }}>{c.client || c.id}</div>
                     <div className="cell-sub">{c.id} · {c.issued_date ? new Date(c.issued_date).toLocaleDateString('pt-BR') : '—'}</div>
                   </div>
-                  <StatusBadge status={c.status || 'Em redação'}/>
+                  <span className="row gap-2">
+                    {c.origem === 'importado' && <Badge variant="info">Importado</Badge>}
+                    <StatusBadge status={c.status || 'Em redação'}/>
+                  </span>
                 </div>
                 <div className="row sb" style={{ marginTop: 10 }}>
                   <div className="cell-money mono" style={{ fontSize: 16, fontWeight: 700 }}>{c.value ? fmtBRL(c.value) : '—'}</div>
-                  <Button variant="ghost" size="sm" iconRight="arrowRight">Editar</Button>
+                  <Button variant="ghost" size="sm" iconRight="arrowRight">{c.origem === 'importado' ? 'Abrir' : 'Editar'}</Button>
                 </div>
               </div>
             ))}
@@ -456,6 +468,13 @@ function JuridicoPage({ setRoute, setSubsel }) {
           </div>
         </Card>
       </div>
+
+      {rotaImport === 'importar' && podeImportar && (
+        <window.ContratoImportadoModal onClose={() => setRotaImport(null)} onImported={() => { setRotaImport(null); reload(); }}/>
+      )}
+      {importadoAberto && (
+        <window.ContratoImportadoDetalhe contrato={importadoAberto} onClose={() => setRotaImport(null)} onChanged={() => { setRotaImport(null); reload(); }}/>
+      )}
 
       {showNovo && (
         <ModalNovoContrato

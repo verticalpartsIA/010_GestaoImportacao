@@ -247,7 +247,8 @@
        o rascunho (_rascunhoId) pro botão virar "Continuar rascunho". */
     const rascunhoPorProposta = {};
     (contratos || []).forEach((x) => { if (x.proposta_id && x.status === 'em_preenchimento') rascunhoPorProposta[x.proposta_id] = x.id; });
-    const comContrato = new Set((contratos || []).filter((x) => x.status !== 'em_preenchimento').map((x) => x.proposta_id).filter(Boolean));
+    /* importação cancelada (contrato-importado) não prende a proposta fora da fila */
+    const comContrato = new Set((contratos || []).filter((x) => x.status !== 'em_preenchimento' && !(String(x.id).startsWith('CVE-IMP-') && x.status === 'expirado')).map((x) => x.proposta_id).filter(Boolean));
     return assinadas.filter((p) => !comContrato.has(p.id)).map((p) => ({ ...p, _rascunhoId: rascunhoPorProposta[p.id] || null }));
   }
 

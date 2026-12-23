@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/08_engenharia_produto.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `4653a17`)
-- **Palavras:** 13287 · **blocos:** 248 · **seções com selo próprio:** 45 de 76
-- **Origem do selo dos blocos:** próprio 93 · da seção 91 · da seção-pai 1 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 199 · Herdado 23 · Não verificado 2
+- **Palavras:** 13380 · **blocos:** 249 · **seções com selo próprio:** 46 de 76
+- **Origem do selo dos blocos:** próprio 94 · da seção 95 · da seção-pai 1 · do cabeçalho 35 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Selo efetivo dos blocos:** Conferido 200 · Herdado 23 · Não verificado 2
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -22,7 +22,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 8.1.3 Perfil e acesso | `docs/modulos/08_engenharia_produto.md#813-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 8.1.4 O que a tela mostra | `docs/modulos/08_engenharia_produto.md#814-o-que-a-tela-mostra` | 3 | — | 5 | c5 |
 | 8.1.5 Botões e controles | `docs/modulos/08_engenharia_produto.md#815-botões-e-controles` | 3 | — | 4 | c4 |
-| 8.1.6 Comportamento | `docs/modulos/08_engenharia_produto.md#816-comportamento` | 3 | — | 4 | c4 |
+| 8.1.6 Comportamento | `docs/modulos/08_engenharia_produto.md#816-comportamento` | 3 | Conferido (uniforme) | 5 | b1 s4 |
 | 8.1.7 Dados | `docs/modulos/08_engenharia_produto.md#817-dados` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 8.1.8 Regras e armadilhas | `docs/modulos/08_engenharia_produto.md#818-regras-e-armadilhas` | 3 | Herdado (misto (vale o mais fraco)) | 7 | b6 s1 |
 | 8.1.9 Testes | `docs/modulos/08_engenharia_produto.md#819-testes` | 3 | — | 1 | c1 |

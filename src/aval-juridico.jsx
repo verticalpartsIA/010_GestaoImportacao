@@ -42,6 +42,12 @@ function AJModalAval({ row, aprovado, onClose, onSaved }) {
         <Button variant={aprovado ? 'primary' : 'danger'} onClick={salvar} disabled={saving}>{saving ? 'Salvando…' : (aprovado ? 'Confirmar aval' : 'Confirmar reprovação')}</Button>
       </>}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {row.contrato && String(row.contrato.id).startsWith('CVE-IMP-') && (
+          <div className="row gap-2"><Badge variant="info">Importado</Badge>
+            <Button variant="ghost" size="sm" onClick={() => window.ContratoImportadoStore.listar()
+              .then((l) => { const i = l.find((x) => x.contrato_id === row.contrato.id); if (!i) throw new Error('Sem permissão para abrir o PDF.'); return window.ContratoImportadoStore.abrirArquivo(i.id, 'contrato'); })
+              .catch((e) => window.toast?.(e.message, 'error'))}>Abrir PDF assinado</Button></div>
+        )}
         <div className="small muted">Cliente: <b>{row.aval.cliente_nome || '—'}</b> · {row.proposta ? `Proposta ${row.proposta.numero_documento || ''}` : `Contrato ${row.contrato?.numero_documento || ''}`}</div>
         <div className="stack" style={{ gap: 4 }}>
           <label className="up-eyebrow muted">Observações {aprovado ? '(opcional)' : '(motivo da reprovação)'}</label>

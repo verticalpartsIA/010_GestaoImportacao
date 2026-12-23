@@ -211,7 +211,10 @@
       { modulo: 'contrato-venda-equipamentos', label: 'Contrato Venda de Equipamentos' },
       { modulo: 'aval-juridico', label: 'Aval Jurídico' },
       { modulo: 'contrato-instalador', label: 'Contrato Instalador' },
-      { modulo: 'juridico', label: 'Contratos & Minutas' },
+      { modulo: 'juridico', label: 'Contratos & Minutas', capacidades: [
+        ...ACOES_PADRAO,
+        { chave: 'importar_contrato', label: 'Importa (e cancela) contrato assinado fora do sistema' },
+      ]},
     ]},
     { grupo: 'Importação | Suprimentos', itens: [
       { modulo: 'importacao', label: 'Importação' },
@@ -231,7 +234,10 @@
     ]},
     { grupo: 'Engenharia', itens: [
       { modulo: 'engenharia', label: 'Engenharia' },
-      { modulo: 'eng-projeto-elevadores', label: 'Projeto de Elevadores' },
+      { modulo: 'eng-projeto-elevadores', label: 'Projeto de Elevadores', capacidades: [
+        ...ACOES_PADRAO,
+        { chave: 'aval_externo', label: 'Dá o aval da Engenharia a desenho assinado fora do sistema' },
+      ]},
       { modulo: 'repositorio-documentos', label: 'Repositório Documentos' },
       { modulo: 'eng-configurador', label: 'Projeto de Equipamento' },
       { modulo: 'solicitacoes-produto', label: 'Solicitações de Produto' },
