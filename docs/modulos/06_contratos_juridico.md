@@ -329,6 +329,7 @@ Em 23/12/2026 o botão desabilitado "Importar minuta" virou "Importar contrato a
 **Regras.**
 - Contrato importado **não** entra na fila de assinaturas e só muda pelas funções do banco; o navegador não insere, altera nem apaga.
 - Dados pessoais ficam na tabela fechada `contratos_venda_importados`; os PDFs, no bucket privado `contratos-importados` (link de 5 minutos, sem sobrescrever).
+- **Desenho já cadastrado** precisa ser da mesma cotação; o que estiver sem Nº passa a ser dela. O **Aval Financeiro** passa a mostrar o valor e o comprador do contrato (cancelar devolve os anteriores). *(Correções da revisão do PR, na migration `20261223220000_contrato_importado_correcoes.sql`, **ainda não aplicada**.)*
 - O mesmo arquivo (SHA-256) não entra duas vezes, salvo depois de cancelada a importação.
 - **Equipamento já comprado:** não se emite "contrato assinado", a compra não nasce em Prazos & Pendências e `podeIniciarCompra` recusa.
 - **Cancelar:** quem importa, com motivo (10 letras); havendo P.I. ou compra, só o administrador. O contrato vira `expirado` e a proposta volta ao que era (a legada é cancelada).

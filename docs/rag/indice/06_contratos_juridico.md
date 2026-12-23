@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/06_contratos_juridico.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `53e05d6`)
-- **Palavras:** 13017 · **blocos:** 256 · **seções com selo próprio:** 37 de 49
-- **Origem do selo dos blocos:** próprio 72 · da seção 131 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 171 · Herdado 14 · Não verificado 47
+- **Palavras:** 13063 · **blocos:** 257 · **seções com selo próprio:** 37 de 49
+- **Origem do selo dos blocos:** próprio 72 · da seção 132 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Selo efetivo dos blocos:** Conferido 172 · Herdado 14 · Não verificado 47
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -52,7 +52,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 6.3.9 Testes | `docs/modulos/06_contratos_juridico.md#639-testes` | 3 | Conferido (uniforme) | 5 | b1 s4 |
 | 6.3.10 Pendências e decisões | `docs/modulos/06_contratos_juridico.md#6310-pendências-e-decisões` | 3 | Conferido (uniforme) | 8 | b1 s7 |
 | 6.3.11 Histórico | `docs/modulos/06_contratos_juridico.md#6311-histórico` | 3 | — | 1 | c1 |
-| 6.3.12 Importar contrato assinado fora do sistema (fase 1, 23/12/2026) | `docs/modulos/06_contratos_juridico.md#6312-importar-contrato-assinado-fora-do-sistema-fase-1-23122026` | 3 | Conferido (selo explícito da seção) | 13 | b1 s12 |
+| 6.3.12 Importar contrato assinado fora do sistema (fase 1, 23/12/2026) | `docs/modulos/06_contratos_juridico.md#6312-importar-contrato-assinado-fora-do-sistema-fase-1-23122026` | 3 | Conferido (selo explícito da seção) | 14 | b1 s13 |
 | PC-1 Mapa de ligações | `docs/modulos/06_contratos_juridico.md#pc-1-mapa-de-ligações` | 2 | — | 4 | c4 |
 | PC-2 O ciclo do contrato de venda | `docs/modulos/06_contratos_juridico.md#pc-2-o-ciclo-do-contrato-de-venda` | 2 | Conferido (uniforme) | 8 | b1 s7 |
 | PC-3 A assinatura digital pública 🔒 | `docs/modulos/06_contratos_juridico.md#pc-3-a-assinatura-digital-pública-` | 2 | Conferido (uniforme) | 10 | b3 s7 |
