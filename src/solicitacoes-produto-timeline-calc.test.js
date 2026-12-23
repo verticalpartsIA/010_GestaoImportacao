@@ -6,7 +6,7 @@ require('./solicitacoes-produto-timeline-calc.js');
 const T = window.SolProdTimeline;
 
 test('listas de quem pode ser avisado: 4 da Engenharia (Brayan = automacao@) e 3 da Importação', () => {
-  assert.deepEqual(T.ENGENHARIA.map((p) => p.nome), ['Gelson Simoes', 'Alexandre Schmidt', 'Vinicius Leite', 'Brayan Souza']);
+  assert.deepEqual(T.ENGENHARIA.map((p) => p.nome), ['Gelson Simoes', 'Alexandre Schmidt', 'Brayan Souza']);
   assert.equal(T.pessoa(T.ENGENHARIA, 'AUTOMACAO@verticalparts.com.br').nome, 'Brayan Souza');
   assert.deepEqual(T.IMPORTACAO.map((p) => p.nome), ['Andreia Oliveira', 'Beatriz Anderson', 'Bianca Mayumi']);
 });

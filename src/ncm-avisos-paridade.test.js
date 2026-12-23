@@ -59,8 +59,11 @@ test('destinatários: avisos da Importação para Andreia e Beatriz; autor da fi
 });
 
 test('revisores: a lista do calc é a mesma de ncm_revisores() no banco, e o aviso da revisão vai só para quem foi escolhido', () => {
+  // a definição vigente é a da ÚLTIMA migration que recria ncm_revisores() (ex.: desligamento em 23/12/2026)
   const rev = fs.readFileSync(path.join(dir, fs.readdirSync(dir).find((f) => f.includes('ncm_solicitar_revisao_para_todos'))), 'utf8');
-  const bloco = rev.match(/ncm_revisores\(\) returns text\[\][\s\S]*?select array\[([\s\S]*?)\]/);
+  const vigente = fs.readdirSync(dir).sort().map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
+    .filter((t) => /ncm_revisores\(\) returns text\[\]/.test(t)).pop();
+  const bloco = vigente.match(/ncm_revisores\(\) returns text\[\][\s\S]*?select array\[([\s\S]*?)\]/);
   assert.ok(bloco, 'ncm_revisores não encontrada');
   const emails = [...bloco[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
   assert.deepEqual(emails, N.REVISORES.map((r) => r.email).sort());

@@ -29,11 +29,10 @@
     return ESTADOS.pendente; /* status ausente ou desconhecido nunca vira "validado" */
   }
 
-  /* Quem pode receber uma revisão (decisão do Gelson, 09/12/2026). Mesma lista da função ncm_revisores() do banco
+  /* Quem pode receber uma revisão (decisão do Gelson, 09/12/2026; Vinicius Leite saiu em 22/12/2026, as revisões dele passaram ao Alexandre). Mesma lista da função ncm_revisores() do banco
      (a paridade é conferida em ncm-avisos-paridade.test.js). Bryan = automacao@. */
   var REVISORES = [
     { nome: 'Gelson Simoes', email: 'gelson.simoes@verticalparts.com.br' },
-    { nome: 'Vinicius Leite', email: 'vinicius.leite@verticalparts.com.br' },
     { nome: 'Alexandre Schmidt', email: 'alexandre@verticalparts.com.br' },
     { nome: 'Bryan', email: 'automacao@verticalparts.com.br' },
     { nome: 'Felipe Barros', email: 'felipe.barros@verticalparts.com.br' },
