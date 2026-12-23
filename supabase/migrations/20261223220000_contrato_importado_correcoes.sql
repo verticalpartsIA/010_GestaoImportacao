@@ -1,5 +1,5 @@
 -- Importar contrato assinado — correções da revisão do PR #1522 (sobre 20261223150000, já aplicada).
--- NÃO APLICADA: só entra em produção depois do "Confirmo" do Gelson.
+-- APLICADA em produção em 23/12/2026 com o "Confirmo" do Gelson (registro 20261223221845 contrato_importado_correcoes).
 --   * desenho cadastrado de outra cotação é recusado; o sem Nº passa a ser da cotação do contrato;
 --   * o Aval Financeiro passa a mostrar o valor e o comprador do contrato assinado (cancelar devolve os anteriores).
 
