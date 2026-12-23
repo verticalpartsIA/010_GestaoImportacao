@@ -1,5 +1,5 @@
 -- Importar contrato de venda assinado fora do sistema — fase 1 (spec do Cleiton, 22/12/2026).
--- NÃO APLICADA: só entra em produção depois do "Confirmo" do Gelson (Constituição, Art. 14).
+-- APLICADA em produção em 23/12/2026 com o "Confirmo" do Gelson (registro 20261223205832 contrato_venda_importado).
 --
 -- O que garante:
 --   * os dados da importação (RG, CPF, endereço) ficam em tabela fechada; o PDF, em bucket privado sem alteração;

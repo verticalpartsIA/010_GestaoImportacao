@@ -318,7 +318,7 @@ Sem `restrict` no menu e fora de `RESTRICTED`: qualquer perfil abre a lista e o 
 Em 23/12/2026 o botão desabilitado "Importar minuta" virou "Importar contrato assinado" (6.3.12). A lista e o editor vieram do protótipo do Jurídico (redator de páginas confidenciais); o editor antigo foi bloqueado para contrato do fluxo novo em 11/10/2026; os KPIs passaram a contar os dois vocabulários em 12/10/2026.
 
 ### 6.3.12 Importar contrato assinado fora do sistema (fase 1, 23/12/2026)
-> **Selo:** Conferido no código, em `npm test`, num teste de tela com o banco simulado (`e2e/contrato-importado.spec.js`) e num Postgres descartável. **A migration `20261223150000_contrato_venda_importado.sql` NÃO foi aplicada em produção:** depende do "Confirmo" do Gelson. Antes dela, o botão abre a tela mas a gravação falha. **Nada foi testado em produção.** Origem: especificação do advogado Cleiton, de 22/12/2026.
+> **Selo:** Conferido no código, em `npm test`, num teste de tela com o banco simulado (`e2e/contrato-importado.spec.js`) e num Postgres descartável. A migration `20261223150000_contrato_venda_importado.sql` foi aplicada em produção em 23/12/2026 (registro `20261223205832`), e foi conferido por leitura: RLS ligada, bucket privado, nenhuma função aberta a `anon`. **Nenhuma importação foi feita em produção.** Origem: especificação do advogado Cleiton, de 22/12/2026.
 
 **Specify.** Registrar um contrato de venda assinado fora (D4Sign, outra plataforma ou papel) sem pedir nova assinatura, sem e-mail nem link ao cliente, sem criar compra, e liberando o fluxo normal dos avais.
 
