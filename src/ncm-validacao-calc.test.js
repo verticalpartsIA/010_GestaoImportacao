@@ -33,7 +33,8 @@ test('acoesPermitidas: validar só com alçada e NCM; solicitar revisão em qual
 });
 
 test('revisorPadrao: o autor vem marcado se estiver na lista; senão o primeiro', () => {
-  assert.equal(N.REVISORES.length, 5);
+  assert.equal(N.REVISORES.length, 4); // Vinicius Leite saiu em 22/12/2026
+  assert.equal(N.revisorPadrao('vinicius.leite@verticalparts.com.br'), 'gelson.simoes@verticalparts.com.br');
   assert.equal(N.revisorPadrao('Felipe.Barros@verticalparts.com.br'), 'felipe.barros@verticalparts.com.br');
   assert.equal(N.revisorPadrao('guilherme@verticalparts.com.br'), 'gelson.simoes@verticalparts.com.br');
   assert.equal(N.revisorPadrao(''), 'gelson.simoes@verticalparts.com.br');

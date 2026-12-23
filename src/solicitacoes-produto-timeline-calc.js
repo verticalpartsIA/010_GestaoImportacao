@@ -7,11 +7,10 @@
 (function (root) {
   'use strict';
 
-  /* Quem pode ser avisado em cada etapa (decisão do Gelson, 03/11/2026). */
+  /* Quem pode ser avisado em cada etapa (decisão do Gelson, 03/11/2026; Vinicius Leite saiu em 22/12/2026). */
   var ENGENHARIA = [
     { nome: 'Gelson Simoes', email: 'gelson.simoes@verticalparts.com.br' },
     { nome: 'Alexandre Schmidt', email: 'alexandre@verticalparts.com.br' },
-    { nome: 'Vinicius Leite', email: 'vinicius.leite@verticalparts.com.br' },
     { nome: 'Brayan Souza', email: 'automacao@verticalparts.com.br' },
   ];
   var IMPORTACAO = [
