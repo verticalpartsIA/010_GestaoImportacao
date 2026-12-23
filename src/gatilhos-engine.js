@@ -309,6 +309,8 @@
          grafo; `requerEventos` é a condição real (ver onEvento). */
       nasce: 'AVAL_PAGAMENTO_CONFIRMADO',
       requerEventos: ['AVAL_PAGAMENTO_CONFIRMADO', 'AVAL_JURIDICO_APROVADO', 'PROJETO_INSTALACAO_ASSINADO'],
+      /* contrato importado com equipamento já comprado: não libera nova compra */
+      condicaoCotacao: async (n) => !(window.ContratoImportadoStore && await window.ContratoImportadoStore.equipamentoJaComprado(n)),
       fecha: 'COMPRA_FORNECEDOR_INICIADA',
       fechamentoTipo: 'automatico' /* botão "Decidir Comprar" já existente em Cotação a Fornecedor */,
       rota: 'cotacao-fornecedor-detail', resolverSubsel: resolverCotacaoFornecedor },

@@ -413,6 +413,8 @@
     const eng = window.AvalEngenhariaStore ? await window.AvalEngenhariaStore.status(numeroCotacao) : { estado: 'erro' };
     const motivoEng = eng.estado === 'sem_projeto' ? 'a assinatura do Projeto de Instalação (o projeto ainda não foi salvo em "Projeto de Elevadores")'
       : eng.estado === 'recusado' ? 'a assinatura do Projeto de Instalação (o cliente recusou — gere um novo link em "Projeto de Elevadores")'
+      : eng.estado === 'aguardando_aval' ? 'o aval da Engenharia ao desenho assinado fora do sistema (em "Projeto de Elevadores")'
+      : eng.estado === 'divergencia' ? 'o aval da Engenharia (há divergência apontada no contrato importado)'
       : eng.estado === 'erro' ? 'a assinatura do Projeto de Instalação (não foi possível conferir agora)'
       : `a assinatura do Projeto de Instalação (${eng.assinados} de ${eng.total} assinado${eng.total === 1 ? '' : 's'} — veja em "Projeto de Elevadores")`;
     // CEO aprovou por qualquer das duas portas (tela Aval Financeiro ou Central de Decisões) — ver registrarAprovacaoCeo.
@@ -431,6 +433,13 @@
     ];
     // `checagens` (rótulo + ok) deixa a tela mostrar TODOS os avais, não só o primeiro que falta.
     const lista = checagens.map((ck) => ({ rotulo: ck.rotulo, ok: ck.ok }));
+    /* Contrato importado com equipamento já comprado fora: não há nova compra. Falha na leitura também bloqueia. */
+    if (window.ContratoImportadoStore) {
+      let comprado = true;
+      try { comprado = await window.ContratoImportadoStore.equipamentoJaComprado(numeroCotacao); }
+      catch (e) { return { ok: false, checagens: lista, motivo: 'Não foi possível conferir o contrato importado desta cotação.' }; }
+      if (comprado) return { ok: false, checagens: lista, motivo: 'O contrato desta cotação foi importado com o equipamento já comprado: não gere nova compra.' };
+    }
     const primeiraFaltando = checagens.find((ck) => !ck.ok);
     if (primeiraFaltando) {
       return { ok: false, checagens: lista, motivo: `Ainda falta confirmar: ${primeiraFaltando.motivo}. Só então a compra no fornecedor pode ser iniciada.` };

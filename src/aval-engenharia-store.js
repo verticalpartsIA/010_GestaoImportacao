@@ -20,7 +20,7 @@
   }
 
   /* junta desenhos + assinaturas e resume por cotação. Função pura (testável). */
-  function resumir(desenhos, sigs) {
+  function resumir(desenhos, sigs, importados) {
     const porDesenho = {};
     (sigs || []).forEach((s) => { (porDesenho[s.documento_id] = porDesenho[s.documento_id] || []).push(s); });
     const porCot = {};
@@ -32,12 +32,29 @@
       if (!c.cliente_nome && d.cliente_nome) c.cliente_nome = d.cliente_nome;
       c.itens.push({ id: d.id, referencia: d.referencia, arquivo_nome: d.arquivo_nome, estado: est });
     });
+    /* Contrato importado (assinado fora): o desenho que veio assinado vale com UM clique da Engenharia, sem o cliente
+       assinar de novo. Desenho mais novo, fora da lista, continua pedindo a assinatura do cliente. */
+    (importados || []).forEach((imp) => {
+      if (!imp.desenho_modo || imp.desenho_modo === 'sem_desenho') return;
+      const k = numTxt(imp.numero_cotacao);
+      const c = (porCot[k] = porCot[k] || { numero_cotacao: k, cliente_nome: imp.cliente_nome || null, itens: [] });
+      const est = imp.eng_aval_em ? 'assinado' : imp.eng_divergencia ? 'divergencia' : 'aguardando_aval';
+      const ids = imp.desenho_ids || [];
+      if (imp.desenho_modo === 'cadastrado') {
+        c.itens.forEach((i) => { if (ids.includes(i.id) && i.estado !== 'assinado') { i.estado = est; i.externo = imp; } });
+      } else {
+        const onde = imp.desenho_modo === 'mesmo_pdf' ? `páginas ${imp.desenho_paginas || '—'} do contrato` : 'arquivo separado';
+        c.itens.push({ id: 'imp-' + imp.id, referencia: `Desenho assinado fora (${onde})`, estado: est, externo: imp });
+      }
+    });
     Object.values(porCot).forEach((c) => {
       c.total = c.itens.length;
       c.assinados = c.itens.filter((i) => i.estado === 'assinado').length;
       c.estado = c.total === 0 ? 'sem_projeto'
         : c.assinados === c.total ? 'ok'
         : c.itens.some((i) => i.estado === 'recusado') ? 'recusado'
+        : c.itens.some((i) => i.estado === 'divergencia') ? 'divergencia'
+        : c.itens.every((i) => i.estado === 'assinado' || i.estado === 'aguardando_aval') ? 'aguardando_aval'
         : 'aguardando';
     });
     return porCot;
@@ -51,18 +68,19 @@
     const { data: desenhos, error } = await q;
     if (error) throw error;
     const proj = (desenhos || []).filter((d) => (d.tipo_documento || 'projeto_instalacao') === 'projeto_instalacao');
-    if (!proj.length) return { desenhos: [], sigs: [] };
+    const importados = window.ContratoImportadoStore ? await window.ContratoImportadoStore.resumo(numeroCotacao) : [];
+    if (!proj.length) return { desenhos: [], sigs: [], importados };
     const { data: sigs, error: e2 } = await c.from('documento_signatarios')
       .select('documento_id, status').eq('documento_tipo', 'projeto_instalacao').in('documento_id', proj.map((d) => d.id));
     if (e2) throw e2;
-    return { desenhos: proj, sigs: sigs || [] };
+    return { desenhos: proj, sigs: sigs || [], importados };
   }
 
   /* Status do Aval Engenharia de UMA cotação. { estado: 'ok'|'aguardando'|'recusado'|'sem_projeto'|'erro', total, assinados, itens } */
   async function status(numeroCotacao) {
     try {
-      const { desenhos, sigs } = await carregar(numeroCotacao);
-      const r = resumir(desenhos, sigs)[numTxt(numeroCotacao)];
+      const { desenhos, sigs, importados } = await carregar(numeroCotacao);
+      const r = resumir(desenhos, sigs, importados)[numTxt(numeroCotacao)];
       return r || { numero_cotacao: numTxt(numeroCotacao), estado: 'sem_projeto', total: 0, assinados: 0, itens: [] };
     } catch (e) {
       console.warn('[AvalEngenhariaStore] status falhou', e);
@@ -72,11 +90,12 @@
 
   /* Resumo de todas as cotações que já têm Projeto de Instalação salvo (tela da Engenharia). */
   async function resumoTodas() {
-    const { desenhos, sigs } = await carregar(null);
-    return Object.values(resumir(desenhos, sigs));
+    const { desenhos, sigs, importados } = await carregar(null);
+    return Object.values(resumir(desenhos, sigs, importados));
   }
 
-  const ROTULO = { ok: 'Aval Engenharia OK', aguardando: 'Aval Engenharia: aguardando assinatura do projeto',
+  const ROTULO = { aguardando_aval: 'Aval Engenharia: falta o aval ao desenho assinado fora', divergencia: 'Aval Engenharia: divergência apontada',
+    ok: 'Aval Engenharia OK', aguardando: 'Aval Engenharia: aguardando assinatura do projeto',
     recusado: 'Aval Engenharia: cliente recusou o projeto', sem_projeto: 'Aval Engenharia: projeto ainda não salvo', erro: 'Aval Engenharia: sem leitura' };
 
   /* Efeito de uma assinatura pública do projeto, executado por um usuário interno via fila `fluxo_pendentes` (fluxo-pendentes.js). */

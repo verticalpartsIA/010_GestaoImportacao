@@ -64,3 +64,23 @@ test('sugere primeiro a proposta com o mesmo CNPJ', () => {
   const nada = { id: 'c', valor_total: 2, data_json: {} };
   assert.deepEqual(C.sugerirPropostas(formOk(), [porValor, nada, porDoc]).map((p) => p.id), ['b', 'a']);
 });
+
+require('./aval-engenharia-store.js');
+const resumir = window.AvalEngenhariaStore.resumir;
+const imp = (extra) => Object.assign({ id: 'i1', numero_cotacao: 1090, desenho_modo: 'mesmo_pdf', desenho_ids: [] }, extra);
+
+test('desenho assinado fora só vale com o aval da Engenharia', () => {
+  assert.equal(resumir([], [], [imp()])['1090'].estado, 'aguardando_aval');
+  assert.equal(resumir([], [], [imp({ eng_aval_em: '2026-12-23' })])['1090'].estado, 'ok');
+  assert.equal(resumir([], [], [imp({ eng_divergencia: 'cota errada' })])['1090'].estado, 'divergencia');
+});
+
+test('projeto mais novo, fora do contrato importado, ainda pede a assinatura do cliente', () => {
+  const novo = { id: 'd2', numero_cotacao: 1090, referencia: 'Rev. 1' };
+  const r = resumir([novo], [], [imp({ eng_aval_em: '2026-12-23' })])['1090'];
+  assert.equal(r.estado, 'aguardando');
+});
+
+test('contrato sem desenho assinado segue a regra normal', () => {
+  assert.equal(resumir([], [], [imp({ desenho_modo: 'sem_desenho' })])['1090'], undefined);
+});

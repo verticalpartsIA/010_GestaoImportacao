@@ -36,6 +36,7 @@
     CONTRATO_VENDA_REPRESENTANTE_ASSINOU: { modulo: 'Contrato de Venda', label: 'Representante assinou — aguardando outros signatários', papel: 'Cliente' },
     CONTRATO_VENDA_SIGNATARIO_ASSINOU: { modulo: 'Contrato de Venda', label: 'Signatário adicional assinou (sócio/jurídico)', papel: 'Cliente' },
     CONTRATO_VENDA_SIGNATARIO_RECUSOU: { modulo: 'Contrato de Venda', label: 'Signatário adicional recusou assinar',        papel: 'Cliente' },
+    CONTRATO_IMPORTADO:          { modulo: 'Contrato de Venda',       label: 'Contrato assinado fora do sistema importado',  papel: 'Jurídico' },
     CONTRATO_VENDA_ASSINADO:     { modulo: 'Contrato de Venda',       label: 'Contrato de venda assinado',                   papel: 'Cliente' },
     SINAL_PAGO:                  { modulo: 'Aval Financeiro',         label: 'Boleto pago pelo cliente',                     papel: 'Cliente' },
     AVAL_PAGAMENTO_CONFIRMADO:   { modulo: 'Aval Financeiro',         label: 'Financeiro deu o Aval de Pagamento',           papel: 'Financeiro' },
