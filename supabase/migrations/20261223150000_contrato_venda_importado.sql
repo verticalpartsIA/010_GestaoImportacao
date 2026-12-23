@@ -307,7 +307,9 @@ begin
   end if;
 
   update contratos_venda_importados set cancelado_em = now(), cancelado_por = public.vp_email(), cancelado_motivo = btrim(p_motivo) where id = p_id;
-  update contratos_venda_equipamentos set status = 'expirado', atualizado_em = now(),
+  -- signed_at volta a nulo: senão a regra de vigência das propostas ainda o trataria como contrato assinado
+  -- (a data de assinatura continua guardada em contratos_venda_importados)
+  update contratos_venda_equipamentos set status = 'expirado', signed_at = null, atualizado_em = now(),
          log = coalesce(log, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('em', now(), 'acao', 'Importação cancelada', 'por', public.vp_email(), 'motivo', btrim(p_motivo)))
    where id = i.contrato_id;
   if i.proposta_criada then
