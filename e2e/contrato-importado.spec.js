@@ -18,7 +18,7 @@ test('importa um contrato assinado e envia os dados conferidos', async ({ page }
       body: JSON.stringify({ id: 'i1', contrato_id: 'CVE-IMP-1', numero_documento: 'VPCV-1090', numero_cotacao: 1090 }) });
   });
 
-  await page.goto('/juridico/juridico/importar');
+  await page.goto('/juridico/juridico/importar?dev=admin');
   const modal = page.locator('.modal');
   await expect(modal).toContainText('Importar contrato assinado', { timeout: 45_000 });
   const campo = (rotulo) => modal.locator('label', { hasText: new RegExp('^' + rotulo, 'i') }).locator('input, select').first();

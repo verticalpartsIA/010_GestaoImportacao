@@ -246,7 +246,7 @@ O aval nasceu do contrato assinado; em 29/09/2026 passou a abrir junto com o Ava
 ### 6.3.1 O que é
 A **tela-índice do Jurídico**: lista todos os contratos da tabela `contratos_venda_equipamentos` (inclusive os do fluxo novo), com quatro indicadores, um botão "Novo contrato" e um atalho para o **editor antigo**. É a tela **mais antiga e mais confusa** do módulo: duas gerações de contrato convivem nela. O contrato do **fluxo novo** (com link de assinatura) abre na tela 6.1; o do **fluxo antigo** (criado aqui) abre no **editor antigo**, que não envia nada de verdade. **Conferido** em `operacoes.jsx` (`JuridicoPage`, `ModalNovoContrato`) e `contrato-editor.jsx`, 31/10/2026.
 
-**Fora do escopo desta tela:** gerar, enviar e acompanhar o contrato de venda de verdade (6.1); o aval (6.2); o Contrato Instalador (11); a "Importar minuta" e o "Contrato do Montador", que **não existem** (botão desabilitado e cartão "EM BREVE").
+**Fora do escopo desta tela:** gerar, enviar e acompanhar o contrato de venda de verdade (6.1); o aval (6.2); o Contrato Instalador (11); o "Contrato do Montador", que **não existe** (cartão "EM BREVE"). A importação de contrato assinado fora do sistema está descrita em 6.3.12.
 
 ### 6.3.2 Rota e arquivos
 - Rota `juridico`; URL `/juridico/juridico`. O **editor antigo** abre pela rota `contrato-editor`, URL `/juridico/contrato-editor/<id>` (o id vai na URL e o registro é buscado no banco; se não achar, volta para `juridico`). Item "Contratos & Minutas" (ícone de balança), último do grupo. **Conferido** (`docs/MAPA_DE_ROTAS.md`, `app.jsx`).
@@ -258,14 +258,14 @@ Sem `restrict` no menu e fora de `RESTRICTED`: qualquer perfil abre a lista e o 
 ### 6.3.4 O que a tela mostra
 **Lista (`JuridicoPage`):** "Contrato · Jurídico" / **Contratos & Minutas** / "Minuta contratual, preenchimento, redação de páginas confidenciais e envio para assinatura digital."; quatro KPIs (**Contratos no ar** = total; **Em assinatura** = `enviado`, `visualizado`, `aguardando_signatarios` ou "Em assinatura digital"; **Assinados** = `assinado` ou "Assinado"; **Em redação** = `rascunho` ou "Em redação"); cartão **Contratos em andamento** (com um botão de filtro **sem função**) com um cartão por contrato (cliente ou id, id e data, selo de status, valor e **Editar**); cartão **Acesso Rápido** com o banner preto **"Abrir Editor de Contrato"** ("2 tipos · Cliente · Montador · Preview ao vivo"), o cartão **Contrato do Cliente** (conta os contratos do tipo cliente) e o cartão **Contrato do Montador** apagado com a etiqueta **EM BREVE**. A lista lê toda a tabela (menos os rascunhos em preenchimento), ordenada por data de emissão.
 
-**Janela "Novo Contrato":** Tipo de contrato (`cliente` ou `montador`), Cliente / Empresa *, Proposta de referência, Advogado responsável, Valor (R$), Data de emissão, Status inicial (Em redação, Aguardando assinatura, Em assinatura digital, Assinado); botões **Cancelar** e **Criar e Abrir Editor**.
+**Janela "Novo Contrato":** Tipo de contrato (`cliente` ou `montador`), Cliente / Empresa *, Proposta de referência, Advogado responsável, Valor (R$), Data de emissão, Status inicial (Em redação, Aguardando assinatura, Em assinatura digital; "Assinado" saiu em 23/12/2026: contrato assinado fora entra pela importação); botões **Cancelar** e **Criar e Abrir Editor**.
 
 **Editor antigo (`contrato-editor`):** barra de topo (**Voltar para Contratos**, "Última edição: Ns atrás", "● Salvamento ativo"), título com o id e o cliente, botões **Salvar**, **Gerar PDF**, **Enviar p/ assinatura**; duas abas de tipo (**Contrato do Cliente** ativa e **Contrato do Montador** "EM BREVE" desabilitada); menu lateral com a barra de **Preenchimento** (%) e cinco seções — **Dados do Contrato** (Nº do Contrato*, Data de emissão, Proposta de referência com busca em `cotacoes`, Advogado responsável), **Comprador** (Razão Social*, CNPJ*, Logradouro*, Número, Bairro, Cidade, UF, CEP, Nome do Responsável*, Nacionalidade, Estado Civil, Profissão, RG, CPF*), **Objeto do Contrato** (Quantidade*, Proposta Comercial ref., Descrição do Equipamento*, endereço de entrega), **Preço e Pagamento** (Valor Total (R$)*, Valor por extenso*, tabela de parcelas com descrição, % e valor, **Adicionar parcela**) e **Assinatura das Partes** (Cidade, Data, Testemunha 1 e 2 com nome e CPF); rodapé com **Voltar**, **Gerar PDF**, **Salvar rascunho** e **Enviar p/ Cliente**; à direita o painel **Preview do Contrato** (resumo em miniatura) e, se o status é "Em assinatura digital", o aviso "Aguardando assinatura do cliente" e o botão **Marcar como assinado**. **Conferido.**
 
 ### 6.3.5 Botões e controles
 | Controle | Onde / quando | O que faz |
 |---|---|---|
-| **Importar minuta** | topo, **desabilitado** | Tooltip "Em desenvolvimento — upload de minuta ainda não persiste o arquivo" |
+| **Importar contrato assinado** | topo; habilitado só com a alçada `juridico.importar_contrato` | Abre a importação em 4 passos (6.3.12) |
 | **Novo contrato** (topo e no Acesso Rápido) e o banner **Abrir Editor de Contrato** | topo e Acesso Rápido | Abrem a janela "Novo Contrato" |
 | Cartão do contrato / **Editar** | lista | Contrato com `token` → vai para a tela 6.1 (aba Painel); sem `token` → abre o editor antigo |
 | Botão de funil (**filtro**) | cabeçalho do cartão | **Sem função** (sem `onClick`) |
@@ -307,7 +307,7 @@ Sem `restrict` no menu e fora de `RESTRICTED`: qualquer perfil abre a lista e o 
 ### 6.3.10 Pendências e decisões
 1. **Decidir o futuro da tela:** aposentar o editor antigo e o "Novo contrato" daqui, mantendo só a lista que leva a 6.1? Hoje existe um caminho "paralelo" que parece funcionar e não faz nada. **Decisão do Gelson.**
 2. **Código morto em `operacoes.jsx`:** `ContractRedactor` (seletor de 24 páginas, "Versão Pública", "Páginas Confidenciais Detectadas", "Auditoria") e as páginas 9/10/14 trazem **valores e fornecedor fictícios** e **não são renderizados** por nenhuma rota. **Achado.** Não apagar sem decisão (Art. 50).
-3. **Botões sem função:** o funil do cartão e o "Importar minuta" (desabilitado de propósito). **Achado.**
+3. **Botões sem função:** o funil do cartão. **Achado.**
 4. **Enviar e Marcar como assinado enganam** (6.3.6 item 4). **Achado, sem correção.**
 5. **Id `CTR-…` pode colidir** (6.3.8). **Achado.**
 6. **A tela lê a tabela inteira sem limite** (`select *`, inclui `doc` e `form_state`). Hoje 1 linha. **Achado.**
@@ -315,7 +315,28 @@ Sem `restrict` no menu e fora de `RESTRICTED`: qualquer perfil abre a lista e o 
 8. **O tutorial de Contratos & Minutas descreve o botão Editar e o editor antigo** como caminho normal (README de 10/10/2026, Conferido o título e o índice); precisa refletir a decisão do item 1 (PC-10).
 
 ### 6.3.11 Histórico
-A lista e o editor vieram do protótipo do Jurídico (redator de páginas confidenciais); o editor antigo foi bloqueado para contrato do fluxo novo em 11/10/2026; os KPIs passaram a contar os dois vocabulários em 12/10/2026.
+Em 23/12/2026 o botão desabilitado "Importar minuta" virou "Importar contrato assinado" (6.3.12). A lista e o editor vieram do protótipo do Jurídico (redator de páginas confidenciais); o editor antigo foi bloqueado para contrato do fluxo novo em 11/10/2026; os KPIs passaram a contar os dois vocabulários em 12/10/2026.
+
+### 6.3.12 Importar contrato assinado fora do sistema (fase 1, 23/12/2026)
+> **Selo:** Conferido no código, em `npm test`, num teste de tela com o banco simulado (`e2e/contrato-importado.spec.js`) e num Postgres descartável. **A migration `20261223150000_contrato_venda_importado.sql` NÃO foi aplicada em produção:** depende do "Confirmo" do Gelson. Antes dela, o botão abre a tela mas a gravação falha. **Nada foi testado em produção.** Origem: especificação do advogado Cleiton, de 22/12/2026.
+
+**Specify.** Registrar um contrato de venda assinado fora (D4Sign, outra plataforma ou papel) sem pedir nova assinatura, sem e-mail nem link ao cliente, sem criar compra, e liberando o fluxo normal dos avais.
+
+**Clarify (respostas do Gelson).** Contrato sem Nº de cotação recebe o próximo da sequência oficial (o Nº original fica ao lado). A alçada do aval da Engenharia nasce sem ninguém; o Gelson concede a um titular e um suplente.
+
+**O que faz.** Quatro passos: **Arquivos** (contrato em PDF até 50 MB; desenho no mesmo PDF, separado, já cadastrado ou sem desenho; comprovante), **Dados do contrato** digitados ao lado do PDF, **Cotação** (proposta sugerida por CNPJ/CPF, nome e valor, ou registro legado `LEGADO-nnn`; as diferenças ficam registradas e vale o contrato) e **Situação** (sinal, compra na China, andamento). Grava pela função `contrato_importar`: contrato com `origem = 'importado'`, status `assinado`, número `VPCV-<cotação>`, sem token; avais Financeiro e Jurídico abertos. **A importação não é o Aval Jurídico.**
+
+**Regras.**
+- Contrato importado **não** entra na fila de assinaturas e só muda pelas funções do banco; o navegador não insere, altera nem apaga.
+- Dados pessoais ficam na tabela fechada `contratos_venda_importados`; os PDFs, no bucket privado `contratos-importados` (link de 5 minutos, sem sobrescrever).
+- O mesmo arquivo (SHA-256) não entra duas vezes, salvo depois de cancelada a importação.
+- **Equipamento já comprado:** não se emite "contrato assinado", a compra não nasce em Prazos & Pendências e `podeIniciarCompra` recusa.
+- **Cancelar:** quem importa, com motivo (10 letras); havendo P.I. ou compra, só o administrador. O contrato vira `expirado` e a proposta volta ao que era (a legada é cancelada).
+- Contrato importado não tem token: aparece aqui e no Aval Jurídico, **não** no Painel de 6.1.
+
+**Arquivos.** `contrato-importado-calc.js` (regras, com testes), `contrato-importado-store.js`, `contrato-importado.jsx`.
+
+**Fora da fase 1:** leitura automática do PDF, busca no D4Sign e lote. **Pendência:** o botão "Decidir comprar" só existe na cotação ao fornecedor; contrato legado sem ela segue por P.I. **Decisão do Gelson.** Tutorial de Contratos & Minutas ficou desatualizado.
 
 ---
 
