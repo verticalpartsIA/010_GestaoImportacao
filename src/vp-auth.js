@@ -141,10 +141,13 @@
     try { const c = JSON.parse(await r.clone().text()); return !!(c && c.hint === 'vp_valores'); } catch (e) { return false; }
   }
 
-  // fetch do cliente de dados (supabase.js): só /rest/v1 leva a sessão; o resto segue como sempre.
+  // Buckets PRIVADOS que só aceitam usuário logado (enviar, abrir e apagar). Os outros seguem com a chave pública.
+  const ARQUIVOS_COM_SESSAO = /\/storage\/v1\/object\/(sign\/)?contratos-importados(\/|\?|$)/;
+
+  // fetch do cliente de dados (supabase.js): /rest/v1 e os buckets privados acima levam a sessão; o resto segue como sempre.
   async function fetchDados(input, init) {
     const url = typeof input === 'string' ? input : String((input && input.url) || '');
-    if (url.indexOf('/rest/v1/') === -1) return fetch(input, init);
+    if (url.indexOf('/rest/v1/') === -1 && !ARQUIVOS_COM_SESSAO.test(url)) return fetch(input, init);
     let tok = null;
     try { tok = await tokenParaDados(); } catch (e) { tok = null; }
     if (!tok) return fetch(input, init);
