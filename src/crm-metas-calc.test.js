@@ -72,3 +72,16 @@ test('recebimento: recebido, parcial, atrasado, a receber e sem título', () => 
   assert.strictEqual(r([t('A VENCER', '2026-12-20')]).rotulo, 'Atrasado');
   assert.strictEqual(r([t('A VENCER', '2027-01-20')]).rotulo, 'A receber');
 });
+
+test('filtros por coluna da lista de vendas', () => {
+  const l = [{ data: '02/12/2026', proposta: '101', cliente: 'Cliente Árvore', vendedor: 'Ana', familia: 'Elevador, Máquinas', recebimento: 'Parcial · 1 de 2', valor: 1500 },
+    { data: '03/12/2026', proposta: '102', cliente: 'Outro', vendedor: 'Bruno', familia: 'Corrimão', recebimento: 'Recebido', valor: 90 }];
+  const ids = (f) => C.filtrarLinhas(l, f).map((x) => x.proposta).join();
+  assert.strictEqual(ids({}), '101,102');
+  assert.strictEqual(ids({ cliente: 'arvore' }), '101');
+  assert.strictEqual(ids({ familia: 'Máquinas' }), '101');
+  assert.strictEqual(ids({ recebimento: 'Parcial' }), '101');
+  assert.strictEqual(ids({ vendedor: 'Bruno', data: '03/12' }), '102');
+  assert.strictEqual(ids({ valorMinimo: '1.000' }), '101');
+  assert.strictEqual(ids({ proposta: '10', valorMinimo: '' }), '101,102');
+});

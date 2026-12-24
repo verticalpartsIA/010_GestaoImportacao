@@ -126,7 +126,18 @@
     return '"' + s.replace(/"/g, '""') + '"';
   }).join(';')).join('\r\n');
 
-  const api = { GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, valida, soma, periodo, entre, diaUtilAnterior, diasUteis, mesAnterior, variacao, acumulado, ranking, compras, csv };
+  /* Filtros por coluna da lista: texto sem acento; vendedor exato; família entre as da venda;
+     recebimento pelo começo do rótulo ("Parcial · 1 de 2"); valor a partir de. */
+  function filtrarLinhas(linhas, f) {
+    const tem = (v, q) => limpa(v).includes(limpa(q));
+    const minimo = Number(String(f.valorMinimo || '').replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+    return linhas.filter((l) => (!f.data || tem(l.data, f.data)) && (!f.proposta || tem(l.proposta, f.proposta))
+      && (!f.cliente || tem(l.cliente, f.cliente)) && (!f.vendedor || l.vendedor === f.vendedor)
+      && (!f.familia || String(l.familia).split(', ').includes(f.familia))
+      && (!f.recebimento || String(l.recebimento).startsWith(f.recebimento)) && (!minimo || l.valor >= minimo));
+  }
+
+  const api = { filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, valida, soma, periodo, entre, diaUtilAnterior, diasUteis, mesAnterior, variacao, acumulado, ranking, compras, csv };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmMetasCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

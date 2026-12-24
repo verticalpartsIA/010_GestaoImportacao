@@ -367,6 +367,10 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 **Recebimento.** Cada venda mostra a situação no contas a receber do Omie (Recebido, Parcial, Atrasado, A receber, Sem título) e o topo mostra o quanto já foi recebido das vendas do mês. **Não muda a conta**: a venda continua contando na aprovação. Função `sync-recebimentos-omie`, tabela `crm_recebimentos`, migrations `20261224130000` e `20261224131000` (**aplicadas** e função publicada em 24/12/2026, com "Confirmo"; 1ª carga desde 01/11: 1.765 títulos lidos, 1.706 gravados; cron de hora em hora, seg–sex). Título excluído no Omie não é removido do hub. O "recebido" do topo soma só parcelas quitadas: a listagem do Omie não traz o valor pago de um título em "PAGTO PARCIAL". A função continua sozinha quando a leitura não cabe numa chamada (publicada em 24/12/2026). Em 24/12, 2 de 366 pedidos com título tinham menos parcelas no hub que o total da numeração (causa não verificada).
 
+**Lista de vendas.** Cada coluna ordena no título (crescente, decrescente, original) e tem campo de filtro; mostra quantas vendas e quanto somam (sem as pendentes). Exportar leva o que a lista está mostrando. Componente em `src/crm-metas-tabela.jsx`.
+
+**Origem do "Marcar pendente".** Manual da rotina diária do Comercial: proposta à vista com pendência de pagamento, ou com análise de crédito pendente, não entra no resultado. O Omie não informa isso num campo, então a marcação é manual.
+
 **Botões.** Atualizar (lê os pedidos alterados nos últimos 3 dias), Metas (digitar total, famílias e vendedores), Exportar (CSV), Marcar pendente / Voltar a contar por venda (a marcada mostra o selo "Pendente · fora da conta").
 
 **Regras.**
