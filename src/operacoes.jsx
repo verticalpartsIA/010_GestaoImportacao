@@ -409,7 +409,7 @@ function JuridicoPage({ setRoute, setSubsel }) {
                 <div className="row sb">
                   <div>
                     <div className="cell-main" style={{ fontSize: 14 }}>{c.client || c.id}</div>
-                    <div className="cell-sub">{c.id} · {c.issued_date ? new Date(c.issued_date).toLocaleDateString('pt-BR') : '—'}</div>
+                    <div className="cell-sub">{c.id} · {c.issued_date ? String(c.issued_date).slice(0, 10).split('-').reverse().join('/') : '—'}</div>
                   </div>
                   <span className="row gap-2">
                     {c.origem === 'importado' && <Badge variant="info">Importado</Badge>}

@@ -93,8 +93,8 @@
     if (window.VPLog) window.VPLog.registrar({ modulo: 'Engenharia', acao: 'Deu o aval ao desenho do contrato importado',
       alvo: linha.cliente_nome, alvo_id: linha.id });
     if (window.EventosFluxo && !linha.equipamento_comprado) await window.EventosFluxo.registrar({
-      evento: 'PROJETO_INSTALACAO_ASSINADO', numeroCotacao: linha.numero_cotacao,
-      alvoLabel: `${linha.cliente_nome} · desenho assinado fora do sistema (aval da Engenharia)`, alvoId: linha.id,
+      evento: 'DESENHO_EXTERNO_APROVADO', numeroCotacao: linha.numero_cotacao,
+      alvoLabel: linha.cliente_nome, alvoId: linha.id,
     });
   }
 

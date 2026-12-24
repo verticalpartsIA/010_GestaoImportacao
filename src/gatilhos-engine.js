@@ -716,7 +716,9 @@
   async function nascerNo(numeroCotacao, node, predecessorId, alvoId) {
     const c = sb(); if (!c) return null;
     const existente = await getRow(numeroCotacao, node.key);
-    if (existente) return existente; // idempotente
+    /* idempotente — menos a etapa encerrada por cancelamento de importação: o contrato novo precisa dela de volta */
+    const reabrir = !!existente && existente.status === 'encerrado' && String(existente.motivo_fechamento || '').startsWith('Importação cancelada:');
+    if (existente && !reabrir) return existente;
     const now = new Date();
     const nowIso = now.toISOString();
     const slaHoras = SLA_HORAS[node.key] ?? null;
@@ -740,7 +742,9 @@
       status: 'pendente',
       chain: [],
     };
-    const { data, error } = await c.from('gatilhos').insert(row).select().single();
+    const tabela = c.from('gatilhos');
+    const gravar = reabrir ? tabela.update({ ...row, concluido_em: null, motivo_fechamento: null }).eq('id', row.id) : tabela.insert(row);
+    const { data, error } = await gravar.select().single();
     if (error) { console.warn('[GatilhosEngine] nascerNo falhou', error); return null; }
     return data;
   }
@@ -752,6 +756,18 @@
      Aqui a cadeia se auto-reconstrói: se o predecessor não existe, ele
      nasce e fecha retroativamente (status 'ok', mesmo instante) antes do
      nó pedido nascer — nunca deixa buraco na árvore visual. */
+  /* Falha na leitura vale como "não importada": é o comportamento de sempre das cotações do sistema. */
+  async function ehImportada(numeroCotacao) {
+    const s = window.ContratoImportadoStore;
+    if (!s || !s.resumo) return false;
+    try { return (await s.resumo(numeroCotacao)).length > 0; }
+    catch (e) { console.warn('[GatilhosEngine] não deu para conferir contrato importado', e); return false; }
+  }
+
+  /* Eventos que valem como outro para o motor: o aval da Engenharia ao desenho assinado fora cumpre o papel da
+     assinatura do Projeto de Instalação, mas fica no histórico com o nome verdadeiro. */
+  const EQUIVALE = { DESENHO_EXTERNO_APROVADO: 'PROJETO_INSTALACAO_ASSINADO' };
+
   async function garantirNo(numeroCotacao, key) {
     let row = await getRow(numeroCotacao, key);
     if (row) {
@@ -760,6 +776,8 @@
     }
     const node = nodeByKey(key);
     if (!node) return null;
+    /* Contrato assinado fora e importado: as etapas anteriores não aconteceram aqui — não inventar histórico. */
+    if (await ehImportada(numeroCotacao)) return null;
     const predKey = (node.predecessores[0] || {}).key;
     const predRow = predKey ? await garantirNo(numeroCotacao, predKey) : null;
     row = await nascerNo(numeroCotacao, node, predRow ? predRow.id : null, predRow ? predRow.alvo_id : null);
@@ -781,11 +799,14 @@
     if (!ev || !ev.listarPorCotacao) return false;
     const linhas = await ev.listarPorCotacao(numeroCotacao);
     const labels = new Set((linhas || []).map((l) => l.evento));
-    return chaves.every((k) => labels.has((ev.EVENTOS[k] || {}).label));
+    const tem = (k) => labels.has((ev.EVENTOS[k] || {}).label)
+      || Object.keys(EQUIVALE).some((alias) => EQUIVALE[alias] === k && labels.has((ev.EVENTOS[alias] || {}).label));
+    return chaves.every(tem);
   }
 
-  async function onEvento({ evento, numeroCotacao, alvoId, detalhe } = {}) {
+  async function onEvento({ evento: recebido, numeroCotacao, alvoId, detalhe } = {}) {
     if (numeroCotacao == null) return;
+    const evento = EQUIVALE[recebido] || recebido;
     try {
       /* 1) fecha quem tiver esse evento como fechamento. Caso especial:
          cliente recusou a proposta — AGUARDA_CLIENTE fecha como
