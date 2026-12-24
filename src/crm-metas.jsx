@@ -73,6 +73,7 @@ function CRMMetasPage() {
   const [fFam, setFFam] = window.useQueryParam('familia', '');
   const [fUf, setFUf] = window.useQueryParam('uf', '');
   const [fDia, setFDia] = React.useState('');
+  const refVisiveis = React.useRef([]);
   /* A troca de período reescreve só o caminho da URL: os filtros são recolocados. */
   const mudarPeriodo = (k) => {
     const filtros = window.location.search;
@@ -202,10 +203,19 @@ function CRMMetasPage() {
     fDia && ['Dia: ' + cmBR(fDia), () => setFDia('')],
   ].filter(Boolean);
 
+  const linhaDaVenda = (v) => {
+    const r = recebimentos ? recebimentoDe(v) : null;
+    return {
+      id: v.codigo_pedido, iso: v.data_venda, data: cmBR(v.data_venda), proposta: v.numero_pedido,
+      cliente: cli.get(Number(v.codigo_cliente))?.nome || '', vendedor: nomeVend(v.vendedor_codigo), familia: familiasDa(v),
+      valor: Number(v.valor_total), recebimento: r ? r.rotulo : '', tom: r ? r.tom : 'neutral', pendente: v.pendente,
+      rosto: <CMRosto nome={nomeVend(v.vendedor_codigo)} foto={fotoDe(v.vendedor_codigo)} tam={28} onClick={() => escolher(String(v.vendedor_codigo || 'sem'))}/>,
+    };
+  };
+  /* Exporta o que a lista está mostrando (com os filtros e a ordem das colunas). */
   const exportar = () => {
-    const linhas = [['Data', 'Proposta', 'Cliente', 'Vendedor', 'Família', 'Valor', 'Pendente', 'Recebimento']].concat(lista.map((v) => [
-      cmBR(v.data_venda), v.numero_pedido, cli.get(Number(v.codigo_cliente))?.nome || '', nomeVend(v.vendedor_codigo), familiasDa(v),
-      Number(v.valor_total).toFixed(2).replace('.', ','), v.pendente ? 'sim' : '', recebimentos ? recebimentoDe(v).rotulo : '']));
+    const linhas = [['Data', 'Proposta', 'Cliente', 'Vendedor', 'Família', 'Valor', 'Pendente', 'Recebimento']].concat(refVisiveis.current.map((l) => [
+      l.data, l.proposta, l.cliente, l.vendedor, l.familia, l.valor.toFixed(2).replace('.', ','), l.pendente ? 'sim' : '', l.recebimento]));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([C.csv(linhas)], { type: 'text/csv;charset=utf-8' }));
     a.download = 'vendas-' + tipo + '-' + hoje + '.csv';
@@ -298,28 +308,8 @@ function CRMMetasPage() {
       <Card title="Vendas por estado" sub={'UF do cliente' + (fDia ? ', ' + nomePeriodo : ', no mês')} style={{ marginBottom: 16 }}>
         <CMMapa porUF={porUF} itens={semUf.itens} cli={cli} sel={fUf} onFiltrar={setFUf}/>
       </Card>
-      <Card title={'Vendas ' + nomePeriodo} sub="de onde vem cada número · marque como pendente o que ainda não pode contar">
-        <div className="table-wrap">
-          <table className="t">
-            <thead><tr><th>Data</th><th>Proposta</th><th>Cliente</th><th>Vendedor</th><th>Família</th><th style={{ textAlign: 'right' }}>Valor</th>{recebimentos ? <th>Recebimento</th> : null}<th></th></tr></thead>
-            <tbody>
-              {lista.map((v) => (
-                <tr key={v.codigo_pedido} style={v.pendente ? { opacity: 0.55 } : null}>
-                  <td className="mono">{cmBR(v.data_venda)}</td>
-                  <td className="mono">{v.numero_pedido}</td>
-                  <td>{cli.get(Number(v.codigo_cliente))?.nome || '—'}{v.pendente ? <div><Badge variant="warning">Pendente · fora da conta</Badge></div> : null}</td>
-                  <td><span className="row gap-2" style={{ alignItems: 'center' }}><CMRosto nome={nomeVend(v.vendedor_codigo)} foto={fotoDe(v.vendedor_codigo)} tam={28} onClick={() => escolher(String(v.vendedor_codigo || 'sem'))}/>{nomeVend(v.vendedor_codigo)}</span></td>
-                  <td>{familiasDa(v)}</td>
-                  <td style={{ textAlign: 'right' }}><b>{fmtBRL(Number(v.valor_total), { decimals: 2 })}</b></td>
-                  {recebimentos ? <td><Badge variant={recebimentoDe(v).tom}>{recebimentoDe(v).rotulo}</Badge></td> : null}
-                  <td><Button size="sm" onClick={() => pendente(v)}>{v.pendente ? 'Voltar a contar' : 'Marcar pendente'}</Button></td>
-                </tr>
-              ))}
-              {!lista.length ? <tr><td colSpan="8" style={{ color: 'var(--fg3)' }}>Nenhuma venda no período.</td></tr> : null}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <CMTabela titulo={'Vendas ' + nomePeriodo} comRecebimento={!!recebimentos} refVisiveis={refVisiveis}
+        linhas={lista.map(linhaDaVenda)} onPendente={(id) => pendente(lista.find((v) => v.codigo_pedido === id))}/>
       {editarMetas ? (
         <CMMetas hoje={hoje} metas={metas} vendedores={vendedores.filter((v) => validas.some((x) => Number(x.vendedor_codigo) === Number(v.codigo)) || meta('vendedor', String(v.codigo)) > 0)}
           onClose={() => setEditarMetas(false)} onSalvo={() => { setEditarMetas(false); carregar(); }}/>

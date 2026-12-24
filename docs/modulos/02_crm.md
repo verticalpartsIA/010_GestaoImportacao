@@ -21,7 +21,7 @@
    &nbsp;&nbsp;&nbsp;2.4.1 O que é · 2.4.2 Rota e arquivos · 2.4.3 Perfil e acesso · 2.4.4 O que a tela mostra · 2.4.5 Botões e controles · 2.4.6 Comportamento · 2.4.7 Dados (lê/grava) · 2.4.8 Regras e armadilhas · 2.4.9 Testes · 2.4.10 Pendências e decisões · 2.4.11 Histórico
    2.5 Análise
    &nbsp;&nbsp;&nbsp;2.5.1 O que é · 2.5.2 Rota e arquivos · 2.5.3 Perfil e acesso · 2.5.4 O que a tela mostra · 2.5.5 Botões e controles · 2.5.6 Comportamento · 2.5.7 Dados (lê/grava) · 2.5.8 Regras e armadilhas · 2.5.9 Testes · 2.5.10 Pendências e decisões · 2.5.11 Histórico
-   2.6 Vendas e Metas (banco no ar, tela ainda não publicada)
+   2.6 Vendas e Metas (tela e banco no ar)
    Parte comum do CRM (sem número de tela)
    &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Captura de leads (site e formulário público) · PC-3 Convertido → Cliente (todos os caminhos) · PC-4 Consulta do CNPJ/CPF no Omie e a coluna "Está no Omie desde" · PC-5 As duas leituras de leads · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos e rotinas · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
 3. Cadastros Mestres → `03_cadastros_mestres.md`
@@ -351,7 +351,7 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 ---
 
-## 2.6 Vendas e Metas (banco e sincronizador no ar em 24/12/2026; tela ainda não publicada)
+## 2.6 Vendas e Metas (tela, banco e sincronizadores no ar em 24/12/2026)
 
 **O que é.** Painel da gestão com o realizado de vendas lido do Omie contra as metas do mês. Substitui o controle manual da instrução "Controle de Metas" (10/11/2026); não grava nada no ERP.
 
@@ -365,7 +365,11 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 **Interação.** Clicar num rosto de vendedor, numa família, num estado (botão dentro da janela de produtos) ou num dia da curva filtra a tela inteira; cada gráfico ignora o filtro da própria dimensão. Vendedor, família e estado ficam na URL (`?vendedor=&familia=&uf=`). Destaque no topo com ondas que reagem ao mouse; números, curva, roscas e barras animados (desligados com "reduzir movimento"). Sem meta, a rosca mostra a parte da família no total. Gráficos em `src/crm-metas-graficos.jsx` e `styles/crm-metas.css`.
 
-**Recebimento.** Cada venda mostra a situação no contas a receber do Omie (Recebido, Parcial, Atrasado, A receber, Sem título) e o topo mostra o quanto já foi recebido das vendas do mês. **Não muda a conta**: a venda continua contando na aprovação. Função `sync-recebimentos-omie`, tabela `crm_recebimentos`, migrations `20261224130000` e `20261224131000` (**aplicadas** e função publicada em 24/12/2026, com "Confirmo"; 1ª carga desde 01/11: 1.765 títulos lidos, 1.706 gravados; cron de hora em hora, seg–sex). Título excluído no Omie não é removido do hub. O "recebido" do topo soma só parcelas quitadas: a listagem do Omie não traz o valor pago de um título em "PAGTO PARCIAL". A função continua sozinha quando a leitura não cabe numa chamada (**essa correção ainda não foi publicada**). Em 24/12, 2 de 366 pedidos com título tinham menos parcelas no hub que o total da numeração (causa não verificada).
+**Recebimento.** Cada venda mostra a situação no contas a receber do Omie (Recebido, Parcial, Atrasado, A receber, Sem título) e o topo mostra o quanto já foi recebido das vendas do mês. **Não muda a conta**: a venda continua contando na aprovação. Função `sync-recebimentos-omie`, tabela `crm_recebimentos`, migrations `20261224130000` e `20261224131000` (**aplicadas** e função publicada em 24/12/2026, com "Confirmo"; 1ª carga desde 01/11: 1.765 títulos lidos, 1.706 gravados; cron de hora em hora, seg–sex). Título excluído no Omie não é removido do hub. O "recebido" do topo soma só parcelas quitadas: a listagem do Omie não traz o valor pago de um título em "PAGTO PARCIAL". A função continua sozinha quando a leitura não cabe numa chamada (publicada em 24/12/2026). Em 24/12, 2 de 366 pedidos com título tinham menos parcelas no hub que o total da numeração (causa não verificada).
+
+**Lista de vendas.** Cada coluna ordena no título (crescente, decrescente, original) e tem campo de filtro; mostra quantas vendas e quanto somam (sem as pendentes). Exportar leva o que a lista está mostrando. Componente em `src/crm-metas-tabela.jsx`.
+
+**Origem do "Marcar pendente".** Manual da rotina diária do Comercial: proposta à vista com pendência de pagamento, ou com análise de crédito pendente, não entra no resultado. O Omie não informa isso num campo, então a marcação é manual.
 
 **Botões.** Atualizar (lê os pedidos alterados nos últimos 3 dias), Metas (digitar total, famílias e vendedores), Exportar (CSV), Marcar pendente / Voltar a contar por venda (a marcada mostra o selo "Pendente · fora da conta").
 
@@ -381,7 +385,7 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 **Pendências.**
 - Proposta aprovada depois, sem data de liberação escrita, conta no dia da inclusão, não no da aprovação.
-- Continuação da leitura agendada quando passa do tempo (revisão do PR 1526): está no repositório; **falta publicar a função** (exige "Confirmo").
+- Continuação da leitura agendada quando passa do tempo (revisão do PR 1526): **publicada em 24/12/2026** com "Confirmo"; chamada testada (leitura coube numa só, a continuação não foi exercitada).
 - Regra do envio parcial no ar e conferida no banco (24/12/2026): nenhum número com duas datas; 30039 inteiro em 25/09; dezembro passou de R$ 3.435.960,10 para R$ 3.383.420,10.
 - Publicar a tela (PR e merge); conceder a alçada a gestores sem nível Gestor; receber as metas; tutorial.
 
