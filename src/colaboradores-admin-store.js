@@ -210,7 +210,10 @@
     { grupo: 'Jurídico', itens: [
       { modulo: 'contrato-venda-equipamentos', label: 'Contrato Venda de Equipamentos' },
       { modulo: 'aval-juridico', label: 'Aval Jurídico' },
-      { modulo: 'contrato-instalador', label: 'Contrato Instalador' },
+      { modulo: 'contrato-instalador', label: 'Contrato Instalador', capacidades: [
+        ...ACOES_PADRAO,
+        { chave: 'rescindir', label: 'Rescinde unilateralmente um contrato assinado' },
+      ]},
       { modulo: 'juridico', label: 'Contratos & Minutas', capacidades: [
         ...ACOES_PADRAO,
         { chave: 'importar_contrato', label: 'Importa (e cancela) contrato assinado fora do sistema' },

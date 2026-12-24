@@ -33,7 +33,8 @@ function PagamentosInstaladorPage({ setRoute }) {
   const reload = React.useCallback(() => {
     window.ContratoInstaladorParcelasStore.listarTodasComContrato().then(async (lista) => {
       /* Só contratos ASSINADOS geram parcela a pagar — rascunho, enviado, recusado ou expirado não (ainda) é dívida. */
-      lista = (lista || []).filter((p) => (p.contratos_instalador || {}).status === 'assinado');
+      /* Contrato rescindido: o que já foi pago continua aparecendo (as pendentes são canceladas na rescisão). */
+      lista = (lista || []).filter((p) => { const s = (p.contratos_instalador || {}).status; return s === 'assinado' || (s === 'rescindido' && p.status === 'paga'); });
       setParcelas(lista);
       // Trava de aprovação (Gestor Comercial) — busca de uma vez as decisões
       // já existentes pra essas parcelas, pra mostrar "aguardando aprovação"

@@ -1651,7 +1651,7 @@ const CI_TL_SEQ = ['rascunho', 'enviado', 'visualizado', 'assinado'];
 function CITimeline({ rec, onVer }) {
   const byStatus = {};
   window.CIStore.logDaRevisaoAtual(rec).forEach(l => { byStatus[l.status] = l; });
-  const terminal = (rec.status === 'expirado' || rec.status === 'recusado') ? rec.status : null;
+  const terminal = (rec.status === 'expirado' || rec.status === 'recusado' || rec.status === 'rescindido') ? rec.status : null;
   const curIdx = CI_TL_SEQ.indexOf(rec.status);
   const steps = CI_TL_SEQ.map((sid, i) => {
     const st = window.CIStore.STATUS[sid];
@@ -2083,9 +2083,10 @@ function CIDistratoSection({ rec, podeEditar, onRefresh }) {
           {d.status !== 'rascunho' && <a className="ci-mini-btn" href={window.CIDistratoStore.signUrl(d.token)} target="_blank" rel="noopener">Abrir link de assinatura (Contratada) ↗</a>}
         </div>
       ))}
-      {podeEditar && semAtivo && rec.status === 'assinado' && (
+      {rec.status === 'assinado' && (
         <div className="ci-drawer-actions" style={{ marginTop: 8 }}>
-          <button className="ci-btn ci-btn--ghost" onClick={() => setShowModal(true)}>Gerar Distrato</button>
+          {podeEditar && semAtivo && <button className="ci-btn ci-btn--ghost" onClick={() => setShowModal(true)}>Gerar Distrato</button>}
+          {window.CIRescisaoBotao && <window.CIRescisaoBotao rec={rec} onRefresh={onRefresh} />}
         </div>
       )}
       {msg && <div className="ci-legal-note">{msg}</div>}
@@ -2201,12 +2202,13 @@ function CIAuditDrawer({ rec, onClose, onResend, onRefresh, onEditar }) {
           )}
           <CIFilaAssinaturas rec={rec} podeEditar={podeAnular} />
           <CIDistratoSection rec={rec} podeEditar={podeAnular} onRefresh={onRefresh} />
+          {window.CIRescisaoSection && <window.CIRescisaoSection rec={rec} />}
           <div className="ci-drawer-sec">
             <h3 className="ci-drawer-sec-title">Ações</h3>
             <div className="ci-drawer-actions">
               <button className="ci-btn ci-btn--ghost" onClick={() => setVer(null)}>Visualizar documento</button>
               <button className="ci-btn ci-btn--ghost" onClick={baixarPdf} disabled={baixando}>{baixando ? 'Gerando PDF…' : '⬇ Baixar contrato'}</button>
-              {podeAnular && onEditar && <button className="ci-btn ci-btn--ghost" onClick={() => onEditar(rec)}>Editar documento{rec.status === 'rascunho' ? '' : ' (cria nova revisão)'}</button>}
+              {podeAnular && onEditar && rec.status !== 'rescindido' && <button className="ci-btn ci-btn--ghost" onClick={() => onEditar(rec)}>Editar documento{rec.status === 'rascunho' ? '' : ' (cria nova revisão)'}</button>}
               {rec.status !== 'rascunho' && <a className="ci-btn ci-btn--ghost" href={signUrl} target="_blank" rel="noopener">Abrir link de assinatura ↗</a>}
               {(rec.status === 'enviado' || rec.status === 'visualizado' || rec.status === 'expirado' || rec.status === 'rascunho') &&
                 <button className="ci-btn ci-btn--primary" onClick={() => ciReenviar(rec, onResend)}>{rec.status === 'rascunho' ? 'Enviar' : 'Reenviar link'}</button>}

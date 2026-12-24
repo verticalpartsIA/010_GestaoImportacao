@@ -129,6 +129,8 @@
     /* Distrato do Contrato do Instalador (30/10/2026) — a Contratada e a fila da
        VerticalParts assinaram o distrato (contratos_instalador_distratos). */
     distratado:  { id:'distratado',  label:'Distratado',  icon:'📄', tone:'gray',   order:5 },
+    /* Rescisão unilateral (vpsistema#86): a VerticalParts rescinde sem a assinatura do instalador. Final. */
+    rescindido:  { id:'rescindido',  label:'Rescindido',  icon:'⛔', tone:'red',    order:5 },
   };
 
   /* ---------- Notificação interna (Geral › Notificações) ---------- */
