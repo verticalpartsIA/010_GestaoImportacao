@@ -77,7 +77,13 @@
       pagina = data.proximaPagina;
     }
     /* O recebimento é um complemento: falha aqui não desfaz a leitura das vendas. */
-    try { await sb().functions.invoke('sync-recebimentos-omie', { body: { de } }); } catch (e) { console.warn('[crm-metas] recebimentos:', e.message); }
+    try {
+      for (let i = 0, p = 1; i < 40 && p; i++) {
+        const { data, error } = await sb().functions.invoke('sync-recebimentos-omie', { body: { de, pagina: p } });
+        if (error || data?.error) throw new Error(error?.message || data.error);
+        p = data?.proximaPagina;
+      }
+    } catch (e) { console.warn('[crm-metas] recebimentos:', e.message); }
     return { vendas, incompleto: !!pagina };
   }
 

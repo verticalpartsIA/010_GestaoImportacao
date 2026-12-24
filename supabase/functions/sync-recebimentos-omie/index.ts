@@ -89,7 +89,16 @@ Deno.serve(async (req) => {
       gravados += linhas.length;
       pagina++;
     }
-    return json({ lidos, gravados, proximaPagina: pagina <= total ? pagina : null });
+    const proximaPagina = pagina <= total ? pagina : null;
+    // Sem `de` (cron), a própria função chama a página seguinte; quem passa `de` segue proximaPagina.
+    if (proximaPagina && !corpo.de && proximaPagina <= 100) {
+      (globalThis as any).EdgeRuntime?.waitUntil(fetch(`${SUPABASE_URL}/functions/v1/sync-recebimentos-omie`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: req.headers.get("apikey") || "", Authorization: req.headers.get("authorization") || "" },
+        body: JSON.stringify({ pagina: proximaPagina }),
+      }).catch((e) => console.error("[sync-recebimentos-omie] continuação falhou", e)));
+    }
+    return json({ lidos, gravados, proximaPagina });
   } catch (e) {
     console.error("[sync-recebimentos-omie]", e);
     return json({ error: (e as Error).message, lidos, gravados, proximaPagina: pagina }, 500);

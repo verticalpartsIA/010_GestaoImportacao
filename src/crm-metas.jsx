@@ -251,7 +251,7 @@ function CRMMetasPage() {
             {fVend ? <button type="button" className="cm-chip" style={{ marginTop: 8, color: '#fff' }} onClick={() => setFVend('')}>← Toda a equipe</button> : null}
           </div>
           <div className="cm-heroi__med">
-            {recebimentos && !fFam ? <div><b><CMConta valor={recebidoMes} formato={(v) => fmtBRL(v)}/></b><span>já recebido dessas vendas</span></div> : null}
+            {recebimentos && !fFam ? <div><b><CMConta valor={recebidoMes} formato={(v) => fmtBRL(v)}/></b><span>recebido em parcelas quitadas</span></div> : null}
             <div><b><CMConta valor={C.compras(doMes)} formato={(v) => Math.round(v)}/></b><span>vendas</span></div>
             <div><b><CMConta valor={new Set(doMes.map((v) => v.codigo_cliente)).size} formato={(v) => Math.round(v)}/></b><span>clientes</span></div>
             <div><b><CMConta valor={doMes.length ? vMes / C.compras(doMes) : 0} formato={(v) => fmtBRL(v)}/></b><span>venda média</span></div>
