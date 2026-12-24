@@ -173,7 +173,9 @@ function PagamentosInstaladorPage({ setRoute }) {
                   </td>
                   <td className="small" style={{ whiteSpace: 'nowrap' }}>{p.status === 'paga' ? `${fmtData(p.pago_em)}${p.pago_por ? ' · ' + p.pago_por : ''}` : '—'}</td>
                   <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
-                    {p.status === 'paga'
+                    {p.status === 'paga' && (p.contratos_instalador || {}).status === 'rescindido'
+                      ? <span className="small muted">Contrato rescindido</span>
+                      : p.status === 'paga'
                       ? <Button variant="ghost" size="sm" onClick={() => reabrir(p.id)}>Reabrir</Button>
                       : <Button variant="primary" size="sm" disabled={!p.liberada || reprovada} onClick={() => marcarPaga(p)}>
                           {aguardandoGestor ? 'Solicitar aprovação' : 'Marcar paga'}

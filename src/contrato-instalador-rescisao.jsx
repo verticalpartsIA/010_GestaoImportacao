@@ -38,9 +38,9 @@ function ModalRescisaoUnilateral({ rec, onClose, onFeito }) {
     (async () => {
       try {
         const contrato = rec.doc ? rec : await window.CIStore.getById(rec.id);
-        const parcelas = await window.ContratoInstaladorParcelasStore.listarParcelas(rec.id);
+        const { parcelas, recibos } = await window.CIRescisaoStore.lerPagamentos(rec.id);
         const opcoes = Calc.opcoesDeClausulas(contrato && contrato.doc);
-        if (vivo) setDados({ contrato, opcoes, val: Calc.valores(contrato, parcelas, opcoes) });
+        if (vivo) setDados({ contrato, opcoes, val: Calc.valores(contrato, parcelas, opcoes, recibos) });
       } catch (e) { if (vivo) setErro('Não foi possível ler o contrato: ' + (e.message || e)); }
     })();
     return () => { vivo = false; };

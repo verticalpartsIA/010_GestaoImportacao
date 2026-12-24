@@ -49,15 +49,20 @@
   const centavos = (v) => Math.round((Number(v) || 0) * 100) / 100;
 
   /* Multa só entra se o próprio contrato a prevê (percentual lido da cláusula). */
-  function valores(contrato, parcelas, opcoes) {
+  function valores(contrato, parcelas, opcoes, recibos) {
     const total = centavos(contrato && contrato.valor_total);
     const pago = centavos((parcelas || []).filter((p) => p.status === 'paga').reduce((t, p) => t + (Number(p.valor) || 0), 0));
+    /* Recibo assinado (adiantamento, ou parcela ainda não marcada como paga) também é dinheiro entregue.
+       Vai em linha separada, sem somar: a tela de pagamentos não diz quanto do adiantamento já foi abatido. */
+    const quitadas = new Set((parcelas || []).filter((p) => p.status === 'paga').map((p) => p.id));
+    const recibosAssinados = centavos((recibos || []).filter((r) => r.status === 'assinado' && !quitadas.has(r.parcela_id))
+      .reduce((t, r) => t + (Number(r.valor) || 0), 0));
     let multaPct = null;
     for (const o of (opcoes || [])) {
       const r = o.texto.match(/multa compensat[óo]ria equivalente a (\d+(?:,\d+)?)\s*%/i);
       if (r) { multaPct = Number(r[1].replace(',', '.')); break; }
     }
-    return { valorContrato: total, totalPago: pago, multaPct, multa: multaPct == null ? null : centavos(total * multaPct / 100) };
+    return { valorContrato: total, totalPago: pago, recibosAssinados, multaPct, multa: multaPct == null ? null : centavos(total * multaPct / 100) };
   }
 
   const dinheiro = (v) => 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ /g, ' ');
@@ -84,8 +89,9 @@
       : '(nenhuma cláusula marcada)'));
     p.push('3. DA RESCISÃO\nPelo presente instrumento, a NOTIFICANTE declara rescindido o contrato acima, por inadimplemento imputável à NOTIFICADA, com eficácia a partir de ' + dataBR(data) + '. A NOTIFICANTE poderá contratar terceiros para a continuidade dos serviços.');
     const v = val || {};
-    const linhas = ['Valor global do contrato: ' + dinheiro(v.valorContrato) + '.', 'Valor já pago à NOTIFICADA: ' + dinheiro(v.totalPago) + '.'];
-    if (v.totalPago > 0) linhas.push('A NOTIFICADA deverá restituir os valores recebidos que não correspondam a serviços efetivamente executados, conforme medição.');
+    const linhas = ['Valor global do contrato: ' + dinheiro(v.valorContrato) + '.', 'Parcelas pagas à NOTIFICADA: ' + dinheiro(v.totalPago) + '.'];
+    if (v.recibosAssinados > 0) linhas.push('Outros valores com recibo assinado pela NOTIFICADA (adiantamentos): ' + dinheiro(v.recibosAssinados) + '.');
+    if (v.totalPago > 0 || v.recibosAssinados > 0) linhas.push('A NOTIFICADA deverá restituir os valores recebidos que não correspondam a serviços efetivamente executados, conforme medição.');
     if (v.multa != null) linhas.push('Multa compensatória de ' + String(v.multaPct).replace('.', ',') + '% do valor do contrato: ' + dinheiro(v.multa) + ', sem prejuízo de perdas e danos comprovados.');
     p.push('4. DOS VALORES\n' + linhas.join('\n'));
     p.push('5. DAS PROVIDÊNCIAS\nA NOTIFICADA deverá, no prazo de 2 (dois) dias úteis do recebimento: entregar relatórios, registros e documentos técnicos da obra; devolver materiais, componentes, ferramentas e outros bens da NOTIFICANTE sob sua guarda; e preservar a segurança e a integridade dos equipamentos.');

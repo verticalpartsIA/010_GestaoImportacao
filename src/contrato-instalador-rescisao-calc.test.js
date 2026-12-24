@@ -31,7 +31,7 @@ test('motivo abandono marca a alínea, o item do abandono, a resolução e a mul
 test('valores: só parcela paga conta; multa vem do percentual do contrato', () => {
   const o = C.opcoesDeClausulas(doc);
   const v = C.valores({ valor_total: 10000 }, [{ status: 'paga', valor: 3000 }, { status: 'pendente', valor: 7000 }], o);
-  assert.deepStrictEqual(v, { valorContrato: 10000, totalPago: 3000, multaPct: 20, multa: 2000 });
+  assert.deepStrictEqual(v, { valorContrato: 10000, totalPago: 3000, recibosAssinados: 0, multaPct: 20, multa: 2000 });
   assert.strictEqual(C.valores({ valor_total: 10000 }, [], []).multa, null);
 });
 
@@ -42,4 +42,18 @@ test('minuta traz partes, motivo, cláusulas marcadas, valores e a data sem perd
   for (const s of ['MONTADOR X', 'VPNI-1', 'Abandono da obra', 'Não compareceu.', 'Item 9.2:', 'R$ 2.000,00', '24/12/2026']) assert.ok(t.includes(s), s);
   assert.ok(!t.includes('Item 9.5'));
   assert.ok(!t.includes('restituir'));
+});
+
+test('adiantamento com recibo assinado aparece e pede restituição, sem contar duas vezes a parcela paga', () => {
+  const o = C.opcoesDeClausulas(doc);
+  const v = C.valores({ valor_total: 10000 }, [{ id: 'p1', status: 'paga', valor: 1000 }], o, [
+    { status: 'assinado', tipo: 'adiantamento', valor: 500 },
+    { status: 'assinado', tipo: 'parcela', parcela_id: 'p1', valor: 1000 },
+    { status: 'pendente', tipo: 'adiantamento', valor: 900 },
+  ]);
+  assert.strictEqual(v.totalPago, 1000);
+  assert.strictEqual(v.recibosAssinados, 500);
+  const t = C.minuta({ contrato: {}, doc, motivoId: 'abandono', descricao: 'x', refs: [], opcoes: o,
+    val: C.valores({ valor_total: 10000 }, [], o, [{ status: 'assinado', valor: 500 }]), data: '2026-12-24' });
+  assert.ok(t.includes('(adiantamentos): R$ 500,00') && t.includes('restituir'));
 });

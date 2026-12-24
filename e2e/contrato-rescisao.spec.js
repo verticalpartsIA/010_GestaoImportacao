@@ -19,6 +19,7 @@ const contrato = {
 };
 
 async function simular(page, linha, rescisao) {
+  await page.route('**/rest/v1/rpc/vp_pode_valores', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: 'true' }));
   await page.route('**/rest/v1/contratos_instalador?**', (r) => {
     const um = (r.request().headers().accept || '').includes('vnd.pgrst.object');
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(um ? linha : [linha]) });
@@ -83,4 +84,13 @@ test('contrato rescindido baixa a notificação e registra o envio', async ({ pa
   await expect.poll(() => envio && envio.p_canal).toBe('whatsapp');
   await expect(page.getByText(/24\/12\/2026|WhatsApp · dev@localhost/).first()).toBeVisible();
   await expect(page.getByText('Notificação ainda não enviada.')).toBeHidden();
+});
+
+test('sem acesso aos valores de pagamento não deixa emitir', async ({ page }) => {
+  await simular(page, contrato);
+  await page.route('**/rest/v1/rpc/vp_pode_valores', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: 'false' }));
+  await abrirPainel(page);
+  await page.getByRole('button', { name: 'Gerar Rescisão Unilateral' }).click();
+  await expect(page.locator('.ci-modal')).toContainText('não tem acesso aos valores');
+  await expect(page.locator('.ci-modal').getByRole('button', { name: 'Rescindir o contrato' })).toBeDisabled();
 });
