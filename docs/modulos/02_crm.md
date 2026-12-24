@@ -377,6 +377,7 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 **Pendências.**
 - Proposta aprovada depois, sem data de liberação escrita, conta no dia da inclusão, não no da aprovação.
+- Continuação da leitura agendada quando passa do tempo (revisão do PR 1526): está no repositório; **falta publicar a função** (exige "Confirmo").
 - Regra do envio parcial no ar e conferida no banco (24/12/2026): nenhum número com duas datas; 30039 inteiro em 25/09; dezembro passou de R$ 3.435.960,10 para R$ 3.383.420,10.
 - Publicar a tela (PR e merge); conceder a alçada a gestores sem nível Gestor; receber as metas; tutorial.
 

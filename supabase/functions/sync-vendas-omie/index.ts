@@ -2,6 +2,7 @@
    Tela CRM › Vendas e Metas. Nada é escrito no Omie.
    Body: { de?: "AAAA-MM-DD" (padrão: 3 dias atrás), pagina?: número }. Lê os pedidos ALTERADOS desde `de`.
    Responde `proximaPagina` quando o tempo acaba antes do fim: chame de novo com ela.
+   Sem `de` (leitura agendada), a própria função chama a página seguinte: o cron não lê a resposta.
    Sem supabase-js (import remoto já derrubou produção): PostgREST via fetch. */
 import { datasDaVenda, montarVenda } from "./regras.mjs";
 
@@ -190,10 +191,19 @@ Deno.serve(async (req) => {
       const p = await omie("geral/produtos", "ConsultarProduto", { codigo_produto: id });
       await pgUpsert("crm_produtos", [{ codigo_produto: id, familia: String(p.descricao_familia || "").trim() || null }], "codigo_produto");
     });
-    await pgUpsert("crm_sync", [{ id: 1, atualizado_em: new Date().toISOString() }], "id");
+    const proximaPagina = pagina <= total ? pagina : null;
+    // "Atualizado em" só muda quando a leitura chega ao fim.
+    if (!proximaPagina) await pgUpsert("crm_sync", [{ id: 1, atualizado_em: new Date().toISOString() }], "id");
+    else if (!corpo.de && proximaPagina <= 100) {
+      (globalThis as any).EdgeRuntime?.waitUntil(fetch(`${SUPABASE_URL}/functions/v1/sync-vendas-omie`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: req.headers.get("apikey") || "", Authorization: req.headers.get("authorization") || "" },
+        body: JSON.stringify({ pagina: proximaPagina }),
+      }).catch((e) => console.error("[sync-vendas-omie] continuação falhou", e)));
+    }
 
     return json({
-      lidos, vendas, proximaPagina: pagina <= total ? pagina : null,
+      lidos, vendas, proximaPagina,
       pendentes: { clientes: clientesPendentes, produtos: produtosPendentes }, erros: erros.slice(0, 5),
     });
   } catch (e) {
