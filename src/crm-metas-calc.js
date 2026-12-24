@@ -17,6 +17,10 @@
     return 'Elevador';
   }
 
+  /* O Omie devolve nomes com código de HTML ("A &amp; B"). */
+  const ENTIDADES = { '&amp;': '&', '&quot;': '"', '&lt;': '<', '&gt;': '>', '&#39;': "'" };
+  const nomeLimpo = (s) => String(s || '').replace(/&(amp|quot|lt|gt|#39);/g, (e) => ENTIDADES[e]);
+
   const valida = (v) => v.etapa !== '00' && !v.cancelado && !v.devolvido && !v.pendente;
   const soma = (l, f) => Math.round(l.reduce((s, x) => s + (Number(f ? f(x) : x.valor_total) || 0), 0) * 100) / 100;
 
@@ -87,7 +91,7 @@
     return '"' + s.replace(/"/g, '""') + '"';
   }).join(';')).join('\r\n');
 
-  const api = { GRUPOS, grupoFamilia, valida, soma, periodo, entre, diaUtilAnterior, diasUteis, mesAnterior, variacao, acumulado, ranking, compras, csv };
+  const api = { GRUPOS, nomeLimpo, grupoFamilia, valida, soma, periodo, entre, diaUtilAnterior, diasUteis, mesAnterior, variacao, acumulado, ranking, compras, csv };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmMetasCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

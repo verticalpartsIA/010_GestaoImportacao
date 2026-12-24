@@ -42,3 +42,8 @@ test('ranking soma por chave e proposta parcial conta como uma compra', () => {
   assert.deepStrictEqual(C.acumulado(vendas, '2026-12-02').map((x) => x.total), [10.1, 80.3]);
   assert.strictEqual(C.variacao(50, 0), null);
 });
+
+test('nome que vem do Omie com código de HTML volta ao normal', () => {
+  assert.strictEqual(C.nomeLimpo('A &amp; B &quot;C&quot;'), 'A & B "C"');
+  assert.strictEqual(C.nomeLimpo(null), '');
+});
