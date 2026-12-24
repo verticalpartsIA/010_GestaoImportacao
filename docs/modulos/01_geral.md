@@ -666,6 +666,8 @@ Achados, **sem correção** (todos registrados por sessões anteriores, nada nov
 
 Ninguém aqui escreve nas tabelas dos outros por atalho: o contato é por evento, alerta, decisão ou e-mail.
 
+- **Contrato importado e evento equivalente (24/12/2026, Conferido em teste de unidade).** Em cotação com contrato assinado fora e importado, `garantirNo` não cria etapas anteriores retroativas (6, 6.3.12). O evento `DESENHO_EXTERNO_APROVADO` vale, para o motor, como `PROJETO_INSTALACAO_ASSINADO` (mapa `EQUIVALE`).
+
 ### PC-2 Trilha de eventos e motor de etapas
 - **Tela de origem → `EventosFluxo.registrar({ evento, numeroCotacao, alvoLabel, alvoId, detalhe })`** (`src/eventos-fluxo-store.js`, 65 eventos definidos, cada um com módulo, rótulo e papel). Grava em `eventos_fluxo` (506 linhas em 31/10/2026) e **depois** chama `GatilhosEngine.onEvento`. Evento desconhecido só gera aviso no console e não grava. Falha ao gravar não derruba a ação da tela.
 - O motor (1.4) usa `NODES` como a **fonte viva** da cadeia: quem nasce e fecha em cada evento. Acrescentar uma etapa = `NODES` + `SLA_HORAS` (se tiver prazo) + `FASE_POR_NODE` do Dashboard (1.1). Os eventos de instalação também liberam parcela de pagamento ao instalador (Trilha B).
