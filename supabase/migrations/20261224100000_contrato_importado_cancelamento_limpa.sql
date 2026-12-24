@@ -1,5 +1,5 @@
 -- Importar contrato assinado — o cancelamento não deixa pendências (achados do piloto de 23/12/2026).
--- NÃO APLICADA: só entra em produção depois do "Confirmo" do Gelson.
+-- APLICADA em produção em 24/12/2026 (UTC) com o "Confirmo" do Gelson (registro 20261224030913).
 --   * encerra as etapas abertas em Prazos & Pendências;
 --   * resolve os avisos, reprova o Aval Financeiro e tira a vigência da proposta legada.
 
