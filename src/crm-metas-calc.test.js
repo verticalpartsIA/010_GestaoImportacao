@@ -1,0 +1,44 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const C = require('./crm-metas-calc.js');
+
+test('família do Omie cai no grupo de meta do procedimento', () => {
+  const casos = {
+    'ELEVADORES/PEÇAS/COMPONENTES': 'Elevador', 'PENTES': 'Elevador', 'EQP/ELEVADORES CARGA': 'Elevador',
+    'EQP/ESCADA': 'Escada/Esteira', 'MODERNIZAÇÃO EQP/ESTEIRA': 'Escada/Esteira', 'CORRIMÃOS': 'Corrimão',
+    'EIXOS MOTRIZ/CORRIMÃO E PARTES': 'Elevador', 'CORRENTES DE DEGRAUS/PALLETS': 'Cor. de Degrau', 'DEGRAUS': 'Cor. de Degrau',
+    'INOVANCE/CABOS': 'Inovance', 'ELEVADORES/MÁQUINAS': 'Máquinas', 'CORREIAS': 'Outros', 'EPI': 'Outros', '': 'Outros',
+  };
+  for (const [familia, grupo] of Object.entries(casos)) assert.strictEqual(C.grupoFamilia(familia), grupo, familia);
+});
+
+test('proposta, cancelada, devolvida e pendente não contam', () => {
+  const base = { etapa: '20', cancelado: false, devolvido: false, pendente: false };
+  assert.strictEqual(C.valida(base), true);
+  for (const extra of [{ etapa: '00' }, { cancelado: true }, { devolvido: true }, { pendente: true }]) {
+    assert.strictEqual(C.valida({ ...base, ...extra }), false);
+  }
+});
+
+test('períodos: semana começa na segunda e mês anterior respeita o fim do mês', () => {
+  assert.deepStrictEqual(C.periodo('2026-12-24', 'semana'), ['2026-12-21', '2026-12-24']);
+  assert.deepStrictEqual(C.periodo('2026-12-27', 'semana'), ['2026-12-21', '2026-12-27']);
+  assert.deepStrictEqual(C.mesAnterior('2027-03-31'), ['2027-02-01', '2027-02-28']);
+  assert.deepStrictEqual(C.mesAnterior('2027-01-10'), ['2026-12-01', '2026-12-10']);
+  assert.strictEqual(C.diaUtilAnterior('2026-12-21'), '2026-12-18');
+  assert.deepStrictEqual(C.diasUteis('2026-12-04'), { total: 23, passados: 4 });
+});
+
+test('ranking soma por chave e proposta parcial conta como uma compra', () => {
+  const vendas = [
+    { numero_pedido: '1', cli: 'a', valor_total: 10.1, data_venda: '2026-12-01' },
+    { numero_pedido: '1', cli: 'a', valor_total: 20.2, data_venda: '2026-12-02' },
+    { numero_pedido: '2', cli: 'b', valor_total: 50, data_venda: '2026-12-02' },
+  ];
+  const r = C.ranking(vendas, (v) => v.cli);
+  assert.deepStrictEqual(r.map((x) => x.chave), ['b', 'a']);
+  assert.strictEqual(C.soma(vendas), 80.3);
+  assert.strictEqual(C.compras(vendas), 2);
+  assert.deepStrictEqual(C.acumulado(vendas, '2026-12-02').map((x) => x.total), [10.1, 80.3]);
+  assert.strictEqual(C.variacao(50, 0), null);
+});

@@ -1,0 +1,34 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const carregar = () => import(pathToFileURL(path.join(__dirname, '../supabase/functions/sync-vendas-omie/regras.mjs')).href);
+
+test('dia da venda é a data de liberação escrita na observação', async () => {
+  const { dataLiberacao } = await carregar();
+  assert.strictEqual(dataLiberacao('ALMOX: separado 04/12/26|03/12/2026 - Fulano - Liberação de proposta', '2026-12-24'), '2026-12-03');
+  assert.strictEqual(dataLiberacao('Liberação em 30/12', '2027-01-05'), '2026-12-30');
+  assert.strictEqual(dataLiberacao('Liberação em 31/02/2026', '2026-12-24'), null);
+  assert.strictEqual(dataLiberacao('sem data aqui', '2026-12-24'), null);
+});
+
+test('registro do Omie vira venda com o total dos itens que têm quantidade', async () => {
+  const { montarVenda } = await carregar();
+  const pedido = {
+    cabecalho: { codigo_pedido: 1, numero_pedido: '100', etapa: '70', codigo_cliente: 9 },
+    infoCadastro: { dFat: '09/12/2026', cancelado: 'N' },
+    informacoes_adicionais: { codVend: 7 },
+    det: [
+      { produto: { codigo: 'X', quantidade: 2, valor_total: 10.5, codigo_produto: 3 } },
+      { produto: { codigo: 'Y', quantidade: 0, valor_total: 99 } },
+    ],
+  };
+  const { venda, itens } = montarVenda(pedido, null, '2026-12-24');
+  assert.strictEqual(venda.valor_total, 10.5);
+  assert.strictEqual(venda.data_venda, '2026-12-09');
+  assert.strictEqual(itens.length, 1);
+  // Já gravada: a data não muda só porque o pedido foi alterado.
+  const depois = montarVenda(pedido, { data_venda: '2026-12-01', data_origem: 'omie' }, '2026-12-24');
+  assert.strictEqual(depois.venda.data_venda, '2026-12-01');
+});

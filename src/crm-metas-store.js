@@ -1,0 +1,76 @@
+/* CRM › Vendas e Metas — leitura do cache de vendas e gravação das metas (window.CrmMetasStore). */
+(function () {
+  const sb = () => window.__VP_SB && window.__VP_SB.sb;
+  const erro = (r) => { if (r.error) throw new Error(r.error.message); return r.data; };
+
+  async function todas(montar) {
+    const out = [];
+    for (let de = 0; ; de += 1000) {
+      const l = erro(await montar().range(de, de + 999)) || [];
+      out.push(...l);
+      if (l.length < 1000) return out;
+    }
+  }
+  const emLotes = async (ids, buscar) => {
+    const out = [];
+    for (let i = 0; i < ids.length; i += 300) out.push(...await buscar(ids.slice(i, i + 300)));
+    return out;
+  };
+
+  async function podeVer() {
+    const r = await sb().rpc('crm_metas_pode');
+    /* Função ainda não aplicada no banco: a tela avisa em vez de dizer "sem acesso". */
+    if (r.error) throw new Error(r.error.message);
+    return !!r.data;
+  }
+
+  /* Vendas do mês anterior e do atual, com itens, cadastros e metas do mês. */
+  async function carregar(hoje) {
+    const c = sb();
+    const inicio = window.CrmMetasCalc.mesAnterior(hoje)[0];
+    const ano = Number(hoje.slice(0, 4)), mes = Number(hoje.slice(5, 7));
+    const vendas = await todas(() => c.from('crm_vendas').select('*').gte('data_venda', inicio).order('codigo_pedido'));
+    const itens = await emLotes(vendas.map((v) => v.codigo_pedido), (ids) =>
+      todas(() => c.from('crm_venda_itens').select('*').in('codigo_pedido', ids).order('codigo_pedido').order('seq')));
+    const [clientes, produtos, vendedores, metas, colaboradores, sync] = await Promise.all([
+      todas(() => c.from('crm_clientes').select('*').order('codigo')),
+      todas(() => c.from('crm_produtos').select('*').order('codigo_produto')),
+      todas(() => c.from('crm_vendedores').select('*').order('codigo')),
+      todas(() => c.from('crm_metas').select('tipo,chave,valor').eq('ano', ano).eq('mes', mes).order('tipo').order('chave')),
+      todas(() => c.from('colaboradores_vpsistema').select('nome,email,avatar_url').order('nome')),
+      todas(() => c.from('crm_sync').select('atualizado_em').order('id')),
+    ]);
+    return { vendas, itens, clientes, produtos, vendedores, metas, colaboradores, atualizadoEm: sync[0] ? sync[0].atualizado_em : null };
+  }
+
+  async function salvarMetas(ano, mes, linhas) {
+    erro(await sb().from('crm_metas').upsert(
+      linhas.map((l) => ({ ano, mes, tipo: l.tipo, chave: l.chave, valor: l.valor, atualizado_em: new Date().toISOString() })),
+      { onConflict: 'ano,mes,tipo,chave' }));
+    window.VPLog?.registrar({ modulo: 'CRM', acao: 'Alterou metas de vendas', detalhe: { ano, mes } });
+  }
+
+  async function marcarPendente(venda, pendente) {
+    const data = erro(await sb().from('crm_vendas').update({ pendente }).eq('codigo_pedido', venda.codigo_pedido).select('codigo_pedido'));
+    if (!data || !data.length) throw new Error('Nada foi alterado (sem permissão).');
+    window.VPLog?.registrar({
+      modulo: 'CRM', acao: pendente ? 'Marcou venda como pendente' : 'Liberou venda pendente',
+      alvo: venda.numero_pedido, alvo_id: String(venda.codigo_pedido),
+    });
+  }
+
+  /* Lê no Omie os pedidos alterados desde `de`, seguindo as páginas. */
+  async function sincronizar(de) {
+    let pagina = 1, vendas = 0;
+    for (let i = 0; i < 40 && pagina; i++) {
+      const { data, error } = await sb().functions.invoke('sync-vendas-omie', { body: { de, pagina } });
+      if (error) throw new Error(error.message);
+      if (data && data.error) throw new Error(data.error);
+      vendas += data.vendas || 0;
+      pagina = data.proximaPagina;
+    }
+    return { vendas, incompleto: !!pagina };
+  }
+
+  window.CrmMetasStore = { podeVer, carregar, salvarMetas, marcarPendente, sincronizar };
+})();
