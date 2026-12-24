@@ -1115,6 +1115,14 @@ function CISendModalLegacy({ record, onClose, onSent }) {
       }
       setAval(null);
     }
+    /* Nº de série já com outro instalador: confere ANTES, para não mandar e-mail com um link que o banco não deixaria valer. */
+    const completo = record.form_state ? record : await window.CIStore.getById(record.id);
+    const ocupado = (await window.CIStore.conflitosSerie(completo && completo.form_state))[0];
+    if (ocupado) {
+      const motivo = 'Nº de série ' + ocupado.chave + ' já está com ' + (ocupado.instalador || 'outro instalador') + ' no contrato ' + ocupado.numero_documento + '. Encerre aquele contrato antes de enviar.';
+      window.toast ? window.toast(motivo, 'error') : alert(motivo);
+      return;
+    }
     setSending(true);
     try {
       /* 30/09 — e-mail: só registra "enviado" DEPOIS de o send-email
