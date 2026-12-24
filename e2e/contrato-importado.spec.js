@@ -59,3 +59,36 @@ test('importa um contrato assinado e envia os dados conferidos', async ({ page }
   await expect(modal).toBeHidden();
   expect(erros).toEqual([]);
 });
+
+test('Copiloto preenche e clica só no que a tela permite', async ({ page }) => {
+  let pedido = null;
+  let resposta = () => [];
+  await page.route('**/copiloto.vpsistema.com/**', (r) => {
+    pedido = r.request().postDataJSON();
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ reply: 'ok', fills: resposta(pedido.page.fields) }) });
+  });
+  await page.goto('/juridico/juridico/importar?dev=admin');
+  const modal = page.locator('.modal');
+  await expect(modal).toContainText('Copiloto nesta tela', { timeout: 45_000 });
+  await page.evaluate(() => { window.VpAuth.getAccessToken = async () => 'teste'; });
+  await page.locator('.vpc-bubble').click();
+  const pedir = async (texto) => {
+    await page.locator('.vpc-input').fill(texto);
+    await page.locator('.vpc-send').click();
+    await page.locator('.vpc-confirm').getByRole('button', { name: 'Aplicar' }).click();
+  };
+  const idx = (campos, trecho) => campos.find((c) => c.label.includes(trecho)).idx;
+
+  resposta = (c) => [{ idx: idx(c, 'Desenho / Projeto'), value: 'mesmo_pdf' }, { idx: idx(c, 'Botão "Avançar"'), value: true }];
+  await pedir('preencha e avance');
+  const rotulos = () => pedido.page.fields.map((c) => c.label);
+  expect(rotulos().filter((l) => l.startsWith('ARQUIVO')).length).toBe(2);
+  expect(rotulos().join()).not.toMatch(/Confirmar importação|Cancelar/);
+  await expect(modal).toContainText(/Nº original do contrato/i);
+
+  resposta = (c) => [{ idx: idx(c, 'Parcela 1: valor'), value: '10,00' }, { idx: idx(c, 'Botão "+ Parcela"'), value: true }];
+  await pedir('mais uma parcela');
+  await expect(modal.getByPlaceholder('Valor', { exact: true })).toHaveCount(2);
+  await expect(modal.getByPlaceholder('Valor', { exact: true }).first()).toHaveValue('10,00');
+});

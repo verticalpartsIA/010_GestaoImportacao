@@ -66,6 +66,9 @@ function vpcRawLabelText(el) {
 }
 
 function vpcLabelFor(el) {
+  /* rótulo declarado pela tela (campos sem <label> próprio, ex.: linhas de parcela) */
+  const dito = el.getAttribute('data-vpc-rotulo');
+  if (dito) return dito;
   const raw = vpcRawLabelText(el);
   if (raw) return vpcClean(raw);
   const aria = el.getAttribute('aria-label');
@@ -108,6 +111,19 @@ function vpcScanPage() {
     };
     if (isSelect) f.options = Array.from(el.options).map(o => o.value).filter(v => v !== '');
     fields.push(f);
+    els.push(el);
+    i++;
+  });
+  /* Só nas telas que declaram (opt-in): botões que o Copiloto pode clicar e arquivos que só o usuário anexa.
+     Botão = caixa de marcar para a IA; o clique só acontece depois do "Aplicar". O que não é declarado, ele não clica. */
+  const visivel = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+  main.querySelectorAll('[data-vpc-botao], input[data-vpc-arquivo]').forEach((el) => {
+    if (!visivel(el) || el.disabled) return;
+    const botao = el.getAttribute('data-vpc-botao');
+    fields.push(botao
+      ? { idx: i, label: `Botão "${botao}" (marque true para clicar)`, type: 'checkbox', value: false, required: false }
+      : { idx: i, label: `ARQUIVO "${el.getAttribute('data-vpc-arquivo')}": só o usuário anexa; nunca preencher. Se pedirem, diga que esse passo é dele`,
+          type: 'text', value: el.files && el.files[0] ? el.files[0].name : 'nenhum arquivo anexado', required: false });
     els.push(el);
     i++;
   });
@@ -222,11 +238,16 @@ function vpcSetValue(el, value) {
   el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+const vpcMarcado = (v) => v === true || v === 'true' || v === 1 || v === '1';
+
 function vpcApplyFills(fills, els) {
   let n = 0;
+  let clicar = null;
   for (const f of fills) {
     const el = els[f.idx];
-    if (!el) continue;
+    if (!el || el.type === 'file') continue;
+    // botão: um clique por vez e só depois dos campos (a tela muda com o clique)
+    if (el.hasAttribute('data-vpc-botao')) { if (!clicar && vpcMarcado(f.value)) clicar = el; continue; }
     let v = f.value;
     if (el.tagName === 'SELECT') {
       const opts = Array.from(el.options);
@@ -257,6 +278,7 @@ function vpcApplyFills(fills, els) {
     } catch (e) {}
     n++;
   }
+  if (clicar && clicar.isConnected && !clicar.disabled) { clicar.click(); n++; }
   return n;
 }
 
@@ -579,7 +601,7 @@ function VpCopiloto({ route, role }) {
             {m.content && <div className="vpc-bubble-text">{m.content}</div>}
 
             {m.filled > 0 && (
-              <div className="vpc-note vpc-note--ok">✓ Preenchi {m.filled} {m.filled === 1 ? 'campo' : 'campos'} na tela.</div>
+              <div className="vpc-note vpc-note--ok">✓ Apliquei {m.filled} {m.filled === 1 ? 'alteração' : 'alterações'} na tela.</div>
             )}
 
             {m.questions && m.questions.length > 0 && (
@@ -627,7 +649,7 @@ function VpCopiloto({ route, role }) {
           </div>
           <ul className="vpc-confirm-list">
             {pendingFill.preview.map((p, i) => (
-              <li key={i}><b>{p.label}</b>: {String(p.value).trim() ? String(p.value).slice(0, 60) : '(vazio)'}</li>
+              <li key={i}><b>{p.label.replace(' (marque true para clicar)', '')}</b>: {p.label.startsWith('Botão "') ? (vpcMarcado(p.value) ? 'clicar' : 'não clicar') : String(p.value).trim() ? String(p.value).slice(0, 60) : '(vazio)'}</li>
             ))}
           </ul>
           <div className="vpc-confirm-actions">

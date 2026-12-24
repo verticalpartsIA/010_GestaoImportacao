@@ -378,7 +378,7 @@ function JuridicoPage({ setRoute, setSubsel }) {
           <p className="page-head__sub">Minuta contratual, preenchimento, redação de páginas confidenciais e envio para assinatura digital.</p>
         </div>
         <div className="page-head__r">
-          <Button variant="outline" icon="upload" disabled={!podeImportar} onClick={() => setRotaImport('importar')}
+          <Button variant="outline" icon="upload" data-vpc-botao="Importar contrato assinado" disabled={!podeImportar} onClick={() => setRotaImport('importar')}
             title={podeImportar ? 'Contrato já assinado fora do sistema' : 'Precisa da permissão "Importar contrato assinado"'}>Importar contrato assinado</Button>
           <Button variant="primary" icon="plus" onClick={() => setShowNovo(true)}>Novo contrato</Button>
         </div>

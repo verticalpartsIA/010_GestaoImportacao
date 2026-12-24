@@ -102,12 +102,12 @@ function ContratoImportadoModal({ onClose, onImported }) {
 
   const arquivo = (label, campo) => (
     <CimCampo label={label}>
-      <input className="input" type="file" accept="application/pdf,.pdf" onChange={(e) => set(campo, e.target.files[0] || null)}/>
+      <input className="input" type="file" data-vpc-arquivo={label} accept="application/pdf,.pdf" onChange={(e) => set(campo, e.target.files[0] || null)}/>
       {f[campo] && <span className="small muted">{f[campo].name}</span>}
     </CimCampo>
   );
-  const escolha = (valor, onChange, opcoes) => (
-    <select className="input" value={valor || ''} onChange={(e) => onChange(e.target.value)}>
+  const escolha = (valor, onChange, opcoes, rotulo) => (
+    <select className="input" data-vpc-rotulo={rotulo} value={valor || ''} onChange={(e) => onChange(e.target.value)}>
       <option value="">Escolha…</option>
       {Object.entries(opcoes).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
     </select>
@@ -122,14 +122,19 @@ function ContratoImportadoModal({ onClose, onImported }) {
   return (
     <Modal title="Importar contrato assinado" width={passo === 1 ? 1180 : 760} onClose={fechar} footer={
       <div className="row sb" style={{ width: '100%' }}>
-        <Button variant="ghost" onClick={passo ? () => setPasso(passo - 1) : fechar} disabled={salvando}>{passo ? 'Voltar' : 'Cancelar'}</Button>
+        <Button variant="ghost" data-vpc-botao={passo ? 'Voltar' : undefined} onClick={passo ? () => setPasso(passo - 1) : fechar} disabled={salvando}>{passo ? 'Voltar' : 'Cancelar'}</Button>
         {passo < 3
-          ? <Button variant="primary" iconRight="arrowRight" onClick={() => setPasso(passo + 1)}>Avançar</Button>
+          ? <Button variant="primary" data-vpc-botao="Avançar" iconRight="arrowRight" onClick={() => setPasso(passo + 1)}>Avançar</Button>
           : <Button variant="primary" icon="check" onClick={confirmar} disabled={salvando || erros.length > 0}>{salvando ? 'Importando…' : 'Confirmar importação'}</Button>}
       </div>
     }>
       <div className="row gap-2" style={{ marginBottom: 14, flexWrap: 'wrap' }}>
         {CIM_PASSOS.map((p, i) => <Badge key={p} variant={i === passo ? 'warning' : 'neutral'} onClick={() => setPasso(i)}>{i + 1}. {p}</Badge>)}
+      </div>
+
+      <div className="small muted" style={{ marginBottom: 10 }}>
+        Copiloto nesta tela: pode preencher os campos e clicar em Avançar, Voltar, + Equipamento e + Parcela, sempre com o seu "Aplicar".
+        Não anexa arquivo (esse passo é seu) e não confirma, cancela nem remove nada.
       </div>
 
       {passo === 0 && (
@@ -181,14 +186,14 @@ function ContratoImportadoModal({ onClose, onImported }) {
             {f.equipamentos.map((e, i) => (
               <div key={i} className="card stack" style={{ padding: 8, gap: 6 }}>
                 <div className="row gap-2">
-                  {escolha(e.tipo, (v) => setLinha('equipamentos', i, 'tipo', v), CIM_TIPOS)}
-                  <input className="input" style={{ width: 90 }} value={e.quantidade} placeholder="Qtd." onChange={(ev) => setLinha('equipamentos', i, 'quantidade', ev.target.value)}/>
+                  {escolha(e.tipo, (v) => setLinha('equipamentos', i, 'tipo', v), CIM_TIPOS, `Equipamento ${i + 1}: tipo`)}
+                  <input className="input" style={{ width: 90 }} value={e.quantidade} placeholder="Qtd." data-vpc-rotulo={`Equipamento ${i + 1}: quantidade`} onChange={(ev) => setLinha('equipamentos', i, 'quantidade', ev.target.value)}/>
                   {f.equipamentos.length > 1 && <Button variant="ghost" size="sm" onClick={() => tirar('equipamentos', i)}>Remover</Button>}
                 </div>
-                <textarea className="input" rows={2} value={e.descricao} placeholder="Descrição da cláusula de objeto (capacidade, paradas, modelo…)" onChange={(ev) => setLinha('equipamentos', i, 'descricao', ev.target.value)}/>
+                <textarea className="input" rows={2} value={e.descricao} data-vpc-rotulo={`Equipamento ${i + 1}: descrição`} placeholder="Descrição da cláusula de objeto (capacidade, paradas, modelo…)" onChange={(ev) => setLinha('equipamentos', i, 'descricao', ev.target.value)}/>
               </div>
             ))}
-            <Button variant="outline" size="sm" icon="plus" onClick={() => set('equipamentos', [...f.equipamentos, { tipo: 'elevador', quantidade: '1', descricao: '' }])}>Equipamento</Button>
+            <Button variant="outline" size="sm" icon="plus" data-vpc-botao="+ Equipamento" onClick={() => set('equipamentos', [...f.equipamentos, { tipo: 'elevador', quantidade: '1', descricao: '' }])}>Equipamento</Button>
 
             <CimTexto label="Endereço completo de entrega" value={f.obraEndereco} onChange={(v) => set('obraEndereco', v)}/>
             <CimTexto label="Nome do empreendimento (opcional)" value={f.obraNome} onChange={(v) => set('obraNome', v)}/>
@@ -196,13 +201,13 @@ function ContratoImportadoModal({ onClose, onImported }) {
             <span className="up-eyebrow muted">Parcelas · soma {fmtBRL(C.somaParcelas(f.parcelas))}</span>
             {f.parcelas.map((p, i) => (
               <div key={i} className="row gap-2">
-                <input className="input" style={{ flex: 2 }} value={p.quando} placeholder="Vencimento ou evento" onChange={(e) => setLinha('parcelas', i, 'quando', e.target.value)}/>
-                <input className="input" style={{ width: 70 }} value={p.percentual} placeholder="%" onChange={(e) => setLinha('parcelas', i, 'percentual', e.target.value)}/>
-                <input className="input" style={{ flex: 1 }} value={p.valor} placeholder="Valor" onChange={(e) => setLinha('parcelas', i, 'valor', e.target.value)}/>
+                <input className="input" style={{ flex: 2 }} value={p.quando} data-vpc-rotulo={`Parcela ${i + 1}: vencimento ou evento`} placeholder="Vencimento ou evento" onChange={(e) => setLinha('parcelas', i, 'quando', e.target.value)}/>
+                <input className="input" style={{ width: 70 }} value={p.percentual} data-vpc-rotulo={`Parcela ${i + 1}: percentual`} placeholder="%" onChange={(e) => setLinha('parcelas', i, 'percentual', e.target.value)}/>
+                <input className="input" style={{ flex: 1 }} value={p.valor} data-vpc-rotulo={`Parcela ${i + 1}: valor em reais`} placeholder="Valor" onChange={(e) => setLinha('parcelas', i, 'valor', e.target.value)}/>
                 {f.parcelas.length > 1 && <Button variant="ghost" size="sm" onClick={() => tirar('parcelas', i)}>×</Button>}
               </div>
             ))}
-            <Button variant="outline" size="sm" icon="plus" onClick={() => set('parcelas', [...f.parcelas, { quando: '', percentual: '', valor: '' }])}>Parcela</Button>
+            <Button variant="outline" size="sm" icon="plus" data-vpc-botao="+ Parcela" onClick={() => set('parcelas', [...f.parcelas, { quando: '', percentual: '', valor: '' }])}>Parcela</Button>
             {f.valorTotal && !C.parcelasFecham(f.parcelas, f.valorTotal) && (
               <CimTexto label="Por que a soma difere do total" value={f.justificativaParcelas} onChange={(v) => set('justificativaParcelas', v)}/>
             )}
