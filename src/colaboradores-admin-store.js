@@ -169,6 +169,7 @@
     ]},
     { grupo: 'Comercial', itens: [
       { modulo: 'leads', label: 'Leads' },
+      { modulo: 'crm-metas', label: 'Vendas e Metas' },
       { modulo: 'formularios', label: 'Formulários', capacidades: [
         ...ACOES_PADRAO,
         /* 02/10/2026: sem esta alçada o vendedor só vê/edita as cotações que ELE criou
@@ -356,7 +357,7 @@
      propósito — poder de dar poder a terceiros nunca vem de tabela. */
   const MODULOS_POR_GRUPO_SIDEBAR = {
     'Geral': ['dashboard', 'notificacoes', 'decisoes', 'financeiro'],
-    'CRM': ['leads'],
+    'CRM': ['leads', 'crm-metas'],
     'Cadastros Mestres': ['cadastro-clientes', 'cadastro-fornecedores', 'cadastro-materias-primas', 'cadastro-produtos'],
     'Comercial | Pré-venda': ['formularios', 'controle-cotacoes', 'cotacoes-fornecedor', 'propostas', 'contratos-sociais'],
     'Financeiro & Preços': ['cadastro-custos', 'precificacao', 'aval-financeiro', 'emissao-nf', 'boletos-avisos'],

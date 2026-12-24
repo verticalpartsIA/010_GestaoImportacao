@@ -21,6 +21,7 @@
    &nbsp;&nbsp;&nbsp;2.4.1 O que é · 2.4.2 Rota e arquivos · 2.4.3 Perfil e acesso · 2.4.4 O que a tela mostra · 2.4.5 Botões e controles · 2.4.6 Comportamento · 2.4.7 Dados (lê/grava) · 2.4.8 Regras e armadilhas · 2.4.9 Testes · 2.4.10 Pendências e decisões · 2.4.11 Histórico
    2.5 Análise
    &nbsp;&nbsp;&nbsp;2.5.1 O que é · 2.5.2 Rota e arquivos · 2.5.3 Perfil e acesso · 2.5.4 O que a tela mostra · 2.5.5 Botões e controles · 2.5.6 Comportamento · 2.5.7 Dados (lê/grava) · 2.5.8 Regras e armadilhas · 2.5.9 Testes · 2.5.10 Pendências e decisões · 2.5.11 Histórico
+   2.6 Vendas e Metas (banco no ar, tela ainda não publicada)
    Parte comum do CRM (sem número de tela)
    &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Captura de leads (site e formulário público) · PC-3 Convertido → Cliente (todos os caminhos) · PC-4 Consulta do CNPJ/CPF no Omie e a coluna "Está no Omie desde" · PC-5 As duas leituras de leads · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos e rotinas · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
 3. Cadastros Mestres → `03_cadastros_mestres.md`
@@ -347,6 +348,38 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 ### 2.5.11 Histórico (só o que ainda ensina)
 - **26/09/2026:** tela criada (funil próprio, sem relatórios de marketing digital).
 - **31/10/2026 (#1203):** linha "Outros (status antigo)" no funil, leitura paginada e cartão de erro.
+
+---
+
+## 2.6 Vendas e Metas (banco e sincronizador no ar em 24/12/2026; tela ainda não publicada)
+
+**O que é.** Painel da gestão com o realizado de vendas lido do Omie contra as metas do mês. Substitui o controle manual da instrução "Controle de Metas" (10/11/2026); não grava nada no ERP.
+
+**Fora do escopo.** Gravar no Omie (inclusive cards no CRM do Omie); aposentar o CRM do Omie; comissões (módulo 5); feriados nos dias úteis.
+
+**Rota e arquivos.** `/crm/crm-metas` (`/semana`, `/dia`); `src/crm-metas.jsx`, `crm-metas-calc.js`, `crm-metas-store.js`, `brasil-uf.js` (contorno das UFs, IBGE); função `sync-vendas-omie` (`index.ts`, `regras.mjs`); migrations `20261224120000_crm_vendas_metas.sql` e `20261224121000_crm_vendas_cron.sql`.
+
+**Perfil e acesso.** Só a gestão: nível Gestor ou Administrador, ou a alçada `crm-metas.ver` (função `crm_metas_pode()`, conferida no banco). O item aparece no menu para quem vê o grupo CRM; sem acesso, a tela só avisa.
+
+**O que a tela mostra.** Vendido hoje e no mês (com variação), % da meta e quanto falta por dia útil; curva do mês; meta por família; ranking de vendedores (com foto), clientes e produtos por dia, semana ou mês; vendas do mês por UF; lista do período.
+
+**Botões.** Atualizar (lê os pedidos alterados nos últimos 3 dias), Metas (digitar total, famílias e vendedores), Exportar (CSV), Pendente/Liberar por venda.
+
+**Regras.**
+- Conta o registro fora da etapa "Proposta" (00), não cancelado, não devolvido por inteiro e não marcado como pendente. Devolução parcial **não** é tratada.
+- Valor = soma do total dos itens com quantidade (inclui IPI). Proposta com entrega parcial tem vários registros e conta como uma compra.
+- Dia da venda = data de liberação escrita em `obs_venda`; sem ela, a data de inclusão do registro no Omie, a mesma do relatório diário (conferido em 24/12/2026 nos relatórios de 01 e 07/12). Data de liberação mais de 31 dias antes da inclusão ou no futuro é ignorada.
+- Família do Omie → grupo conforme o anexo do procedimento; "Degraus" e "Correntes de Degraus" aparecem lá em dois grupos e aqui contam em "Cor. de Degrau" (**a confirmar**).
+- Proposta entregue em partes conta **só na venda**, como o Comercial (decisão do usuário, 24/12/2026): todos os registros do número ficam na data de liberação; sem ela, na do primeiro envio parcial.
+- Pendência de pagamento ou crédito é marcada à mão na lista.
+
+**Testes.** `src/crm-metas-calc.test.js` e `src/vendas-omie-regras.test.js`; tela aberta no navegador com dados simulados. **Conferido** (24/12/2026, banco): migrations aplicadas, função publicada, cron `sync-vendas-omie-hora` ativo, carga dos pedidos alterados desde 01/11/2026; de 14 pedidos do relatório de 01/12, 12 com valor idêntico (diferenças de R$ 76,19 no 31230 e R$ 357,66 no 31251). **Não feito:** comparação dia a dia dos demais relatórios.
+
+**Pendências.**
+- Proposta aprovada depois, sem data de liberação escrita, conta no dia da inclusão, não no da aprovação.
+- Continuação da leitura agendada quando passa do tempo (revisão do PR 1526): está no repositório; **falta publicar a função** (exige "Confirmo").
+- Regra do envio parcial no ar e conferida no banco (24/12/2026): nenhum número com duas datas; 30039 inteiro em 25/09; dezembro passou de R$ 3.435.960,10 para R$ 3.383.420,10.
+- Publicar a tela (PR e merge); conceder a alçada a gestores sem nível Gestor; receber as metas; tutorial.
 
 ---
 

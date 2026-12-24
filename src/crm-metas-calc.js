@@ -1,0 +1,93 @@
+/* CRM › Vendas e Metas — cálculos puros (window.CrmMetasCalc). Datas em "AAAA-MM-DD". */
+(function (root) {
+  const GRUPOS = ['Elevador', 'Escada/Esteira', 'Corrimão', 'Cor. de Degrau', 'Inovance', 'Máquinas', 'Outros'];
+
+  const limpa = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+  /* Família do Omie → grupo de meta (anexo do procedimento "Controle de Metas").
+     "Degraus" e "Correntes de Degraus" aparecem em dois grupos lá; aqui contam em Cor. de Degrau. */
+  function grupoFamilia(familia) {
+    const f = limpa(familia);
+    if (!f) return 'Outros';
+    if (f.startsWith('INOVANCE')) return 'Inovance';
+    if (f === 'ELEVADORES/MAQUINAS' || f.includes('HOMELIFT')) return 'Máquinas';
+    if (f === 'DEGRAUS' || f.startsWith('CORRENTES DE DEGRAUS')) return 'Cor. de Degrau';
+    if (f === 'CORRIMAOS' || f === 'CORRENTES MOTRIZ/CORRIMAO') return 'Corrimão';
+    if (/ESCADA|ESTEIRA|EIXOS DE DEGRAU|ESTERILIZADOR/.test(f)) return 'Escada/Esteira';
+    if (/CENTOPEIA|CORREIAS|CARGA$|ANALISAR|^EPI|LIMPEZA|COPA|INFORMATICA|ATIVO|SUBCONTRAT|^EQUIPAMENTOS/.test(f) && !f.startsWith('EQP/ELEVADORES')) return 'Outros';
+    return 'Elevador';
+  }
+
+  const valida = (v) => v.etapa !== '00' && !v.cancelado && !v.devolvido && !v.pendente;
+  const soma = (l, f) => Math.round(l.reduce((s, x) => s + (Number(f ? f(x) : x.valor_total) || 0), 0) * 100) / 100;
+
+  const d = (iso) => new Date(iso + 'T12:00:00Z');
+  const iso = (dt) => dt.toISOString().slice(0, 10);
+  const mais = (s, n) => iso(new Date(d(s).getTime() + n * 86400000));
+  const ultimoDia = (ano, mes) => new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+
+  /* 'dia' = hoje; 'semana' = de segunda até hoje; 'mes' = do dia 1 até hoje. */
+  function periodo(hoje, tipo) {
+    if (tipo === 'dia') return [hoje, hoje];
+    if (tipo === 'semana') return [mais(hoje, -((d(hoje).getUTCDay() + 6) % 7)), hoje];
+    return [hoje.slice(0, 8) + '01', hoje];
+  }
+  const entre = (vendas, [ini, fim]) => vendas.filter((v) => v.data_venda >= ini && v.data_venda <= fim);
+
+  const util = (s) => { const w = d(s).getUTCDay(); return w !== 0 && w !== 6; };
+  function diaUtilAnterior(s) { let x = mais(s, -1); while (!util(x)) x = mais(x, -1); return x; }
+  /* Dias úteis (seg–sex, sem feriados) do mês: total e até `ate` inclusive. */
+  function diasUteis(ate) {
+    const ano = Number(ate.slice(0, 4)), mes = Number(ate.slice(5, 7)), pre = ate.slice(0, 8);
+    let total = 0, passados = 0;
+    for (let i = 1; i <= ultimoDia(ano, mes); i++) {
+      const dia = pre + String(i).padStart(2, '0');
+      if (util(dia)) { total++; if (dia <= ate) passados++; }
+    }
+    return { total, passados };
+  }
+  /* Mesmo trecho do mês anterior (dia 1 até o mesmo dia, limitado ao fim do mês). */
+  function mesAnterior(hoje) {
+    let ano = Number(hoje.slice(0, 4)), mes = Number(hoje.slice(5, 7)) - 1;
+    if (!mes) { mes = 12; ano--; }
+    const p = `${ano}-${String(mes).padStart(2, '0')}-`;
+    return [p + '01', p + String(Math.min(Number(hoje.slice(8)), ultimoDia(ano, mes))).padStart(2, '0')];
+  }
+  const variacao = (atual, antes) => (antes > 0 ? Math.round(((atual - antes) / antes) * 100) : null);
+
+  /* Vendido acumulado em cada dia do mês até `hoje`. */
+  function acumulado(vendas, hoje) {
+    const out = []; let total = 0;
+    for (let i = 1; i <= Number(hoje.slice(8)); i++) {
+      const dia = hoje.slice(0, 8) + String(i).padStart(2, '0');
+      total += soma(vendas.filter((v) => v.data_venda === dia));
+      out.push({ dia: i, total: Math.round(total * 100) / 100 });
+    }
+    return out;
+  }
+
+  /* Ranking genérico: chave(x) identifica; extra(x) soma uma segunda medida (ex.: quantidade). */
+  function ranking(lista, chave, extra) {
+    const m = new Map();
+    for (const x of lista) {
+      const k = chave(x);
+      if (k === null || k === undefined || k === '') continue;
+      const r = m.get(k) || { chave: k, valor: 0, extra: 0, ref: x };
+      r.valor += Number(x.valor_total) || 0;
+      r.extra += extra ? Number(extra(x)) || 0 : 1;
+      m.set(k, r);
+    }
+    return [...m.values()].sort((a, b) => b.valor - a.valor);
+  }
+  /* Uma venda parcial tem vários registros com o mesmo número: conta como uma compra. */
+  const compras = (vendas) => new Set(vendas.map((v) => v.numero_pedido)).size;
+
+  const csv = (linhas) => '\ufeff' + linhas.map((l) => l.map((c) => {
+    let s = String(c ?? '');
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  }).join(';')).join('\r\n');
+
+  const api = { GRUPOS, grupoFamilia, valida, soma, periodo, entre, diaUtilAnterior, diasUteis, mesAnterior, variacao, acumulado, ranking, compras, csv };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.CrmMetasCalc = api;
+})(typeof window !== 'undefined' ? window : globalThis);

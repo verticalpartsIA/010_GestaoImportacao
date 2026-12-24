@@ -44,6 +44,7 @@ const ROUTE_TITLE = {
   pcp: "PCP — Planejamento e Controle da Produção",
   mes: "MES — Sistema de Execução da Manufatura",
   leads: "Pipeline de Leads",
+  "crm-metas": "Vendas e Metas",
   "lead-detail": "Detalhe de Lead",
   formularios: "Formulários",
   "dossier-obra": "Dossier da Obra",
@@ -370,6 +371,7 @@ function App() {
       case "crm-canais": return <CRMCanaisPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "crm-conversao": return <CRMConversaoPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "crm-automacao": return <CRMAutomacaoPage setRoute={setRoute} setSubsel={setSubsel}/>;
+      case "crm-metas": return <CRMMetasPage/>;
       case "crm-analise": return <CRMAnalisePage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "formularios": return <FormulariosPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "formulario-elevador": return <FormularioElevadorPage setRoute={setRoute} subsel={subsel}/>;

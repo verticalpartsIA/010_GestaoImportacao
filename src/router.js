@@ -24,7 +24,7 @@
      tipo de lembrete). */
   const KNOWN_ROUTES = [
     'dashboard', 'notificacoes', 'decisoes', 'financeiro', 'inbox',
-    'leads', 'lead-detail', 'crm-canais', 'crm-conversao', 'crm-automacao', 'crm-analise',
+    'leads', 'lead-detail', 'crm-canais', 'crm-conversao', 'crm-automacao', 'crm-analise', 'crm-metas',
     'formularios', 'formulario-elevador', 'formulario-escada', 'formulario-esteira', 'formulario-quadro-comando', 'cotacao-quadro-comando', 'controle-cotacoes',
     'cotacoes-fornecedor', 'cotacao-fornecedor-detail', 'contratos-sociais', 'precificacao', 'propostas', 'proposta-editor',
     'aval-financeiro',
