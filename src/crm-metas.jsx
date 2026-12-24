@@ -73,6 +73,13 @@ function CRMMetasPage() {
   const [fFam, setFFam] = window.useQueryParam('familia', '');
   const [fUf, setFUf] = window.useQueryParam('uf', '');
   const [fDia, setFDia] = React.useState('');
+  /* A troca de período reescreve só o caminho da URL: os filtros são recolocados. */
+  const mudarPeriodo = (k) => {
+    const filtros = window.location.search;
+    setFDia('');
+    setTipo(k);
+    if (filtros) window.history.replaceState(window.history.state, '', window.location.pathname + filtros);
+  };
   const escolher = (cod) => { setFVend(String(fVend) === String(cod) ? '' : String(cod)); document.querySelector('.main')?.scrollTo?.({ top: 0, behavior: 'smooth' }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   const carregar = React.useCallback(async () => {
@@ -271,7 +278,7 @@ function CRMMetasPage() {
         </Card>
       </div>
       <div className="seg" style={{ display: 'inline-flex', marginBottom: 12 }}>
-        {[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, n]) => <button key={k} className={tipo === k && !fDia ? 'is-active' : ''} onClick={() => { setFDia(''); setTipo(k); }}>{n}</button>)}
+        {[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, n]) => <button key={k} className={tipo === k && !fDia ? 'is-active' : ''} onClick={() => mudarPeriodo(k)}>{n}</button>)}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, alignItems: 'start', marginBottom: 16 }}>
         <Card title="Ranking de vendedores" sub={'clique no rosto · ' + nomePeriodo}>
