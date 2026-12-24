@@ -3,7 +3,7 @@
    Body: { de?: "AAAA-MM-DD" (padrão: 3 dias atrás), pagina?: número }. Lê os pedidos ALTERADOS desde `de`.
    Responde `proximaPagina` quando o tempo acaba antes do fim: chame de novo com ela.
    Sem supabase-js (import remoto já derrubou produção): PostgREST via fetch. */
-import { montarVenda } from "./regras.mjs";
+import { datasDaVenda, montarVenda } from "./regras.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = (() => {
@@ -91,14 +91,14 @@ Deno.serve(async (req) => {
   const inicio = Date.now();
   const tempoOk = () => Date.now() - inicio < 90000;
   const erros: string[] = [];
-  let lidos = 0, vendas = 0, total = pagina;
+  let lidos = 0, vendas = 0, total = pagina, falhasNumero = 0;
 
   try {
     while (pagina <= total && tempoOk()) {
       let r: any;
       try {
         r = await omie("produtos/pedido", "ListarPedidos", {
-          pagina, registros_por_pagina: 100, apenas_importado_api: "N",
+          pagina, registros_por_pagina: 50, apenas_importado_api: "N",
           filtrar_por_data_de: br(de), filtrar_por_data_ate: br(hoje), filtrar_apenas_alteracao: "S",
         });
       } catch (e) {
@@ -108,16 +108,43 @@ Deno.serve(async (req) => {
       total = r.total_de_paginas || 1;
       const pedidos: any[] = r.pedido_venda_produto || [];
       lidos += pedidos.length;
-      const codigos = pedidos.map((p) => Number(p.cabecalho?.codigo_pedido)).filter(Boolean);
-      const atuais = new Set(codigos.length
-        ? (await pgTodas<any>(`crm_vendas?select=codigo_pedido&codigo_pedido=in.(${codigos.join(",")})`))
-            .map((l) => Number(l.codigo_pedido))
-        : []);
+      // Proposta com envio parcial: busca os outros registros do mesmo número, que podem não ter sido alterados.
+      const parciais = [...new Set(pedidos.filter((p) => p.cabecalho?.sequencial).map((p) => Number(p.cabecalho?.numero_pedido)))];
+      const vistos = new Set(pedidos.map((p) => Number(p.cabecalho?.codigo_pedido)));
+      for (const n of parciais) {
+        if (falhasNumero >= 3) break; // o Omie bloqueia a API depois de ~10 erros seguidos
+        try {
+          const x = await omie("produtos/pedido", "ListarPedidos", {
+            pagina: 1, registros_por_pagina: 100, apenas_importado_api: "N", numero_pedido_de: n, numero_pedido_ate: n,
+          });
+          for (const p of x.pedido_venda_produto || []) {
+            const cod = Number(p.cabecalho?.codigo_pedido);
+            if (Number(p.cabecalho?.numero_pedido) === n && !vistos.has(cod)) { vistos.add(cod); pedidos.push(p); }
+          }
+          falhasNumero = 0;
+        } catch (e) { falhasNumero++; erros.push(`pedido ${n}: ${(e as Error).message}`); }
+      }
+      const numeros = [...new Set(pedidos.map((p) => String(p.cabecalho?.numero_pedido || "").replace(/\D/g, "")).filter(Boolean))];
+      const gravadas: any[] = numeros.length
+        ? await pgTodas<any>(`crm_vendas?select=codigo_pedido,numero_pedido,cancelado,data_venda,data_origem&numero_pedido=in.(${numeros.join(",")})&order=codigo_pedido`)
+        : [];
+      const atuais = new Set(gravadas.map((l) => Number(l.codigo_pedido)));
       // Proposta (etapa 00) não é venda; só atualiza se o pedido já tinha sido gravado e voltou para ela.
       const montadas = pedidos
         .filter((p) => String(p.cabecalho?.etapa) !== "00" || atuais.has(Number(p.cabecalho?.codigo_pedido)))
         .map((p) => montarVenda(p, hoje));
-      await pgUpsert("crm_vendas", montadas.map((m) => m.venda), "codigo_pedido");
+      // Todos os registros do mesmo número ficam na data da venda (os lidos agora e os já gravados).
+      const lidas = new Set(montadas.map((m) => m.venda.codigo_pedido));
+      const antigas = gravadas.filter((g) => !lidas.has(Number(g.codigo_pedido)));
+      const datas = datasDaVenda([...montadas.map((m) => m.venda), ...antigas]);
+      await pgUpsert("crm_vendas", datas.slice(0, montadas.length), "codigo_pedido");
+      for (const [i, d] of datas.slice(montadas.length).entries()) {
+        if (d.data_venda === antigas[i].data_venda && d.data_origem === antigas[i].data_origem) continue;
+        await pg(`crm_vendas?codigo_pedido=eq.${d.codigo_pedido}`, {
+          method: "PATCH", headers: pgH({ Prefer: "return=minimal" }),
+          body: JSON.stringify({ data_venda: d.data_venda, data_origem: d.data_origem }),
+        });
+      }
       if (montadas.length) {
         await pg(`crm_venda_itens?codigo_pedido=in.(${montadas.map((m) => m.venda.codigo_pedido).join(",")})`,
           { method: "DELETE", headers: pgH({ Prefer: "return=minimal" }) });

@@ -370,13 +370,14 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 - Valor = soma do total dos itens com quantidade (inclui IPI). Proposta com entrega parcial tem vários registros e conta como uma compra.
 - Dia da venda = data de liberação escrita em `obs_venda`; sem ela, a data de inclusão do registro no Omie, a mesma do relatório diário (conferido em 24/12/2026 nos relatórios de 01 e 07/12). Data de liberação mais de 31 dias antes da inclusão ou no futuro é ignorada.
 - Família do Omie → grupo conforme o anexo do procedimento; "Degraus" e "Correntes de Degraus" aparecem lá em dois grupos e aqui contam em "Cor. de Degrau" (**a confirmar**).
+- Proposta entregue em partes conta **só na venda**, como o Comercial (decisão do usuário, 24/12/2026): todos os registros do número ficam na data de liberação; sem ela, na do primeiro envio parcial.
 - Pendência de pagamento ou crédito é marcada à mão na lista.
 
 **Testes.** `src/crm-metas-calc.test.js` e `src/vendas-omie-regras.test.js`; tela aberta no navegador com dados simulados. **Conferido** (24/12/2026, banco): migrations aplicadas, função publicada, cron `sync-vendas-omie-hora` ativo, carga dos pedidos alterados desde 01/11/2026; de 14 pedidos do relatório de 01/12, 12 com valor idêntico (diferenças de R$ 76,19 no 31230 e R$ 357,66 no 31251). **Não feito:** comparação dia a dia dos demais relatórios.
 
 **Pendências.**
 - Proposta aprovada depois, sem data de liberação escrita, conta no dia da inclusão, não no da aprovação.
-- Entrega parcial de pedido antigo (ex.: 30039, que o relatório marca "já lançado") conta no mês de cada registro novo; o Comercial conta só na venda. **A decidir.**
+- Publicar de novo a função `sync-vendas-omie` e recarregar, para a regra do envio parcial valer no banco (exige "Confirmo"); a versão no ar ainda conta cada envio no mês dele.
 - Publicar a tela (PR e merge); conceder a alçada a gestores sem nível Gestor; receber as metas; tutorial.
 
 ---

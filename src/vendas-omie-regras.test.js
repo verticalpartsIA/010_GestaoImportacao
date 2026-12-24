@@ -32,3 +32,18 @@ test('registro do Omie vira venda com o total dos itens que têm quantidade', as
   assert.strictEqual(com('Liberação 10/12/2026'), '2026-12-10');
   assert.strictEqual(com('Liberação 26/11/2502'), '2026-12-09'); // ano digitado errado
 });
+
+test('envios parciais contam todos no dia da venda, e repetir não muda nada', async () => {
+  const { datasDaVenda } = await carregar();
+  const r = (numero_pedido, data_venda, data_origem, cancelado = false) => ({ numero_pedido, data_venda, data_origem, cancelado });
+  const entrada = [
+    r('1', '2026-09-20', 'inclusao'), // proposta original: criada antes da venda
+    r('1', '2026-12-01', 'parcial'), r('1', '2026-09-25', 'parcial'),
+    r('2', '2026-12-04', 'parcial'), r('2', '2026-12-03', 'liberacao'),
+    r('3', '2026-12-10', 'inclusao'), r('3', '2026-11-01', 'liberacao', true),
+  ];
+  const saida = datasDaVenda(entrada);
+  assert.deepStrictEqual(saida.map((x) => x.data_venda),
+    ['2026-09-25', '2026-09-25', '2026-09-25', '2026-12-03', '2026-12-03', '2026-12-10', '2026-12-10']);
+  assert.deepStrictEqual(datasDaVenda(saida), saida);
+});

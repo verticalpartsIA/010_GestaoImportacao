@@ -36,7 +36,7 @@ export function montarVenda(pedido, hojeIso) {
   const dias = (a, b) => (new Date(a + "T12:00:00Z") - new Date(b + "T12:00:00Z")) / 86400000;
   let liberacao = dataLiberacao(pedido.observacoes?.obs_venda, hojeIso);
   if (liberacao && (dias(inclusao, liberacao) > 31 || dias(liberacao, hojeIso) > 31)) liberacao = null;
-  const data_venda = liberacao || inclusao, data_origem = liberacao ? "liberacao" : "inclusao";
+  const data_venda = liberacao || inclusao, data_origem = liberacao ? "liberacao" : c.sequencial ? "parcial" : "inclusao";
   const itens = (pedido.det || [])
     .map((d, i) => ({
       codigo_pedido: Number(c.codigo_pedido), seq: i + 1,
@@ -58,4 +58,23 @@ export function montarVenda(pedido, hojeIso) {
     },
     itens,
   };
+}
+
+/* Uma venda conta uma vez, na data da venda, mesmo entregue em partes (como o Comercial lança).
+   Todos os registros do mesmo numero_pedido recebem a melhor data do grupo: a liberação escrita; sem ela, a
+   inclusão do primeiro envio parcial (criado na venda); sem os dois, a inclusão. Entre iguais, a mais antiga.
+   Repetir a conta sobre o resultado não muda nada. */
+const PESO = { liberacao: 3, parcial: 2, inclusao: 1 };
+export function datasDaVenda(registros) {
+  const melhor = new Map();
+  for (const r of registros) {
+    if (r.cancelado) continue;
+    const m = melhor.get(r.numero_pedido);
+    const p = PESO[r.data_origem] || 0, pm = m ? PESO[m.data_origem] || 0 : -1;
+    if (p > pm || (p === pm && r.data_venda < m.data_venda)) melhor.set(r.numero_pedido, r);
+  }
+  return registros.map((r) => {
+    const m = melhor.get(r.numero_pedido);
+    return m ? { ...r, data_venda: m.data_venda, data_origem: m.data_origem } : r;
+  });
 }
