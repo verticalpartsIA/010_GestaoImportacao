@@ -363,6 +363,8 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 **O que a tela mostra.** Vendido hoje e no mês (com variação), % da meta e quanto falta por dia útil; curva do mês; meta por família; ranking de vendedores (com foto), clientes e produtos por dia, semana ou mês; vendas do mês por UF (passar o mouse no estado mostra os dados; clicar abre todos os produtos vendidos nele no mês, com detalhe ao passar o mouse em cada um); lista do período.
 
+**Interação.** Clicar num rosto de vendedor, numa família, num estado (botão dentro da janela de produtos) ou num dia da curva filtra a tela inteira; cada gráfico ignora o filtro da própria dimensão. Vendedor, família e estado ficam na URL (`?vendedor=&familia=&uf=`). Destaque no topo com ondas que reagem ao mouse; números, curva, roscas e barras animados (desligados com "reduzir movimento"). Sem meta, a rosca mostra a parte da família no total. Gráficos em `src/crm-metas-graficos.jsx` e `styles/crm-metas.css`.
+
 **Botões.** Atualizar (lê os pedidos alterados nos últimos 3 dias), Metas (digitar total, famílias e vendedores), Exportar (CSV), Marcar pendente / Voltar a contar por venda (a marcada mostra o selo "Pendente · fora da conta").
 
 **Regras.**

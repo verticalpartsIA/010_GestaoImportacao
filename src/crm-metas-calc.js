@@ -37,6 +37,26 @@
   }
   const entre = (vendas, [ini, fim]) => vendas.filter((v) => v.data_venda >= ini && v.data_venda <= fim);
 
+  /* Filtro cruzado da tela: cada gráfico clicado restringe os demais. Com família, a venda passa a valer só os
+     itens daquele grupo. `ignorar` deixa um gráfico mostrar as outras opções da própria dimensão. */
+  function filtrar(vendas, itens, f, grupoDoItem, ufDaVenda, ignorar) {
+    const vale = (k) => k !== ignorar && f[k] !== undefined && f[k] !== null && f[k] !== '';
+    let v = vendas, i = itens;
+    if (vale('vend')) v = v.filter((x) => String(x.vendedor_codigo || 'sem') === String(f.vend));
+    if (vale('uf')) v = v.filter((x) => ufDaVenda(x) === f.uf);
+    if (vale('dia')) v = v.filter((x) => x.data_venda === f.dia);
+    const ids = new Set(v.map((x) => Number(x.codigo_pedido)));
+    i = i.filter((x) => ids.has(Number(x.codigo_pedido)));
+    if (vale('fam')) {
+      i = i.filter((x) => grupoDoItem(x) === f.fam);
+      const total = new Map();
+      i.forEach((x) => total.set(Number(x.codigo_pedido), (total.get(Number(x.codigo_pedido)) || 0) + (Number(x.valor_total) || 0)));
+      v = v.filter((x) => total.has(Number(x.codigo_pedido)))
+        .map((x) => ({ ...x, valor_total: Math.round(total.get(Number(x.codigo_pedido)) * 100) / 100 }));
+    }
+    return { vendas: v, itens: i };
+  }
+
   const util = (s) => { const w = d(s).getUTCDay(); return w !== 0 && w !== 6; };
   function diaUtilAnterior(s) { let x = mais(s, -1); while (!util(x)) x = mais(x, -1); return x; }
   /* Dias úteis (seg–sex, sem feriados) do mês: total e até `ate` inclusive. */
@@ -91,7 +111,7 @@
     return '"' + s.replace(/"/g, '""') + '"';
   }).join(';')).join('\r\n');
 
-  const api = { GRUPOS, nomeLimpo, grupoFamilia, valida, soma, periodo, entre, diaUtilAnterior, diasUteis, mesAnterior, variacao, acumulado, ranking, compras, csv };
+  const api = { GRUPOS, filtrar, nomeLimpo, grupoFamilia, valida, soma, periodo, entre, diaUtilAnterior, diasUteis, mesAnterior, variacao, acumulado, ranking, compras, csv };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmMetasCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

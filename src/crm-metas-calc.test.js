@@ -47,3 +47,17 @@ test('nome que vem do Omie com código de HTML volta ao normal', () => {
   assert.strictEqual(C.nomeLimpo('A &amp; B &quot;C&quot;'), 'A & B "C"');
   assert.strictEqual(C.nomeLimpo(null), '');
 });
+
+test('filtro cruzado: vendedor, estado, dia e família, ignorando a própria dimensão', () => {
+  const vendas = [
+    { codigo_pedido: 1, vendedor_codigo: 7, data_venda: '2026-12-01', valor_total: 30, uf: 'SP' },
+    { codigo_pedido: 2, vendedor_codigo: 8, data_venda: '2026-12-02', valor_total: 50, uf: 'RJ' },
+  ];
+  const itens = [{ codigo_pedido: 1, g: 'A', valor_total: 10 }, { codigo_pedido: 1, g: 'B', valor_total: 20 }, { codigo_pedido: 2, g: 'A', valor_total: 50 }];
+  const rodar = (f, ignorar) => C.filtrar(vendas, itens, f, (i) => i.g, (v) => v.uf, ignorar);
+  assert.strictEqual(rodar({ vend: '7' }).vendas.length, 1);
+  assert.strictEqual(rodar({ uf: 'RJ' }).itens.length, 1);
+  assert.deepStrictEqual(rodar({ fam: 'A' }).vendas.map((v) => v.valor_total), [10, 50]);
+  assert.strictEqual(rodar({ vend: '7' }, 'vend').vendas.length, 2);
+  assert.strictEqual(rodar({ dia: '2026-12-02', vend: '7' }).vendas.length, 0);
+});
