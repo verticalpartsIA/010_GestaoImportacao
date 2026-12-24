@@ -112,24 +112,97 @@ function CMPodio({ itens }) {
   );
 }
 
-function CMMapa({ porUF }) {
+/* Caixa que acompanha o mouse. */
+function CMDica({ dica }) {
+  if (!dica) return null;
+  const esquerda = dica.x > window.innerWidth - 300;
+  return (
+    <div style={{ position: 'fixed', zIndex: 2000, pointerEvents: 'none', top: dica.y + 14, left: esquerda ? undefined : dica.x + 14,
+      right: esquerda ? window.innerWidth - dica.x + 14 : undefined, maxWidth: 280, background: '#111', color: '#fff', padding: '8px 10px', fontSize: 12, lineHeight: 1.5 }}>
+      {dica.linhas.map((l, i) => <div key={i} style={i ? null : { color: CM_AMARELO, fontWeight: 700 }}>{l}</div>)}
+    </div>
+  );
+}
+
+/* Todos os produtos vendidos num estado, do maior para o menor valor. */
+function CMProdutosUF({ uf, vendas, itens, cli, onClose }) {
+  const C = window.CrmMetasCalc;
+  const [dica, setDica] = React.useState(null);
+  const venda = new Map(vendas.map((v) => [Number(v.codigo_pedido), v]));
+  const doEstado = itens.filter((i) => venda.has(Number(i.codigo_pedido)));
+  const lista = C.ranking(doEstado, (i) => i.codigo, (i) => i.quantidade);
+  const max = lista[0]?.valor || 0;
+  const mostrar = (e, r) => {
+    const das = doEstado.filter((i) => i.codigo === r.chave).map((i) => venda.get(Number(i.codigo_pedido)));
+    const clientes = [...new Set(das.map((v) => cli.get(Number(v.codigo_cliente))?.nome).filter(Boolean))];
+    setDica({ x: e.clientX, y: e.clientY, linhas: [
+      r.chave,
+      r.ref.descricao,
+      fmtBRL(r.valor, { decimals: 2 }) + ' · ' + r.extra.toLocaleString('pt-BR') + ' un.',
+      'Preço médio ' + fmtBRL(r.extra ? r.valor / r.extra : 0, { decimals: 2 }),
+      C.compras(das) + ' venda(s) para: ' + clientes.slice(0, 4).join(', ') + (clientes.length > 4 ? ' e mais ' + (clientes.length - 4) : ''),
+    ] });
+  };
+  return (
+    <Modal title={'Produtos vendidos em ' + uf + ' no mês'} width={720} onClose={onClose}>
+      <div style={{ fontSize: 13, color: 'var(--fg2)', marginBottom: 8 }}>{lista.length} produto(s) · {fmtBRL(C.soma(vendas))} · {C.compras(vendas)} venda(s)</div>
+      {lista.map((r, n) => (
+        <div key={r.chave} onMouseMove={(e) => mostrar(e, r)} onMouseLeave={() => setDica(null)}
+          style={{ display: 'flex', gap: 10, padding: '7px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
+          <b style={{ width: 30 }}>{n + 1}º</b>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="row sb" style={{ gap: 8 }}><span>{r.ref.descricao || r.chave}</span><b style={{ whiteSpace: 'nowrap' }}>{fmtBRL(r.valor)}</b></div>
+            <div style={{ height: 6, background: 'var(--border)', margin: '3px 0' }}>
+              <div style={{ height: '100%', width: `${max > 0 ? (r.valor / max) * 100 : 0}%`, background: CM_AMARELO }}/>
+            </div>
+            <small style={{ color: 'var(--fg3)' }}>{r.chave} · {r.extra.toLocaleString('pt-BR')} un.</small>
+          </div>
+        </div>
+      ))}
+      <CMDica dica={dica}/>
+    </Modal>
+  );
+}
+
+function CMMapa({ porUF, itens, cli }) {
   const geo = window.BRASIL_UF;
   const C = window.CrmMetasCalc;
+  const [dica, setDica] = React.useState(null);
+  const [aberto, setAberto] = React.useState(null);
   const max = porUF.length ? porUF[0].valor : 0;
-  const valor = Object.fromEntries(porUF.map((r) => [r.chave, r.valor]));
+  const total = C.soma(porUF, (r) => r.valor);
+  const estado = Object.fromEntries(porUF.map((r) => [r.chave, r]));
+  const mostrar = (e, uf) => {
+    const r = estado[uf];
+    setDica({ x: e.clientX, y: e.clientY, linhas: r ? [
+      uf,
+      fmtBRL(r.valor) + ' (' + Math.round((r.valor / total) * 100) + '% do mês)',
+      C.compras(r.vendas) + ' venda(s) · ' + new Set(r.vendas.map((v) => v.codigo_cliente)).size + ' cliente(s)',
+      'Clique para ver os produtos',
+    ] : [uf, 'Sem venda no mês'] });
+  };
+  const abrir = (uf) => { if (estado[uf]) { setDica(null); setAberto(uf); } };
   return (
     <div style={{ display: 'flex', gap: 28, alignItems: 'center', flexWrap: 'wrap' }}>
-      <svg viewBox={`0 0 ${geo.largura} ${geo.altura}`} style={{ width: '100%', maxWidth: 400 }} role="img" aria-label="Vendas por estado">
+      <svg viewBox={`0 0 ${geo.largura} ${geo.altura}`} style={{ width: '100%', maxWidth: 400 }} aria-label="Vendas por estado">
         {Object.entries(geo.paths).map(([uf, d]) => (
-          <path key={uf} d={d} stroke="#777" strokeWidth=".6"
-            fill={valor[uf] > 0 ? CM_AMARELO : 'var(--border)'} fillOpacity={valor[uf] > 0 ? 0.25 + 0.75 * Math.sqrt(valor[uf] / max) : 1}>
-            <title>{uf + ': ' + fmtBRL(valor[uf] || 0)}</title>
-          </path>
+          <path key={uf} d={d} data-uf={uf} stroke="#777" strokeWidth=".6"
+            fill={estado[uf]?.valor > 0 ? CM_AMARELO : 'var(--border)'} fillOpacity={estado[uf]?.valor > 0 ? 0.25 + 0.75 * Math.sqrt(estado[uf].valor / max) : 1}
+            style={estado[uf] ? { cursor: 'pointer' } : null} tabIndex={estado[uf] ? 0 : undefined} role={estado[uf] ? 'button' : undefined} aria-label={estado[uf] ? uf + ': ' + fmtBRL(estado[uf].valor) : undefined}
+            onMouseMove={(e) => mostrar(e, uf)} onMouseLeave={() => setDica(null)} onClick={() => abrir(uf)}
+            onKeyDown={(e) => { if (e.key === 'Enter') abrir(uf); }}/>
         ))}
       </svg>
       <div style={{ flex: 1, minWidth: 240 }}>
-        <CMLinhas max={max} itens={porUF.slice(0, 8).map((r) => ({ id: r.chave, nome: r.chave, valor: r.valor, sub: C.compras(r.vendas) + ' compra(s)' }))}/>
+        <div style={{ fontSize: 12, color: 'var(--fg3)' }}>Clique num estado, no mapa ou na lista, para ver os produtos vendidos.</div>
+        {porUF.slice(0, 8).map((r, i) => (
+          <div key={r.chave} onClick={() => abrir(r.chave)} style={{ cursor: 'pointer' }}>
+            <CMLinhas max={max} itens={[{ id: r.chave, pos: i + 1, nome: r.chave, valor: r.valor, sub: C.compras(r.vendas) + ' compra(s)' }]}/>
+          </div>
+        ))}
       </div>
+      <CMDica dica={dica}/>
+      {aberto && estado[aberto] ? <CMProdutosUF uf={aberto} vendas={estado[aberto].vendas} itens={itens} cli={cli} onClose={() => setAberto(null)}/> : null}
     </div>
   );
 }
@@ -329,7 +402,7 @@ function CRMMetasPage() {
         <Card title="Ranking de clientes" sub={'maiores compras ' + nomePeriodo}><CMLinhas itens={rCli} max={rCli[0]?.valor || 0}/></Card>
         <Card title="Ranking de produtos" sub={'por valor, ' + nomePeriodo}><CMLinhas itens={rProd} max={rProd[0]?.valor || 0}/></Card>
       </div>
-      <Card title="Vendas por estado" sub="UF do cliente, no mês" style={{ marginBottom: 16 }}><CMMapa porUF={porUF}/></Card>
+      <Card title="Vendas por estado" sub="UF do cliente, no mês" style={{ marginBottom: 16 }}><CMMapa porUF={porUF} itens={itens} cli={cli}/></Card>
       <Card title={'Vendas ' + nomePeriodo} sub="de onde vem cada número · marque como pendente o que ainda não pode contar">
         <div className="table-wrap">
           <table className="t">

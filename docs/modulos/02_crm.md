@@ -361,7 +361,7 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 **Perfil e acesso.** Só a gestão: nível Gestor ou Administrador, ou a alçada `crm-metas.ver` (função `crm_metas_pode()`, conferida no banco). O item aparece no menu para quem vê o grupo CRM; sem acesso, a tela só avisa.
 
-**O que a tela mostra.** Vendido hoje e no mês (com variação), % da meta e quanto falta por dia útil; curva do mês; meta por família; ranking de vendedores (com foto), clientes e produtos por dia, semana ou mês; vendas do mês por UF; lista do período.
+**O que a tela mostra.** Vendido hoje e no mês (com variação), % da meta e quanto falta por dia útil; curva do mês; meta por família; ranking de vendedores (com foto), clientes e produtos por dia, semana ou mês; vendas do mês por UF (passar o mouse no estado mostra os dados; clicar abre todos os produtos vendidos nele no mês, com detalhe ao passar o mouse em cada um); lista do período.
 
 **Botões.** Atualizar (lê os pedidos alterados nos últimos 3 dias), Metas (digitar total, famílias e vendedores), Exportar (CSV), Marcar pendente / Voltar a contar por venda (a marcada mostra o selo "Pendente · fora da conta").
 
