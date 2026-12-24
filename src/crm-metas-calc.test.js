@@ -61,3 +61,14 @@ test('filtro cruzado: vendedor, estado, dia e família, ignorando a própria dim
   assert.strictEqual(rodar({ vend: '7' }, 'vend').vendas.length, 2);
   assert.strictEqual(rodar({ dia: '2026-12-02', vend: '7' }).vendas.length, 0);
 });
+
+test('recebimento: recebido, parcial, atrasado, a receber e sem título', () => {
+  const t = (situacao, vencimento, valor = 100) => ({ situacao, vencimento, valor });
+  const r = (l) => C.recebimento(l, '2026-12-24');
+  assert.strictEqual(r([]).rotulo, 'Sem título');
+  assert.strictEqual(r([t('CANCELADO', '2026-12-01')]).rotulo, 'Sem título');
+  assert.deepStrictEqual([r([t('RECEBIDO', '2026-12-01')]).rotulo, r([t('RECEBIDO', '2026-12-01')]).recebido], ['Recebido', 100]);
+  assert.strictEqual(r([t('RECEBIDO', '2026-12-01'), t('A VENCER', '2027-01-01')]).rotulo, 'Parcial · 1 de 2');
+  assert.strictEqual(r([t('A VENCER', '2026-12-20')]).rotulo, 'Atrasado');
+  assert.strictEqual(r([t('A VENCER', '2027-01-20')]).rotulo, 'A receber');
+});
