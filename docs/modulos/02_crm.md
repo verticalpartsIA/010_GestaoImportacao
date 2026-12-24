@@ -21,6 +21,7 @@
    &nbsp;&nbsp;&nbsp;2.4.1 O que é · 2.4.2 Rota e arquivos · 2.4.3 Perfil e acesso · 2.4.4 O que a tela mostra · 2.4.5 Botões e controles · 2.4.6 Comportamento · 2.4.7 Dados (lê/grava) · 2.4.8 Regras e armadilhas · 2.4.9 Testes · 2.4.10 Pendências e decisões · 2.4.11 Histórico
    2.5 Análise
    &nbsp;&nbsp;&nbsp;2.5.1 O que é · 2.5.2 Rota e arquivos · 2.5.3 Perfil e acesso · 2.5.4 O que a tela mostra · 2.5.5 Botões e controles · 2.5.6 Comportamento · 2.5.7 Dados (lê/grava) · 2.5.8 Regras e armadilhas · 2.5.9 Testes · 2.5.10 Pendências e decisões · 2.5.11 Histórico
+   2.6 Vendas e Metas (planejada, ainda sem código)
    Parte comum do CRM (sem número de tela)
    &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Captura de leads (site e formulário público) · PC-3 Convertido → Cliente (todos os caminhos) · PC-4 Consulta do CNPJ/CPF no Omie e a coluna "Está no Omie desde" · PC-5 As duas leituras de leads · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos e rotinas · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
 3. Cadastros Mestres → `03_cadastros_mestres.md`
@@ -347,6 +348,41 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 ### 2.5.11 Histórico (só o que ainda ensina)
 - **26/09/2026:** tela criada (funil próprio, sem relatórios de marketing digital).
 - **31/10/2026 (#1203):** linha "Outros (status antigo)" no funil, leitura paginada e cartão de erro.
+
+---
+
+## 2.6 Vendas e Metas (planejada, ainda sem código)
+
+> Especificação (passo Specify do Art. 37). Nada disto existe no site. Plano aprovado pelo Gelson na sessão de 24/12/2026.
+
+**Contexto e objetivo.** O Comercial monta à mão, todo dia, o realizado de vendas (instrução "Controle de Metas", 10/11/2026): exporta o relatório diário do Omie, lança um card por proposta e família no CRM do Omie e atualiza a planilha de metas. A tela mostra esse realizado lendo o Omie, sem gravar nada no ERP.
+
+**Requisitos.**
+- FR01: mostrar o realizado do dia e do mês, por grupo de família e por vendedor, com destaque do melhor vendedor do dia.
+- FR02: listar as vendas que compõem cada número e exportar CSV.
+- FR03: cada venda conta uma vez só, mesmo com entregas parciais.
+
+**Regras de negócio.**
+- Conta o registro do pedido fora da etapa "Proposta" (00) e não cancelado. Devolução abate.
+- Família = a família do produto no Omie. Um mapa editável leva a família ao grupo de meta.
+- "Degraus" e "Correntes de Degraus" vão para "Cor. de Degrau"; "EPI" e sem família vão para "Outros" (**a confirmar**).
+- Pagamento ou análise de crédito pendente não conta. Não achamos campo do Omie para isso (**a confirmar**: marcação manual na tela).
+- Dia em que a venda conta: o da liberação da proposta (**a confirmar**).
+- Valores de meta: **não recebidos**; sem eles a tela mostra só o realizado.
+
+**Fora do escopo.** Gravar no Omie (inclusive criar cards no CRM do Omie); aposentar o CRM do Omie; comissões (módulo 5).
+
+**Cenários de aceitação.**
+- Dado um pedido dividido em duas entregas parciais, quando o painel soma, então cada item aparece uma vez.
+- Dado um pedido em "Proposta", quando o painel soma, então ele não entra.
+- Dado um pedido com itens de duas famílias, quando o painel soma, então cada grupo recebe só o seu valor.
+
+**O que foi conferido no Omie (24/12/2026, leitura, por amostra).** Selo: **Conferido** para os casos citados; a comparação completa com os relatórios de dezembro **não foi feita**.
+- Entrega parcial cria um registro novo com o mesmo número, outro código interno, `sequencial` e data de inclusão nova; o registro original fica na etapa 00 com quantidade zero (pedido 31277: 3 registros).
+- Por isso o relatório diário repete a mesma venda em dias diferentes. No CRM do Omie o 31277 tem um card por família, sem repetição: hoje quem evita a dobra é a pessoa.
+- O vendedor vem de `informacoes_adicionais.codVend`; o item não traz a família, que está no cadastro do produto (`descricao_familia`).
+- A liberação aparece só como texto livre em `obs_venda`; não achamos data estruturada antes do faturamento.
+- `pcp_pedidos` não serve de fonte (só guarda pedidos com item do PCP ou na etapa 20); o painel terá sincronizador e tabelas próprias, com RLS fechada.
 
 ---
 

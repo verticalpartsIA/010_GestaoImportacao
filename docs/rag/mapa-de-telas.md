@@ -1,6 +1,6 @@
 <!-- GERADO por scripts/gerar-rag.js — não edite à mão. Rode: npm run rag -->
 
-**89 telas; 83 citam rota; 2 citam rota que não está em `KNOWN_ROUTES`.**
+**90 telas; 83 citam rota; 2 citam rota que não está em `KNOWN_ROUTES`.**
 
 # Mapa de telas (módulo → tela → rota)
 
@@ -18,6 +18,7 @@
 | `02_crm.md` | 2.3 Conversão | `crm-conversao` | `/crm/crm-conversao` | sim | `docs/modulos/02_crm.md#23-conversão` |
 | `02_crm.md` | 2.4 Automação | `crm-automacao` | `/crm/crm-automacao` | sim | `docs/modulos/02_crm.md#24-automação` |
 | `02_crm.md` | 2.5 Análise | `crm-analise` | `/crm/crm-analise` | sim | `docs/modulos/02_crm.md#25-análise` |
+| `02_crm.md` | 2.6 Vendas e Metas (planejada, ainda sem código) |  |  | — | `docs/modulos/02_crm.md#26-vendas-e-metas-planejada-ainda-sem-código` |
 | `03_cadastros_mestres.md` | 3.1 Clientes | `cadastro-clientes` | `/cadastros/cadastro-clientes` | sim | `docs/modulos/03_cadastros_mestres.md#31-clientes` |
 | `03_cadastros_mestres.md` | 3.2 Fornecedores | `cadastro-fornecedores` | `/cadastros/cadastro-fornecedores` | sim | `docs/modulos/03_cadastros_mestres.md#32-fornecedores` |
 | `04_comercial_pre_venda.md` | 4.1 Formulários | `formularios` | `/comercial/formularios` | sim | `docs/modulos/04_comercial_pre_venda.md#41-formulários` |
