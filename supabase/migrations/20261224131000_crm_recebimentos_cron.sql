@@ -1,4 +1,4 @@
--- Aplicar SÓ DEPOIS de publicar a função sync-recebimentos-omie.
+-- Aplicar SÓ DEPOIS de publicar a função sync-recebimentos-omie. (Aplicado em 24/12/2026.)
 -- A cada hora, seg–sex, das 8h às 19h de Brasília (5 min depois da leitura das vendas).
 select cron.schedule('sync-recebimentos-omie-hora', '30 11-22 * * 1-5', $cmd$
   select net.http_post(
