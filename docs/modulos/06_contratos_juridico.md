@@ -335,6 +335,8 @@ Em 23/12/2026 o botão desabilitado "Importar minuta" virou "Importar contrato a
 - **Cancelar:** quem importa, com motivo (10 letras); havendo P.I. ou compra, só o administrador. O contrato vira `expirado` e a proposta volta ao que era (a legada é cancelada).
 - Contrato importado não tem token: aparece aqui e no Aval Jurídico, **não** no Painel de 6.1.
 
+**Login no armazenamento (24/12/2026, achado no piloto):** o bucket privado só aceita usuário logado, por isso `fetchDados` (`vp-auth.js`) anexa a sessão também nas chamadas de `contratos-importados`. Sem isso o envio do PDF era recusado ("row-level security"). Bucket privado novo precisa entrar em `ARQUIVOS_COM_SESSAO`.
+
 **Arquivos.** `contrato-importado-calc.js` (regras, com testes), `contrato-importado-store.js`, `contrato-importado.jsx`.
 
 **Fora da fase 1:** leitura automática do PDF, busca no D4Sign e lote. **Pendência:** o botão "Decidir comprar" só existe na cotação ao fornecedor; contrato legado sem ela segue por P.I. **Decisão do Gelson.** Tutorial de Contratos & Minutas ficou desatualizado.

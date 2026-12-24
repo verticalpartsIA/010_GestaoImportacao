@@ -268,3 +268,14 @@ test('PR-B: erro em sb.realtime.setAuth nunca lança exceção', async () => {
   assert.doesNotThrow(() => env.dispararAuth('TOKEN_REFRESHED', { access_token: 'tok-err-2', user: { email: 'a@exemplo.com' } }));
   assert.deepEqual(env.setAuthCalls, ['tok-err', 'tok-err-2']);
 });
+
+test('bucket privado de contratos leva a sessão; outros arquivos não', async () => {
+  const base = 'https://x.supabase.co/storage/v1/object/';
+  const { V, chamadas } = ambiente({ modo: 'on', sessao: { access_token: 'tok', user: { email: 'a@exemplo.com' } } });
+  await V.init({ ssoToken: jwt('a@exemplo.com') });
+  chamadas.fetch.length = 0;
+  for (const u of [base + 'contratos-importados/p/c.pdf', base + 'sign/contratos-importados/p/c.pdf', base + 'contratos-importados',
+    base + 'engenharia/a.pdf', base + 'contratos-importados-outro/a.pdf']) await V.fetchDados(u, { method: 'POST' });
+  const com = chamadas.fetch.map((c) => (c.opts.headers && c.opts.headers.get ? c.opts.headers.get('Authorization') : null));
+  assert.deepEqual(com, ['Bearer tok', 'Bearer tok', 'Bearer tok', null, null]);
+});
