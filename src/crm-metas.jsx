@@ -116,8 +116,10 @@ function CMPodio({ itens }) {
 function CMDica({ dica }) {
   if (!dica) return null;
   const esquerda = dica.x > window.innerWidth - 300;
+  /* Perto do pé da janela a caixa abre para cima, senão fica cortada. */
+  const acima = dica.y > window.innerHeight / 2;
   return (
-    <div style={{ position: 'fixed', zIndex: 2000, pointerEvents: 'none', top: dica.y + 14, left: esquerda ? undefined : dica.x + 14,
+    <div style={{ position: 'fixed', zIndex: 2000, pointerEvents: 'none', top: acima ? undefined : dica.y + 14, bottom: acima ? window.innerHeight - dica.y + 14 : undefined, left: esquerda ? undefined : dica.x + 14,
       right: esquerda ? window.innerWidth - dica.x + 14 : undefined, maxWidth: 280, background: '#111', color: '#fff', padding: '8px 10px', fontSize: 12, lineHeight: 1.5 }}>
       {dica.linhas.map((l, i) => <div key={i} style={i ? null : { color: CM_AMARELO, fontWeight: 700 }}>{l}</div>)}
     </div>
