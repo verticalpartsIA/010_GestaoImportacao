@@ -1,0 +1,40 @@
+/* CRM › Vendas e Metas — movimento e destaque dos gráficos. */
+.cm-heroi { position: relative; overflow: hidden; background: #111; color: #fff; padding: 22px 24px; margin-bottom: 16px; min-height: 150px; }
+.cm-heroi canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cm-heroi__c { position: relative; display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.cm-heroi__num { font-family: var(--font-display); font-size: 46px; font-weight: 800; line-height: 1; color: var(--vp-yellow); }
+.cm-heroi__med { display: flex; gap: 28px; flex-wrap: wrap; margin-left: auto; }
+.cm-heroi__med b { display: block; font-size: 22px; }
+.cm-heroi__med span { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+.cm-rosto { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; line-height: 0; transition: transform .2s, box-shadow .2s; }
+.cm-rosto > span { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; background: #333; color: #fff; font-weight: 700; border: 3px solid var(--vp-yellow); line-height: 1; }
+.cm-rosto img { width: 100%; height: 100%; object-fit: cover; }
+.cm-rosto:hover, .cm-rosto:focus-visible { transform: scale(1.12) translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,.28); }
+.cm-linha { display: flex; gap: 10px; align-items: center; padding: 8px 6px; border-bottom: 1px solid var(--border); transition: background .15s, transform .15s; }
+.cm-linha--clica { cursor: pointer; }
+.cm-linha--clica:hover { background: rgba(245,196,0,.14); transform: translateX(4px); }
+.cm-linha.is-on { background: rgba(245,196,0,.28); }
+.cm-barra { height: 7px; background: var(--border); margin: 4px 0; overflow: hidden; }
+.cm-barra > div { height: 100%; background: linear-gradient(90deg, #c79f00, var(--vp-yellow)); transition: width .9s cubic-bezier(.2,.8,.2,1); }
+.cm-degrau { width: 100%; font-weight: 800; font-size: 20px; padding-top: 4px; transform-origin: bottom; animation: cm-sobe .8s cubic-bezier(.2,.9,.3,1.2) both; }
+.cm-rosca { display: flex; flex-direction: column; align-items: center; font-size: 13px; border: 0; background: none; cursor: pointer; padding: 6px; color: inherit; transition: transform .2s; }
+.cm-rosca:hover { transform: translateY(-4px) scale(1.05); }
+.cm-rosca circle.cm-arco { transition: stroke-dasharray 1s cubic-bezier(.2,.8,.2,1), stroke-width .2s; }
+.cm-rosca:hover circle.cm-arco, .cm-rosca.is-on circle.cm-arco { stroke-width: 17; }
+.cm-rosca.is-on { background: rgba(245,196,0,.18); }
+.cm-uf { transition: transform .2s, filter .2s, fill-opacity .4s; transform-box: fill-box; transform-origin: center; }
+.cm-uf--clica { cursor: pointer; }
+.cm-uf--clica:hover, .cm-uf--clica:focus-visible { transform: scale(1.06) translateY(-3px); filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
+.cm-traco { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cm-desenha 1.4s ease-out forwards; }
+.cm-area { animation: cm-aparece 1.4s ease-out both; }
+.cm-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.cm-chip { border: 1px solid var(--vp-yellow); background: rgba(245,196,0,.16); padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; color: inherit; }
+.cm-entra { animation: cm-entra .45s ease-out both; }
+@keyframes cm-sobe { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes cm-desenha { to { stroke-dashoffset: 0; } }
+@keyframes cm-aparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cm-entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cm-degrau, .cm-traco, .cm-area, .cm-entra { animation: none; stroke-dashoffset: 0; }
+  .cm-barra > div, .cm-rosca, .cm-rosca circle.cm-arco, .cm-uf, .cm-rosto, .cm-linha { transition: none; }
+}
