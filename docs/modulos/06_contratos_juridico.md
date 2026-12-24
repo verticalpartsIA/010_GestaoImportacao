@@ -343,6 +343,12 @@ Em 23/12/2026 o botão desabilitado "Importar minuta" virou "Importar contrato a
 - **Não inventar dado:** só preenche o que o usuário informou. Os campos do passo 2 são os do contrato assinado; a situação (passo 4) só com a resposta do usuário.
 - **Como funciona:** a tela declara o que é permitido (`data-vpc-botao`, `data-vpc-arquivo`, `data-vpc-rotulo`), lido por `vp-copiloto.jsx`. Botão sem a marca não pode ser clicado. Outra tela só ganha isso com as marcas e um tema como este.
 
+**Correções depois do piloto (24/12/2026).** O piloto (cotação 1088, apagada em seguida) importou, abriu o PDF, apontou divergência, deu o aval e cancelou em produção.
+- A importação **não completa etapas anteriores** como "retroativas": em cotação importada, o motor só fecha etapas que existem.
+- **Cancelar** encerra as etapas abertas (na proposta que já existia, só as nascidas do contrato), resolve os avisos, reprova o Aval Financeiro da proposta legada e a tira de "vigente". Migration `20261224100000_contrato_importado_cancelamento_limpa.sql`, **ainda não aplicada**.
+- O aval da Engenharia fica no histórico como "Aval da Engenharia ao desenho assinado fora do sistema" (vale para o motor como o Projeto assinado); o cartão mostra o **motivo da divergência**; a lista mostra a data de assinatura sem voltar um dia.
+- **Continua:** a etapa "Projeto de Elevadores criado" nasce mesmo com o desenho já assinado; dar o aval limpa a divergência (fica nos avisos).
+
 **Arquivos.** `contrato-importado-calc.js` (regras, com testes), `contrato-importado-store.js`, `contrato-importado.jsx`.
 
 **Fora da fase 1:** leitura automática do PDF, busca no D4Sign e lote. **Pendência:** o botão "Decidir comprar" só existe na cotação ao fornecedor; contrato legado sem ela segue por P.I. **Decisão do Gelson.** Tutorial de Contratos & Minutas ficou desatualizado.

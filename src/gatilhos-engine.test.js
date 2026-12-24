@@ -120,3 +120,41 @@ test('Precificação aberta (iniciado_em) cumpre o prazo; fornecedor muito atras
   assert.equal(E().emAtraso({ evento_key: 'PRECIFICACAO', nascido_em: velho, iniciado_em: velho }), false);
   assert.equal(E().emAtraso({ evento_key: 'SLA_FORNECEDOR', nascido_em: velho }), false);
 });
+
+/* Banco de mentira só com a tabela gatilhos: o bastante para nascer/fechar etapa. */
+function bancoFalso() {
+  const linhas = [];
+  const consulta = (filtros) => ({
+    eq: (c, v) => consulta([...filtros, [c, v]]),
+    maybeSingle: async () => ({ data: linhas.find((l) => filtros.every(([c, v]) => l[c] === v)) || null }),
+  });
+  window.__VP_SB = { sb: { from: () => ({
+    select: () => consulta([]),
+    insert: (row) => ({ select: () => ({ single: async () => { linhas.push({ ...row }); return { data: row }; } }) }),
+    update: (patch) => ({ eq: (c, v) => ({ select: () => ({ single: async () => { const l = linhas.find((x) => x[c] === v); Object.assign(l, patch); return { data: l }; } }) }) }),
+  }) } };
+  return linhas;
+}
+
+test('contrato importado não inventa etapas anteriores; cotação do sistema continua completando', async () => {
+  const chaves = async (importada) => {
+    const linhas = bancoFalso();
+    window.ContratoImportadoStore = { resumo: async () => (importada ? [{ id: 'i' }] : []) };
+    await E().onEvento({ evento: 'CONTRATO_VENDA_ASSINADO', numeroCotacao: 1, alvoId: 'c1' });
+    return linhas.map((l) => l.evento_key);
+  };
+  const importada = await chaves(true);
+  assert.ok(importada.includes('AGUARDA_BOLETO'));
+  assert.ok(!importada.includes('FORMULARIO') && !importada.includes('AGUARDA_ASSINATURA'), importada.join());
+  const normal = await chaves(false);
+  assert.ok(normal.includes('FORMULARIO') && normal.includes('AGUARDA_ASSINATURA'), normal.join());
+  delete window.ContratoImportadoStore; delete window.__VP_SB;
+});
+
+test('aval ao desenho assinado fora fecha o Aval Engenharia como a assinatura do cliente', async () => {
+  const linhas = bancoFalso();
+  linhas.push({ id: 'GT-1-AVAL_ENGENHARIA', numero_cotacao: 1, evento_key: 'AVAL_ENGENHARIA', status: 'pendente' });
+  await E().onEvento({ evento: 'DESENHO_EXTERNO_APROVADO', numeroCotacao: 1 });
+  assert.equal(linhas[0].status, 'ok');
+  delete window.__VP_SB;
+});

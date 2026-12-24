@@ -77,6 +77,8 @@ Cabeçalho "ENGENHARIA · PROJETO DE ELEVADORES" / **Projeto de Elevadores**; du
 
 - **Desenho assinado fora do sistema (contrato importado, 6.3.12; 23/12/2026, Conferido no código e em teste; migration aplicada em 23/12/2026; sem uso real ainda):** o cartão "Aval Engenharia" mostra o selo "Contrato importado", "Abrir desenho", **Dar aval** e **Apontar divergência** (alçada `eng-projeto-elevadores.aval_externo`). Um clique vale o aval, sem nova assinatura do cliente; a divergência volta ao Jurídico e bloqueia a compra. Projeto salvo depois e fora do contrato continua pedindo a assinatura do cliente, com aviso para conferir a revisão. O desenho do contrato fica na área privada da importação, não em `projetos_elevador_desenhos`.
 
+- No desenho de contrato importado, o cartão mostra o motivo da divergência, e o aval grava o evento "Aval da Engenharia ao desenho assinado fora do sistema" (24/12/2026), não "Cliente assinou".
+
 ### 8.1.7 Dados
 - **Lê/grava:** `projetos_elevador_desenhos` (**4 linhas, 3 ativas**), `documento_signatarios` (tipo `projeto_instalacao`: **2 linhas**), `projetos_elevador` (**0**). **Lê:** `formularios_elevador`, `clientes`, `propostas`, `precificacoes_elevador`.
 - **Eventos:** `PROJETO_ELEVADOR_CRIADO`, `PROJETO_ELEVADOR_FINALIZADO` (e, pelo banco, `PROJETO_INSTALACAO_ASSINADO`). Em `eventos_fluxo` há **1** de cada (05/10, 08/10 e 09/10/2026). **Conferido.**
