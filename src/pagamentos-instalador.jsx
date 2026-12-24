@@ -33,7 +33,8 @@ function PagamentosInstaladorPage({ setRoute }) {
   const reload = React.useCallback(() => {
     window.ContratoInstaladorParcelasStore.listarTodasComContrato().then(async (lista) => {
       /* Só contratos ASSINADOS geram parcela a pagar — rascunho, enviado, recusado ou expirado não (ainda) é dívida. */
-      lista = (lista || []).filter((p) => (p.contratos_instalador || {}).status === 'assinado');
+      /* Contrato rescindido: o que já foi pago continua aparecendo (as pendentes são canceladas na rescisão). */
+      lista = (lista || []).filter((p) => { const s = (p.contratos_instalador || {}).status; return s === 'assinado' || (s === 'rescindido' && p.status === 'paga'); });
       setParcelas(lista);
       // Trava de aprovação (Gestor Comercial) — busca de uma vez as decisões
       // já existentes pra essas parcelas, pra mostrar "aguardando aprovação"
@@ -172,7 +173,9 @@ function PagamentosInstaladorPage({ setRoute }) {
                   </td>
                   <td className="small" style={{ whiteSpace: 'nowrap' }}>{p.status === 'paga' ? `${fmtData(p.pago_em)}${p.pago_por ? ' · ' + p.pago_por : ''}` : '—'}</td>
                   <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
-                    {p.status === 'paga'
+                    {p.status === 'paga' && (p.contratos_instalador || {}).status === 'rescindido'
+                      ? <span className="small muted">Contrato rescindido</span>
+                      : p.status === 'paga'
                       ? <Button variant="ghost" size="sm" onClick={() => reabrir(p.id)}>Reabrir</Button>
                       : <Button variant="primary" size="sm" disabled={!p.liberada || reprovada} onClick={() => marcarPaga(p)}>
                           {aguardandoGestor ? 'Solicitar aprovação' : 'Marcar paga'}
