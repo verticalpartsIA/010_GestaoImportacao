@@ -21,7 +21,7 @@
    &nbsp;&nbsp;&nbsp;2.4.1 O que é · 2.4.2 Rota e arquivos · 2.4.3 Perfil e acesso · 2.4.4 O que a tela mostra · 2.4.5 Botões e controles · 2.4.6 Comportamento · 2.4.7 Dados (lê/grava) · 2.4.8 Regras e armadilhas · 2.4.9 Testes · 2.4.10 Pendências e decisões · 2.4.11 Histórico
    2.5 Análise
    &nbsp;&nbsp;&nbsp;2.5.1 O que é · 2.5.2 Rota e arquivos · 2.5.3 Perfil e acesso · 2.5.4 O que a tela mostra · 2.5.5 Botões e controles · 2.5.6 Comportamento · 2.5.7 Dados (lê/grava) · 2.5.8 Regras e armadilhas · 2.5.9 Testes · 2.5.10 Pendências e decisões · 2.5.11 Histórico
-   2.6 Vendas e Metas (código pronto, banco ainda não aplicado)
+   2.6 Vendas e Metas (banco no ar, tela ainda não publicada)
    Parte comum do CRM (sem número de tela)
    &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Captura de leads (site e formulário público) · PC-3 Convertido → Cliente (todos os caminhos) · PC-4 Consulta do CNPJ/CPF no Omie e a coluna "Está no Omie desde" · PC-5 As duas leituras de leads · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos e rotinas · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
 3. Cadastros Mestres → `03_cadastros_mestres.md`
@@ -351,7 +351,7 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 ---
 
-## 2.6 Vendas e Metas (código pronto em 24/12/2026; banco e sincronizador ainda não aplicados)
+## 2.6 Vendas e Metas (banco e sincronizador no ar em 24/12/2026; tela ainda não publicada)
 
 **O que é.** Painel da gestão com o realizado de vendas lido do Omie contra as metas do mês. Substitui o controle manual da instrução "Controle de Metas" (10/11/2026); não grava nada no ERP.
 
@@ -368,13 +368,16 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 **Regras.**
 - Conta o registro fora da etapa "Proposta" (00), não cancelado, não devolvido por inteiro e não marcado como pendente. Devolução parcial **não** é tratada.
 - Valor = soma do total dos itens com quantidade (inclui IPI). Proposta com entrega parcial tem vários registros e conta como uma compra.
-- Dia da venda = data de liberação escrita em `obs_venda`; sem ela, a data do faturamento, alteração ou inclusão no Omie, guardada na 1ª leitura (**suposição, a confirmar**).
+- Dia da venda = data de liberação escrita em `obs_venda`; sem ela, a data de inclusão do registro no Omie, a mesma do relatório diário (conferido em 24/12/2026 nos relatórios de 01 e 07/12). Data de liberação mais de 31 dias antes da inclusão ou no futuro é ignorada.
 - Família do Omie → grupo conforme o anexo do procedimento; "Degraus" e "Correntes de Degraus" aparecem lá em dois grupos e aqui contam em "Cor. de Degrau" (**a confirmar**).
 - Pendência de pagamento ou crédito é marcada à mão na lista.
 
-**Testes.** `src/crm-metas-calc.test.js` e `src/vendas-omie-regras.test.js`. Cenários: pedido em "Proposta" não entra; proposta parcial conta uma compra; a data de liberação vence a data do Omie. Tela aberta no navegador com dados simulados (24/12/2026). **Não testado:** a função contra o Omie, o banco, e os totais contra os relatórios de dezembro.
+**Testes.** `src/crm-metas-calc.test.js` e `src/vendas-omie-regras.test.js`; tela aberta no navegador com dados simulados. **Conferido** (24/12/2026, banco): migrations aplicadas, função publicada, cron `sync-vendas-omie-hora` ativo, carga dos pedidos alterados desde 01/11/2026; de 14 pedidos do relatório de 01/12, 12 com valor idêntico (diferenças de R$ 76,19 no 31230 e R$ 357,66 no 31251). **Não feito:** comparação dia a dia dos demais relatórios.
 
-**Pendências.** Aplicar as migrations e publicar a função (exige "Confirmo"); carga inicial desde 01/11/2026 (`{"de":"2026-11-01"}`, seguindo `proximaPagina`); conceder a alçada em vpsistema.com/administracao a gestores sem nível Gestor; receber as metas; confirmar o dia da venda; tutorial da tela.
+**Pendências.**
+- Proposta aprovada depois, sem data de liberação escrita, conta no dia da inclusão, não no da aprovação.
+- Entrega parcial de pedido antigo (ex.: 30039, que o relatório marca "já lançado") conta no mês de cada registro novo; o Comercial conta só na venda. **A decidir.**
+- Publicar a tela (PR e merge); conceder a alçada a gestores sem nível Gestor; receber as metas; tutorial.
 
 ---
 

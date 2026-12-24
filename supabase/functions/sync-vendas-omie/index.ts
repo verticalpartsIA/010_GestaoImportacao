@@ -109,14 +109,14 @@ Deno.serve(async (req) => {
       const pedidos: any[] = r.pedido_venda_produto || [];
       lidos += pedidos.length;
       const codigos = pedidos.map((p) => Number(p.cabecalho?.codigo_pedido)).filter(Boolean);
-      const atuais = new Map(codigos.length
-        ? (await pgTodas<any>(`crm_vendas?select=codigo_pedido,data_venda,data_origem&codigo_pedido=in.(${codigos.join(",")})`))
-            .map((l) => [Number(l.codigo_pedido), l])
+      const atuais = new Set(codigos.length
+        ? (await pgTodas<any>(`crm_vendas?select=codigo_pedido&codigo_pedido=in.(${codigos.join(",")})`))
+            .map((l) => Number(l.codigo_pedido))
         : []);
       // Proposta (etapa 00) não é venda; só atualiza se o pedido já tinha sido gravado e voltou para ela.
       const montadas = pedidos
         .filter((p) => String(p.cabecalho?.etapa) !== "00" || atuais.has(Number(p.cabecalho?.codigo_pedido)))
-        .map((p) => montarVenda(p, atuais.get(Number(p.cabecalho?.codigo_pedido)) || null, hoje));
+        .map((p) => montarVenda(p, hoje));
       await pgUpsert("crm_vendas", montadas.map((m) => m.venda), "codigo_pedido");
       if (montadas.length) {
         await pg(`crm_venda_itens?codigo_pedido=in.(${montadas.map((m) => m.venda.codigo_pedido).join(",")})`,

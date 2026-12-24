@@ -27,13 +27,16 @@ export function dataLiberacao(obs, refIso) {
 
 const texto = (s) => String(s ?? "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim();
 
-/* Pedido do ListarPedidos → linha de crm_vendas + itens. `atual` é a linha já gravada (ou null). */
-export function montarVenda(pedido, atual, hojeIso) {
+/* Pedido do ListarPedidos → linha de crm_vendas + itens.
+   Dia da venda: a liberação escrita na observação; sem ela, a inclusão do registro no Omie (a mesma data do
+   relatório diário do Comercial). Liberação fora de [inclusão - 31 dias, hoje + 31] é erro de digitação. */
+export function montarVenda(pedido, hojeIso) {
   const c = pedido.cabecalho || {}, info = pedido.infoCadastro || {};
-  const liberacao = dataLiberacao(pedido.observacoes?.obs_venda, hojeIso);
-  let data_venda = liberacao, data_origem = "liberacao";
-  if (!data_venda && atual?.data_venda) { data_venda = atual.data_venda; data_origem = atual.data_origem; }
-  if (!data_venda) { data_venda = dataIso(info.dFat) || dataIso(info.dAlt) || dataIso(info.dInc) || hojeIso; data_origem = "omie"; }
+  const inclusao = dataIso(info.dInc) || hojeIso;
+  const dias = (a, b) => (new Date(a + "T12:00:00Z") - new Date(b + "T12:00:00Z")) / 86400000;
+  let liberacao = dataLiberacao(pedido.observacoes?.obs_venda, hojeIso);
+  if (liberacao && (dias(inclusao, liberacao) > 31 || dias(liberacao, hojeIso) > 31)) liberacao = null;
+  const data_venda = liberacao || inclusao, data_origem = liberacao ? "liberacao" : "inclusao";
   const itens = (pedido.det || [])
     .map((d, i) => ({
       codigo_pedido: Number(c.codigo_pedido), seq: i + 1,
