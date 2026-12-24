@@ -716,7 +716,9 @@
   async function nascerNo(numeroCotacao, node, predecessorId, alvoId) {
     const c = sb(); if (!c) return null;
     const existente = await getRow(numeroCotacao, node.key);
-    if (existente) return existente; // idempotente
+    /* idempotente — menos a etapa encerrada por cancelamento de importação: o contrato novo precisa dela de volta */
+    const reabrir = !!existente && existente.status === 'encerrado' && String(existente.motivo_fechamento || '').startsWith('Importação cancelada:');
+    if (existente && !reabrir) return existente;
     const now = new Date();
     const nowIso = now.toISOString();
     const slaHoras = SLA_HORAS[node.key] ?? null;
@@ -740,7 +742,9 @@
       status: 'pendente',
       chain: [],
     };
-    const { data, error } = await c.from('gatilhos').insert(row).select().single();
+    const tabela = c.from('gatilhos');
+    const gravar = reabrir ? tabela.update({ ...row, concluido_em: null, motivo_fechamento: null }).eq('id', row.id) : tabela.insert(row);
+    const { data, error } = await gravar.select().single();
     if (error) { console.warn('[GatilhosEngine] nascerNo falhou', error); return null; }
     return data;
   }

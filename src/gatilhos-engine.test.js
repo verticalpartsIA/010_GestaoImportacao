@@ -158,3 +158,17 @@ test('aval ao desenho assinado fora fecha o Aval Engenharia como a assinatura do
   assert.equal(linhas[0].status, 'ok');
   delete window.__VP_SB;
 });
+
+test('reimportar depois de cancelar reabre a etapa; etapa encerrada por outro motivo continua fechada', async () => {
+  const rodar = async (motivo) => {
+    const linhas = bancoFalso();
+    linhas.push({ id: 'GT-1-AGUARDA_BOLETO', numero_cotacao: 1, evento_key: 'AGUARDA_BOLETO', status: 'encerrado', concluido_em: '2026-12-01', motivo_fechamento: motivo, alvo_id: 'velho' });
+    window.ContratoImportadoStore = { resumo: async () => [{ id: 'i' }] };
+    await E().onEvento({ evento: 'CONTRATO_VENDA_ASSINADO', numeroCotacao: 1, alvoId: 'novo' });
+    delete window.ContratoImportadoStore; delete window.__VP_SB;
+    return linhas[0];
+  };
+  const reaberta = await rodar('Importação cancelada: teste');
+  assert.deepEqual([reaberta.status, reaberta.concluido_em, reaberta.alvo_id], ['pendente', null, 'novo']);
+  assert.equal((await rodar('Ciclo encerrado pelo usuário')).status, 'encerrado');
+});

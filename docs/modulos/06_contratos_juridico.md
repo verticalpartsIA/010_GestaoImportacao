@@ -347,6 +347,7 @@ Em 23/12/2026 o botão desabilitado "Importar minuta" virou "Importar contrato a
 - A importação **não completa etapas anteriores** como "retroativas": em cotação importada, o motor só fecha etapas que existem.
 - **Cancelar** encerra as etapas abertas (na proposta que já existia, só as nascidas do contrato), resolve os avisos, reprova o Aval Financeiro da proposta legada e a tira de "vigente". Migration `20261224100000_contrato_importado_cancelamento_limpa.sql`, aplicada em produção (registro `20261224030913`).
 - O aval da Engenharia fica no histórico como "Aval da Engenharia ao desenho assinado fora do sistema" (vale para o motor como o Projeto assinado); o cartão mostra o **motivo da divergência**; a lista mostra a data de assinatura sem voltar um dia.
+- **Reimportar** na mesma proposta reabre as etapas que o cancelamento encerrou (`nascerNo`).
 - **Continua:** a etapa "Projeto de Elevadores criado" nasce mesmo com o desenho já assinado; dar o aval limpa a divergência (fica nos avisos).
 
 **Arquivos.** `contrato-importado-calc.js` (regras, com testes), `contrato-importado-store.js`, `contrato-importado.jsx`.
