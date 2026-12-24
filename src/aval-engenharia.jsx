@@ -97,6 +97,9 @@ function AvalEngenhariaCard({ versao }) {
                     {l.itens.map((i) => (
                       <div key={i.id} style={{ marginBottom: i.externo ? 6 : 0 }}>
                         {i.referencia || i.arquivo_nome} — {ROT[i.estado] || i.estado}
+                        {i.estado === 'divergencia' && i.externo && i.externo.eng_divergencia && (
+                          <div style={{ color: '#9f1239' }}>Motivo: {i.externo.eng_divergencia}</div>
+                        )}
                         {i.externo && (
                           <div className="row gap-2" style={{ flexWrap: 'wrap', marginTop: 4 }}>
                             <Badge variant="info">Contrato importado</Badge>
