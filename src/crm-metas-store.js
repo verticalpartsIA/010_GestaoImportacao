@@ -40,8 +40,14 @@
       todas(() => c.from('colaboradores_vpsistema').select('nome,email,avatar_url').order('nome')),
       todas(() => c.from('crm_sync').select('atualizado_em').order('id')),
     ]);
+    /* Contas a receber: se a tabela ainda não existe no banco, a tela segue sem a coluna. */
+    let recebimentos = null;
+    try {
+      recebimentos = await emLotes([...new Set(vendas.map((v) => v.numero_pedido))], (ids) =>
+        todas(() => c.from('crm_recebimentos').select('numero_pedido,situacao,valor,vencimento').in('numero_pedido', ids).order('codigo_titulo')));
+    } catch (e) { console.warn('[crm-metas] recebimentos indisponíveis:', e.message); }
     const limpar = (l) => l.map((x) => ({ ...x, nome: window.CrmMetasCalc.nomeLimpo(x.nome) }));
-    return { vendas, itens, clientes: limpar(clientes), produtos, vendedores: limpar(vendedores), metas, colaboradores, atualizadoEm: sync[0] ? sync[0].atualizado_em : null };
+    return { recebimentos, vendas, itens, clientes: limpar(clientes), produtos, vendedores: limpar(vendedores), metas, colaboradores, atualizadoEm: sync[0] ? sync[0].atualizado_em : null };
   }
 
   async function salvarMetas(ano, mes, linhas) {
@@ -70,6 +76,8 @@
       vendas += data.vendas || 0;
       pagina = data.proximaPagina;
     }
+    /* O recebimento é um complemento: falha aqui não desfaz a leitura das vendas. */
+    try { await sb().functions.invoke('sync-recebimentos-omie', { body: { de } }); } catch (e) { console.warn('[crm-metas] recebimentos:', e.message); }
     return { vendas, incompleto: !!pagina };
   }
 

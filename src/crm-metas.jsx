@@ -105,7 +105,7 @@ function CRMMetasPage() {
   if (estado.semAcesso) return aviso('Esta tela é só para a gestão. Peça a alçada "Vendas e Metas" a um administrador.');
   if (estado.erro) return aviso('Não foi possível carregar as vendas: ' + estado.erro);
 
-  const { vendas, itens, clientes, produtos, vendedores, metas, colaboradores, atualizadoEm } = estado.dados;
+  const { recebimentos, vendas, itens, clientes, produtos, vendedores, metas, colaboradores, atualizadoEm } = estado.dados;
   const cli = new Map(clientes.map((c) => [Number(c.codigo), c]));
   const fam = new Map(produtos.map((p) => [Number(p.codigo_produto), p.familia]));
   const vend = new Map(vendedores.map((v) => [Number(v.codigo), v]));
@@ -186,6 +186,12 @@ function CRMMetasPage() {
     .sort((a, b) => b.data_venda.localeCompare(a.data_venda) || Number(b.valor_total) - Number(a.valor_total));
   const familiasDa = (v) => [...new Set(itens.filter((i) => Number(i.codigo_pedido) === Number(v.codigo_pedido)).map(grupoDe))].join(', ');
 
+  const titulosDe = new Map();
+  (recebimentos || []).forEach((t) => titulosDe.set(t.numero_pedido, (titulosDe.get(t.numero_pedido) || []).concat(t)));
+  const recebimentoDe = (v) => C.recebimento(titulosDe.get(v.numero_pedido) || [], hoje);
+  /* Proposta em partes: os títulos são do número do pedido, contados uma vez. */
+  const recebidoMes = C.soma([...new Set(doMes.map((v) => v.numero_pedido))], (n) => C.recebimento(titulosDe.get(n) || [], hoje).recebido);
+
   /* Destaque do topo: a equipe, ou o vendedor escolhido. */
   const posicao = fVend ? rVend.findIndex((r) => r.id === String(fVend)) + 1 : 0;
   const melhorProduto = C.ranking(itensDe(doMes, base.itens), (i) => i.codigo)[0];
@@ -197,9 +203,9 @@ function CRMMetasPage() {
   ].filter(Boolean);
 
   const exportar = () => {
-    const linhas = [['Data', 'Proposta', 'Cliente', 'Vendedor', 'Família', 'Valor', 'Pendente']].concat(lista.map((v) => [
+    const linhas = [['Data', 'Proposta', 'Cliente', 'Vendedor', 'Família', 'Valor', 'Pendente', 'Recebimento']].concat(lista.map((v) => [
       cmBR(v.data_venda), v.numero_pedido, cli.get(Number(v.codigo_cliente))?.nome || '', nomeVend(v.vendedor_codigo), familiasDa(v),
-      Number(v.valor_total).toFixed(2).replace('.', ','), v.pendente ? 'sim' : '']));
+      Number(v.valor_total).toFixed(2).replace('.', ','), v.pendente ? 'sim' : '', recebimentos ? recebimentoDe(v).rotulo : '']));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([C.csv(linhas)], { type: 'text/csv;charset=utf-8' }));
     a.download = 'vendas-' + tipo + '-' + hoje + '.csv';
@@ -245,6 +251,7 @@ function CRMMetasPage() {
             {fVend ? <button type="button" className="cm-chip" style={{ marginTop: 8, color: '#fff' }} onClick={() => setFVend('')}>← Toda a equipe</button> : null}
           </div>
           <div className="cm-heroi__med">
+            {recebimentos && !fFam ? <div><b><CMConta valor={recebidoMes} formato={(v) => fmtBRL(v)}/></b><span>já recebido dessas vendas</span></div> : null}
             <div><b><CMConta valor={C.compras(doMes)} formato={(v) => Math.round(v)}/></b><span>vendas</span></div>
             <div><b><CMConta valor={new Set(doMes.map((v) => v.codigo_cliente)).size} formato={(v) => Math.round(v)}/></b><span>clientes</span></div>
             <div><b><CMConta valor={doMes.length ? vMes / C.compras(doMes) : 0} formato={(v) => fmtBRL(v)}/></b><span>venda média</span></div>
@@ -294,7 +301,7 @@ function CRMMetasPage() {
       <Card title={'Vendas ' + nomePeriodo} sub="de onde vem cada número · marque como pendente o que ainda não pode contar">
         <div className="table-wrap">
           <table className="t">
-            <thead><tr><th>Data</th><th>Proposta</th><th>Cliente</th><th>Vendedor</th><th>Família</th><th style={{ textAlign: 'right' }}>Valor</th><th></th></tr></thead>
+            <thead><tr><th>Data</th><th>Proposta</th><th>Cliente</th><th>Vendedor</th><th>Família</th><th style={{ textAlign: 'right' }}>Valor</th>{recebimentos ? <th>Recebimento</th> : null}<th></th></tr></thead>
             <tbody>
               {lista.map((v) => (
                 <tr key={v.codigo_pedido} style={v.pendente ? { opacity: 0.55 } : null}>
@@ -304,10 +311,11 @@ function CRMMetasPage() {
                   <td><span className="row gap-2" style={{ alignItems: 'center' }}><CMRosto nome={nomeVend(v.vendedor_codigo)} foto={fotoDe(v.vendedor_codigo)} tam={28} onClick={() => escolher(String(v.vendedor_codigo || 'sem'))}/>{nomeVend(v.vendedor_codigo)}</span></td>
                   <td>{familiasDa(v)}</td>
                   <td style={{ textAlign: 'right' }}><b>{fmtBRL(Number(v.valor_total), { decimals: 2 })}</b></td>
+                  {recebimentos ? <td><Badge variant={recebimentoDe(v).tom}>{recebimentoDe(v).rotulo}</Badge></td> : null}
                   <td><Button size="sm" onClick={() => pendente(v)}>{v.pendente ? 'Voltar a contar' : 'Marcar pendente'}</Button></td>
                 </tr>
               ))}
-              {!lista.length ? <tr><td colSpan="7" style={{ color: 'var(--fg3)' }}>Nenhuma venda no período.</td></tr> : null}
+              {!lista.length ? <tr><td colSpan="8" style={{ color: 'var(--fg3)' }}>Nenhuma venda no período.</td></tr> : null}
             </tbody>
           </table>
         </div>

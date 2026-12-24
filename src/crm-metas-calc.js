@@ -57,6 +57,21 @@
     return { vendas: v, itens: i };
   }
 
+  /* Situação do recebimento de uma venda, pelos títulos do contas a receber do pedido. O Omie só muda o texto
+     do título quando ele é alterado, então o atraso é conferido pelo vencimento. */
+  function recebimento(titulos, hoje) {
+    const t = titulos.filter((x) => limpa(x.situacao) !== 'CANCELADO');
+    if (!t.length) return { rotulo: 'Sem título', tom: 'neutral', recebido: 0 };
+    const pago = (x) => ['RECEBIDO', 'LIQUIDADO', 'PAGO'].includes(limpa(x.situacao));
+    const pagos = t.filter(pago);
+    const recebido = soma(pagos, (x) => x.valor);
+    const parte = pagos.length + ' de ' + t.length;
+    if (pagos.length === t.length) return { rotulo: 'Recebido', tom: 'success', recebido };
+    if (t.some((x) => !pago(x) && x.vencimento && x.vencimento < hoje)) return { rotulo: 'Atrasado' + (pagos.length ? ' · ' + parte : ''), tom: 'danger', recebido };
+    if (pagos.length || t.some((x) => limpa(x.situacao) === 'PAGTO PARCIAL')) return { rotulo: 'Parcial · ' + parte, tom: 'warning', recebido };
+    return { rotulo: 'A receber', tom: 'info', recebido };
+  }
+
   const util = (s) => { const w = d(s).getUTCDay(); return w !== 0 && w !== 6; };
   function diaUtilAnterior(s) { let x = mais(s, -1); while (!util(x)) x = mais(x, -1); return x; }
   /* Dias úteis (seg–sex, sem feriados) do mês: total e até `ate` inclusive. */
@@ -111,7 +126,7 @@
     return '"' + s.replace(/"/g, '""') + '"';
   }).join(';')).join('\r\n');
 
-  const api = { GRUPOS, filtrar, nomeLimpo, grupoFamilia, valida, soma, periodo, entre, diaUtilAnterior, diasUteis, mesAnterior, variacao, acumulado, ranking, compras, csv };
+  const api = { GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, valida, soma, periodo, entre, diaUtilAnterior, diasUteis, mesAnterior, variacao, acumulado, ranking, compras, csv };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmMetasCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);
