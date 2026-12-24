@@ -339,11 +339,11 @@ function CRMMetasPage() {
                 <tr key={v.codigo_pedido} style={v.pendente ? { opacity: 0.55 } : null}>
                   <td className="mono">{cmBR(v.data_venda)}</td>
                   <td className="mono">{v.numero_pedido}</td>
-                  <td>{cli.get(Number(v.codigo_cliente))?.nome || '—'}</td>
+                  <td>{cli.get(Number(v.codigo_cliente))?.nome || '—'}{v.pendente ? <div><Badge variant="warning">Pendente · fora da conta</Badge></div> : null}</td>
                   <td>{nomeVend(v.vendedor_codigo)}</td>
                   <td>{familiasDa(v)}</td>
                   <td style={{ textAlign: 'right' }}><b>{fmtBRL(Number(v.valor_total), { decimals: 2 })}</b></td>
-                  <td><Button size="sm" onClick={() => pendente(v)}>{v.pendente ? 'Liberar' : 'Pendente'}</Button></td>
+                  <td><Button size="sm" onClick={() => pendente(v)}>{v.pendente ? 'Voltar a contar' : 'Marcar pendente'}</Button></td>
                 </tr>
               ))}
               {!lista.length ? <tr><td colSpan="7" style={{ color: 'var(--fg3)' }}>Nenhuma venda no período.</td></tr> : null}

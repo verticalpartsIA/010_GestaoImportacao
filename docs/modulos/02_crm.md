@@ -363,7 +363,7 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 **O que a tela mostra.** Vendido hoje e no mês (com variação), % da meta e quanto falta por dia útil; curva do mês; meta por família; ranking de vendedores (com foto), clientes e produtos por dia, semana ou mês; vendas do mês por UF; lista do período.
 
-**Botões.** Atualizar (lê os pedidos alterados nos últimos 3 dias), Metas (digitar total, famílias e vendedores), Exportar (CSV), Pendente/Liberar por venda.
+**Botões.** Atualizar (lê os pedidos alterados nos últimos 3 dias), Metas (digitar total, famílias e vendedores), Exportar (CSV), Marcar pendente / Voltar a contar por venda (a marcada mostra o selo "Pendente · fora da conta").
 
 **Regras.**
 - Conta o registro fora da etapa "Proposta" (00), não cancelado, não devolvido por inteiro e não marcado como pendente. Devolução parcial **não** é tratada.

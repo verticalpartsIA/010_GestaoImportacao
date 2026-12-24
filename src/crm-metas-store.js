@@ -40,7 +40,8 @@
       todas(() => c.from('colaboradores_vpsistema').select('nome,email,avatar_url').order('nome')),
       todas(() => c.from('crm_sync').select('atualizado_em').order('id')),
     ]);
-    return { vendas, itens, clientes, produtos, vendedores, metas, colaboradores, atualizadoEm: sync[0] ? sync[0].atualizado_em : null };
+    const limpar = (l) => l.map((x) => ({ ...x, nome: window.CrmMetasCalc.nomeLimpo(x.nome) }));
+    return { vendas, itens, clientes: limpar(clientes), produtos, vendedores: limpar(vendedores), metas, colaboradores, atualizadoEm: sync[0] ? sync[0].atualizado_em : null };
   }
 
   async function salvarMetas(ano, mes, linhas) {
