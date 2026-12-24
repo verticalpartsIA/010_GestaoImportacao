@@ -337,6 +337,12 @@ Em 23/12/2026 o botão desabilitado "Importar minuta" virou "Importar contrato a
 
 **Login no armazenamento (24/12/2026, achado no piloto):** o bucket privado só aceita usuário logado, por isso `fetchDados` (`vp-auth.js`) anexa a sessão também nas chamadas de `contratos-importados`. Sem isso o envio do PDF era recusado ("row-level security"). Bucket privado novo precisa entrar em `ARQUIVOS_COM_SESSAO`.
 
+**Copiloto nesta tela (24/12/2026, pedido do Gelson).** Vale só para a importação de contrato assinado.
+- **Pode:** abrir a importação ("Importar contrato assinado"), preencher os campos do passo aberto e clicar em "Avançar", "Voltar", "+ Equipamento" e "+ Parcela" (um clique por vez), sempre depois que o usuário clicar em "Aplicar" na prévia.
+- **Não pode:** anexar ou enviar arquivo (se pedirem, diz que esse passo é do usuário e, depois de anexado, segue preenchendo); clicar em "Confirmar importação", cancelar, remover ou fechar. Antes de confirmar, deve conferir o que falta e pedir ao usuário que clique.
+- **Não inventar dado:** só preenche o que o usuário informou. Os campos do passo 2 são os do contrato assinado; a situação (passo 4) só com a resposta do usuário.
+- **Como funciona:** a tela declara o que é permitido (`data-vpc-botao`, `data-vpc-arquivo`, `data-vpc-rotulo`), lido por `vp-copiloto.jsx`. Botão sem a marca não pode ser clicado. Outra tela só ganha isso com as marcas e um tema como este.
+
 **Arquivos.** `contrato-importado-calc.js` (regras, com testes), `contrato-importado-store.js`, `contrato-importado.jsx`.
 
 **Fora da fase 1:** leitura automática do PDF, busca no D4Sign e lote. **Pendência:** o botão "Decidir comprar" só existe na cotação ao fornecedor; contrato legado sem ela segue por P.I. **Decisão do Gelson.** Tutorial de Contratos & Minutas ficou desatualizado.
