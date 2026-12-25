@@ -533,3 +533,19 @@
 .ci-table tbody td.pcp-col-hot { background: color-mix(in srgb, #FFD400 9%, #fafafa); }
 .ci-table thead th.pcp-col-hot { background: color-mix(in srgb, #FFD400 28%, #fafafa); }
 .ci-table tbody tr:hover td.pcp-col-hot { background: color-mix(in srgb, #FFD400 34%, #fafafa); }
+
+/* Cláusulas alteradas pelo Jurídico: vermelho + sublinhado (sobrevive à impressão sem cor). */
+.ci-doc-alterado, .ci-doc-alterado p, .ci-doc-alterado li { color: #c00000; text-decoration: underline dotted; white-space: pre-line; }
+/* a janela é montada dentro da barra preta da pré-visualização: cor própria, sem herdar o branco */
+.ci-cl-modal { width: min(860px, 96vw); max-height: 92vh; display: flex; flex-direction: column; color: #111; text-align: left; text-transform: none; letter-spacing: normal; }
+.ci-cl-modal h2, .ci-cl-modal h3 { color: #111; }
+.ci-preview-bar .ci-cl-abrir { color: #fff; border-color: #666; }
+.ci-cl-body { overflow-y: auto; }
+.ci-cl-titulo { font-size: 13px; margin: 18px 0 6px; }
+.ci-cl-item { border-top: 1px solid #e5e5e5; padding: 8px 0; font-size: 13px; line-height: 1.5; }
+.ci-cl-incluido { margin: 6px 0 0 18px; }
+.ci-cl-quem { font-size: 11px; color: #666; }
+.ci-cl-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.ci-cl-form { background: #fafafa; border: 1px solid #ddd; padding: 10px; margin-top: 8px; display: grid; gap: 8px; }
+.ci-cl-aviso { display: block; margin-top: 4px; }
+.ci-cl-selo { color: #ff8a8a; border-color: #ff8a8a; }

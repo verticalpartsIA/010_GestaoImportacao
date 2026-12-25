@@ -1600,6 +1600,7 @@ function CIWizard({ onCreated, initial, editando, onSaved, onCancelEdit }) {
               {conds.length === 0
                 ? <span className="ci-pv-cond ci-pv-cond--muted">Cláusulas padrão</span>
                 : conds.map(c => <span key={c.id} className={'ci-pv-cond ci-pv-cond--' + c.tone}>{c.label}</span>)}
+              {window.CIClausulasBotao && <window.CIClausulasBotao s={s} set={set} />}
             </div>
           </div>
           <div className="ci-preview-scroll">

@@ -321,7 +321,7 @@
     const modal = (window.CI.MODALIDADES.find(m => m.id === formState.modalidade) || {}).label || '';
     const objetoResumo = `${formState.quantidade || 1}× ${eq} · ${modal}`;
 
-    const doc = window.CI.buildContract(formState, num.numero_documento);
+    const doc = montarDocumento(formState, num.numero_documento);
 
     const rec = {
       id: uuid(),
@@ -370,8 +370,28 @@
       evento: 'CONTRATO_INSTALADOR_GERADO', numeroCotacao: formState.numeroCotacao ?? null,
       alvoLabel: rec.numero_documento, alvoId: rec.id,
     });
+    registrarClausulas(formState, rec.numero_documento, rec.id);
     /* O custo real só entra quando o instalador ASSINA (rascunho/recusado não é gasto) — ver lancarCustoReal. */
     return rec;
+  }
+
+  /* Documento que vai ser GRAVADO: recusa alteração de cláusula que não pôde ser aplicada. */
+  function montarDocumento(formState, numero) {
+    const doc = window.CI.buildContract(formState, numero);
+    const erro = doc.avisosClausulas && doc.avisosClausulas.length ? window.CIClausulasCalc.bloqueio(doc) : '';
+    if (erro) throw new Error(erro);
+    delete doc.avisosClausulas;
+    return doc;
+  }
+
+  /* Quem alterou o quê fica em form_state (e nas revisões); aqui vai o rastro nos logs. */
+  function registrarClausulas(formState, numero, id) {
+    const alt = (formState && formState.clausulasAlteradas) || [];
+    if (!alt.length) return;
+    try {
+      window.VPLog?.registrar({ modulo: 'Contrato Instalador', acao: 'Gravou contrato com cláusulas alteradas', alvo: numero, alvo_id: id,
+        detalhe: { alteracoes: alt.map((a) => ({ ref: a.ref, tipo: a.tipo, motivo: a.motivo, por: a.por, em: a.em })) } });
+    } catch (_) { /* log nunca impede */ }
   }
 
   /* Atualiza um registro existente — útil pra reabrir rascunho e editar */
@@ -379,7 +399,7 @@
     const c = sb();
     const cur = await getById(id);
     if (!cur) return null;
-    const doc = window.CI.buildContract(formState, cur.numero_documento);
+    const doc = montarDocumento(formState, cur.numero_documento);
     const valorTotal = window.CI.moedaParaNumero(formState.valorTotal);
     const eq = (window.CI.EQUIPAMENTOS.find(e => e.id === formState.equipamento) || {}).label || '';
     const modal = (window.CI.MODALIDADES.find(m => m.id === formState.modalidade) || {}).label || '';
@@ -401,6 +421,7 @@
     };
     const { error } = await c.from('contratos_instalador').update(patch).eq('id', id);
     if (error) throw error;
+    registrarClausulas(formState, cur.numero_documento, id);
     return { ...cur, ...patch };
   }
 
@@ -715,7 +736,7 @@
     const cur = await getById(id);
     if (!cur) throw new Error('Contrato não encontrado.');
     const fs = { ...formState };
-    const doc = window.CI.buildContract(fs, cur.numero_documento);
+    const doc = montarDocumento(fs, cur.numero_documento);
     const eq = (window.CI.EQUIPAMENTOS.find(e => e.id === fs.equipamento) || {}).label || '';
     const modal = (window.CI.MODALIDADES.find(m => m.id === fs.modalidade) || {}).label || '';
     const u = window.__VP_USER || {};
@@ -749,6 +770,7 @@
       window.VPLog?.registrar({ modulo: 'Contrato Instalador', acao: data.nova_revisao ? 'Criou a revisão ' + data.revisao + ' do contrato' : 'Editou o rascunho do contrato', alvo: cur.numero_documento, alvo_id: id,
         detalhe: data.nova_revisao ? { motivo: opts.motivo, revisaoAnterior: data.revisao - 1 } : null });
     } catch (_) { /* log nunca impede */ }
+    registrarClausulas(fs, cur.numero_documento, id);
     return { ...data, rec: await getById(id) };
   }
 
