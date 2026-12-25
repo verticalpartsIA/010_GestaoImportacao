@@ -21,6 +21,25 @@
   const ENTIDADES = { '&amp;': '&', '&quot;': '"', '&lt;': '<', '&gt;': '>', '&#39;': "'" };
   const nomeLimpo = (s) => String(s || '').replace(/&(amp|quot|lt|gt|#39);/g, (e) => ENTIDADES[e]);
 
+  /* Valor digitado em R$: aceita formato brasileiro ("150.000,50", "150.000", "1.234.567,89") e ponto decimal
+     ("150000.50", "1500.5"). Com vírgula e ponto juntos, o que vier por último é o separador decimal. Só ponto:
+     2+ pontos = milhar ("1.234.567"); 1 ponto com exatamente 3 dígitos depois = milhar ("150.000", sem casas);
+     1 ponto com 1 ou 2 dígitos depois = decimal ("1500.5", "150000.50"). */
+  function parseMoeda(s) {
+    let str = String(s == null ? '' : s).trim().replace(/[^\d.,-]/g, '');
+    if (!str) return 0;
+    const temVirgula = str.includes(','), temPonto = str.includes('.');
+    if (temVirgula && temPonto) {
+      str = str.lastIndexOf(',') > str.lastIndexOf('.') ? str.replace(/\./g, '').replace(',', '.') : str.replace(/,/g, '');
+    } else if (temVirgula) {
+      str = str.replace(',', '.');
+    } else if (temPonto) {
+      const partes = str.split('.');
+      if (partes.length > 2 || partes[partes.length - 1].length === 3) str = str.replace(/\./g, '');
+    }
+    return Number(str) || 0;
+  }
+
   const valida = (v) => v.etapa !== '00' && !v.cancelado && !v.devolvido && !v.pendente;
   const soma = (l, f) => Math.round(l.reduce((s, x) => s + (Number(f ? f(x) : x.valor_total) || 0), 0) * 100) / 100;
 
@@ -84,6 +103,13 @@
     }
     return { total, passados };
   }
+  /* Dias úteis que ainda restam no mês para vender, piso de 1. `passados` já inclui hoje quando hoje é dia
+     útil (por isso só soma 1 nesse caso); em fim de semana, `passados` parou na última sexta — somar 1 de
+     novo criaria um dia útil inexistente. */
+  function diasUteisRestantes(hoje) {
+    const u = diasUteis(hoje);
+    return Math.max(1, u.total - u.passados + (util(hoje) ? 1 : 0));
+  }
   /* Mesmo trecho do mês anterior (dia 1 até o mesmo dia, limitado ao fim do mês). */
   function mesAnterior(hoje) {
     let ano = Number(hoje.slice(0, 4)), mes = Number(hoje.slice(5, 7)) - 1;
@@ -137,7 +163,7 @@
       && (!f.recebimento || String(l.recebimento).startsWith(f.recebimento)) && (!minimo || l.valor >= minimo));
   }
 
-  const api = { filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, valida, soma, periodo, entre, diaUtilAnterior, diasUteis, mesAnterior, variacao, acumulado, ranking, compras, csv };
+  const api = { filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, parseMoeda, valida, soma, periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking, compras, csv };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmMetasCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);
