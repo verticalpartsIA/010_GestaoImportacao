@@ -22,12 +22,16 @@ function CMKpi({ rotulo, valor, formato, delta, texto }) {
   );
 }
 
-function CMMetas({ hoje, metas, vendedores, onClose, onSalvo }) {
+function CMMetas({ hoje, metas, vendedoresAtivos, vendedoresOutros, onClose, onSalvo }) {
   const C = window.CrmMetasCalc;
   const atual = Object.fromEntries(metas.map((m) => [m.tipo + '|' + m.chave, Number(m.valor)]));
+  /* Todos os vendedores cadastrados podem receber meta desde o dia 1 (issue #1539): os ativos no período
+     (com venda válida ou meta > 0) vêm primeiro, os demais depois de um divisor discreto. */
   const campos = [{ tipo: 'total', chave: '', rotulo: 'Meta total do mês' }]
     .concat(C.GRUPOS.map((g) => ({ tipo: 'familia', chave: g, rotulo: 'Família: ' + g })))
-    .concat(vendedores.map((v) => ({ tipo: 'vendedor', chave: String(v.codigo), rotulo: 'Vendedor: ' + v.nome })));
+    .concat(vendedoresAtivos.map((v) => ({ tipo: 'vendedor', chave: String(v.codigo), rotulo: 'Vendedor: ' + v.nome })))
+    .concat(vendedoresOutros.map((v) => ({ tipo: 'vendedor', chave: String(v.codigo), rotulo: 'Vendedor: ' + v.nome })));
+  const divisorApos = vendedoresOutros.length ? campos.length - vendedoresOutros.length : -1;
   const [valores, setValores] = React.useState(() => Object.fromEntries(campos.map((c) => {
     const k = c.tipo + '|' + c.chave;
     return [k, atual[k] ? String(atual[k]).replace('.', ',') : ''];
@@ -49,13 +53,20 @@ function CMMetas({ hoje, metas, vendedores, onClose, onSalvo }) {
   return (
     <Modal title={'Metas de ' + hoje.slice(5, 7) + '/' + hoje.slice(0, 4)} width={520} onClose={onClose}
       footer={<React.Fragment><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={salvando} onClick={salvar}>Salvar</Button></React.Fragment>}>
-      {campos.map((c) => {
+      {campos.map((c, i) => {
         const k = c.tipo + '|' + c.chave;
         return (
-          <label key={k} className="row sb" style={{ padding: '6px 0', fontSize: 13, gap: 12 }}>
-            <span>{c.rotulo}</span>
-            <input inputMode="decimal" placeholder="R$" value={valores[k]} onChange={(e) => setValores({ ...valores, [k]: e.target.value })} style={{ width: 160, textAlign: 'right' }}/>
-          </label>
+          <React.Fragment key={k}>
+            {i === divisorApos ? (
+              <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: 12, color: 'var(--fg3)' }}>
+                Outros vendedores cadastrados no Omie
+              </div>
+            ) : null}
+            <label className="row sb" style={{ padding: '6px 0', fontSize: 13, gap: 12 }}>
+              <span>{c.rotulo}</span>
+              <input inputMode="decimal" placeholder="R$" value={valores[k]} onChange={(e) => setValores({ ...valores, [k]: e.target.value })} style={{ width: 160, textAlign: 'right' }}/>
+            </label>
+          </React.Fragment>
         );
       })}
     </Modal>
@@ -147,6 +158,12 @@ function CRMMetasPage() {
   /* Meta que faz sentido para o filtro: a do vendedor ou a da família; combinados ou por estado, nenhuma. */
   const metaTotal = !gestao ? (fUf || fFam ? 0 : meus.reduce((s, c) => s + meta('vendedor', c), 0))
     : fUf || (fVend && fFam) ? 0 : fVend ? meta('vendedor', String(fVend)) : fFam ? meta('familia', fFam) : meta('total', '');
+  /* Modal Metas: todo vendedor cadastrado pode receber meta desde o dia 1 (issue #1539) — ativos no período
+     (venda válida ou meta > 0) primeiro, em ordem alfabética; os demais depois de um divisor. */
+  const alfabNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
+  const vendedoresMetaAtivos = vendedores.filter((v) => validas.some((x) => Number(x.vendedor_codigo) === Number(v.codigo)) || meta('vendedor', String(v.codigo)) > 0).sort(alfabNome);
+  const codsMetaAtivos = new Set(vendedoresMetaAtivos.map((v) => v.codigo));
+  const vendedoresMetaOutros = vendedores.filter((v) => !codsMetaAtivos.has(v.codigo)).sort(alfabNome);
   const restantes = C.diasUteisRestantes(hoje);
   const falta = Math.max(0, metaTotal - vMes);
   const pct = metaTotal > 0 ? Math.round((vMes / metaTotal) * 100) : null;
@@ -156,8 +173,21 @@ function CRMMetasPage() {
   const semFam = cortar('fam');
   const famMes = C.entre(semFam.vendas, fDia ? [fDia, fDia] : C.periodo(hoje, 'mes'));
   const porFamilia = Object.fromEntries(C.GRUPOS.map((g) => [g, 0]));
-  itensDe(famMes, semFam.itens).forEach((i) => { porFamilia[grupoDe(i)] += Number(i.valor_total) || 0; });
+  /* Transparência das famílias reais do Omie dentro de cada grupo (tooltip da rosca, issue #1539) —
+     grupoFamilia() não muda, isso só mostra o que entrou ali pra gestão decidir uma regra futura com dados reais. */
+  const porFamiliaDetalhe = Object.fromEntries(C.GRUPOS.map((g) => [g, []]));
+  itensDe(famMes, semFam.itens).forEach((i) => {
+    const g = grupoDe(i);
+    porFamilia[g] += Number(i.valor_total) || 0;
+    porFamiliaDetalhe[g].push({ familia: fam.get(Number(i.codigo_produto)), valor: Number(i.valor_total) || 0 });
+  });
   const totalFam = Object.values(porFamilia).reduce((a, b) => a + b, 0);
+  const dicaFamilia = (g) => {
+    const { topo, resto } = C.familiasDoGrupo(porFamiliaDetalhe[g]);
+    if (!topo.length) return null;
+    return [g + ' — famílias do Omie:'].concat(topo.map((t) => (t.familia || '(Sem família)') + ': ' + fmtBRL(t.valor, { decimals: 2 })))
+      .concat(resto ? ['e mais ' + resto] : []);
+  };
 
   const semVend = noPeriodo(cortar('vend'));
   const rVend = C.ranking(semVend, (v) => v.vendedor_codigo || 'sem').map((r, i) => {
@@ -295,7 +325,7 @@ function CRMMetasPage() {
         <Card title="Famílias" sub="clique para filtrar a tela">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))', gap: 8 }}>
             {C.GRUPOS.map((g) => <CMRosca key={g} nome={g} real={porFamilia[g]} meta={!gestao || fVend || fUf ? 0 : meta('familia', g)} parte={totalFam ? porFamilia[g] / totalFam : 0}
-              ativo={fFam === g} onClick={() => setFFam(fFam === g ? '' : g)}/>)}
+              ativo={fFam === g} onClick={() => setFFam(fFam === g ? '' : g)} dicaLinhas={dicaFamilia(g)}/>)}
           </div>
         </Card>
       </div>
@@ -319,7 +349,7 @@ function CRMMetasPage() {
       <CMTabela titulo={'Vendas ' + nomePeriodo} comRecebimento={!!recebimentos} refVisiveis={refVisiveis}
         linhas={lista.map(linhaDaVenda)} onPendente={gestao ? (id) => pendente(lista.find((v) => v.codigo_pedido === id)) : null}/>
       {editarMetas ? (
-        <CMMetas hoje={hoje} metas={metas} vendedores={vendedores.filter((v) => validas.some((x) => Number(x.vendedor_codigo) === Number(v.codigo)) || meta('vendedor', String(v.codigo)) > 0)}
+        <CMMetas hoje={hoje} metas={metas} vendedoresAtivos={vendedoresMetaAtivos} vendedoresOutros={vendedoresMetaOutros}
           onClose={() => setEditarMetas(false)} onSalvo={() => { setEditarMetas(false); carregar(); }}/>
       ) : null}
     </div>

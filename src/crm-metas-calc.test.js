@@ -100,6 +100,34 @@ test('mais(): soma dias em cima de uma data AAAA-MM-DD, sem depender de fuso', (
   assert.strictEqual(C.mais('2026-12-25', 7), '2027-01-01');
 });
 
+test('familiasDoGrupo: soma por família real, ordena por valor e conta o resto fora do topo', () => {
+  const linhas = [
+    { familia: 'EQP/ELEVADORES CARGA', valor: 100 }, { familia: 'EQP/ELEVADORES CARGA', valor: 50 },
+    { familia: 'PENTES', valor: 200 }, { familia: '', valor: 10 }, { familia: null, valor: 5 },
+    { familia: 'A', valor: 1 }, { familia: 'B', valor: 2 }, { familia: 'C', valor: 3 }, { familia: 'D', valor: 4 },
+  ];
+  const r = C.familiasDoGrupo(linhas, 3);
+  assert.deepStrictEqual(r.topo.map((t) => t.familia), ['PENTES', 'EQP/ELEVADORES CARGA', '']);
+  assert.strictEqual(r.topo[0].valor, 200);
+  assert.strictEqual(r.topo[1].valor, 150);
+  assert.strictEqual(r.topo[2].valor, 15); // '' e null caem na mesma chave ''
+  assert.strictEqual(r.resto, 4); // A, B, C, D ficaram fora do topo 3
+  assert.deepStrictEqual(C.familiasDoGrupo([]), { topo: [], resto: 0 });
+});
+
+test('contarVendas: propostas distintas, não registros; marca quais são parciais', () => {
+  const linhas = [
+    { proposta: '101' }, { proposta: '102' }, { proposta: '102' }, { proposta: '103' }, { proposta: '103' }, { proposta: '103' },
+  ];
+  const r = C.contarVendas(linhas);
+  assert.strictEqual(r.vendas, 3);
+  assert.deepStrictEqual([...r.parciais].sort(), ['102', '103']);
+  assert.strictEqual(r.parciais.has('101'), false);
+  const vazio = C.contarVendas([]);
+  assert.strictEqual(vazio.vendas, 0);
+  assert.strictEqual(vazio.parciais.size, 0);
+});
+
 test('filtros por coluna da lista de vendas', () => {
   const l = [{ data: '02/12/2026', proposta: '101', cliente: 'Cliente Árvore', vendedor: 'Ana', familia: 'Elevador, Máquinas', recebimento: 'Parcial · 1 de 2', valor: 1500 },
     { data: '03/12/2026', proposta: '102', cliente: 'Outro', vendedor: 'Bruno', familia: 'Corrimão', recebimento: 'Recebido', valor: 90 }];
