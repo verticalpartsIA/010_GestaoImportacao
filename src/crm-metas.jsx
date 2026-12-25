@@ -267,9 +267,14 @@ function CRMMetasPage() {
     } catch (e) { window.toast?.('Falha ao ler o Omie: ' + e.message, 'error'); }
     setLendo(false);
   };
+  /* Marcar/liberar pendente atualiza o estado local (C.aplicarPendente) em vez de recarregar vendas,
+     clientes e produtos inteiros de novo — só re-busca tudo se a atualização local falhar por algum motivo. */
   const pendente = async (v) => {
-    try { await window.CrmMetasStore.marcarPendente(v, !v.pendente); await carregar(); }
-    catch (e) { window.toast?.(e.message, 'error'); }
+    const novo = !v.pendente;
+    try {
+      await window.CrmMetasStore.marcarPendente(v, novo);
+      setEstado((e) => ({ ...e, dados: { ...e.dados, vendas: C.aplicarPendente(e.dados.vendas, v, novo) } }));
+    } catch (e) { window.toast?.(e.message, 'error'); }
   };
 
   const nomePeriodo = fDia ? 'em ' + cmBR(fDia) : { dia: 'hoje', semana: 'na semana', mes: 'no mês' }[tipo];

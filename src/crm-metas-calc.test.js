@@ -140,3 +140,25 @@ test('filtros por coluna da lista de vendas', () => {
   assert.strictEqual(ids({ valorMinimo: '1.000' }), '101');
   assert.strictEqual(ids({ proposta: '10', valorMinimo: '' }), '101,102');
 });
+
+test('aplicarPendente: atualiza todos os registros da mesma proposta, sem mutar a lista recebida', () => {
+  const vendas = [
+    { codigo_pedido: 1, numero_pedido: '900', pendente: false },
+    { codigo_pedido: 2, numero_pedido: '900', pendente: false },
+    { codigo_pedido: 3, numero_pedido: '901', pendente: false },
+  ];
+  const r = C.aplicarPendente(vendas, { codigo_pedido: 1, numero_pedido: '900' }, true);
+  assert.deepStrictEqual(r.map((v) => v.pendente), [true, true, false]);
+  assert.strictEqual(vendas[0].pendente, false); // original não muda
+  const r2 = C.aplicarPendente(r, { codigo_pedido: 1, numero_pedido: '900' }, false);
+  assert.deepStrictEqual(r2.map((v) => v.pendente), [false, false, false]);
+});
+
+test('aplicarPendente: sem numero_pedido, só mexe no próprio codigo_pedido', () => {
+  const vendas = [
+    { codigo_pedido: 5, numero_pedido: '', pendente: false },
+    { codigo_pedido: 6, numero_pedido: '', pendente: false },
+  ];
+  const r = C.aplicarPendente(vendas, { codigo_pedido: 5, numero_pedido: '' }, true);
+  assert.deepStrictEqual(r.map((v) => v.pendente), [true, false]);
+});

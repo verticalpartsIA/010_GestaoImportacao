@@ -28,6 +28,16 @@ const dataIso = (br: unknown) => {
   return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
 };
 const br = (iso: string) => iso.split("-").reverse().join("/");
+// Brasília é UTC-3 o ano inteiro (sem horário de verão desde 2019).
+const hojeBrasilia = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+// N dias antes de uma data "AAAA-MM-DD" (meio-dia UTC: nunca cruza dia por fuso) — calcula o `de` padrão a
+// partir do "hoje" de Brasília, nunca de `Date.now()` direto (cruzaria pro dia UTC errado perto da virada
+// da meia-noite de Brasília). Mesma regra de supabase/functions/sync-vendas-omie/regras.mjs.
+const diasAntes = (iso: string, dias: number) => {
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - dias);
+  return d.toISOString().slice(0, 10);
+};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -35,9 +45,9 @@ Deno.serve(async (req) => {
   if (!SERVICE_KEY || !OMIE_KEY || !OMIE_SECRET) return json({ error: "Credenciais não configuradas" }, 500);
 
   const corpo = (await req.json().catch(() => ({}))) as { de?: string; pagina?: number };
-  const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
-  let de = /^\d{4}-\d{2}-\d{2}$/.test(corpo.de || "") ? corpo.de! : new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
-  if (de < "2026-01-01") de = "2026-01-01";
+  const hoje = hojeBrasilia();
+  let de = /^\d{4}-\d{2}-\d{2}$/.test(corpo.de || "") ? corpo.de! : diasAntes(hoje, 3);
+  if (de < "2025-01-01") de = "2025-01-01";
   let pagina = Math.max(1, Number(corpo.pagina) || 1);
 
   try {

@@ -4,7 +4,7 @@
    Responde `proximaPagina` quando o tempo acaba antes do fim: chame de novo com ela.
    Sem `de` (leitura agendada), a própria função chama a página seguinte: o cron não lê a resposta.
    Sem supabase-js (import remoto já derrubou produção): PostgREST via fetch. */
-import { datasDaVenda, montarVenda } from "./regras.mjs";
+import { datasDaVenda, montarVenda, hojeBrasilia, diasAntes } from "./regras.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = (() => {
@@ -63,7 +63,6 @@ async function omie(endpoint: string, call: string, param: Record<string, unknow
   throw new Error("Omie: tentativas esgotadas");
 }
 
-const hojeBrasilia = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
 const br = (iso: string) => iso.split("-").reverse().join("/");
 
 Deno.serve(async (req) => {
@@ -73,9 +72,10 @@ Deno.serve(async (req) => {
 
   const corpo = (await req.json().catch(() => ({}))) as { de?: string; pagina?: number };
   const hoje = hojeBrasilia();
-  let de = /^\d{4}-\d{2}-\d{2}$/.test(corpo.de || "") ? corpo.de! : new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+  let de = /^\d{4}-\d{2}-\d{2}$/.test(corpo.de || "") ? corpo.de! : diasAntes(hoje, 3);
   if (de < "2025-01-01") de = "2025-01-01";
   let pagina = Math.max(1, Number(corpo.pagina) || 1);
+  const paginaInicial = pagina;
 
   try {
     const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "desconhecido").split(",")[0].trim();
@@ -147,23 +147,25 @@ Deno.serve(async (req) => {
         });
       }
       if (montadas.length) {
-        await pg(`crm_venda_itens?codigo_pedido=in.(${montadas.map((m) => m.venda.codigo_pedido).join(",")})`,
-          { method: "DELETE", headers: pgH({ Prefer: "return=minimal" }) });
-        await pgUpsert("crm_venda_itens", montadas.flatMap((m) => m.itens), "codigo_pedido,seq");
+        // Troca os itens numa única transação no banco (RPC crm_substituir_venda_itens): sem isso, um
+        // timeout entre o DELETE e o INSERT deixava o pedido gravado sem nenhum item.
+        await pg("rpc/crm_substituir_venda_itens", {
+          method: "POST", headers: pgH({ Prefer: "return=minimal" }),
+          body: JSON.stringify({ p_codigos: montadas.map((m) => m.venda.codigo_pedido), p_itens: montadas.flatMap((m) => m.itens) }),
+        });
       }
       vendas += montadas.length;
       pagina++;
     }
 
-    // Cadastros que faltam (cliente → nome e UF; produto → família; vendedor → nome e e-mail). Um por vez.
-    const linhas = await pgTodas<any>("crm_vendas?select=codigo_cliente,vendedor_codigo&order=data_venda.desc");
-    const temCli = new Set((await pgTodas<any>("crm_clientes?select=codigo")).map((l) => Number(l.codigo)));
-    const temProd = new Set((await pgTodas<any>("crm_produtos?select=codigo_produto")).map((l) => Number(l.codigo_produto)));
-    const temVend = new Set((await pgTodas<any>("crm_vendedores?select=codigo")).map((l) => Number(l.codigo)));
-    const itens = await pgTodas<any>("crm_venda_itens?select=codigo_produto");
-    const faltam = (ids: unknown[], tem: Set<number>) => [...new Set(ids.map(Number).filter((n) => n && !tem.has(n)))];
-    const clientes = faltam(linhas.map((l) => l.codigo_cliente), temCli);
-    const produtos = faltam(itens.map((l) => l.codigo_produto), temProd);
+    const proximaPagina = pagina <= total ? pagina : null;
+
+    // Cadastros que faltam (cliente → nome e UF; produto → família). Uma única consulta no banco (RPC
+    // crm_ids_faltantes) no lugar dos 5 full-table scans de antes; depois, 1 consulta ao Omie por id.
+    const faltantes = (await (await pg("rpc/crm_ids_faltantes", { method: "POST", headers: pgH(), body: "{}" })).json()) as
+      { clientes: number[]; produtos: number[] };
+    const clientes = (faltantes.clientes || []).map(Number);
+    const produtos = (faltantes.produtos || []).map(Number);
     let falhas = 0;
     const resolver = async (ids: number[], fn: (id: number) => Promise<void>) => {
       let feitos = 0;
@@ -175,13 +177,23 @@ Deno.serve(async (req) => {
       }
       return ids.length - feitos;
     };
-    if (faltam(linhas.map((l) => l.vendedor_codigo), temVend).length) {
-      try {
-        const r = await omie("geral/vendedores", "ListarVendedores", { pagina: 1, registros_por_pagina: 100, apenas_importado_api: "N" });
-        await pgUpsert("crm_vendedores", (r.cadastro || []).map((v: any) => ({
-          codigo: Number(v.codigo), nome: String(v.nome || "").trim(), email: String(v.email || "").trim().toLowerCase() || null,
-        })), "codigo");
-      } catch (e) { erros.push(`vendedores: ${(e as Error).message}`); }
+    // Refresh completo de crm_vendedores (todas as páginas, não só a 1ª): o RLS do modo vendedor depende do
+    // e-mail cadastrado lá, então um e-mail preenchido/alterado/removido no Omie precisa chegar aqui. Roda
+    // no início de um ciclo de leitura (paginaInicial === 1) e também ao concluí-lo (!proximaPagina), pra
+    // cobrir tanto a chamada isolada de teste quanto o cron encadeado por várias páginas.
+    if (paginaInicial === 1 || !proximaPagina) {
+      let vPagina = 1, vTotal = 1, vFalhas = 0;
+      while (vPagina <= vTotal && vFalhas < 3 && Date.now() - inicio < 130000) {
+        try {
+          const r = await omie("geral/vendedores", "ListarVendedores", { pagina: vPagina, registros_por_pagina: 100, apenas_importado_api: "N" });
+          vTotal = r.total_de_paginas || 1;
+          await pgUpsert("crm_vendedores", (r.cadastro || []).map((v: any) => ({
+            codigo: Number(v.codigo), nome: String(v.nome || "").trim(), email: String(v.email || "").trim().toLowerCase() || null,
+          })), "codigo");
+          vFalhas = 0;
+          vPagina++;
+        } catch (e) { vFalhas++; erros.push(`vendedores pág ${vPagina}: ${(e as Error).message}`); }
+      }
     }
     const clientesPendentes = await resolver(clientes, async (id) => {
       const c = await omie("geral/clientes", "ConsultarCliente", { codigo_cliente_omie: id });
@@ -191,7 +203,6 @@ Deno.serve(async (req) => {
       const p = await omie("geral/produtos", "ConsultarProduto", { codigo_produto: id });
       await pgUpsert("crm_produtos", [{ codigo_produto: id, familia: String(p.descricao_familia || "").trim() || null }], "codigo_produto");
     });
-    const proximaPagina = pagina <= total ? pagina : null;
     // "Atualizado em" só muda quando a leitura chega ao fim.
     if (!proximaPagina) await pgUpsert("crm_sync", [{ id: 1, atualizado_em: new Date().toISOString() }], "id");
     else if (!corpo.de && proximaPagina <= 100) {

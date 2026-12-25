@@ -1,6 +1,20 @@
 /* Regras puras do sincronizador de vendas (testadas em src/vendas-omie-regras.test.js).
    Um "registro" do Omie é um codigo_pedido; uma proposta com entrega parcial tem vários, com o mesmo numero_pedido. */
 
+/* Brasília é UTC-3 o ano inteiro (sem horário de verão desde 2019). */
+export function hojeBrasilia(agoraMs = Date.now()) {
+  return new Date(agoraMs - 3 * 3600000).toISOString().slice(0, 10);
+}
+
+/* N dias antes de uma data "AAAA-MM-DD" (meio-dia UTC: nunca cruza dia por fuso). Usado pra calcular o `de`
+   padrão a partir do "hoje" de Brasília, nunca de `Date.now()` direto (isso cruzaria pro dia UTC errado
+   perto da virada da meia-noite de Brasília). */
+export function diasAntes(iso, dias) {
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - dias);
+  return d.toISOString().slice(0, 10);
+}
+
 export function dataIso(br) {
   const m = String(br || "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   return m ? `${m[3]}-${m[2]}-${m[1]}` : null;

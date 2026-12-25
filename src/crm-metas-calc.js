@@ -175,6 +175,18 @@
     return { vendas: porProposta.size, parciais };
   }
 
+  /* Atualização local da lista de vendas depois de marcar/liberar pendente (issue #1543), sem recarregar
+     tudo de novo — mesma regra do servidor (CrmMetasStore.marcarPendente, por trás de uma RPC/UPDATE):
+     todos os registros da mesma proposta (`numero_pedido`), ou só o `codigo_pedido` quando o número vier
+     vazio. Pura, não muta a lista recebida. */
+  function aplicarPendente(vendas, venda, pendente) {
+    const porProposta = venda.numero_pedido != null && String(venda.numero_pedido) !== '';
+    return vendas.map((v) => {
+      const bate = porProposta ? v.numero_pedido === venda.numero_pedido : v.codigo_pedido === venda.codigo_pedido;
+      return bate ? { ...v, pendente } : v;
+    });
+  }
+
   /* Filtros por coluna da lista: texto sem acento; vendedor exato; família entre as da venda;
      recebimento pelo começo do rótulo ("Parcial · 1 de 2"); valor a partir de. */
   function filtrarLinhas(linhas, f) {
@@ -186,7 +198,7 @@
       && (!f.recebimento || String(l.recebimento).startsWith(f.recebimento)) && (!minimo || l.valor >= minimo));
   }
 
-  const api = { filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, soma, periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking, compras, contarVendas, csv };
+  const api = { filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, soma, periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking, compras, contarVendas, csv, aplicarPendente };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmMetasCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);
