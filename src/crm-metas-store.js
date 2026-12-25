@@ -81,21 +81,36 @@
     });
   }
 
+  /* As duas funções agora exigem login da gestão (Fase 4, issue #1547: x-cron-secret para o cron, JWT da
+     tela para o resto). `sb().functions.invoke()` só manda a chave pública por padrão — sem o token da
+     sessão aqui, a função sempre responderia 401, mesmo para quem é da gestão (mesmo achado de 18/11/2026
+     no boletos-avisos, ver `boletos-avisos-store.js` › `chamar()`, mesmo padrão reaproveitado aqui). Sem
+     sessão ativa, avisa em vez de fingir que funcionou; 401/403 chegam com a mensagem da função, legível. */
+  async function chamarSync(nome, body) {
+    const token = (window.VpAuth && window.VpAuth.getAccessToken) ? await window.VpAuth.getAccessToken() : null;
+    if (!token) throw new Error('Sua sessão não está ativa neste navegador. Recarregue a página (Ctrl+F5) ou entre de novo pelo portal e tente outra vez.');
+    const { data, error } = await sb().functions.invoke(nome, { body, headers: { Authorization: 'Bearer ' + token } });
+    if (error) {
+      let msg = error.message;
+      try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e) { /* mensagem padrão */ }
+      throw new Error(msg);
+    }
+    if (data && data.error) throw new Error(data.error);
+    return data;
+  }
+
   /* Lê no Omie os pedidos alterados desde `de`, seguindo as páginas. */
   async function sincronizar(de) {
     let pagina = 1, vendas = 0;
     for (let i = 0; i < 40 && pagina; i++) {
-      const { data, error } = await sb().functions.invoke('sync-vendas-omie', { body: { de, pagina } });
-      if (error) throw new Error(error.message);
-      if (data && data.error) throw new Error(data.error);
+      const data = await chamarSync('sync-vendas-omie', { de, pagina });
       vendas += data.vendas || 0;
       pagina = data.proximaPagina;
     }
     /* O recebimento é um complemento: falha aqui não desfaz a leitura das vendas. */
     try {
       for (let i = 0, p = 1; i < 40 && p; i++) {
-        const { data, error } = await sb().functions.invoke('sync-recebimentos-omie', { body: { de, pagina: p } });
-        if (error || data?.error) throw new Error(error?.message || data.error);
+        const data = await chamarSync('sync-recebimentos-omie', { de, pagina: p });
         p = data?.proximaPagina;
       }
     } catch (e) { console.warn('[crm-metas] recebimentos:', e.message); }
