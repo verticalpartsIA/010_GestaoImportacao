@@ -680,12 +680,27 @@
 
   /* 21/10 — "Enviar" de um rascunho = pedir o aval da Juliana. Grava o WhatsApp do montador (contrato continua em rascunho) e, se o
      aval já estava aprovado, o banco dispara os avisos na hora. Devolve { estado: 'aguardando_aval' | 'enviado' }. */
+  /* Trava do nº de série: contratos de OUTRO instalador que já prendem algum elevador deste (mesmo tipo de
+     serviço). A regra mora no banco (ci_conflitos_serie); quem bloqueia o envio também é o banco. */
+  async function conflitosSerie(formState) {
+    const c = sb(); if (!c) return [];
+    const f = formState || {};
+    const { data, error } = await c.rpc('ci_conflitos_serie', {
+      p_form: { modalidade: f.modalidade, equipamentosManuais: f.equipamentosManuais || [], equipamentosDetalhe: f.equipamentosDetalhe || [],
+        ativosIndices: f.ativosIndices || [], ativosSnapshot: f.ativosSnapshot || [] },
+      p_cnpj: f.c_cnpj || '', p_nome: f.c_razao || '',
+    });
+    if (error) { console.warn('[CIStore] conflitosSerie falhou', error); return []; }
+    return Array.isArray(data) ? data : [];
+  }
+
   async function pedirEnvio(id, nome, contato) {
     const c = sb(); if (!c) throw new Error('Supabase não carregado');
     const { data, error } = await c.rpc('ci_pedir_envio', { p_id: id, p_nome: nome || null, p_contato: contato || null });
     if (error) throw error;
     if (!data || !data.ok) {
       const m = { sem_sessao: 'Entre no sistema para enviar.', contato_invalido: 'Informe o WhatsApp do montador com DDD.', nao_encontrado: 'Contrato não encontrado.' };
+      if (data && data.erro === 'serie_ocupada') throw new Error('Nº de série ' + data.chave + ' já está com ' + (data.instalador || 'outro instalador') + ' no contrato ' + data.contrato + '. Encerre aquele contrato (distrato, rescisão ou anulação) antes.');
       throw new Error(m[data && data.erro] || (data && data.erro && String(data.erro).indexOf('status_') === 0 ? 'Este contrato já foi enviado.' : 'Não foi possível pedir o envio.'));
     }
     return data;
@@ -753,7 +768,7 @@
     signUrl, prettyUrl, whatsAppHref, mailtoHref,
     listAll, listPainel, getById, getByToken,
     createDraft, updateFormState, reservarNumero, salvarEdicao, logDaRevisaoAtual,
-    markSent, pedirEnvio, telefoneDoCadastro, markViewed, markSigned, refuse,
+    markSent, conflitosSerie, pedirEnvio, telefoneDoCadastro, markViewed, markSigned, refuse,
     sweepExpired, remove, anularAssinatura, reabrirAnulado,
     getPublicIP, deviceLabel, sha256Hex,
   };

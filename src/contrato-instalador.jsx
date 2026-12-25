@@ -579,6 +579,16 @@ function CIEquipamentosNumero({ s, set, errors }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, s.numeroContrato]);
 
+  /* Elevador já preso a outro instalador: o rascunho salva, mas o banco recusa o envio. */
+  const [ocupados, setOcupados] = _ciUS([]);
+  _ciUE(() => {
+    let vivo = true;
+    if (!lista.length || !window.CIStore.conflitosSerie) { setOcupados([]); return undefined; }
+    window.CIStore.conflitosSerie(s).then((r) => { if (vivo) setOcupados(r); }).catch(() => {});
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(lista), s.modalidade, s.c_cnpj, s.c_razao]);
+
   /* Aviso (não bloqueia): ativo já coberto por outro contrato da mesma Proposta. */
   _ciUE(() => {
     let vivo = true;
@@ -634,6 +644,9 @@ function CIEquipamentosNumero({ s, set, errors }) {
         <strong>{s.numeroContrato || (base ? 'gerando…' : 'nasce quando você informar os equipamentos')}</strong>
         {s.numeroContrato && <span className="ci-cn-meta">Fixo — trocar os equipamentos depois não muda o número.</span>}
       </div>
+      {ocupados.length > 0 && (
+        <div className="ci-cond-alert" role="alert"><span className="ci-cond-dot"></span><span><b>Este contrato não poderá ser enviado.</b> {ocupados.map((o) => 'Nº de série ' + o.chave + ' já está com ' + (o.instalador || 'outro instalador') + ' no contrato ' + o.numero_documento).join('; ')}. Encerre aquele contrato (distrato, rescisão ou anulação) antes. O rascunho pode ser salvo.</span></div>
+      )}
       {conflitos.length > 0 && (
         <div className="ci-cond-alert"><span className="ci-cond-dot"></span>Atenção: algum(ns) destes ativos já consta(m) em outro contrato desta Proposta ({conflitos.join(', ')}). Confirme que não é uma contratação em duplicidade.</div>
       )}
@@ -1101,6 +1114,14 @@ function CISendModalLegacy({ record, onClose, onSent }) {
         return;
       }
       setAval(null);
+    }
+    /* Nº de série já com outro instalador: confere ANTES, para não mandar e-mail com um link que o banco não deixaria valer. */
+    const completo = record.form_state ? record : await window.CIStore.getById(record.id);
+    const ocupado = (await window.CIStore.conflitosSerie(completo && completo.form_state))[0];
+    if (ocupado) {
+      const motivo = 'Nº de série ' + ocupado.chave + ' já está com ' + (ocupado.instalador || 'outro instalador') + ' no contrato ' + ocupado.numero_documento + '. Encerre aquele contrato antes de enviar.';
+      window.toast ? window.toast(motivo, 'error') : alert(motivo);
+      return;
     }
     setSending(true);
     try {
