@@ -249,6 +249,10 @@
     };
   }
 
+  /* Assinatura eletrônica (pedido do advogado, 28/10/2026): texto literal dele, o mesmo do item 10.13 do
+     contrato de venda. Vale no contrato e no distrato do instalador. */
+  const ASSINATURA_ELETRONICA = 'As Partes desde já estabelecem que o presente contrato ou outros instrumentos necessários à sua continuação poderão ser firmados por meios eletrônicos, digitais e informáticos, com uso de assinatura eletrônica, e que as testemunhas, reconhecem a forma de contratação por meios eletrônicos, digitais e informáticos com válida e plenamente eficaz, constituindo título executivo extrajudicial para todos os fins de direito, ainda que seja estabelecida com assinatura eletrônica ou certificado fora dos padrões ICP – BRASIL, conforme disposto pelo art. 10 da Medida Provisória n. 2.200-2 em vigor no Brasil.';
+
   /* ---------- Equipamentos e Nº do contrato ---------- */
   /* Equipamentos cobertos: ativos marcados da Proposta (identificador
      VPEL-EL0955-1…) + nº de série / projeto digitados. Sem duplicata. */
@@ -776,6 +780,7 @@
       { n:'11.2', text:'A execução deste contrato será acompanhada e fiscalizada por empregado da CONTRATANTE, o qual será também responsável pelo recebimento dos serviços, avaliação e aceite.' },
       { n:'11.3', text:'A CONTRATANTE não será responsável por eventual prejuízo sofrido e/ou causado pelos profissionais da CONTRATADA em decorrência deste contrato, bem como não terá qualquer responsabilidade por eventuais danos e/ou encargos fiscais, trabalhistas, civis, securitários e/ou sociais relacionados com a execução do objeto contratual pela CONTRATADA.' },
       { n:'11.4', text:'Em que pese as previsões acima elencadas, compete frisar que a CONTRATADA não manterá qualquer vínculo de emprego com a CONTRATANTE, diante da ausência de exclusividade na prestação de serviços, bem como inexistente qualquer subordinação relativa a horário e ingerência quanto à expertise de atuação da pessoa jurídica contratada. A CONTRATADA será inteiramente responsável pelos profissionais que vier a contratar, ainda que para fins de cumprimento do presente contrato, não se estabelecendo nenhum vínculo empregatício entre estes e a CONTRATANTE.' },
+      { n:'11.5', text: ASSINATURA_ELETRONICA },
     ]});
 
     /* FORO */
@@ -864,7 +869,8 @@
     clauses.push({
       id:'disposicoes_distrato', titulo:'DAS DISPOSIÇÕES FINAIS', baseNum:4, items:[
         { n:'4.1', text:'Este distrato não gera, para qualquer das partes, direito a indenização, multa ou penalidade adicional além do disposto acima, ressalvadas eventuais responsabilidades já constituídas até a presente data.' },
-        { n:'4.2', text:'As partes convencionam que o Foro para dirimir quaisquer dúvidas ou questões oriundas do presente distrato é o Foro da Comarca de Guarulhos, São Paulo, com exclusão de qualquer outro, por mais privilegiado que seja.' },
+        { n:'4.2', text: ASSINATURA_ELETRONICA },
+        { n:'4.3', text:'As partes convencionam que o Foro para dirimir quaisquer dúvidas ou questões oriundas do presente distrato é o Foro da Comarca de Guarulhos, São Paulo, com exclusão de qualquer outro, por mais privilegiado que seja.' },
       ],
     });
 

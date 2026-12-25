@@ -2162,6 +2162,7 @@ function CIAuditDrawer({ rec, onClose, onResend, onRefresh, onEditar }) {
   };
   const valorFmt = rec.valor_total ? 'R$ ' + window.CI.fmtMoeda(rec.valor_total) : '—';
   const signUrl = window.CIStore.signUrl(rec.token);
+  const externo = rec.origem === 'externo';
   return (
     <div className="ci-drawer-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="ci-drawer">
@@ -2179,7 +2180,8 @@ function CIAuditDrawer({ rec, onClose, onResend, onRefresh, onEditar }) {
             <h3 className="ci-drawer-sec-title">Linha do tempo</h3>
             <CITimeline rec={rec} onVer={(r) => setVer(r)} />
           </div>
-          <div className="ci-drawer-sec">
+          {externo && window.CIExternoSection && <window.CIExternoSection rec={rec} onRefresh={onRefresh} />}
+          <div className="ci-drawer-sec" style={externo ? { display: 'none' } : undefined}>
             <h3 className="ci-drawer-sec-title">Trilha de auditoria</h3>
             <div className="ci-audit">
               <CIAuditRow k="Responsável" v={rec.responsavel_nome} />
@@ -2221,10 +2223,10 @@ function CIAuditDrawer({ rec, onClose, onResend, onRefresh, onEditar }) {
               </div>
             </div>
           )}
-          <CIFilaAssinaturas rec={rec} podeEditar={podeAnular} />
-          <CIDistratoSection rec={rec} podeEditar={podeAnular} onRefresh={onRefresh} />
+          {!externo && <CIFilaAssinaturas rec={rec} podeEditar={podeAnular} />}
+          {!externo && <CIDistratoSection rec={rec} podeEditar={podeAnular} onRefresh={onRefresh} />}
           {window.CIRescisaoSection && <window.CIRescisaoSection rec={rec} />}
-          <div className="ci-drawer-sec">
+          {!externo && <div className="ci-drawer-sec">
             <h3 className="ci-drawer-sec-title">Ações</h3>
             <div className="ci-drawer-actions">
               <button className="ci-btn ci-btn--ghost" onClick={() => setVer(null)}>Visualizar documento</button>
@@ -2236,7 +2238,7 @@ function CIAuditDrawer({ rec, onClose, onResend, onRefresh, onEditar }) {
               {rec.status === 'rascunho' && <button className="ci-btn ci-btn--danger" onClick={del}>Excluir rascunho</button>}
               {podeAnular && ['enviado', 'visualizado', 'assinado', 'recusado'].includes(rec.status) && <button className="ci-btn ci-btn--danger" onClick={anular}>Anular assinatura / enviado ao montador errado</button>}
             </div>
-          </div>
+          </div>}
         </div>
       </div>
     </div>
@@ -2405,18 +2407,25 @@ function CIDashboard() {
             <tbody>
               {filtered.map(c => (
                 <tr key={c.id} onClick={() => setDrawerId(c.id)}>
-                  <td><div className="ci-cell-co">{c.contratada_nome}</div><div className="ci-cell-num">{c.numero_documento}</div></td>
+                  <td><div className="ci-cell-co">{c.contratada_nome}</div><div className="ci-cell-num">{c.numero_documento}{c.origem === 'externo' && <span className="ci-mini-btn" style={{ marginLeft: 6, pointerEvents: 'none' }}>Externo</span>}</div></td>
                   <td><div className="ci-cell-obj">{c.objeto_resumo}</div><div className="ci-cell-resp">{c.responsavel_nome || '—'}</div></td>
                   <td className="ci-cell-val">{c.valor_total ? 'R$ ' + window.CI.fmtMoeda(c.valor_total) : '—'}</td>
                   <td><CIBadge status={c.status} /></td>
                   <td className="ci-cell-time">{lastActivity(c)}</td>
                   <td onClick={(e) => e.stopPropagation()}>
                     <div className="ci-cell-actions">
+                      {c.origem === 'externo' ? (
+                        <>
+                          <button className="ci-icon-btn" title="Visualizar PDF" onClick={() => window.CIExternoStore.abrir(c.id).catch((e) => alert(e.message))}>👁</button>
+                          <button className="ci-icon-btn" title="Baixar contrato (PDF)" onClick={() => window.CIExternoStore.baixar(c.id, c.numero_documento).catch((e) => alert(e.message))}>⬇</button>
+                        </>
+                      ) : (<>
                       <button className="ci-icon-btn" title="Auditoria" onClick={() => setDrawerId(c.id)}>👁</button>
                       <button className="ci-icon-btn" title="Baixar contrato (PDF)" disabled={baixandoId === c.id} onClick={() => baixarPdfDaLinha(c)}>{baixandoId === c.id ? '⏳' : '⬇'}</button>
                       {c.status !== 'rascunho' && <a className="ci-icon-btn" title="Abrir assinatura" href={window.CIStore.signUrl(c.token)} target="_blank" rel="noopener">🔗</a>}
                       {(c.status === 'enviado' || c.status === 'visualizado' || c.status === 'rascunho' || c.status === 'expirado') &&
                         <button className="ci-mini-btn" onClick={() => ciReenviar(c, (r) => { setSendRec(r); refresh(); })}>{c.status === 'rascunho' ? 'Enviar' : 'Reenviar'}</button>}
+                      </>)}
                     </div>
                   </td>
                 </tr>
@@ -2447,6 +2456,7 @@ function ContratoInstaladorPage() {
   // Aba (Painel/Novo) na URL — /contrato-instalador/novo, mesmo padrão de
   // useRouteTab já usado no PCP/Almoxarifado/Contrato de Venda.
   const [tab, setTab] = window.useRouteTab('contrato-instalador', 'painel', ['painel', 'novo']);
+  const [versao, setVersao] = _ciUS(0);   // recarrega o painel depois de subir um contrato externo
   return (
     <EnterprisePageBase
       module="JURÍDICO"
@@ -2457,10 +2467,11 @@ function ContratoInstaladorPage() {
         <div className="ci-page-actions">
           <button className={'ci-tab' + (tab === 'painel' ? ' on' : '')} onClick={() => setTab('painel')}>▦ Painel</button>
           <button className={'ci-tab' + (tab === 'novo' ? ' on' : '')} onClick={() => setTab('novo')}>+ Novo contrato</button>
+          {window.CIExternoBotao && <window.CIExternoBotao onFeito={() => { setTab('painel'); setVersao((v) => v + 1); }} />}
         </div>
       }
     >
-      {tab === 'painel' ? <CIDashboard /> : <CIWizard onCreated={() => setTab('painel')} />}
+      {tab === 'painel' ? <CIDashboard key={versao} /> : <CIWizard onCreated={() => setTab('painel')} />}
     </EnterprisePageBase>
   );
 }

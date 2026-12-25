@@ -2,7 +2,7 @@
    Clicar num vendedor, família, estado ou dia filtra a tela inteira; vendedor, família e estado ficam na URL. */
 const cmHoje = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const cmBR = (iso) => iso ? iso.split('-').reverse().join('/') : '';
-const cmNum = (s) => Number(String(s).replace(/\./g, '').replace(',', '.')) || 0;
+const cmNum = (s) => window.CrmMetasCalc.parseMoeda(s);
 
 function CMKpi({ rotulo, valor, formato, delta, texto }) {
   return (
@@ -82,6 +82,7 @@ function CRMMetasPage() {
     if (filtros) window.history.replaceState(window.history.state, '', window.location.pathname + filtros);
   };
   const escolher = (cod) => { setFVend(String(fVend) === String(cod) ? '' : String(cod)); document.querySelector('.main')?.scrollTo?.({ top: 0, behavior: 'smooth' }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const semAcao = () => {};
 
   const carregar = React.useCallback(async () => {
     try {
@@ -146,8 +147,7 @@ function CRMMetasPage() {
   /* Meta que faz sentido para o filtro: a do vendedor ou a da família; combinados ou por estado, nenhuma. */
   const metaTotal = !gestao ? (fUf || fFam ? 0 : meus.reduce((s, c) => s + meta('vendedor', c), 0))
     : fUf || (fVend && fFam) ? 0 : fVend ? meta('vendedor', String(fVend)) : fFam ? meta('familia', fFam) : meta('total', '');
-  const uteis = C.diasUteis(hoje);
-  const restantes = Math.max(1, uteis.total - uteis.passados + 1);
+  const restantes = C.diasUteisRestantes(hoje);
   const falta = Math.max(0, metaTotal - vMes);
   const pct = metaTotal > 0 ? Math.round((vMes / metaTotal) * 100) : null;
   const serie = C.acumulado(base.vendas, hoje);
@@ -215,7 +215,7 @@ function CRMMetasPage() {
       id: v.codigo_pedido, iso: v.data_venda, data: cmBR(v.data_venda), proposta: v.numero_pedido,
       cliente: cli.get(Number(v.codigo_cliente))?.nome || '', vendedor: nomeVend(v.vendedor_codigo), familia: familiasDa(v),
       valor: Number(v.valor_total), recebimento: r ? r.rotulo : '', tom: r ? r.tom : 'neutral', pendente: v.pendente,
-      rosto: <CMRosto nome={nomeVend(v.vendedor_codigo)} foto={fotoDe(v.vendedor_codigo)} tam={28} onClick={() => escolher(String(v.vendedor_codigo || 'sem'))}/>,
+      rosto: <CMRosto nome={nomeVend(v.vendedor_codigo)} foto={fotoDe(v.vendedor_codigo)} tam={28} onClick={gestao ? () => escolher(String(v.vendedor_codigo || 'sem')) : semAcao}/>,
     };
   };
   /* Exporta o que a lista está mostrando (com os filtros e a ordem das colunas). */
@@ -231,8 +231,7 @@ function CRMMetasPage() {
   const atualizar = async () => {
     setLendo(true);
     try {
-      const d = new Date(); d.setDate(d.getDate() - 3);
-      const r = await window.CrmMetasStore.sincronizar(d.toISOString().slice(0, 10));
+      const r = await window.CrmMetasStore.sincronizar(C.mais(hoje, -3));
       window.toast?.(r.incompleto ? 'Leitura parcial do Omie; atualize de novo.' : 'Vendas atualizadas');
       await carregar();
     } catch (e) { window.toast?.('Falha ao ler o Omie: ' + e.message, 'error'); }
@@ -257,7 +256,7 @@ function CRMMetasPage() {
       <div className="cm-heroi" data-testid="cm-heroi">
         <CMOndas nivel={pct === null ? 0.25 : Math.min(1, pct / 100)}/>
         <div className="cm-heroi__c cm-entra" key={foco || 'equipe'}>
-          {foco ? <CMRosto nome={nomeVend(foco)} foto={fotoDe(foco)} tam={108} onClick={() => setFVend('')}/> : null}
+          {foco ? <CMRosto nome={nomeVend(foco)} foto={fotoDe(foco)} tam={108} onClick={gestao ? () => setFVend('') : semAcao}/> : null}
           <div>
             <div style={{ fontSize: 13, textTransform: 'uppercase', letterSpacing: '.1em' }}>
               {foco ? nomeVend(foco) + (posicao ? ' · ' + posicao + 'º no ranking' : '') : 'Equipe comercial'}
@@ -314,7 +313,8 @@ function CRMMetasPage() {
         <Card title="Ranking de produtos" sub={'por valor, ' + nomePeriodo}><CMLinhas itens={rProd} max={rProd[0]?.valor || 0}/></Card>
       </div>
       <Card title="Vendas por estado" sub={'UF do cliente' + (fDia ? ', ' + nomePeriodo : ', no mês')} style={{ marginBottom: 16 }}>
-        <CMMapa porUF={porUF} itens={semUf.itens} cli={cli} sel={fUf} onFiltrar={setFUf}/>
+        <CMMapa porUF={porUF} itens={semUf.itens} cli={cli} sel={fUf} onFiltrar={setFUf}
+          periodoDo={fDia ? 'em ' + cmBR(fDia) : 'do mês'} periodoRotulo={fDia ? 'em ' + cmBR(fDia) : 'no mês'}/>
       </Card>
       <CMTabela titulo={'Vendas ' + nomePeriodo} comRecebimento={!!recebimentos} refVisiveis={refVisiveis}
         linhas={lista.map(linhaDaVenda)} onPendente={gestao ? (id) => pendente(lista.find((v) => v.codigo_pedido === id)) : null}/>

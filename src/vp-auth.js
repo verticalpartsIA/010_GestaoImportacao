@@ -142,7 +142,7 @@
   }
 
   // Buckets PRIVADOS que só aceitam usuário logado (enviar, abrir e apagar). Os outros seguem com a chave pública.
-  const ARQUIVOS_COM_SESSAO = /\/storage\/v1\/object\/(sign\/)?contratos-importados(\/|\?|$)/;
+  const ARQUIVOS_COM_SESSAO = /\/storage\/v1\/object\/(sign\/)?(contratos-importados|contratos-instalador-externos)(\/|\?|$)/;
 
   // fetch do cliente de dados (supabase.js): /rest/v1 e os buckets privados acima levam a sessão; o resto segue como sempre.
   async function fetchDados(input, init) {

@@ -214,6 +214,7 @@
       { modulo: 'contrato-instalador', label: 'Contrato Instalador', capacidades: [
         ...ACOES_PADRAO,
         { chave: 'rescindir', label: 'Rescinde unilateralmente um contrato assinado' },
+        { chave: 'importar', label: 'Sobe (e cancela) contrato assinado fora do sistema' },
       ]},
       { modulo: 'juridico', label: 'Contratos & Minutas', capacidades: [
         ...ACOES_PADRAO,

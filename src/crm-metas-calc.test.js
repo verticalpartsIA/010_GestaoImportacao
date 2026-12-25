@@ -73,6 +73,33 @@ test('recebimento: recebido, parcial, atrasado, a receber e sem título', () => 
   assert.strictEqual(r([t('A VENCER', '2027-01-20')]).rotulo, 'A receber');
 });
 
+test('dias úteis restantes: dia útil, fim de semana e fim de mês', () => {
+  assert.strictEqual(C.diasUteisRestantes('2026-12-10'), 16); // quinta-feira, meio do mês
+  assert.strictEqual(C.diasUteisRestantes('2026-12-31'), 1); // quinta-feira, último dia útil do mês
+  assert.strictEqual(C.diasUteisRestantes('2026-12-12'), 14); // sábado, meio do mês
+  assert.strictEqual(C.diasUteisRestantes('2026-12-13'), 14); // domingo, meio do mês
+  assert.strictEqual(C.diasUteisRestantes('2027-01-30'), 1); // sábado, depois do último dia útil (29) do mês
+  assert.strictEqual(C.diasUteisRestantes('2027-01-31'), 1); // domingo, mesmo caso
+});
+
+test('parser de moeda: formato brasileiro e ponto decimal', () => {
+  assert.strictEqual(C.parseMoeda('150.000,50'), 150000.5);
+  assert.strictEqual(C.parseMoeda('150.000'), 150000);
+  assert.strictEqual(C.parseMoeda('1.234.567,89'), 1234567.89);
+  assert.strictEqual(C.parseMoeda('1.234.567'), 1234567);
+  assert.strictEqual(C.parseMoeda('1500,50'), 1500.5);
+  assert.strictEqual(C.parseMoeda('150000.50'), 150000.5);
+  assert.strictEqual(C.parseMoeda('1500.5'), 1500.5);
+  assert.strictEqual(C.parseMoeda(''), 0);
+  assert.strictEqual(C.parseMoeda(null), 0);
+});
+
+test('mais(): soma dias em cima de uma data AAAA-MM-DD, sem depender de fuso', () => {
+  assert.strictEqual(C.mais('2026-12-01', -3), '2026-11-28');
+  assert.strictEqual(C.mais('2027-01-01', -3), '2026-12-29');
+  assert.strictEqual(C.mais('2026-12-25', 7), '2027-01-01');
+});
+
 test('filtros por coluna da lista de vendas', () => {
   const l = [{ data: '02/12/2026', proposta: '101', cliente: 'Cliente Árvore', vendedor: 'Ana', familia: 'Elevador, Máquinas', recebimento: 'Parcial · 1 de 2', valor: 1500 },
     { data: '03/12/2026', proposta: '102', cliente: 'Outro', vendedor: 'Bruno', familia: 'Corrimão', recebimento: 'Recebido', valor: 90 }];

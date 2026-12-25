@@ -213,7 +213,7 @@ function CMPodio({ itens, ativo, onClick }) {
 }
 
 /* Todos os produtos vendidos num estado, do maior para o menor valor. */
-function CMProdutosUF({ uf, vendas, itens, cli, onClose, onFiltrar }) {
+function CMProdutosUF({ uf, vendas, itens, cli, periodoRotulo, onClose, onFiltrar }) {
   const C = window.CrmMetasCalc;
   const venda = new Map(vendas.map((v) => [Number(v.codigo_pedido), v]));
   const doEstado = itens.filter((i) => venda.has(Number(i.codigo_pedido)));
@@ -229,7 +229,7 @@ function CMProdutosUF({ uf, vendas, itens, cli, onClose, onFiltrar }) {
     },
   }));
   return (
-    <Modal title={'Produtos vendidos em ' + uf + ' no mês'} width={720} onClose={onClose}
+    <Modal title={'Produtos vendidos em ' + uf + ' ' + (periodoRotulo || 'no mês')} width={720} onClose={onClose}
       footer={<Button variant="primary" onClick={onFiltrar}>Ver a tela inteira só de {uf}</Button>}>
       <div style={{ fontSize: 13, color: 'var(--fg2)', marginBottom: 8 }}>{lista.length} produto(s) · {fmtBRL(C.soma(vendas))} · {C.compras(vendas)} venda(s)</div>
       <CMLinhas itens={linhas} max={lista[0]?.valor || 0}/>
@@ -237,7 +237,7 @@ function CMProdutosUF({ uf, vendas, itens, cli, onClose, onFiltrar }) {
   );
 }
 
-function CMMapa({ porUF, itens, cli, sel, onFiltrar }) {
+function CMMapa({ porUF, itens, cli, sel, onFiltrar, periodoDo, periodoRotulo }) {
   const geo = window.BRASIL_UF;
   const C = window.CrmMetasCalc;
   const [dica, setDica] = React.useState(null);
@@ -249,10 +249,10 @@ function CMMapa({ porUF, itens, cli, sel, onFiltrar }) {
     const r = estado[uf];
     setDica({ x: e.clientX, y: e.clientY, linhas: r ? [
       uf,
-      fmtBRL(r.valor) + ' (' + Math.round((r.valor / total) * 100) + '% do mês)',
+      fmtBRL(r.valor) + ' (' + Math.round((r.valor / total) * 100) + '% ' + (periodoDo || 'do mês') + ')',
       C.compras(r.vendas) + ' venda(s) · ' + new Set(r.vendas.map((v) => v.codigo_cliente)).size + ' cliente(s)',
       'Clique para ver os produtos',
-    ] : [uf, 'Sem venda no mês'] });
+    ] : [uf, 'Sem venda ' + (periodoRotulo || 'no mês')] });
   };
   const abrir = (uf) => { if (estado[uf]) { setDica(null); setAberto(uf); } };
   return (
@@ -273,7 +273,7 @@ function CMMapa({ porUF, itens, cli, sel, onFiltrar }) {
           itens={porUF.slice(0, 8).map((r) => ({ id: r.chave, nome: r.chave, valor: r.valor, sub: C.compras(r.vendas) + ' compra(s)' }))}/>
       </div>
       <CMDica dica={dica}/>
-      {aberto && estado[aberto] ? <CMProdutosUF uf={aberto} vendas={estado[aberto].vendas} itens={itens} cli={cli} onClose={() => setAberto(null)}
+      {aberto && estado[aberto] ? <CMProdutosUF uf={aberto} vendas={estado[aberto].vendas} itens={itens} cli={cli} periodoRotulo={periodoRotulo} onClose={() => setAberto(null)}
         onFiltrar={() => { onFiltrar(aberto); setAberto(null); }}/> : null}
     </div>
   );

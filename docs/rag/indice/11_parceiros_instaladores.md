@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/11_parceiros_instaladores.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `e53dfa8`)
-- **Palavras:** 8978 · **blocos:** 175 · **seções com selo próprio:** 48 de 73
-- **Origem do selo dos blocos:** próprio 91 · da seção 31 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 124 · Herdado 20 · Não verificado 7
+- **Palavras:** 9313 · **blocos:** 177 · **seções com selo próprio:** 48 de 73
+- **Origem do selo dos blocos:** próprio 93 · da seção 31 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Selo efetivo dos blocos:** Conferido 126 · Herdado 20 · Não verificado 7
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -46,7 +46,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 11.3.3 Perfil e acesso | `docs/modulos/11_parceiros_instaladores.md#1133-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 11.3.4 O que a tela mostra | `docs/modulos/11_parceiros_instaladores.md#1134-o-que-a-tela-mostra` | 3 | — | 3 | c3 |
 | 11.3.5 Botões e controles | `docs/modulos/11_parceiros_instaladores.md#1135-botões-e-controles` | 3 | Conferido (uniforme) | 1 | b1 |
-| 11.3.6 Comportamento | `docs/modulos/11_parceiros_instaladores.md#1136-comportamento` | 3 | Herdado (misto (vale o mais fraco)) | 14 | b7 s7 |
+| 11.3.6 Comportamento | `docs/modulos/11_parceiros_instaladores.md#1136-comportamento` | 3 | Herdado (misto (vale o mais fraco)) | 16 | b9 s7 |
 | 11.3.7 Dados | `docs/modulos/11_parceiros_instaladores.md#1137-dados` | 3 | Conferido (uniforme) | 1 | b1 |
 | 11.3.8 Regras e armadilhas | `docs/modulos/11_parceiros_instaladores.md#1138-regras-e-armadilhas` | 3 | Herdado (misto (vale o mais fraco)) | 9 | b9 |
 | 11.3.9 Testes | `docs/modulos/11_parceiros_instaladores.md#1139-testes` | 3 | Herdado (uniforme) | 1 | b1 |
