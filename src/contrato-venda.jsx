@@ -995,6 +995,8 @@ function CVWizard({ onCreated, initial, prefillProposta, rascunho }) {
               {docPreview.meta.especial && <span className="ci-pv-cond ci-pv-cond--warn">Equipamento Especial</span>}
               {docPreview.meta.longa && <span className="ci-pv-cond ci-pv-cond--warn">Obra a mais de 100 km</span>}
               {nPendencias === 0 && !docPreview.meta.especial && !docPreview.meta.longa && <span className="ci-pv-cond ci-pv-cond--muted">Sem pontos de atenção</span>}
+              {window.CVClausulasBotao && <window.CVClausulasBotao form={form} set={(k, v) => set({ [k]: v })}
+                montar={(alteracoes) => window.CV.buildContract({ form: { ...form, clausulasAlteradas: alteracoes }, comprador: form.comprador, valor: valorNum, sinalPct: form.sinalPct, parcelas: form.parcelas, numero: numeroPrevia })} />}
             </div>
           </div>
           <div className="ci-preview-scroll">
@@ -1491,12 +1493,7 @@ function CVAuditDrawer({ rec, onClose, onResend, onRefresh }) {
             <div className="ci-drawer-co">{rec.comprador_razao_social}</div>
             <div style={{ marginTop: 10 }}><CVBadge status={rec.status}/><CVEmailRespondidoBadge contratoId={rec.id}/></div>
             <button className="ci-btn" style={{ marginTop: 10 }} onClick={() => {
-              const fs = rec.form_state || {};
-              const doc = window.CV.buildContract({
-                form: fs, comprador: fs.comprador,
-                valor: (rec.valor_total_num != null) ? rec.valor_total_num : window.CV.parseMoney(fs.valor),
-                sinalPct: fs.sinalPct, parcelas: fs.parcelas, numero: rec.numero_documento,
-              });
+              const doc = window.CV.documentoVigente(rec);
               cvBaixarPdf(doc, ['Contrato', rec.numero_documento, rec.comprador_razao_social].filter(Boolean).join(' - ') + '.pdf', rec);
             }}>⬇ Baixar PDF</button>
           </div>

@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/11_parceiros_instaladores.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `e53dfa8`)
-- **Palavras:** 9525 · **blocos:** 178 · **seções com selo próprio:** 48 de 73
-- **Origem do selo dos blocos:** próprio 94 · da seção 31 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 127 · Herdado 20 · Não verificado 7
+- **Palavras:** 9540 · **blocos:** 179 · **seções com selo próprio:** 48 de 73
+- **Origem do selo dos blocos:** próprio 94 · da seção 32 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Selo efetivo dos blocos:** Conferido 128 · Herdado 20 · Não verificado 7
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -42,7 +42,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 11.2.11 Histórico | `docs/modulos/11_parceiros_instaladores.md#11211-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 11.3 Contrato Instalador | `docs/modulos/11_parceiros_instaladores.md#113-contrato-instalador` | 2 | — | 0 | — |
 | 11.3.1 O que é | `docs/modulos/11_parceiros_instaladores.md#1131-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
-| 11.3.2 Rota e arquivos | `docs/modulos/11_parceiros_instaladores.md#1132-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
+| 11.3.2 Rota e arquivos | `docs/modulos/11_parceiros_instaladores.md#1132-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 11.3.3 Perfil e acesso | `docs/modulos/11_parceiros_instaladores.md#1133-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 11.3.4 O que a tela mostra | `docs/modulos/11_parceiros_instaladores.md#1134-o-que-a-tela-mostra` | 3 | — | 3 | c3 |
 | 11.3.5 Botões e controles | `docs/modulos/11_parceiros_instaladores.md#1135-botões-e-controles` | 3 | Conferido (uniforme) | 1 | b1 |

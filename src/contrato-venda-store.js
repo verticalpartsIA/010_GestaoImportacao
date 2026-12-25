@@ -360,7 +360,7 @@
     }
 
     const valor = window.CV.parseMoney(formState.valor);
-    const doc = window.CV.buildContract({
+    const doc = montarDocumento({
       form: formState, comprador: formState.comprador,
       valor, sinalPct: formState.sinalPct, parcelas: formState.parcelas,
       numero: num.numero_documento,
@@ -484,18 +484,36 @@
     return { id };
   }
 
+  /* Documento que vai ser GRAVADO: recusa alteração de cláusula que não pôde ser aplicada e deixa o rastro nos logs. */
+  function montarDocumento(ctx) {
+    const doc = window.CV.buildContract(ctx);
+    const erro = doc.avisosClausulas && doc.avisosClausulas.length ? window.CIClausulasCalc.bloqueio(doc) : '';
+    if (erro) throw new Error(erro);
+    delete doc.avisosClausulas;
+    const alt = ctx.form.clausulasAlteradas || [];
+    if (alt.length) {
+      try {
+        window.VPLog?.registrar({ modulo: 'Contrato Venda', acao: 'Gravou contrato com cláusulas alteradas', alvo: ctx.numero, alvo_id: ctx.numero,
+          detalhe: { alteracoes: alt.map((a) => ({ ref: a.ref, tipo: a.tipo, motivo: a.motivo, por: a.por, em: a.em })) } });
+      } catch (_) { /* log nunca impede */ }
+    }
+    return doc;
+  }
+
   async function updateFormState(id, formState) {
     const c = sb();
     const cur = await getById(id);
     if (!cur) return null;
     const valor = window.CV.parseMoney(formState.valor);
-    const doc = window.CV.buildContract({
+    /* Depois de enviado, o texto gravado é o que foi assinado: atualizar os marcos (D0) não o reescreve. */
+    const fixo = !!(cur.doc && cur.doc.meta && cur.doc.meta.textoFixo) && !['rascunho', 'em_preenchimento'].includes(cur.status);
+    const doc = fixo ? cur.doc : window.CV.manterOrigemDoTexto(montarDocumento({
       form: formState, comprador: formState.comprador,
       valor, sinalPct: formState.sinalPct, parcelas: formState.parcelas,
       numero: cur.numero_documento,
-    });
+    }), cur);
     const patch = {
-      titulo: doc.titulo,
+      titulo: fixo ? cur.titulo : doc.titulo,
       comprador_razao_social: formState.comprador.razao,
       comprador_cnpj: formState.comprador.cnpj,
       responsavel_nome: formState.comprador.rep,

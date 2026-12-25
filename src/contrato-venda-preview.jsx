@@ -71,6 +71,7 @@ function CV_DocItem({ item }) {
   if (item.center) cls.push('cv-doc-center');
   if (item.sign) cls.push('cv-doc-sign-line');
   if (item.injected) cls.push('cv-doc-injected');
+  if (item.alterado) cls.push('cv-doc-alterado');
   if (item.html) {
     return (
       <p className={cls.join(' ')}>
@@ -143,6 +144,7 @@ function CVContractPreview({ doc, highlightInjected }) {
       <div className="cv-doc-body">
       <h1 className="cv-doc-title">{doc.titulo || 'CONTRATO DE COMPRA E VENDA DE EQUIPAMENTO'}</h1>
       <div className="cv-doc-numero">Nº do Contrato: {doc.numero}</div>
+      {doc.temAlteracoes && <p className="cv-doc-p cv-doc-alterado">Os trechos em vermelho sublinhado divergem da minuta padrão VerticalParts.</p>}
 
       {doc.sections.map((sec) => (
         <section key={sec.id} className={'cv-doc-section' + (sec.kind === 'preamble' ? ' cv-doc-preamble' : '')}>

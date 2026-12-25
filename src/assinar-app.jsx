@@ -378,12 +378,7 @@ function SgApp() {
       return (rec.doc && rec.doc.clauses) ? rec.doc : null;
     }
     // venda / venda_signatario (mesmo documento do representante)
-    return window.CV.buildContract({
-      form: rec.form_state, comprador: (rec.form_state || {}).comprador,
-      valor: (rec.valor_total_num != null) ? rec.valor_total_num : window.CV.parseMoney((rec.form_state || {}).valor),
-      sinalPct: (rec.form_state || {}).sinalPct, parcelas: (rec.form_state || {}).parcelas,
-      numero: rec.numero_documento,
-    });
+    return window.CV.documentoVigente(rec);
   }, [source]);
 
   /* ---- podeReactPdf: única fonte de verdade de "esta proposta usa o

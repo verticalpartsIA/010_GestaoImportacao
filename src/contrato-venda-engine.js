@@ -673,9 +673,10 @@
       ],
     });
 
-    return {
+    const doc = {
       sections,
-      meta: { especial, longa, dist, descEq, numero, valor, compRazao, compRep, compCpf },
+      /* textoFixo (25/12/2026): contrato gerado daqui em diante passa a exibir o texto GRAVADO depois de enviado (ver documentoVigente). */
+      meta: { especial, longa, dist, descEq, numero, valor, compRazao, compRep, compCpf, textoFixo: true },
       contratante: V,
       comprador: { tipoPessoa: ehPF ? 'PF' : 'PJ', razao: compRazao, cnpj: compCnpj, endereco: compEnd, rep: compRep, repCpf: compCpf, repCargo: c.repCargo },
       titulo: 'CONTRATO DE COMPRA E VENDA DE EQUIPAMENTOS E PRESTAÇÃO DE SERVIÇOS DE INSTALAÇÃO & GARANTIA',
@@ -688,6 +689,35 @@
         comprador: { razaoLabel: compRazao, nome: ehPF ? (c.razao || '') : (c.rep || ''), cpf: c.repCpf || '', pf: ehPF },
       },
     };
+    return aplicarAlteracoes(doc, f.clausulasAlteradas);
+  }
+
+  /* Alterações de cláusula do Jurídico neste contrato. Sem o arquivo de regras, falha alto. */
+  function aplicarAlteracoes(doc, alteracoes) {
+    if (!alteracoes || !alteracoes.length) return doc;
+    const calc = window.CVClausulasCalc || (typeof require === 'function' ? require('./contrato-venda-clausulas-calc.js') : null);
+    if (!calc) throw new Error('Alterações de cláusula não carregadas — recarregue a página.');
+    return calc.aplicar(doc, alteracoes);
+  }
+
+  /* Regravar um contrato ANTIGO já fora do rascunho (ex.: salvar os marcos do D0) não pode torná-lo de texto fixo. */
+  function manterOrigemDoTexto(docNovo, rec) {
+    const antigo = rec && rec.status !== 'rascunho' && rec.status !== 'em_preenchimento' && !(rec.doc && rec.doc.meta && rec.doc.meta.textoFixo);
+    if (antigo && docNovo.meta) delete docNovo.meta.textoFixo;
+    return docNovo;
+  }
+
+  /* O documento que um contrato já gravado exibe. Os de antes de 25/12/2026 (sem textoFixo) continuam remontados, como sempre
+     foram (decisão do Gelson); os novos, depois de sair do rascunho, mostram exatamente o texto gravado. */
+  function documentoVigente(rec) {
+    const fs = (rec && rec.form_state) || {};
+    const fixo = rec && rec.doc && rec.doc.sections && rec.doc.meta && rec.doc.meta.textoFixo;
+    if (fixo && rec.status !== 'rascunho' && rec.status !== 'em_preenchimento') return rec.doc;
+    return buildContract({
+      form: fs, comprador: fs.comprador,
+      valor: (rec.valor_total_num != null) ? rec.valor_total_num : parseMoney(fs.valor),
+      sinalPct: fs.sinalPct, parcelas: fs.parcelas, numero: rec.numero_documento,
+    });
   }
 
   /* ---------- ISSUE #6: Calcular D0 ---------- */
@@ -720,7 +750,7 @@
     VENDEDORA, EQUIPAMENTOS, CONTATOS_VP,
     onlyDigits, isCPFValid, documentoDoCliente, clienteComCadastro, cronogramaDaProposta, paradasDaEspecificacao, papelAssinaturaComprador, montarEndereco, maskCNPJ, maskCPF, maskPhone, maskCEP, maskMoney, parseMoney, brl, dataBR,
     descEquipamento, defaultState, numeroExibicao, propostaExibicao,
-    buildContract,
+    buildContract, documentoVigente, manterOrigemDoTexto,
     calcularD0, addDias,  // ISSUE #6
   };
 }());
