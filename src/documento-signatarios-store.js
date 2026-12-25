@@ -141,6 +141,23 @@
     return data;
   }
 
+  /* Contrato de Venda em sequência (vpsistema#88): a linha da VerticalParts só assina depois de liberada. */
+  function ehDaVendedora(papel) { return FILA_VENDEDORA.some((f) => _normPapel(f.papel) === _normPapel(papel)); }
+  function aguardandoVez(sig, contrato) {
+    return !!(sig && contrato && contrato.assinatura_sequencial && sig.documento_tipo === 'contrato_venda' && ehDaVendedora(sig.papel)
+      && !sig.liberada_em && sig.status !== 'assinado' && sig.status !== 'recusado' && sig.status !== 'expirado');
+  }
+  async function reenviarAvisoVezVenda(contratoId) {
+    const c = sb(); if (!c) throw new Error('Supabase não carregado');
+    const { data, error } = await c.rpc('cv_reenviar_aviso_vez', { p_id: contratoId });
+    if (error) throw error;
+    if (!data || !data.ok) {
+      const m = { sem_sessao: 'Entre no sistema para reenviar.', sem_permissao: 'Você não tem permissão para reenviar este aviso.', ninguem_na_vez: 'Ninguém da VerticalParts está na vez de assinar agora.', nao_encontrado: 'Contrato não encontrado.' };
+      throw new Error(m[data && data.erro] || 'Não foi possível reenviar o aviso.');
+    }
+    return data;
+  }
+
   async function listarPorDocumento(documentoTipo, documentoId) {
     const c = sb(); if (!c || !documentoId) return [];
     const { data, error } = await c.from('documento_signatarios').select('*')
@@ -351,6 +368,7 @@
     criar, remover, marcarEnviado, markViewed, markSigned, refuse,
     FILA_VENDEDORA, faltantesFilaVenda, garantirFilaVenda, telefoneVendedora,
     filaInstalador, reenviarAvisoVezInstalador,
+    ehDaVendedora, aguardandoVez, reenviarAvisoVezVenda,
     getPublicIP, deviceLabel, sha256Hex,
     /* achado real (01/10, teste E2E): a tela final de assinatura chama
        `source.store.fmtDateTime(...)` genericamente — faltava aqui e

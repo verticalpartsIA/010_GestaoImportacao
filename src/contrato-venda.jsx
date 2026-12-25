@@ -401,6 +401,9 @@ function CVSendModal({ record, onClose, onSent }) {
     let fila = [];
     try { fila = await DS.garantirFilaVenda(record.id); }
     catch (e) { window.toast?.('Não foi possível criar a fila de assinaturas da VerticalParts: ' + (e.message || e), 'error'); return; }
+    /* vpsistema#88: em sequência, o servidor avisa cada um só quando chega a vez — nada de e-mail para os três agora. */
+    const atual = await window.CVStore.getById(record.id);
+    if (atual && atual.assinatura_sequencial) return;
     for (const f of fila) {
       if (!DS.FILA_VENDEDORA.some((x) => String(x.papel).toLowerCase() === String(f.papel || '').trim().toLowerCase()) || f.status !== 'pendente') continue;
       try {
@@ -1270,11 +1273,13 @@ function CVSignatariosSection({ rec, onSaved }) {
 function CVDocumentoSignatariosSection({ rec }) {
   const [lista, setLista] = _cvUS(null);
   const [busyId, setBusyId] = _cvUS(null);
+  const [contrato, setContrato] = _cvUS(null);
 
   const carregar = _cvUC(async () => {
     if (!window.DocumentoSignatariosStore) return;
     const l = await window.DocumentoSignatariosStore.listarPorDocumento('contrato_venda', rec.id);
     setLista(l);
+    try { setContrato(await window.CVStore.getById(rec.id)); } catch (e) { console.warn('[CV] contrato não lido', e); }
   }, [rec.id]);
   _cvUE(() => { carregar(); }, [carregar]);
 
@@ -1314,18 +1319,31 @@ function CVDocumentoSignatariosSection({ rec }) {
     window.open(window.CVStore.whatsAppHref(s.telefone || '', msg), '_blank');
   };
 
+  const sequencial = !!(contrato && contrato.assinatura_sequencial);
+  const naVez = (s) => sequencial && window.DocumentoSignatariosStore.ehDaVendedora(s.papel) && !!s.liberada_em && s.status !== 'assinado';
+  const reenviarVez = async () => {
+    setBusyId('vez');
+    try { await window.DocumentoSignatariosStore.reenviarAvisoVezVenda(rec.id); window.toast?.('Aviso reenviado.', 'success'); await carregar(); }
+    catch (e) { window.toast?.(e.message || String(e), 'error'); }
+    finally { setBusyId(null); }
+  };
+
   return (
     <div className="ci-drawer-sec">
       <h3 className="ci-drawer-sec-title">Assinaturas da VerticalParts e destinatários adicionais — link próprio</h3>
       <p className="cv-field-hint" style={{ marginBottom: 10, display: 'block' }}>
-        Representante Legal da Vendedora e Testemunhas são criados sozinhos no envio; os demais vêm de "Outros destinatários → Deve assinar". Cada um assina com seu próprio token, independente do representante do comprador. O contrato só fica Assinado quando todos assinarem.
+        {sequencial
+          ? 'Assinatura em sequência: primeiro todos do comprador; depois o Representante Legal da Vendedora, a Testemunha 1 e a Testemunha 2, cada um avisado só na sua vez. O contrato só fica Assinado quando todos assinarem.'
+          : 'Representante Legal da Vendedora e Testemunhas são criados sozinhos no envio; os demais vêm de "Outros destinatários → Deve assinar". Cada um assina com seu próprio token, independente do representante do comprador. O contrato só fica Assinado quando todos assinarem.'}
       </p>
       {lista.map((s) => (
         <div key={s.id} className="ci-audit-row" style={{ alignItems: 'center', gap: 8 }}>
           <span className="k">{s.papel ? s.papel + ' — ' : ''}{s.nome}</span>
           <span className="v" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <CVSBadge status={s.status}/>
-            {s.status !== 'assinado' && (
+            {naVez(s) && <b>é a vez</b>}
+            {s.status !== 'assinado' && window.DocumentoSignatariosStore.aguardandoVez(s, contrato) && <span>aguardando a vez</span>}
+            {s.status !== 'assinado' && !window.DocumentoSignatariosStore.aguardandoVez(s, contrato) && (
               <>
                 <button className="ci-mini-btn" disabled={busyId === s.id} onClick={() => enviarWhatsApp(s)}>WhatsApp</button>
                 <button className="ci-mini-btn" disabled={busyId === s.id} onClick={() => reenviar(s)}>E-mail</button>
@@ -1335,6 +1353,9 @@ function CVDocumentoSignatariosSection({ rec }) {
           </span>
         </div>
       ))}
+      {lista.some(naVez) && (
+        <button className="ci-mini-btn" style={{ marginTop: 8 }} disabled={busyId === 'vez'} onClick={reenviarVez}>Reenviar aviso da vez</button>
+      )}
     </div>
   );
 }

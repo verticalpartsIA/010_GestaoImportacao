@@ -246,7 +246,9 @@ async function resolveSource(token) {
           contratoSignedAt: documentoPai ? documentoPai.signed_at : null,
         };
         /* Contrato do Instalador: só a linha da vez pode assinar (a RPC também barra). Linha ainda 'pendente' sem liberação = aguardando. */
-        const aguardando = s.documento_tipo === 'contrato_instalador' && !s.liberada_em && s.status === 'pendente';
+        /* Contrato de Venda em sequência (vpsistema#88): quem é da VerticalParts espera a vez. */
+        const aguardando = (s.documento_tipo === 'contrato_instalador' && !s.liberada_em && s.status === 'pendente')
+          || window.DocumentoSignatariosStore.aguardandoVez(s, documentoPai);
         return { kind: cfg.kind, rec, store: window.DocumentoSignatariosStore, Preview: cfg.Preview, engine: cfg.engine, aguardando };
       }
     }
