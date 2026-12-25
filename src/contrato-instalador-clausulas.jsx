@@ -33,13 +33,10 @@ function CIClausulaForm({ form, onChange, onSalvar, onCancelar }) {
   );
 }
 
-function CIClausulasEditor({ s, set, onClose }) {
+/* Serve aos dois contratos: recebe as cláusulas (do documento sem alterações), os avisos e a lista gravada. */
+function CIClausulasEditor({ clausulas, avisos, alteracoes, onChange, onClose }) {
   const Calc = window.CIClausulasCalc;
-  const alteracoes = s.clausulasAlteradas || [];
-  const base = _ciclUM(() => window.CI.buildContract({ ...s, clausulasAlteradas: [] }, s.numeroContrato || 'VPNI________'), [s]);
-  const atual = _ciclUM(() => window.CI.buildContract(s, s.numeroContrato || 'VPNI________'), [s]);
-  const clausulas = Calc.itensEditaveis(base);
-  const avisos = atual.avisosClausulas || [];
+  const set = (_, v) => onChange(v);
   const [form, setForm] = _ciclUS(null);
 
   const abrir = (item, tipo, existente) => setForm({
@@ -86,7 +83,7 @@ function CIClausulasEditor({ s, set, onClose }) {
           )}
           {clausulas.map((c) => (
             <section key={c.id}>
-              <h3 className="ci-cl-titulo">CLÁUSULA {c.ord} – {c.titulo}</h3>
+              <h3 className="ci-cl-titulo">{c.rotulo || 'CLÁUSULA ' + c.ord + ' – ' + c.titulo}</h3>
               {c.itens.map((it) => {
                 const doItem = alteracoes.filter((a) => a.ref === it.ref);
                 const troca = doItem.find((a) => a.tipo !== 'incluida');
@@ -127,25 +124,50 @@ function CIClausulasEditor({ s, set, onClose }) {
 }
 
 /* Botão da barra da pré-visualização: quem tem a alçada abre o editor; os demais só veem a contagem. */
-function CIClausulasBotao({ s, set }) {
+function ClausulasBotao({ modulo, n, abrirEditor }) {
   const [pode, setPode] = _ciclUS(false);
   const [aberto, setAberto] = _ciclUS(false);
   _ciclUE(() => {
     let vivo = true;
     (async () => {
-      try { const ok = await window.PropostaStore.temCapacidade('contrato-instalador', 'alterar_clausula'); if (vivo) setPode(!!ok); }
+      try { const ok = await window.PropostaStore.temCapacidade(modulo, 'alterar_clausula'); if (vivo) setPode(!!ok); }
       catch (_) { if (vivo) setPode(false); }
     })();
     return () => { vivo = false; };
   }, []);
-  const n = (s.clausulasAlteradas || []).length;
   return (
     <React.Fragment>
       {n > 0 && <span className="ci-pv-cond ci-cl-selo">{n} {n === 1 ? 'alteração de cláusula' : 'alterações de cláusula'}</span>}
       {pode && <button type="button" className="ci-btn ci-btn--ghost ci-cl-abrir" onClick={() => setAberto(true)}>✎ Cláusulas</button>}
-      {aberto && <CIClausulasEditor s={s} set={set} onClose={() => setAberto(false)} />}
+      {aberto && abrirEditor(() => setAberto(false))}
     </React.Fragment>
   );
 }
 
+function CIEditorInstalador({ s, set, onClose }) {
+  const base = _ciclUM(() => window.CI.buildContract({ ...s, clausulasAlteradas: [] }, s.numeroContrato || 'VPNI________'), [s]);
+  const atual = _ciclUM(() => window.CI.buildContract(s, s.numeroContrato || 'VPNI________'), [s]);
+  return <CIClausulasEditor clausulas={window.CIClausulasCalc.itensEditaveis(base)} avisos={atual.avisosClausulas || []}
+    alteracoes={s.clausulasAlteradas || []} onChange={(v) => set('clausulasAlteradas', v)} onClose={onClose} />;
+}
+
+function CIClausulasBotao({ s, set }) {
+  return <ClausulasBotao modulo="contrato-instalador" n={(s.clausulasAlteradas || []).length}
+    abrirEditor={(fechar) => <CIEditorInstalador s={s} set={set} onClose={fechar} />} />;
+}
+
+/* Contrato de Venda: `montar(alteracoes)` devolve o documento com aquela lista. */
+function CVEditorVenda({ form, set, montar, onClose }) {
+  const base = _ciclUM(() => montar([]), [form]);
+  const atual = _ciclUM(() => montar(form.clausulasAlteradas), [form]);
+  return <CIClausulasEditor clausulas={window.CVClausulasCalc.itensEditaveis(base)} avisos={atual.avisosClausulas || []}
+    alteracoes={form.clausulasAlteradas || []} onChange={(v) => set('clausulasAlteradas', v)} onClose={onClose} />;
+}
+
+function CVClausulasBotao({ form, set, montar }) {
+  return <ClausulasBotao modulo="contrato-venda-equipamentos" n={(form.clausulasAlteradas || []).length}
+    abrirEditor={(fechar) => <CVEditorVenda form={form} set={set} montar={montar} onClose={fechar} />} />;
+}
+
 window.CIClausulasBotao = CIClausulasBotao;
+window.CVClausulasBotao = CVClausulasBotao;

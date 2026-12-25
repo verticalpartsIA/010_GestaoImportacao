@@ -245,3 +245,6 @@
   .cv-doc-banner { page-break-inside: avoid; }
   .cv-doc-signatures, .cv-doc-witnesses { break-inside: avoid-page; }
 }
+
+/* Cláusulas alteradas pelo Jurídico: vermelho + sublinhado. */
+.cv-doc-alterado, .cv-doc-alterado span, .cv-doc-alterado b { color: #c00000; text-decoration: underline dotted; }

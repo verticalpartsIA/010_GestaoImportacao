@@ -209,7 +209,10 @@
       ]},
     ]},
     { grupo: 'Jurídico', itens: [
-      { modulo: 'contrato-venda-equipamentos', label: 'Contrato Venda de Equipamentos' },
+      { modulo: 'contrato-venda-equipamentos', label: 'Contrato Venda de Equipamentos', capacidades: [
+        ...ACOES_PADRAO,
+        { chave: 'alterar_clausula', label: 'Altera, inclui e suprime cláusulas de um contrato' },
+      ]},
       { modulo: 'aval-juridico', label: 'Aval Jurídico' },
       { modulo: 'contrato-instalador', label: 'Contrato Instalador', capacidades: [
         ...ACOES_PADRAO,

@@ -247,6 +247,9 @@ function TabelaEquipamentos(item) {
     [{ t: 'Total', style: NEG }, { t: brl(total), style: { ...NEG, ...DIR } }]);
 }
 
+/* Cláusula alterada pelo Jurídico: vermelho sublinhado (igual à tela). */
+const ALTERADO = { color: '#c00000', textDecoration: 'underline' };
+
 /* ---------- Itens do documento ---------- */
 function Item(item, key) {
   if (item.table) return h(View, { key }, TabelaParcelas(item));
@@ -260,7 +263,7 @@ function Item(item, key) {
     const recuo = item.indent ? 19 : 14;
     return h(View, { key, style: [S.li, { marginLeft: recuo }], wrap: false }, [
       h(View, { key: 'm', style: S.liMarca }, item.indent ? h(Check) : h(Seta)),
-      h(Text, { key: 't', style: S.liTexto }, runsParaFilhos(runs)),
+      h(Text, { key: 't', style: item.alterado ? [S.liTexto, ALTERADO] : S.liTexto }, runsParaFilhos(runs)),
     ]);
   }
 
@@ -284,7 +287,8 @@ function Item(item, key) {
 
   if (item.center) return h(Text, { key, style: [S.par, S.parCentro] }, runsParaFilhos(runs));
 
-  return h(Text, { key, style: item.indent ? [S.par, S.parIndent] : S.par }, runsParaFilhos(runs));
+  const estilo = [S.par].concat(item.indent ? [S.parIndent] : [], item.alterado ? [ALTERADO] : []);
+  return h(Text, { key, style: estilo }, runsParaFilhos(runs));
 }
 
 function Secao(sec, i) {
@@ -411,6 +415,7 @@ async function montarDocumento(doc, assinaturas) {
   const corpo = [
     h(Text, { key: 'titulo', style: S.titulo }, doc.titulo || 'CONTRATO DE COMPRA E VENDA DE EQUIPAMENTOS E PRESTAÇÃO DE SERVIÇOS DE INSTALAÇÃO & GARANTIA'),
     h(Text, { key: 'numero', style: S.numero }, `Nº do Contrato: ${doc.numero || ''}`),
+    ...(doc.temAlteracoes ? [h(Text, { key: 'alt', style: [S.par, ALTERADO] }, 'Os trechos em vermelho sublinhado divergem da minuta padrão VerticalParts.')] : []),
     ...(doc.sections || []).map(Secao),
     ...Assinaturas(doc, assinaturas),
     Testemunhas(assinaturas),

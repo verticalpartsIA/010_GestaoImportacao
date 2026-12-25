@@ -74,3 +74,29 @@ test('o PDF baixado pelo painel é gerado com o item alterado', async ({ page })
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 90_000 }), baixar.click({ timeout: 45_000 })]);
   await download.saveAs(process.env.PDF_CLAUSULAS || 'test-results/clausulas.pdf');
 });
+
+test('no Contrato de Venda o Jurídico altera e suprime itens, com destaque na tela e no PDF', async ({ page }) => {
+  const erros = [];
+  page.on('pageerror', (e) => erros.push(e.message));
+  await page.goto('/juridico/contrato-venda-equipamentos/novo?dev=admin');
+  await page.getByRole('button', { name: '✎ Cláusulas' }).click({ timeout: 45_000 });
+  const modal = page.getByRole('dialog', { name: 'Cláusulas do contrato' });
+  const item = modal.locator('[data-ref="s3:3.2"]');
+  await item.getByRole('button', { name: 'Alterar' }).click();
+  await item.getByLabel('Novo texto do item').fill('Serviços combinados com o comprador.');
+  await item.getByLabel(/Motivo/).fill('pedido do comprador');
+  await item.getByRole('button', { name: 'Aplicar a alteração' }).click();
+  const outro = modal.locator('[data-ref="s3:3.6"]');
+  await outro.getByRole('button', { name: 'Suprimir' }).click();
+  await outro.getByLabel(/Motivo/).fill('não se aplica');
+  await outro.getByRole('button', { name: 'Suprimir o item' }).click();
+  await modal.getByRole('button', { name: 'Fechar' }).click();
+
+  const doc = page.locator('#cv-contract-doc');
+  await expect(doc.locator('.cv-doc-p.cv-doc-alterado')).toHaveCount(3);
+  await expect(doc).toContainText('3.2 Serviços combinados com o comprador.');
+  await expect(doc.locator('.cv-doc-p.cv-doc-alterado').last()).toHaveCSS('color', 'rgb(192, 0, 0)');
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 90_000 }), page.getByRole('button', { name: /Baixar PDF/ }).click()]);
+  await download.saveAs(process.env.PDF_VENDA || 'test-results/venda.pdf');
+  expect(erros).toEqual([]);
+});
