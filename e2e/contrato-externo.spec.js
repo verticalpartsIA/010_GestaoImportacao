@@ -72,9 +72,11 @@ test('contrato externo aparece com selo, sem link de assinatura, e rescinde com 
   await modal.locator('select').selectOption('abandono');
   await modal.locator('textarea').first().fill('Instalador não compareceu à obra.');
   await modal.getByLabel('Número da cláusula').fill('9.1');
-  await modal.getByLabel('Texto da cláusula').fill('Abandono da obra é motivo de rescisão.');
+  await modal.getByLabel('Texto da cláusula').fill('Abandono da obra é motivo de rescisão, com multa compensatória equivalente a 10% do valor.');
   await expect(modal.locator('textarea').last()).toHaveValue(/Item 9\.1: Abandono/);
+  await expect(modal.locator('textarea').last()).toHaveValue(/Multa compensatória de 10% do valor do contrato: R\$ 100,00/);
   await modal.getByRole('checkbox', { name: /Conferi o texto/ }).check();
   await modal.getByRole('button', { name: 'Rescindir o contrato' }).click();
-  await expect.poll(() => enviado && enviado.p_clausulas).toEqual([{ ref: '9.1', texto: 'Abandono da obra é motivo de rescisão.' }]);
+  await expect.poll(() => enviado && enviado.p_clausulas).toEqual([{ ref: '9.1', texto: 'Abandono da obra é motivo de rescisão, com multa compensatória equivalente a 10% do valor.' }]);
+  expect(enviado.p_valores.multa).toBe(100);
 });

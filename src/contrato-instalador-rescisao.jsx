@@ -41,7 +41,7 @@ function ModalRescisaoUnilateral({ rec, onClose, onFeito }) {
         const contrato = rec.doc ? rec : await window.CIStore.getById(rec.id);
         const { parcelas, recibos } = await window.CIRescisaoStore.lerPagamentos(rec.id);
         const opcoes = Calc.opcoesDeClausulas(contrato && contrato.doc);
-        if (vivo) setDados({ contrato, opcoes, val: Calc.valores(contrato, parcelas, opcoes, recibos) });
+        if (vivo) setDados({ contrato, opcoes, parcelas, recibos, val: Calc.valores(contrato, parcelas, opcoes, recibos) });
       } catch (e) { if (vivo) setErro('Não foi possível ler o contrato: ' + (e.message || e)); }
     })();
     return () => { vivo = false; };
@@ -61,7 +61,8 @@ function ModalRescisaoUnilateral({ rec, onClose, onFeito }) {
     setMao(m);
     const ref = m.ref.trim(), txt = m.texto.trim();
     const op = ref && txt ? [{ ref, texto: txt, clausula: 'digitada' }] : [];
-    setDados((d) => ({ ...d, opcoes: op })); setRefs(op.map((o) => o.ref));
+    /* a multa é lida do texto da cláusula: recalcula junto */
+    setDados((d) => ({ ...d, opcoes: op, val: Calc.valores(d.contrato, d.parcelas, op, d.recibos) })); setRefs(op.map((o) => o.ref));
   };
   const pode = !!dados && !!motivoId && descricao.trim().length >= 10 && refs.length > 0 && texto.trim().length >= 200 && ciente && !enviando;
 
