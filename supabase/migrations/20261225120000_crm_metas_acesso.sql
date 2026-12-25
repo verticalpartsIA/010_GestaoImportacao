@@ -1,4 +1,4 @@
--- CRM › Vendas e Metas: quem vê o quê, decidido no banco.
+-- CRM › Vendas e Metas: quem vê o quê, decidido no banco. (Aplicada em 25/12/2026.)
 -- Gestão (lista em crm_gestores) vê tudo e grava; vendedor vê só o que é dele; os demais não veem nada.
 -- Os e-mails da gestão são gravados direto no banco (o repositório é público):
 --   insert into public.crm_gestores (email) values (lower('...')) on conflict do nothing;
