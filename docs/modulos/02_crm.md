@@ -373,6 +373,8 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 **Quem vê (25/12/2026).** Gestão (lista na tabela `crm_gestores`, preenchida direto no banco): vê tudo, grava metas e marca pendente. Vendedor (e-mail do login igual ao do cadastro de vendedor no Omie): vê só as próprias vendas, o que deriva delas e a própria meta; sem ranking da equipe, sem "Metas", "Atualizar" e "Marcar pendente". Os demais não veem. A trava é a RLS (migration `20261225120000`, **aplicada em 25/12/2026** com "Confirmo"; conferida no banco: os 5 gestores veem as 651 vendas, cada vendedor só as suas, quem não é nem um nem outro não vê nada). Substitui a regra anterior (nível Gestor ou alçada "Vendas e Metas").
 
+**Histórico desde 2025.** `sync-vendas-omie` aceita `de` a partir de 01/01/2025 (republicada em 25/12/2026 com "Confirmo"; carga iniciada no mesmo dia para o estudo de metas). Data de liberação escrita sem ano usa o ano da inclusão do pedido.
+
 **Botões.** Atualizar (lê os pedidos alterados nos últimos 3 dias), Metas (digitar total, famílias e vendedores), Exportar (CSV), Marcar pendente / Voltar a contar por venda (a marcada mostra o selo "Pendente · fora da conta").
 
 **Regras.**

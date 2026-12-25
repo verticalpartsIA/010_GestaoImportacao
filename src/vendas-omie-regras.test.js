@@ -47,3 +47,13 @@ test('envios parciais contam todos no dia da venda, e repetir não muda nada', a
     ['2026-09-25', '2026-09-25', '2026-09-25', '2026-12-03', '2026-12-03', '2026-12-10', '2026-12-10']);
   assert.deepStrictEqual(datasDaVenda(saida), saida);
 });
+
+test('liberação sem ano usa o ano da inclusão do pedido, não o de hoje', async () => {
+  const { montarVenda, dataLiberacao } = await import('../supabase/functions/sync-vendas-omie/regras.mjs');
+  const venda = (dInc, obs, hoje) => montarVenda({ cabecalho: { codigo_pedido: 1 }, infoCadastro: { dInc }, observacoes: { obs_venda: obs } }, hoje).venda.data_venda;
+  assert.strictEqual(venda('02/01/2025', 'Liberação 03/01', '2026-12-25'), '2025-01-03');
+  assert.strictEqual(venda('10/03/2025', 'Liberação 20/05', '2026-12-25'), '2025-05-20');
+  assert.strictEqual(venda('20/12/2025', 'Liberação 05/01', '2026-12-25'), '2026-01-05');
+  assert.strictEqual(venda('02/01/2026', 'Liberação 30/12', '2026-01-10'), '2025-12-30');
+  assert.strictEqual(dataLiberacao('Liberação 20/12', '2026-01-05'), '2025-12-20');
+});
