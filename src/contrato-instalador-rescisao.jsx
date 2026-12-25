@@ -29,6 +29,7 @@ function ModalRescisaoUnilateral({ rec, onClose, onFeito }) {
   const [refs, setRefs] = React.useState([]);
   const [texto, setTexto] = React.useState('');
   const [editado, setEditado] = React.useState(false);
+  const [mao, setMao] = React.useState({ ref: '', texto: '' });   // contrato externo: cláusula digitada
   const [ciente, setCiente] = React.useState(false);
   const [enviando, setEnviando] = React.useState(false);
   const [erro, setErro] = React.useState('');
@@ -40,7 +41,7 @@ function ModalRescisaoUnilateral({ rec, onClose, onFeito }) {
         const contrato = rec.doc ? rec : await window.CIStore.getById(rec.id);
         const { parcelas, recibos } = await window.CIRescisaoStore.lerPagamentos(rec.id);
         const opcoes = Calc.opcoesDeClausulas(contrato && contrato.doc);
-        if (vivo) setDados({ contrato, opcoes, val: Calc.valores(contrato, parcelas, opcoes, recibos) });
+        if (vivo) setDados({ contrato, opcoes, parcelas, recibos, val: Calc.valores(contrato, parcelas, opcoes, recibos) });
       } catch (e) { if (vivo) setErro('Não foi possível ler o contrato: ' + (e.message || e)); }
     })();
     return () => { vivo = false; };
@@ -54,6 +55,15 @@ function ModalRescisaoUnilateral({ rec, onClose, onFeito }) {
 
   const escolherMotivo = (id) => { setMotivoId(id); setRefs(Calc.clausulasSugeridas(dados.opcoes, id)); };
   const marcar = (ref) => setRefs((l) => l.includes(ref) ? l.filter((x) => x !== ref) : l.concat(ref));
+  const semClausulas = !!dados && !((dados.contrato.doc || {}).clauses || []).length;
+  /* Contrato sem cláusulas no sistema (externo): a cláusula é a que a pessoa digitar. */
+  const digitar = (m) => {
+    setMao(m);
+    const ref = m.ref.trim(), txt = m.texto.trim();
+    const op = ref && txt ? [{ ref, texto: txt, clausula: 'digitada' }] : [];
+    /* a multa é lida do texto da cláusula: recalcula junto */
+    setDados((d) => ({ ...d, opcoes: op, val: Calc.valores(d.contrato, d.parcelas, op, d.recibos) })); setRefs(op.map((o) => o.ref));
+  };
   const pode = !!dados && !!motivoId && descricao.trim().length >= 10 && refs.length > 0 && texto.trim().length >= 200 && ciente && !enviando;
 
   const confirmar = async () => {
@@ -94,8 +104,14 @@ function ModalRescisaoUnilateral({ rec, onClose, onFeito }) {
               <div className="ci-field" style={{ marginTop: 10 }}>
                 <label>Cláusulas deste contrato que fundamentam ({refs.length} marcada{refs.length === 1 ? '' : 's'})</label>
                 <div style={{ maxHeight: 180, overflow: 'auto', border: '1px solid #ddd', borderRadius: 8, padding: 8 }}>
-                  {!dados.opcoes.length && <p className="ci-legal-note">Este contrato não tem cláusulas de rescisão no documento gravado. Fale com o suporte.</p>}
-                  {dados.opcoes.map((o) => (
+                  {semClausulas && (
+                    <>
+                      <p className="ci-legal-note">As cláusulas deste contrato não estão no sistema. Digite a cláusula que fundamenta, como está no PDF.</p>
+                      <input className="ci-input" aria-label="Número da cláusula" placeholder="Número (ex.: 9.1)" value={mao.ref} onChange={(e) => digitar({ ...mao, ref: e.target.value })} />
+                      <textarea className="ci-input" rows={3} aria-label="Texto da cláusula" placeholder="Texto da cláusula" value={mao.texto} onChange={(e) => digitar({ ...mao, texto: e.target.value })} />
+                    </>
+                  )}
+                  {(semClausulas ? [] : dados.opcoes).map((o) => (
                     <label key={o.ref} style={{ display: 'flex', gap: 8, fontWeight: 400, marginBottom: 6 }}>
                       <input type="checkbox" checked={refs.includes(o.ref)} onChange={() => marcar(o.ref)} />
                       <span><b>{o.ref}</b> — {o.texto.length > 160 ? o.texto.slice(0, 160) + '…' : o.texto}</span>

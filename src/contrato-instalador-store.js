@@ -225,7 +225,7 @@
   /* Colunas do Painel — sem `doc`/`form_state` (jsonb grandes, não usados na
      lista nem no drawer), pra não puxar o texto inteiro de todos os contratos
      a cada rodada de atualização. */
-  const COLS_PAINEL = 'id,numero_documento,token,titulo,contratada_nome,contratada_cnpj,responsavel_nome,valor_total,objeto_resumo,status,channel,recipient,log,audit,sent_at,viewed_at,signed_at,expires_at,master_id,proposta_id,criado_em';
+  const COLS_PAINEL = 'id,numero_documento,token,titulo,contratada_nome,contratada_cnpj,responsavel_nome,valor_total,objeto_resumo,status,channel,recipient,log,audit,sent_at,viewed_at,signed_at,expires_at,master_id,proposta_id,criado_em,origem';
   async function listPainel() {
     const c = sb(); if (!c) return [];
     const { data, error } = await c.from('contratos_instalador').select(COLS_PAINEL).order('criado_em', { ascending: false });
