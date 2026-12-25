@@ -17,6 +17,18 @@
     return 'Elevador';
   }
 
+  /* Transparência das famílias reais do Omie dentro de um grupo (issue #1539) — NÃO muda `grupoFamilia()`:
+     só lista, por valor, o que entrou naquele grupo, pra gestão enxergar uma família nova do Omie antes de
+     decidir uma regra. `linhas`: [{ familia, valor }] já filtradas para o grupo e o período. Família nula/
+     vazia vira '' (quem monta o texto decide o rótulo "(Sem família)"). */
+  function familiasDoGrupo(linhas, top) {
+    const n = top || 5;
+    const m = new Map();
+    linhas.forEach((l) => { const f = l.familia || ''; m.set(f, (m.get(f) || 0) + (Number(l.valor) || 0)); });
+    const todas = [...m.entries()].map(([familia, valor]) => ({ familia, valor })).sort((a, b) => b.valor - a.valor);
+    return { topo: todas.slice(0, n), resto: Math.max(0, todas.length - n) };
+  }
+
   /* O Omie devolve nomes com código de HTML ("A &amp; B"). */
   const ENTIDADES = { '&amp;': '&', '&quot;': '"', '&lt;': '<', '&gt;': '>', '&#39;': "'" };
   const nomeLimpo = (s) => String(s || '').replace(/&(amp|quot|lt|gt|#39);/g, (e) => ENTIDADES[e]);
@@ -152,6 +164,17 @@
     return '"' + s.replace(/"/g, '""') + '"';
   }).join(';')).join('\r\n');
 
+  /* Proposta com entrega parcial soma vários registros (`codigo_pedido`) com o mesmo `proposta`
+     (`numero_pedido`) e conta como UMA venda — mesma regra de `compras()`, só que sobre as linhas já
+     montadas da lista (`linhaDaVenda`), não sobre a venda crua. `parciais` é o conjunto das propostas com
+     mais de um registro na lista recebida, para marcar o selo sem recontar linha a linha. */
+  function contarVendas(linhas) {
+    const porProposta = new Map();
+    linhas.forEach((l) => porProposta.set(l.proposta, (porProposta.get(l.proposta) || 0) + 1));
+    const parciais = new Set([...porProposta].filter(([, n]) => n > 1).map(([p]) => p));
+    return { vendas: porProposta.size, parciais };
+  }
+
   /* Filtros por coluna da lista: texto sem acento; vendedor exato; família entre as da venda;
      recebimento pelo começo do rótulo ("Parcial · 1 de 2"); valor a partir de. */
   function filtrarLinhas(linhas, f) {
@@ -163,7 +186,7 @@
       && (!f.recebimento || String(l.recebimento).startsWith(f.recebimento)) && (!minimo || l.valor >= minimo));
   }
 
-  const api = { filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, parseMoeda, valida, soma, periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking, compras, csv };
+  const api = { filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, soma, periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking, compras, contarVendas, csv };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmMetasCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

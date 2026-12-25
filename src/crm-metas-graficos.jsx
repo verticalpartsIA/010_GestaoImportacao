@@ -146,14 +146,22 @@ function CMCurva({ serie, meta, dias, mesAno, diaSel, onDia }) {
   );
 }
 
-function CMRosca({ nome, real, meta, parte, ativo, onClick }) {
+/* `dicaLinhas`: transparência das famílias reais do Omie que compõem o grupo (issue #1539) — não muda o
+   cálculo do arco/percentual, só mostra ao passar o mouse o que entrou ali. A dica vai por `createPortal`
+   pra `document.body`: `.cm-rosca:hover` aplica `transform` (styles/crm-metas.css), e `position: fixed`
+   dentro de um ancestral com `transform` passa a valer relativo a ELE, não à tela — a dica apareceria
+   grudada no botão em vez de seguir o mouse. */
+function CMRosca({ nome, real, meta, parte, ativo, onClick, dicaLinhas }) {
   const c = 2 * Math.PI * 42;
   /* Sem meta, o arco mostra a participação da família no vendido. */
   const p = meta > 0 ? Math.round((real / meta) * 100) : Math.round(parte * 100);
   const [arco, setArco] = React.useState(0);
+  const [dica, setDica] = React.useState(null);
   React.useEffect(() => { const id = setTimeout(() => setArco(Math.min(p, 100)), 60); return () => clearTimeout(id); }, [p]);
   return (
-    <button type="button" className={'cm-rosca' + (ativo ? ' is-on' : '')} onClick={onClick} aria-pressed={ativo}>
+    <button type="button" className={'cm-rosca' + (ativo ? ' is-on' : '')} onClick={onClick} aria-pressed={ativo}
+      onMouseMove={dicaLinhas ? (e) => setDica({ x: e.clientX, y: e.clientY, linhas: dicaLinhas }) : undefined}
+      onMouseLeave={dicaLinhas ? () => setDica(null) : undefined}>
       <svg width="112" height="112" aria-hidden="true">
         <circle cx="56" cy="56" r="42" fill="none" stroke="var(--border)" strokeWidth="12"/>
         <circle className="cm-arco" cx="56" cy="56" r="42" fill="none" stroke={meta > 0 ? CM_AMARELO : '#b8962a'} strokeWidth="12" strokeDasharray={`${(c * arco) / 100} ${c}`} transform="rotate(-90 56 56)"/>
@@ -161,6 +169,7 @@ function CMRosca({ nome, real, meta, parte, ativo, onClick }) {
       </svg>
       <b>{nome}</b>
       <span style={{ color: 'var(--fg3)', fontSize: 12, textAlign: 'center' }}>{fmtBRL(real)}{meta > 0 ? ' de ' + fmtBRL(meta) : ' · do total'}</span>
+      {dicaLinhas ? ReactDOM.createPortal(<CMDica dica={dica}/>, document.body) : null}
     </button>
   );
 }

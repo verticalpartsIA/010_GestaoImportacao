@@ -26,7 +26,9 @@ const NAV_GROUPS = [
      visibilidade do Leads sem aviso. */
   { label: "CRM", items: [
     { id: "leads", label: "Leads", icon: "flag" },
-    { id: "crm-metas", label: "Vendas e Metas", icon: "trending", gruposExtras: ["Comercial | Pré-venda"] },
+    /* Visibilidade não depende de `gruposExtras`/alocação de módulo desde 25/12/2026 (issue #1539):
+       ver `podeCrmMetas` em `Sidebar`, que segue o acesso real do banco (`crm_acesso()`). */
+    { id: "crm-metas", label: "Vendas e Metas", icon: "trending" },
     { id: "crm-canais", label: "Canais", icon: "mail" },
     { id: "crm-conversao", label: "Conversão", icon: "arrowRight" },
     { id: "crm-automacao", label: "Automação", icon: "bolt" },
@@ -208,8 +210,23 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
     window.addEventListener('vpprd:user', checar);
     return () => { vivo = false; window.removeEventListener('vpprd:user', checar); };
   }, [emailLogado]);
+  /* Vendas e Metas (25/12/2026, issue #1539): a visibilidade segue o acesso real do banco (crm_acesso() —
+     gestão em crm_gestores ou vendedor com e-mail igual ao cadastro no Omie, RLS própria), não a alocação
+     de módulo "CRM"/"Comercial | Pré-venda". Mesmo padrão de `podeBoletos` acima: sem isso, quem tem a
+     alocação mas não é gestor/vendedor clicava e caía numa tela de bloqueio, e um gestor sem a alocação
+     manual não via o item no menu. */
+  const [podeCrmMetas, setPodeCrmMetas] = React.useState(false);
+  React.useEffect(() => {
+    let vivo = true;
+    const checar = () => { try { const p = window.CrmMetasStore && window.CrmMetasStore.acesso(); if (p && p.then) p.then(modo => { if (vivo) setPodeCrmMetas(Boolean(modo)); }).catch(() => {}); } catch (e) { /* menu segue sem o item */ } };
+    checar();
+    window.addEventListener('vpprd:user', checar);
+    return () => { vivo = false; window.removeEventListener('vpprd:user', checar); };
+  }, [emailLogado]);
   const filterVisible = (item) => item.id === "boletos-avisos"
     ? (item.emails.includes(emailLogado) || podeBoletos)
+    : item.id === "crm-metas"
+    ? podeCrmMetas
     : ((!item.restrict || item.restrict.includes(role)) && (!item.emails || item.emails.includes(emailLogado)));
   /* Badge de decisões pendentes — o dado já existia em DecisoesStore
      (listarPendentesParaMim, usado por decisoes.jsx), só nunca tinha sido
@@ -260,8 +277,11 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
   /* Quem já tinha "Logística Interna" alocada continua vendo o grupo novo (o PCP/MES saiu de lá). */
   const GRUPO_ALIAS = { "Fabricação": ["Logística Interna"], "Quadros de Comando": ["Fabricação", "Logística Interna"] };
   const grupoAlocadoInteiro = (group) => !filtrarPorAlocacao || group.label === "Geral" || group.empty || gruposAlocados.includes(group.label) || (GRUPO_ALIAS[group.label] || []).some((a) => gruposAlocados.includes(a));
-  /* Item com `gruposExtras` aparece também para quem tem um desses grupos, mesmo sem o grupo do item (só ele, não o grupo inteiro). */
-  const itemPorAlocacao = (group, item) => grupoAlocadoInteiro(group) || (item.gruposExtras || []).some((g) => gruposAlocados.includes(g));
+  /* Item com `gruposExtras` aparece também para quem tem um desses grupos, mesmo sem o grupo do item (só ele, não o grupo inteiro).
+     "crm-metas" (25/12/2026, issue #1539) é a exceção: a alocação de módulo não importa, só o acesso real do banco (`podeCrmMetas`). */
+  const itemPorAlocacao = (group, item) => item.id === "crm-metas"
+    ? podeCrmMetas
+    : grupoAlocadoInteiro(group) || (item.gruposExtras || []).some((g) => gruposAlocados.includes(g));
   const grupoVisivel = (group) => grupoAlocadoInteiro(group) || group.items.some((i) => itemPorAlocacao(group, i));
   /* Módulos recolhidos individualmente (clique no título) — persiste por navegador. */
   const [collapsedGroups, setCollapsedGroups] = React.useState(() => {

@@ -60,12 +60,19 @@
     window.VPLog?.registrar({ modulo: 'CRM', acao: 'Alterou metas de vendas', detalhe: { ano, mes } });
   }
 
+  /* Proposta com entrega parcial tem vários `codigo_pedido` com o mesmo `numero_pedido` — marcar pendente
+     atualiza todos de uma vez (senão a proposta fica meio ativa/meio pendente e `recebidoMes`, que é por
+     `numero_pedido`, continuaria contando 100% do recebido). Sem `numero_pedido` (dado anômalo), cai no
+     `codigo_pedido` sozinho. */
   async function marcarPendente(venda, pendente) {
-    const data = erro(await sb().from('crm_vendas').update({ pendente }).eq('codigo_pedido', venda.codigo_pedido).select('codigo_pedido'));
+    const porProposta = venda.numero_pedido != null && String(venda.numero_pedido) !== '';
+    const base = sb().from('crm_vendas').update({ pendente });
+    const data = erro(await (porProposta ? base.eq('numero_pedido', venda.numero_pedido) : base.eq('codigo_pedido', venda.codigo_pedido)).select('codigo_pedido'));
     if (!data || !data.length) throw new Error('Nada foi alterado (sem permissão).');
     window.VPLog?.registrar({
       modulo: 'CRM', acao: pendente ? 'Marcou venda como pendente' : 'Liberou venda pendente',
       alvo: venda.numero_pedido, alvo_id: String(venda.codigo_pedido),
+      detalhe: data.length > 1 ? { registros: data.length } : null,
     });
   }
 
