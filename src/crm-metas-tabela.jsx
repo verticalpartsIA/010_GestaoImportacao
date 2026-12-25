@@ -32,7 +32,7 @@ function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
           <thead>
             <tr>
               {th('data', 'Data')}{th('proposta', 'Proposta')}{th('cliente', 'Cliente')}{th('vendedor', 'Vendedor')}{th('familia', 'Família')}
-              {th('valor', 'Valor', { style: { textAlign: 'right' } })}{comRecebimento ? th('recebimento', 'Recebimento') : null}<th></th>
+              {th('valor', 'Valor', { style: { textAlign: 'right' } })}{comRecebimento ? th('recebimento', 'Recebimento') : null}{onPendente ? <th></th> : null}
             </tr>
             <tr>
               <th>{texto('data', 'dd/mm')}</th>
@@ -42,7 +42,7 @@ function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
               <th>{escolha('familia', window.CrmMetasCalc.GRUPOS)}</th>
               <th>{texto('valorMinimo', 'a partir de')}</th>
               {comRecebimento ? <th>{escolha('recebimento', ['Recebido', 'Parcial', 'Atrasado', 'A receber', 'Sem título'])}</th> : null}
-              <th></th>
+              {onPendente ? <th></th> : null}
             </tr>
           </thead>
           <tbody>
@@ -55,7 +55,7 @@ function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
                 <td>{l.familia}</td>
                 <td style={{ textAlign: 'right' }}><b>{fmtBRL(l.valor, { decimals: 2 })}</b></td>
                 {comRecebimento ? <td><Badge variant={l.tom}>{l.recebimento}</Badge></td> : null}
-                <td><Button size="sm" title="Venda à vista sem pagamento ou crédito em análise: tira da conta até liberar" onClick={() => onPendente(l.id)}>{l.pendente ? 'Voltar a contar' : 'Marcar pendente'}</Button></td>
+                {onPendente ? <td><Button size="sm" title="Venda à vista sem pagamento ou crédito em análise: tira da conta até liberar" onClick={() => onPendente(l.id)}>{l.pendente ? 'Voltar a contar' : 'Marcar pendente'}</Button></td> : null}
               </tr>
             ))}
             {!vistas.length ? <tr><td colSpan="8" style={{ color: 'var(--fg3)' }}>Nenhuma venda {filtrando ? 'com esse filtro' : 'no período'}.</td></tr> : null}

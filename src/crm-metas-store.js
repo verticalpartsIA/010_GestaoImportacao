@@ -17,11 +17,14 @@
     return out;
   };
 
-  async function podeVer() {
-    const r = await sb().rpc('crm_metas_pode');
-    /* Função ainda não aplicada no banco: a tela avisa em vez de dizer "sem acesso". */
-    if (r.error) throw new Error(r.error.message);
-    return !!r.data;
+  /* 'gestao' (vê tudo), 'vendedor' (só o dele) ou null. A trava de verdade é a RLS do banco. */
+  async function acesso() {
+    const r = await sb().rpc('crm_acesso');
+    if (!r.error) return r.data || null;
+    /* Banco ainda sem crm_acesso: vale a função antiga. */
+    const antiga = await sb().rpc('crm_metas_pode');
+    if (antiga.error) throw new Error(antiga.error.message);
+    return antiga.data ? 'gestao' : null;
   }
 
   /* Vendas do mês anterior e do atual, com itens, cadastros e metas do mês. */
@@ -87,5 +90,5 @@
     return { vendas, incompleto: !!pagina };
   }
 
-  window.CrmMetasStore = { podeVer, carregar, salvarMetas, marcarPendente, sincronizar };
+  window.CrmMetasStore = { acesso, carregar, salvarMetas, marcarPendente, sincronizar };
 })();
