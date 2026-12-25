@@ -280,3 +280,15 @@ test('modalidade — remoção troca "montagem", "aproveitáveis" e inclui o equ
   assert.match(clausula(rem, 'rescisao').items.find(i => i.n === '8.7').text, /segurança da obra, do equipamento/);
   assert.match(clausula(rem, 'pagamento').items.find(i => i.n === '5.6').list[2], /cronograma de pagamento, mantido/);
 });
+
+test('assinatura eletrônica é o último item das Disposições Gerais e entra no distrato antes do Foro', () => {
+  const s = CI.defaultState();
+  const disp = CI.buildContract(s).clauses.find((c) => c.id === 'disposicoes');
+  const ult = disp.items[disp.items.length - 1];
+  assert.match(ult.text, /assinatura eletrônica.*ICP . BRASIL.*2\.200-2/);
+  assert.equal(ult.n, disp.items[0].n.split('.')[0] + '.' + disp.items.length);
+  const d = CI.buildDistratoContract(s, { motivo: 'teste' }, 'VPNI-1-DISTRATO').clauses.find((c) => c.id === 'disposicoes_distrato');
+  assert.deepEqual(d.items.map((i) => i.n), ['4.1', '4.2', '4.3']);
+  assert.equal(d.items[1].text, ult.text);
+  assert.match(d.items[2].text, /Foro/);
+});
