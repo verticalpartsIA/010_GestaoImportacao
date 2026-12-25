@@ -118,7 +118,7 @@
   <script src="/src/dashboard-saudacao.js?v=2"></script>
   <script src="/src/dashboard-visao-calc.js?v=2"></script>
   <script src="/src/dashboard-visao-store.js?v=2"></script>
-  <script src="/src/vp-auth.js?v=5"></script>
+  <script src="/src/vp-auth.js?v=6"></script>
   <script src="/src/supabase.js?v=42"></script>
   <!-- Roteamento por URL (Fase 1 da roteirização, issue #279) — carrega
        depois do guard de SSO (mexe só na query string, nunca no pathname)
@@ -134,7 +134,7 @@
   <!-- Administração — espelho de colaboradores (vpsistema) + alocação de
        módulos do VP Gestão. Carrega cedo pra enriquecer window.__VP_USER
        (foto + grupos alocados) assim que a identidade SSO chegar. -->
-  <script src="/src/colaboradores-admin-store.js?v=73"></script>
+  <script src="/src/colaboradores-admin-store.js?v=74"></script>
 
   <!-- Registro central de atividades (auditoria global) -->
   <script src="/src/vp-log.js?v=4"></script>
@@ -482,15 +482,18 @@
   <script src="/src/instalador-recibos-store.js?v=1"></script>
   <script src="/src/distancia-obra.js?v=1"></script>
   <script src="/src/contrato-instalador-dossie.js?v=3"></script>
-  <script src="/src/contrato-instalador-store.js?v=27"></script>
+  <script src="/src/contrato-instalador-store.js?v=28"></script>
   <!-- Distrato do Contrato do Instalador (30/10/2026) — token próprio da Contratada
        + fila de ciência (Diego/Juliana/Maurício) via documento_signatarios. -->
   <script src="/src/contrato-instalador-distrato-store.js?v=1"></script>
   <script src="/src/contrato-instalador-rescisao-calc.js?v=2"></script>
+  <script src="/src/contrato-instalador-externo-calc.js?v=1"></script>
+  <script src="/src/contrato-instalador-externo-store.js?v=1"></script>
   <script src="/src/contrato-instalador-rescisao-store.js?v=2"></script>
   <script type="text/vp-jsx" src="/src/contrato-instalador-preview.jsx?v=8"></script>
-  <script type="text/vp-jsx" src="/src/contrato-instalador-rescisao.jsx?v=2"></script>
-  <script type="text/vp-jsx" src="/src/contrato-instalador.jsx?v=52"></script>
+  <script type="text/vp-jsx" src="/src/contrato-instalador-rescisao.jsx?v=3"></script>
+  <script type="text/vp-jsx" src="/src/contrato-instalador-externo.jsx?v=1"></script>
+  <script type="text/vp-jsx" src="/src/contrato-instalador.jsx?v=53"></script>
   <script type="text/vp-jsx" src="/src/pagamentos-instalador-acordos.jsx?v=2"></script>
   <script type="text/vp-jsx" src="/src/pagamentos-instalador-recibos.jsx?v=2"></script>
   <script type="text/vp-jsx" src="/src/pagamentos-instalador.jsx?v=10"></script>
