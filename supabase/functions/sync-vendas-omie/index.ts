@@ -15,7 +15,7 @@ const OMIE_SECRET = Deno.env.get("OMIE_API_SECRET") || "";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -65,10 +65,42 @@ async function omie(endpoint: string, call: string, param: Record<string, unknow
 
 const br = (iso: string) => iso.split("-").reverse().join("/");
 
+/* Autenticação (Fase 4, issue #1547) — mesmo padrão já em produção em boletos-avisos/index.ts:
+   1) cron: header x-cron-secret conferido por public.segredo_valido (já existente).
+   2) tela: Authorization: Bearer <JWT do usuário>, conferido em /auth/v1/user; o e-mail precisa passar em
+      public.crm_gestor_email (ativo em public.perfis + cadastrado em public.crm_gestores).
+   Sem nenhum dos dois (inclusive só a chave pública, sem JWT de usuário) = null (401). JWT válido mas e-mail
+   fora da gestão = { modo: "negado" } (403). api_rate_check continua como 2ª camada de defesa. */
+async function autenticar(req: Request): Promise<{ modo: "cron" } | { modo: "gestao"; email: string } | { modo: "negado" } | null> {
+  const segredo = req.headers.get("x-cron-secret") || "";
+  if (segredo) {
+    try {
+      const r = await pg("rpc/segredo_valido", { method: "POST", headers: pgH(), body: JSON.stringify({ p_nome: "cron_secret", p_valor: segredo }) });
+      if ((await r.json()) === true) return { modo: "cron" };
+    } catch (_) { /* cai no 401 abaixo */ }
+    return null;
+  }
+  const bearer = req.headers.get("authorization") || "";
+  if (!/^Bearer\s+\S+/i.test(bearer)) return null;
+  try {
+    const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { Authorization: bearer, apikey: SERVICE_KEY } });
+    if (!u.ok) return null;
+    const email = String((await u.json())?.email || "").toLowerCase();
+    if (!email) return null;
+    const g = await pg("rpc/crm_gestor_email", { method: "POST", headers: pgH(), body: JSON.stringify({ p_email: email }) });
+    if ((await g.json()) === true) return { modo: "gestao", email };
+    return { modo: "negado" };
+  } catch (_) { return null; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Método não permitido" }, 405);
   if (!SERVICE_KEY || !OMIE_KEY || !OMIE_SECRET) return json({ error: "Credenciais não configuradas" }, 500);
+
+  const auth = await autenticar(req);
+  if (!auth) return json({ error: "Não autorizado." }, 401);
+  if (auth.modo === "negado") return json({ error: "Acesso restrito à gestão." }, 403);
 
   const corpo = (await req.json().catch(() => ({}))) as { de?: string; pagina?: number };
   const hoje = hojeBrasilia();
@@ -208,7 +240,12 @@ Deno.serve(async (req) => {
     else if (!corpo.de && proximaPagina <= 100) {
       (globalThis as any).EdgeRuntime?.waitUntil(fetch(`${SUPABASE_URL}/functions/v1/sync-vendas-omie`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", apikey: req.headers.get("apikey") || "", Authorization: req.headers.get("authorization") || "" },
+        headers: {
+          "Content-Type": "application/json", apikey: req.headers.get("apikey") || "", Authorization: req.headers.get("authorization") || "",
+          // Sem isso a página 2+ do cron cairia no 401: a auto-continuação é uma nova chamada HTTP, que
+          // precisa do mesmo segredo da primeira (Fase 4, issue #1547).
+          "x-cron-secret": req.headers.get("x-cron-secret") || "",
+        },
         body: JSON.stringify({ pagina: proximaPagina }),
       }).catch((e) => console.error("[sync-vendas-omie] continuação falhou", e)));
     }
