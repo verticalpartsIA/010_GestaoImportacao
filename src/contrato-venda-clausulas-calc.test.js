@@ -46,3 +46,10 @@ test('venda — contrato antigo continua remontado; o novo exibe o texto gravado
   assert.equal(CV.documentoVigente(rec({ textoFixo: true }, 'enviado')).titulo, 'GRAVADO');
   assert.notEqual(CV.documentoVigente(rec({ textoFixo: true }, 'rascunho')).titulo, 'GRAVADO');
 });
+
+test('venda — salvar marcos num contrato antigo não o torna de texto fixo', () => {
+  const novo = () => montar(form());
+  assert.equal(CV.manterOrigemDoTexto(novo(), { status: 'assinado', doc: { meta: {} } }).meta.textoFixo, undefined);
+  assert.equal(CV.manterOrigemDoTexto(novo(), { status: 'rascunho', doc: { meta: {} } }).meta.textoFixo, true);
+  assert.equal(CV.manterOrigemDoTexto(novo(), { status: 'assinado', doc: { meta: { textoFixo: true } } }).meta.textoFixo, true);
+});

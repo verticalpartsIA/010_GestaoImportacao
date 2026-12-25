@@ -700,6 +700,13 @@
     return calc.aplicar(doc, alteracoes);
   }
 
+  /* Regravar um contrato ANTIGO já fora do rascunho (ex.: salvar os marcos do D0) não pode torná-lo de texto fixo. */
+  function manterOrigemDoTexto(docNovo, rec) {
+    const antigo = rec && rec.status !== 'rascunho' && rec.status !== 'em_preenchimento' && !(rec.doc && rec.doc.meta && rec.doc.meta.textoFixo);
+    if (antigo && docNovo.meta) delete docNovo.meta.textoFixo;
+    return docNovo;
+  }
+
   /* O documento que um contrato já gravado exibe. Os de antes de 25/12/2026 (sem textoFixo) continuam remontados, como sempre
      foram (decisão do Gelson); os novos, depois de sair do rascunho, mostram exatamente o texto gravado. */
   function documentoVigente(rec) {
@@ -743,7 +750,7 @@
     VENDEDORA, EQUIPAMENTOS, CONTATOS_VP,
     onlyDigits, isCPFValid, documentoDoCliente, clienteComCadastro, cronogramaDaProposta, paradasDaEspecificacao, papelAssinaturaComprador, montarEndereco, maskCNPJ, maskCPF, maskPhone, maskCEP, maskMoney, parseMoney, brl, dataBR,
     descEquipamento, defaultState, numeroExibicao, propostaExibicao,
-    buildContract, documentoVigente,
+    buildContract, documentoVigente, manterOrigemDoTexto,
     calcularD0, addDias,  // ISSUE #6
   };
 }());

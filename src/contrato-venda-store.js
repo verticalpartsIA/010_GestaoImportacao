@@ -507,11 +507,11 @@
     const valor = window.CV.parseMoney(formState.valor);
     /* Depois de enviado, o texto gravado é o que foi assinado: atualizar os marcos (D0) não o reescreve. */
     const fixo = !!(cur.doc && cur.doc.meta && cur.doc.meta.textoFixo) && !['rascunho', 'em_preenchimento'].includes(cur.status);
-    const doc = fixo ? cur.doc : montarDocumento({
+    const doc = fixo ? cur.doc : window.CV.manterOrigemDoTexto(montarDocumento({
       form: formState, comprador: formState.comprador,
       valor, sinalPct: formState.sinalPct, parcelas: formState.parcelas,
       numero: cur.numero_documento,
-    });
+    }), cur);
     const patch = {
       titulo: fixo ? cur.titulo : doc.titulo,
       comprador_razao_social: formState.comprador.razao,
