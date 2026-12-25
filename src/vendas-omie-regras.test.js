@@ -58,6 +58,17 @@ test('liberação sem ano usa o ano da inclusão do pedido, não o de hoje', asy
   assert.strictEqual(dataLiberacao('Liberação 20/12', '2026-01-05'), '2025-12-20');
 });
 
+test('hojeBrasilia e diasAntes: fuso de Brasília, nunca UTC', async () => {
+  const { hojeBrasilia, diasAntes } = await carregar();
+  // 02h UTC de 25/12 = 23h de Brasília do dia 24 (UTC-3): "hoje" tem que ser 24, não 25.
+  assert.strictEqual(hojeBrasilia(Date.UTC(2026, 11, 25, 2, 0, 0)), '2026-12-24');
+  // 04h UTC de 25/12 = 01h de Brasília do dia 25: já virou o dia.
+  assert.strictEqual(hojeBrasilia(Date.UTC(2026, 11, 25, 4, 0, 0)), '2026-12-25');
+  assert.strictEqual(diasAntes('2026-12-25', 3), '2026-12-22');
+  assert.strictEqual(diasAntes('2027-01-01', 3), '2026-12-29'); // cruza virada de ano
+  assert.strictEqual(diasAntes('2026-03-01', 1), '2026-02-28'); // fevereiro não bissexto
+});
+
 test('liberação digitada errada: zero a mais no mês, ano seguinte, depois da nota ou no futuro', async () => {
   const { montarVenda } = await import('../supabase/functions/sync-vendas-omie/regras.mjs');
   const venda = (dInc, dFat, obs) => montarVenda({ cabecalho: { codigo_pedido: 1 }, infoCadastro: { dInc, dFat }, observacoes: { obs_venda: obs } }, '2026-12-25').venda.data_venda;

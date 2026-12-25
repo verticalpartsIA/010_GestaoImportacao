@@ -27,7 +27,10 @@
     return antiga.data ? 'gestao' : null;
   }
 
-  /* Vendas do mês anterior e do atual, com itens, cadastros e metas do mês. */
+  /* Vendas do mês anterior e do atual, com itens, cadastros e metas do mês.
+     Clientes e produtos: só os referenciados pelas vendas/itens deste recorte (não a tabela inteira, que
+     tem anos de histórico) — vendedores continuam completos, pois o modal Metas (issue #1539) lista todos
+     os vendedores cadastrados no Omie, mesmo os sem venda no período. */
   async function carregar(hoje) {
     const c = sb();
     const inicio = window.CrmMetasCalc.mesAnterior(hoje)[0];
@@ -35,9 +38,11 @@
     const vendas = await todas(() => c.from('crm_vendas').select('*').gte('data_venda', inicio).order('codigo_pedido'));
     const itens = await emLotes(vendas.map((v) => v.codigo_pedido), (ids) =>
       todas(() => c.from('crm_venda_itens').select('*').in('codigo_pedido', ids).order('codigo_pedido').order('seq')));
+    const idsClientes = [...new Set(vendas.map((v) => v.codigo_cliente).filter((x) => x != null))];
+    const idsProdutos = [...new Set(itens.map((i) => i.codigo_produto).filter((x) => x != null))];
     const [clientes, produtos, vendedores, metas, colaboradores, sync] = await Promise.all([
-      todas(() => c.from('crm_clientes').select('*').order('codigo')),
-      todas(() => c.from('crm_produtos').select('*').order('codigo_produto')),
+      emLotes(idsClientes, (ids) => todas(() => c.from('crm_clientes').select('*').in('codigo', ids).order('codigo'))),
+      emLotes(idsProdutos, (ids) => todas(() => c.from('crm_produtos').select('*').in('codigo_produto', ids).order('codigo_produto'))),
       todas(() => c.from('crm_vendedores').select('*').order('codigo')),
       todas(() => c.from('crm_metas').select('tipo,chave,valor').eq('ano', ano).eq('mes', mes).order('tipo').order('chave')),
       todas(() => c.from('colaboradores_vpsistema').select('nome,email,avatar_url').order('nome')),
