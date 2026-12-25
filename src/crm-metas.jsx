@@ -268,7 +268,8 @@ function CRMMetasPage() {
     setLendo(false);
   };
   /* Marcar/liberar pendente atualiza o estado local (C.aplicarPendente) em vez de recarregar vendas,
-     clientes e produtos inteiros de novo — só re-busca tudo se a atualização local falhar por algum motivo. */
+     clientes e produtos inteiros de novo. Se o UPDATE falhar, só avisa por toast (sem recarregar nada):
+     o estado local fica como estava, igual ao banco, que não foi alterado. */
   const pendente = async (v) => {
     const novo = !v.pendente;
     try {
