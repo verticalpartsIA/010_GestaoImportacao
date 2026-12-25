@@ -12,7 +12,8 @@ export function dataIso(br) {
 export function dataLiberacao(obs, refIso, inclusaoIso) {
   for (const trecho of String(obs || "").split(/[|\n]/)) {
     if (!/libera/i.test(trecho)) continue;
-    const m = trecho.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+    /* "0?" no mês aceita o zero a mais ("03/012/2026"); "(?!\d)" impede ler só o começo de um número. */
+    const m = trecho.match(/(\d{1,2})\/0?(\d{1,2})(?:\/(\d{2,4}))?(?!\d)/);
     if (!m) continue;
     const dia = Number(m[1]), mes = Number(m[2]);
     /* Sem ano, a base é o ano da inclusão do pedido: num pedido antigo, o ano de hoje dataria a venda errado. */
@@ -34,13 +35,15 @@ const texto = (s) => String(s ?? "").replace(/&quot;/g, '"').replace(/&amp;/g, "
 
 /* Pedido do ListarPedidos → linha de crm_vendas + itens.
    Dia da venda: a liberação escrita na observação; sem ela, a inclusão do registro no Omie (a mesma data do
-   relatório diário do Comercial). Liberação fora de [inclusão - 31 dias, hoje + 31] é erro de digitação. */
+   relatório diário do Comercial). Liberação antes de inclusão - 31 dias, no futuro ou depois da nota é erro. */
 export function montarVenda(pedido, hojeIso) {
   const c = pedido.cabecalho || {}, info = pedido.infoCadastro || {};
   const inclusao = dataIso(info.dInc) || hojeIso;
   const dias = (a, b) => (new Date(a + "T12:00:00Z") - new Date(b + "T12:00:00Z")) / 86400000;
   let liberacao = dataLiberacao(pedido.observacoes?.obs_venda, hojeIso, inclusao);
-  if (liberacao && (dias(inclusao, liberacao) > 31 || dias(liberacao, hojeIso) > 31)) liberacao = null;
+  /* Liberação já aconteceu e vem antes da nota: depois de hoje ou do faturamento é erro de digitação. */
+  const faturado = dataIso(info.dFat);
+  if (liberacao && (dias(inclusao, liberacao) > 31 || dias(liberacao, hojeIso) > 1 || (faturado && dias(liberacao, faturado) > 1))) liberacao = null;
   const data_venda = liberacao || inclusao, data_origem = liberacao ? "liberacao" : c.sequencial ? "parcial" : "inclusao";
   const itens = (pedido.det || [])
     .map((d, i) => ({

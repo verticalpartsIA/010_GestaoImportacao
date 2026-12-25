@@ -10,6 +10,10 @@ function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
     familia: (l) => l.familia, valor: (l) => l.valor, recebimento: (l) => l.recebimento,
   });
   refVisiveis.current = vistas;
+  /* Vendas (propostas distintas), não registros — a mesma conta do Hero (C.compras()); entrega parcial
+     soma vários registros e ganha o selo "parcial" na linha (issue #1539). */
+  const { vendas: vendasTotal } = window.CrmMetasCalc.contarVendas(linhas);
+  const { vendas: vendasVistas, parciais } = window.CrmMetasCalc.contarVendas(vistas);
   const opcoes = (lista) => [...new Set(lista.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const th = (k, rotulo, props) => ord.th(k, <React.Fragment>{rotulo}{ord.ord.chave === k ? null : <span style={{ opacity: 0.4 }}> ⇅</span>}</React.Fragment>, props);
   const campo = { width: '100%', minWidth: 70, padding: '4px 6px', fontSize: 12, fontWeight: 400, border: '1px solid var(--border)', background: 'var(--bg1, #fff)', color: 'var(--fg1)' };
@@ -24,7 +28,7 @@ function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
   return (
     <Card title={titulo} sub="clique no título para ordenar e use os campos abaixo dele para filtrar">
       <div className="row sb" style={{ marginBottom: 8, fontSize: 13 }}>
-        <span data-testid="cm-total">{vistas.length} de {linhas.length} venda(s) · {fmtBRL(window.CrmMetasCalc.soma(vistas.filter((l) => !l.pendente), (l) => l.valor), { decimals: 2 })}</span>
+        <span data-testid="cm-total">{vendasVistas} de {vendasTotal} venda(s){vistas.length > vendasVistas ? ` (${vistas.length} envios)` : ''} · {fmtBRL(window.CrmMetasCalc.soma(vistas.filter((l) => !l.pendente), (l) => l.valor), { decimals: 2 })}</span>
         {filtrando ? <Button size="sm" onClick={() => setF({})}>Limpar filtros</Button> : null}
       </div>
       <div className="table-wrap">
@@ -49,7 +53,7 @@ function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
             {vistas.map((l) => (
               <tr key={l.id} style={l.pendente ? { opacity: 0.55 } : null}>
                 <td className="mono">{l.data}</td>
-                <td className="mono">{l.proposta}</td>
+                <td className="mono">{l.proposta}{parciais.has(l.proposta) ? <span style={{ marginLeft: 6, fontSize: 10, color: 'var(--fg3)' }} title="Proposta com mais de um envio (entrega parcial) no período">· parcial</span> : null}</td>
                 <td>{l.cliente || '—'}{l.pendente ? <div><Badge variant="warning">Pendente · fora da conta</Badge></div> : null}</td>
                 <td><span className="row gap-2" style={{ alignItems: 'center' }}>{l.rosto}{l.vendedor}</span></td>
                 <td>{l.familia}</td>
