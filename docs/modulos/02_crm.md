@@ -387,11 +387,13 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 **Testes.** `src/crm-metas-calc.test.js` e `src/vendas-omie-regras.test.js`; tela aberta no navegador com dados simulados. **Conferido** (24/12/2026, banco): migrations aplicadas, função publicada, cron `sync-vendas-omie-hora` ativo, carga dos pedidos alterados desde 01/11/2026; de 14 pedidos do relatório de 01/12, 12 com valor idêntico (diferenças de R$ 76,19 no 31230 e R$ 357,66 no 31251). **Não feito:** comparação dia a dia dos demais relatórios.
 
+**Correções de 25/12/2026 (Fase 1, issue #1536 — só front, sem migration/Edge Function; Conferido por teste de unidade, tela não reaberta no navegador nesta sessão).** `C.diasUteisRestantes(hoje)` (`crm-metas-calc.js`) substitui o cálculo solto de `restantes` em `crm-metas.jsx`: antes somava +1 mesmo em fim de semana, inventando um dia útil que não existe e subestimando o valor "por dia útil" do card **Falta vender**. `C.parseMoeda` (mesmo arquivo) passa a aceitar ponto decimal (`150000.50`, `1500.5`) além do formato brasileiro no modal Metas — antes `150000.50` virava 100× maior. `atualizar()` usa `C.mais(hoje, -3)` em vez de `new Date()` + `toISOString()`, que misturava hora local com UTC e podia avançar 1 dia entre 21h e 00h de Brasília. O avatar (na tabela e no Hero) deixou de gravar `?vendedor=` na URL e de rolar a tela quando quem está logado é vendedor (não gestão). `CMMapa`/`CMProdutosUF` (`crm-metas-graficos.jsx`) recebem o rótulo do período ativo e não dizem mais "no mês"/"do mês" fixos quando um dia da curva está selecionado (passam a dizer "em DD/MM/AAAA").
+
 **Pendências.**
 - Proposta aprovada depois, sem data de liberação escrita, conta no dia da inclusão, não no da aprovação.
 - Continuação da leitura agendada quando passa do tempo (revisão do PR 1526): **publicada em 24/12/2026** com "Confirmo"; chamada testada (leitura coube numa só, a continuação não foi exercitada).
 - Regra do envio parcial no ar e conferida no banco (24/12/2026): nenhum número com duas datas; 30039 inteiro em 25/09; dezembro passou de R$ 3.435.960,10 para R$ 3.383.420,10.
-- Publicar a tela (PR e merge); publicar o modo vendedor; receber as metas; tutorial.
+- Receber as metas; tutorial.
 
 ---
 
