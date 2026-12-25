@@ -58,8 +58,7 @@ function CIClausulasEditor({ s, set, onClose }) {
       lista: form.lista == null ? null : form.lista.split('\n').map((x) => x.trim()).filter(Boolean),
       motivo: form.motivo.trim(), por: u.email || u.nome || '', em: new Date().toISOString(),
     };
-    const resto = alteracoes.filter((a) => a.id !== nova.id && !(nova.tipo !== 'incluida' && a.ref === nova.ref && a.tipo !== 'incluida'));
-    set('clausulasAlteradas', resto.concat(nova));
+    set('clausulasAlteradas', Calc.gravar(alteracoes, nova));
     setForm(null);
   };
   const desfazer = (id) => { set('clausulasAlteradas', alteracoes.filter((a) => a.id !== id)); setForm(null); };

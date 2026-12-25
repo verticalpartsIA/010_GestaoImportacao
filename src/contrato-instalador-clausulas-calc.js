@@ -87,7 +87,16 @@
     return '';
   }
 
-  const api = { SUPRIMIDO, MOTIVO_MIN, padraoDe, chaves, itensEditaveis, aplicar, bloqueio, validar };
+  /* Grava a alteração na lista. Editar uma existente mantém a posição (a letra de 5.3-A/B vem da ordem);
+     um item só tem uma troca (alterado OU suprimido), e várias inclusões. */
+  function gravar(alteracoes, nova) {
+    const mesma = (a) => a.id === nova.id || (nova.tipo !== 'incluida' && a.ref === nova.ref && a.tipo !== 'incluida');
+    const i = alteracoes.findIndex(mesma);
+    if (i < 0) return alteracoes.concat(nova);
+    return alteracoes.flatMap((a, k) => (k === i ? [nova] : mesma(a) ? [] : [a]));
+  }
+
+  const api = { SUPRIMIDO, MOTIVO_MIN, padraoDe, chaves, itensEditaveis, aplicar, bloqueio, validar, gravar };
   if (typeof window !== 'undefined') window.CIClausulasCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 }());

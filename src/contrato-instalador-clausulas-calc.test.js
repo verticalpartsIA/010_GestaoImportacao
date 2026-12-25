@@ -65,3 +65,19 @@ test('cláusulas — texto e motivo são obrigatórios', () => {
   assert.match(Calc.validar({ tipo: 'suprimida', motivo: 'curto' }), /motivo/);
   assert.equal(Calc.validar({ tipo: 'suprimida', motivo: 'pedido do cliente' }), '');
 });
+
+test('cláusulas — editar o primeiro incluído não troca a ordem nem as letras', () => {
+  const s = base();
+  const a = alt(s, 'pagamento:3', 'incluida', { texto: 'Primeiro.' });
+  const b = alt(s, 'pagamento:3', 'incluida', { texto: 'Segundo.' });
+  const lista = Calc.gravar(Calc.gravar(Calc.gravar([], a), b), { ...a, texto: 'Primeiro revisto.' });
+  assert.deepEqual(lista.map((x) => x.texto), ['Primeiro revisto.', 'Segundo.']);
+});
+
+test('cláusulas — suprimir um item já alterado substitui a alteração e mantém as inclusões', () => {
+  const s = base();
+  const a = alt(s, 'pagamento:3', 'alterada', { texto: 'Novo.' });
+  const inc = alt(s, 'pagamento:3', 'incluida', { texto: 'Extra.' });
+  const sup = alt(s, 'pagamento:3', 'suprimida');
+  assert.deepEqual(Calc.gravar([a, inc], sup).map((x) => x.tipo), ['suprimida', 'incluida']);
+});
