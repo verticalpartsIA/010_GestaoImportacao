@@ -57,3 +57,12 @@ test('liberação sem ano usa o ano da inclusão do pedido, não o de hoje', asy
   assert.strictEqual(venda('02/01/2026', 'Liberação 30/12', '2026-01-10'), '2025-12-30');
   assert.strictEqual(dataLiberacao('Liberação 20/12', '2026-01-05'), '2025-12-20');
 });
+
+test('liberação digitada errada: zero a mais no mês, ano seguinte, depois da nota ou no futuro', async () => {
+  const { montarVenda } = await import('../supabase/functions/sync-vendas-omie/regras.mjs');
+  const venda = (dInc, dFat, obs) => montarVenda({ cabecalho: { codigo_pedido: 1 }, infoCadastro: { dInc, dFat }, observacoes: { obs_venda: obs } }, '2026-12-25').venda.data_venda;
+  assert.strictEqual(venda('27/11/2026', '04/12/2026', '03/012/2026 - Fulano - Liberação de proposta'), '2026-12-03');
+  assert.strictEqual(venda('13/11/2025', '12/02/2026', 'Proposta Liberada dia 17/12/2026'), '2025-11-13');
+  assert.strictEqual(venda('01/12/2026', '', 'Liberação 30/12/2026'), '2026-12-01');
+  assert.strictEqual(venda('01/12/2026', '03/12/2026', 'Liberação 03/12/2026'), '2026-12-03');
+});
