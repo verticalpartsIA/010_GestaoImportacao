@@ -9,17 +9,22 @@ export function dataIso(br) {
 /* Data de liberação escrita pelo Comercial na observação do pedido, ex.:
    "03/12/2026 - Fulano - Liberação de proposta". Os trechos vêm separados por "|".
    Sem ano, usa o da referência (e o anterior se a data ficaria mais de 31 dias no futuro). */
-export function dataLiberacao(obs, refIso) {
+export function dataLiberacao(obs, refIso, inclusaoIso) {
   for (const trecho of String(obs || "").split(/[|\n]/)) {
     if (!/libera/i.test(trecho)) continue;
     const m = trecho.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
     if (!m) continue;
     const dia = Number(m[1]), mes = Number(m[2]);
-    let ano = m[3] ? Number(m[3].length === 2 ? "20" + m[3] : m[3]) : Number(String(refIso).slice(0, 4));
+    /* Sem ano, a base é o ano da inclusão do pedido: num pedido antigo, o ano de hoje dataria a venda errado. */
+    let ano = m[3] ? Number(m[3].length === 2 ? "20" + m[3] : m[3]) : Number(String(inclusaoIso || refIso).slice(0, 4));
     const montar = (a) => `${a}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
     const d = new Date(montar(ano) + "T12:00:00Z");
     if (Number.isNaN(d.getTime()) || d.getUTCDate() !== dia) continue;
-    if (!m[3] && d - new Date(refIso + "T12:00:00Z") > 31 * 86400000) ano -= 1;
+    if (!m[3]) {
+      if (inclusaoIso && new Date(inclusaoIso + "T12:00:00Z") - d > 31 * 86400000) {
+        if (new Date(montar(ano + 1) + "T12:00:00Z") - new Date(refIso + "T12:00:00Z") <= 31 * 86400000) ano += 1;
+      } else if (d - new Date(refIso + "T12:00:00Z") > 31 * 86400000) ano -= 1;
+    }
     return montar(ano);
   }
   return null;
@@ -34,7 +39,7 @@ export function montarVenda(pedido, hojeIso) {
   const c = pedido.cabecalho || {}, info = pedido.infoCadastro || {};
   const inclusao = dataIso(info.dInc) || hojeIso;
   const dias = (a, b) => (new Date(a + "T12:00:00Z") - new Date(b + "T12:00:00Z")) / 86400000;
-  let liberacao = dataLiberacao(pedido.observacoes?.obs_venda, hojeIso);
+  let liberacao = dataLiberacao(pedido.observacoes?.obs_venda, hojeIso, inclusao);
   if (liberacao && (dias(inclusao, liberacao) > 31 || dias(liberacao, hojeIso) > 31)) liberacao = null;
   const data_venda = liberacao || inclusao, data_origem = liberacao ? "liberacao" : c.sequencial ? "parcial" : "inclusao";
   const itens = (pedido.det || [])

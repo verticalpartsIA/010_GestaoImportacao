@@ -85,8 +85,9 @@ function CRMMetasPage() {
 
   const carregar = React.useCallback(async () => {
     try {
-      if (!await window.CrmMetasStore.podeVer()) { setEstado({ semAcesso: true }); return; }
-      setEstado({ dados: await window.CrmMetasStore.carregar(hoje) });
+      const modo = await window.CrmMetasStore.acesso();
+      if (!modo) { setEstado({ semAcesso: true }); return; }
+      setEstado({ modo, dados: await window.CrmMetasStore.carregar(hoje) });
     } catch (e) { setEstado({ erro: e.message }); }
   }, [hoje]);
   React.useEffect(() => { carregar(); }, [carregar]);
@@ -103,7 +104,7 @@ function CRMMetasPage() {
   );
   const aviso = (texto) => <div className="page">{cabeca('', null)}<Card><div style={{ padding: 24, color: 'var(--fg2)' }}>{texto}</div></Card></div>;
   if (estado.carregando) return aviso('Carregando…');
-  if (estado.semAcesso) return aviso('Esta tela é só para a gestão. Peça a alçada "Vendas e Metas" a um administrador.');
+  if (estado.semAcesso) return aviso('Esta tela é da gestão e dos vendedores. O vendedor entra quando o e-mail do login é o mesmo do cadastro de vendedor no Omie.');
   if (estado.erro) return aviso('Não foi possível carregar as vendas: ' + estado.erro);
 
   const { recebimentos, vendas, itens, clientes, produtos, vendedores, metas, colaboradores, atualizadoEm } = estado.dados;
@@ -120,7 +121,11 @@ function CRMMetasPage() {
   const grupoDe = (i) => C.grupoFamilia(fam.get(Number(i.codigo_produto)));
   const ufDe = (v) => cli.get(Number(v.codigo_cliente))?.uf || '';
 
-  const f = { vend: fVend, fam: fFam, uf: fUf, dia: fDia };
+  /* Vendedor: o banco já devolve só o que é dele; não há filtro nem ranking de equipe. */
+  const gestao = estado.modo !== 'vendedor';
+  const meus = gestao ? [] : vendedores.map((v) => String(v.codigo));
+  const foco = gestao ? fVend : meus[0] || '';
+  const f = { vend: gestao ? fVend : '', fam: fFam, uf: fUf, dia: fDia };
   const validas = vendas.filter(C.valida);
   /* Cada gráfico aplica os filtros dos outros e ignora o da própria dimensão, para dar para trocar a escolha. */
   const cortar = (ignorar, semDia) => C.filtrar(validas, itens, semDia ? { ...f, dia: '' } : f, grupoDe, ufDe, ignorar);
@@ -139,7 +144,8 @@ function CRMMetasPage() {
 
   const meta = (t, chave) => Number(metas.find((m) => m.tipo === t && m.chave === chave)?.valor || 0);
   /* Meta que faz sentido para o filtro: a do vendedor ou a da família; combinados ou por estado, nenhuma. */
-  const metaTotal = fUf || (fVend && fFam) ? 0 : fVend ? meta('vendedor', String(fVend)) : fFam ? meta('familia', fFam) : meta('total', '');
+  const metaTotal = !gestao ? (fUf || fFam ? 0 : meus.reduce((s, c) => s + meta('vendedor', c), 0))
+    : fUf || (fVend && fFam) ? 0 : fVend ? meta('vendedor', String(fVend)) : fFam ? meta('familia', fFam) : meta('total', '');
   const uteis = C.diasUteis(hoje);
   const restantes = Math.max(1, uteis.total - uteis.passados + 1);
   const falta = Math.max(0, metaTotal - vMes);
@@ -194,10 +200,10 @@ function CRMMetasPage() {
   const recebidoMes = C.soma([...new Set(doMes.map((v) => v.numero_pedido))], (n) => C.recebimento(titulosDe.get(n) || [], hoje).recebido);
 
   /* Destaque do topo: a equipe, ou o vendedor escolhido. */
-  const posicao = fVend ? rVend.findIndex((r) => r.id === String(fVend)) + 1 : 0;
+  const posicao = gestao && fVend ? rVend.findIndex((r) => r.id === String(fVend)) + 1 : 0;
   const melhorProduto = C.ranking(itensDe(doMes, base.itens), (i) => i.codigo)[0];
   const chips = [
-    fVend && ['Vendedor: ' + nomeVend(fVend), () => setFVend('')],
+    gestao && fVend && ['Vendedor: ' + nomeVend(fVend), () => setFVend('')],
     fFam && ['Família: ' + fFam, () => setFFam('')],
     fUf && ['Estado: ' + fUf, () => setFUf('')],
     fDia && ['Dia: ' + cmBR(fDia), () => setFDia('')],
@@ -241,24 +247,24 @@ function CRMMetasPage() {
   return (
     <div className="page">
       {cabeca(
-        atualizadoEm ? 'Lido do Omie em ' + new Date(atualizadoEm).toLocaleString('pt-BR') + ' · clique num rosto, família, estado ou dia para filtrar' : 'As vendas ainda não foram lidas do Omie.',
+        atualizadoEm ? 'Lido do Omie em ' + new Date(atualizadoEm).toLocaleString('pt-BR') + (gestao ? ' · clique num rosto, família, estado ou dia para filtrar' : ' · aqui aparecem só as suas vendas') : 'As vendas ainda não foram lidas do Omie.',
         <React.Fragment>
-          <Button disabled={lendo} onClick={atualizar}>{lendo ? 'Lendo o Omie…' : 'Atualizar'}</Button>
-          <Button onClick={() => setEditarMetas(true)}>Metas</Button>
+          {gestao ? <Button disabled={lendo} onClick={atualizar}>{lendo ? 'Lendo o Omie…' : 'Atualizar'}</Button> : null}
+          {gestao ? <Button onClick={() => setEditarMetas(true)}>Metas</Button> : null}
           <Button onClick={exportar}>Exportar</Button>
         </React.Fragment>
       )}
       <div className="cm-heroi" data-testid="cm-heroi">
         <CMOndas nivel={pct === null ? 0.25 : Math.min(1, pct / 100)}/>
-        <div className="cm-heroi__c cm-entra" key={fVend || 'equipe'}>
-          {fVend ? <CMRosto nome={nomeVend(fVend)} foto={fotoDe(fVend)} tam={108} onClick={() => setFVend('')}/> : null}
+        <div className="cm-heroi__c cm-entra" key={foco || 'equipe'}>
+          {foco ? <CMRosto nome={nomeVend(foco)} foto={fotoDe(foco)} tam={108} onClick={() => setFVend('')}/> : null}
           <div>
             <div style={{ fontSize: 13, textTransform: 'uppercase', letterSpacing: '.1em' }}>
-              {fVend ? nomeVend(fVend) + (posicao ? ' · ' + posicao + 'º no ranking' : '') : 'Equipe comercial'}
+              {foco ? nomeVend(foco) + (posicao ? ' · ' + posicao + 'º no ranking' : '') : 'Equipe comercial'}
             </div>
             <div className="cm-heroi__num"><CMConta valor={vMes} formato={(v) => fmtBRL(v)}/></div>
             <div style={{ fontSize: 13 }}>vendido no mês{pct !== null ? ' · ' + pct + '% da meta' : ''}</div>
-            {fVend ? <button type="button" className="cm-chip" style={{ marginTop: 8, color: '#fff' }} onClick={() => setFVend('')}>← Toda a equipe</button> : null}
+            {gestao && fVend ? <button type="button" className="cm-chip" style={{ marginTop: 8, color: '#fff' }} onClick={() => setFVend('')}>← Toda a equipe</button> : null}
           </div>
           <div className="cm-heroi__med">
             {recebimentos && !fFam ? <div><b><CMConta valor={recebidoMes} formato={(v) => fmtBRL(v)}/></b><span>recebido em parcelas quitadas</span></div> : null}
@@ -289,7 +295,7 @@ function CRMMetasPage() {
         </Card>
         <Card title="Famílias" sub="clique para filtrar a tela">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))', gap: 8 }}>
-            {C.GRUPOS.map((g) => <CMRosca key={g} nome={g} real={porFamilia[g]} meta={fVend || fUf ? 0 : meta('familia', g)} parte={totalFam ? porFamilia[g] / totalFam : 0}
+            {C.GRUPOS.map((g) => <CMRosca key={g} nome={g} real={porFamilia[g]} meta={!gestao || fVend || fUf ? 0 : meta('familia', g)} parte={totalFam ? porFamilia[g] / totalFam : 0}
               ativo={fFam === g} onClick={() => setFFam(fFam === g ? '' : g)}/>)}
           </div>
         </Card>
@@ -298,10 +304,12 @@ function CRMMetasPage() {
         {[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, n]) => <button key={k} className={tipo === k && !fDia ? 'is-active' : ''} onClick={() => mudarPeriodo(k)}>{n}</button>)}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, alignItems: 'start', marginBottom: 16 }}>
-        <Card title="Ranking de vendedores" sub={'clique no rosto · ' + nomePeriodo}>
-          {rVend.length ? <CMPodio itens={rVend.slice(0, 3)} ativo={fVend} onClick={(v) => escolher(v.id)}/> : null}
-          {rVend.length > 3 || !rVend.length ? <CMLinhas itens={rVend.slice(3)} max={rVend[0]?.valor || 0} ativo={fVend} onClick={(r) => escolher(r.id)}/> : null}
-        </Card>
+        {gestao ? (
+          <Card title="Ranking de vendedores" sub={'clique no rosto · ' + nomePeriodo}>
+            {rVend.length ? <CMPodio itens={rVend.slice(0, 3)} ativo={fVend} onClick={(v) => escolher(v.id)}/> : null}
+            {rVend.length > 3 || !rVend.length ? <CMLinhas itens={rVend.slice(3)} max={rVend[0]?.valor || 0} ativo={fVend} onClick={(r) => escolher(r.id)}/> : null}
+          </Card>
+        ) : null}
         <Card title="Ranking de clientes" sub={'maiores compras ' + nomePeriodo}><CMLinhas itens={rCli} max={rCli[0]?.valor || 0}/></Card>
         <Card title="Ranking de produtos" sub={'por valor, ' + nomePeriodo}><CMLinhas itens={rProd} max={rProd[0]?.valor || 0}/></Card>
       </div>
@@ -309,7 +317,7 @@ function CRMMetasPage() {
         <CMMapa porUF={porUF} itens={semUf.itens} cli={cli} sel={fUf} onFiltrar={setFUf}/>
       </Card>
       <CMTabela titulo={'Vendas ' + nomePeriodo} comRecebimento={!!recebimentos} refVisiveis={refVisiveis}
-        linhas={lista.map(linhaDaVenda)} onPendente={(id) => pendente(lista.find((v) => v.codigo_pedido === id))}/>
+        linhas={lista.map(linhaDaVenda)} onPendente={gestao ? (id) => pendente(lista.find((v) => v.codigo_pedido === id)) : null}/>
       {editarMetas ? (
         <CMMetas hoje={hoje} metas={metas} vendedores={vendedores.filter((v) => validas.some((x) => Number(x.vendedor_codigo) === Number(v.codigo)) || meta('vendedor', String(v.codigo)) > 0)}
           onClose={() => setEditarMetas(false)} onSalvo={() => { setEditarMetas(false); carregar(); }}/>

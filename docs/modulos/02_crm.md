@@ -359,7 +359,7 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 **Rota e arquivos.** `/crm/crm-metas` (`/semana`, `/dia`); `src/crm-metas.jsx`, `crm-metas-calc.js`, `crm-metas-store.js`, `brasil-uf.js` (contorno das UFs, IBGE); função `sync-vendas-omie` (`index.ts`, `regras.mjs`); migrations `20261224120000_crm_vendas_metas.sql` e `20261224121000_crm_vendas_cron.sql`.
 
-**Perfil e acesso.** Só a gestão: nível Gestor ou Administrador, ou a alçada `crm-metas.ver` (função `crm_metas_pode()`, conferida no banco). O item aparece no menu para quem vê o grupo CRM; sem acesso, a tela só avisa.
+**Perfil e acesso.** Ver "Quem vê" abaixo. A regra antiga (nível Gestor, Administrador ou alçada `crm-metas.ver`) deixou de valer em 25/12/2026.
 
 **O que a tela mostra.** Vendido hoje e no mês (com variação), % da meta e quanto falta por dia útil; curva do mês; meta por família; ranking de vendedores (com foto), clientes e produtos por dia, semana ou mês; vendas do mês por UF (passar o mouse no estado mostra os dados; clicar abre todos os produtos vendidos nele no mês, com detalhe ao passar o mouse em cada um); lista do período.
 
@@ -370,6 +370,10 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 **Lista de vendas.** Cada coluna ordena no título (crescente, decrescente, original) e tem campo de filtro; mostra quantas vendas e quanto somam (sem as pendentes). Exportar leva o que a lista está mostrando. Componente em `src/crm-metas-tabela.jsx`.
 
 **Origem do "Marcar pendente".** Manual da rotina diária do Comercial: proposta à vista com pendência de pagamento, ou com análise de crédito pendente, não entra no resultado. O Omie não informa isso num campo, então a marcação é manual.
+
+**Quem vê (25/12/2026).** Gestão (lista na tabela `crm_gestores`, preenchida direto no banco): vê tudo, grava metas e marca pendente. Vendedor (e-mail do login igual ao do cadastro de vendedor no Omie): vê só as próprias vendas, o que deriva delas e a própria meta; sem ranking da equipe, sem "Metas", "Atualizar" e "Marcar pendente". Os demais não veem. A trava é a RLS (migration `20261225120000`, **aplicada em 25/12/2026** com "Confirmo"; conferida no banco: os 5 gestores veem as 651 vendas, cada vendedor só as suas, quem não é nem um nem outro não vê nada). Substitui a regra anterior (nível Gestor ou alçada "Vendas e Metas").
+
+**Histórico desde 2025.** `sync-vendas-omie` aceita `de` a partir de 01/01/2025 (republicada em 25/12/2026 com "Confirmo"; carga iniciada no mesmo dia para o estudo de metas). Data de liberação escrita sem ano usa o ano da inclusão do pedido.
 
 **Botões.** Atualizar (lê os pedidos alterados nos últimos 3 dias), Metas (digitar total, famílias e vendedores), Exportar (CSV), Marcar pendente / Voltar a contar por venda (a marcada mostra o selo "Pendente · fora da conta").
 
@@ -387,7 +391,7 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 - Proposta aprovada depois, sem data de liberação escrita, conta no dia da inclusão, não no da aprovação.
 - Continuação da leitura agendada quando passa do tempo (revisão do PR 1526): **publicada em 24/12/2026** com "Confirmo"; chamada testada (leitura coube numa só, a continuação não foi exercitada).
 - Regra do envio parcial no ar e conferida no banco (24/12/2026): nenhum número com duas datas; 30039 inteiro em 25/09; dezembro passou de R$ 3.435.960,10 para R$ 3.383.420,10.
-- Publicar a tela (PR e merge); conceder a alçada a gestores sem nível Gestor; receber as metas; tutorial.
+- Publicar a tela (PR e merge); publicar o modo vendedor; receber as metas; tutorial.
 
 ---
 

@@ -26,7 +26,7 @@ const NAV_GROUPS = [
      visibilidade do Leads sem aviso. */
   { label: "CRM", items: [
     { id: "leads", label: "Leads", icon: "flag" },
-    { id: "crm-metas", label: "Vendas e Metas", icon: "trending" },
+    { id: "crm-metas", label: "Vendas e Metas", icon: "trending", gruposExtras: ["Comercial | Pré-venda"] },
     { id: "crm-canais", label: "Canais", icon: "mail" },
     { id: "crm-conversao", label: "Conversão", icon: "arrowRight" },
     { id: "crm-automacao", label: "Automação", icon: "bolt" },
@@ -559,7 +559,7 @@ const HELP_TOPICS = {
   "crm-canais": "As formas de falar com um lead: aqui o CRM oferece o WhatsApp, com um clique e mensagem de apresentação pronta. A lista traz os leads ativos que têm telefone ou e-mail, do mais novo para o mais antigo; clicar na linha abre o detalhe do lead. Esta tela só consulta e chama: ela não cadastra nem edita leads (use Leads) e não envia e-mails (o e-mail é feito pelo Inbox).",
   "crm-conversao": "De onde vêm os seus leads: a tela conta quantos leads ativos foram capturados e mostra, com uma barra para comparar, quantos vieram de cada origem (indicação, site, evento, LinkedIn…). Lead sem origem entra em \"Não informado\"; os excluídos não contam; o formulário do site verticalparts.com.br cria o lead sozinho e ele passa a contar aqui. É uma tela só de consulta: a origem é escolhida por quem cadastra o lead, na tela Leads.",
   "crm-automacao": "Confira se o lead que fechou virou cliente: quando um lead passa a Convertido (a proposta foi assinada, por exemplo), o sistema o cadastra como cliente sozinho. Esta tela mostra essa regra, lista os leads convertidos e se cada um já tem cliente vinculado; nos que ficaram sem vínculo, use o botão Vincular agora. Ela não envia e-mails nem mensagens em massa.",
-  "crm-metas": "Vendas lidas do Omie contra as metas do mês, só para a gestão: vendido hoje e no mês, curva do mês, meta por família, ranking de vendedores, clientes e produtos (dia, semana ou mês), vendas por estado e a lista que forma cada número. Em Metas a gestão digita os valores do mês; o botão Marcar pendente tira da conta a venda com pagamento ou crédito pendente.",
+  "crm-metas": "Vendas lidas do Omie contra as metas do mês. A gestão vê tudo; o vendedor vê só as próprias vendas e a própria meta: vendido hoje e no mês, curva do mês, meta por família, ranking de vendedores, clientes e produtos (dia, semana ou mês), vendas por estado e a lista que forma cada número. Em Metas a gestão digita os valores do mês; o botão Marcar pendente tira da conta a venda com pagamento ou crédito pendente.",
   "crm-analise": "Como está o funil de leads: a tela mostra quatro indicadores (total de leads, convertidos, taxa de conversão e sem retorno), quantos leads estão em cada status do funil e quantos cada responsável tem. Conta apenas os leads cadastrados no sistema (não é análise de site nem de anúncios) e é só de consulta: para mudar um número, atualize o lead na tela Leads.",
   "cadastro-clientes": "O cadastro dos clientes da empresa: pesquise na lista, cadastre um cliente novo, edite e abra o histórico dele (leads, obras e score de relacionamento). O CNPJ/CPF é conferido ao salvar e precisa combinar com o tipo escolhido (CPF para Pessoa Física, CNPJ para Pessoa Jurídica). Exclua com cuidado.",
   "cadastro-fornecedores": "O cadastro dos fornecedores: pesquise e filtre por categoria, veja a avaliação em estrelas, cadastre um fornecedor novo (escolhendo as categorias), edite e avalie com nota e comentário. O CNPJ/CPF é conferido ao salvar.",

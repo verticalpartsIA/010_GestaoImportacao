@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
   const corpo = (await req.json().catch(() => ({}))) as { de?: string; pagina?: number };
   const hoje = hojeBrasilia();
   let de = /^\d{4}-\d{2}-\d{2}$/.test(corpo.de || "") ? corpo.de! : new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
-  if (de < "2026-01-01") de = "2026-01-01";
+  if (de < "2025-01-01") de = "2025-01-01";
   let pagina = Math.max(1, Number(corpo.pagina) || 1);
 
   try {
