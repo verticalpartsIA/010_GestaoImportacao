@@ -148,6 +148,7 @@ O contrato de **prestação de serviço de montagem** (instalação, remoção, 
 
 ### 11.3.2 Rota e arquivos
 Rota `contrato-instalador`; URL `/juridico/contrato-instalador[/painel|novo[/<id>]]` (aba na URL, `useRouteTab`; o contrato aberto no painel, `useRotaItem`). Breadcrumb **Jurídico**. Arquivos da rescisão unilateral: `contrato-instalador-rescisao.jsx`, `contrato-instalador-rescisao-calc.js` (regras puras, com teste) e `contrato-instalador-rescisao-store.js`; tabela fechada `contratos_instalador_rescisoes` (gravação só pelas funções `rescindir_contrato_instalador` e `registrar_envio_rescisao`). Demais arquivos: `contrato-instalador.jsx`, `-engine.js` (texto e cláusulas, puro), `-store.js` (`window.CIStore`), `-parcelas-store.js`, `-dossie.js` (traduz Dossiê + acordo em estado do assistente), `-preview.jsx`, `-distrato-store.js`; estilos em `styles/contrato-instalador.css`. O assinante usa `assinar.html`/`assinar-app.jsx`. **Conferido.**
+- Alteração de cláusulas: `src/contrato-instalador-clausulas-calc.js` (regras) e `src/contrato-instalador-clausulas.jsx` (janela, usada também pelo Contrato de Venda).
 
 ### 11.3.3 Perfil e acesso
 Alçada `contrato-instalador` (ver 15, criar 5, editar 5, excluir 3 pessoas). **No banco** conferem `editar`: `ci_salvar_edicao`, `anular_contrato_instalador`, a geração do distrato (as políticas do distrato exigem `ver`/`editar`). A **assinatura é pública**: o token é a credencial. **Conferido.**

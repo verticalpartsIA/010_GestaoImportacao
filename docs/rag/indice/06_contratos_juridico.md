@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/06_contratos_juridico.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `53e05d6`)
-- **Palavras:** 13635 · **blocos:** 271 · **seções com selo próprio:** 37 de 49
-- **Origem do selo dos blocos:** próprio 73 · da seção 145 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 185 · Herdado 14 · Não verificado 48
+- **Palavras:** 13647 · **blocos:** 272 · **seções com selo próprio:** 37 de 49
+- **Origem do selo dos blocos:** próprio 73 · da seção 146 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Selo efetivo dos blocos:** Conferido 186 · Herdado 14 · Não verificado 48
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -18,7 +18,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | Glossário (módulo Contratos & Jurídico) | `docs/modulos/06_contratos_juridico.md#glossário-módulo-contratos--jurídico` | 2 | meta | 14 | m14 |
 | 6.1 Contrato Venda de Equipamentos | `docs/modulos/06_contratos_juridico.md#61-contrato-venda-de-equipamentos` | 2 | — | 0 | — |
 | 6.1.1 O que é | `docs/modulos/06_contratos_juridico.md#611-o-que-é` | 3 | Conferido (uniforme) | 2 | b2 |
-| 6.1.2 Rota e arquivos | `docs/modulos/06_contratos_juridico.md#612-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b2 |
+| 6.1.2 Rota e arquivos | `docs/modulos/06_contratos_juridico.md#612-rota-e-arquivos` | 3 | Conferido (uniforme) | 3 | b2 s1 |
 | 6.1.3 Perfil e acesso | `docs/modulos/06_contratos_juridico.md#613-perfil-e-acesso` | 3 | Conferido (uniforme) | 2 | b2 |
 | 6.1.4 O que a tela mostra | `docs/modulos/06_contratos_juridico.md#614-o-que-a-tela-mostra` | 3 | Não verificado (misto (vale o mais fraco)) | 14 | b2 s12 |
 | 6.1.5 Botões e controles | `docs/modulos/06_contratos_juridico.md#615-botões-e-controles` | 3 | — | 1 | c1 |
