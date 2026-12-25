@@ -808,7 +808,7 @@
       if (it.list) it.list = it.list.map(resolveRefs);
     }));
 
-    return {
+    const doc = {
       titulo: contractTitle(s),
       numero,
       contratante: CONTRATANTE,
@@ -830,6 +830,7 @@
       dataMes: vBlank(s.dataMes, '(mês)'),
       dataAno: vBlank(s.dataAno, '2026'),
     };
+    return aplicarAlteracoes(doc, s.clausulasAlteradas);
   }
 
   /* Distrato (30/10/2026) — rescisão motivada e bilateral de um contrato JÁ ASSINADO.
@@ -902,6 +903,14 @@
       dataMes: vBlank(s.dataMes, '(mês)'),
       dataAno: vBlank(s.dataAno, '2026'),
     };
+  }
+
+  /* Alterações de cláusula feitas pelo Jurídico neste contrato. Sem o arquivo de regras, falha alto: nunca gerar o texto padrão calado. */
+  function aplicarAlteracoes(doc, alteracoes) {
+    if (!alteracoes || !alteracoes.length) return doc;
+    const calc = window.CIClausulasCalc || (typeof require === 'function' ? require('./contrato-instalador-clausulas-calc.js') : null);
+    if (!calc) throw new Error('Alterações de cláusula não carregadas — recarregue a página.');
+    return calc.aplicar(doc, alteracoes);
   }
 
   /* ---------- Exporta tudo em window.CI ---------- */

@@ -8,7 +8,7 @@
 function CI_ClauseItem({ it }) {
   if (it.bank) {
     return (
-      <div className="ci-doc-item ci-doc-bank">
+      <div className={'ci-doc-item ci-doc-bank' + (it.alterado ? ' ci-doc-alterado' : '')}>
         <p><span className="ci-doc-n">{it.n}</span>{it.text}</p>
         <div className="ci-doc-bank-grid">
           <div><span>Banco</span><b>{it.bank.banco}</b></div>
@@ -20,7 +20,7 @@ function CI_ClauseItem({ it }) {
     );
   }
   return (
-    <div className={'ci-doc-item' + (it.destaque ? ' ci-doc-destaque' : '')}>
+    <div className={'ci-doc-item' + (it.destaque ? ' ci-doc-destaque' : '') + (it.alterado ? ' ci-doc-alterado' : '')}>
       <p>{it.n ? <span className="ci-doc-n">{it.n}</span> : null}{it.text}</p>
       {it.list && (
         it.listType === 'alpha'
@@ -71,6 +71,7 @@ function CIContractPreview({ doc, highlightConditional, assinaturas, fila }) {
       </div>
 
       <h1 className="ci-doc-title">{doc.titulo}</h1>
+      {doc.temAlteracoes && <p className="ci-doc-p ci-doc-alterado">Os trechos em vermelho sublinhado divergem da minuta padrão VerticalParts.</p>}
 
       <p className="ci-doc-p ci-doc-intro">{doc.ehDistrato ? 'Pelo presente instrumento de distrato, as partes a seguir nomeadas:' : 'Pelo presente contrato de prestação de serviços, as partes a seguir nomeadas:'}</p>
 

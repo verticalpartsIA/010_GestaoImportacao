@@ -215,6 +215,7 @@
         ...ACOES_PADRAO,
         { chave: 'rescindir', label: 'Rescinde unilateralmente um contrato assinado' },
         { chave: 'importar', label: 'Sobe (e cancela) contrato assinado fora do sistema' },
+        { chave: 'alterar_clausula', label: 'Altera, inclui e suprime cláusulas de um contrato' },
       ]},
       { modulo: 'juridico', label: 'Contratos & Minutas', capacidades: [
         ...ACOES_PADRAO,
