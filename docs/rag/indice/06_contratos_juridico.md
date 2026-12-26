@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/06_contratos_juridico.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `53e05d6`)
-- **Palavras:** 13865 · **blocos:** 272 · **seções com selo próprio:** 37 de 49
-- **Origem do selo dos blocos:** próprio 73 · da seção 146 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 186 · Herdado 14 · Não verificado 48
+- **Palavras:** 15113 · **blocos:** 306 · **seções com selo próprio:** 38 de 53
+- **Origem do selo dos blocos:** próprio 74 · da seção 153 · da seção-pai 26 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Selo efetivo dos blocos:** Conferido 219 · Herdado 14 · Não verificado 49
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -53,6 +53,10 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 6.3.10 Pendências e decisões | `docs/modulos/06_contratos_juridico.md#6310-pendências-e-decisões` | 3 | Conferido (uniforme) | 8 | b1 s7 |
 | 6.3.11 Histórico | `docs/modulos/06_contratos_juridico.md#6311-histórico` | 3 | — | 1 | c1 |
 | 6.3.12 Importar contrato assinado fora do sistema (fase 1, 23/12/2026) | `docs/modulos/06_contratos_juridico.md#6312-importar-contrato-assinado-fora-do-sistema-fase-1-23122026` | 3 | Conferido (selo explícito da seção) | 26 | b1 s25 |
+| 6.3.13 Copiloto nas telas do Jurídico e guia passo a passo (26/12/2026) | `docs/modulos/06_contratos_juridico.md#6313-copiloto-nas-telas-do-jurídico-e-guia-passo-a-passo-26122026` | 3 | Conferido (selo explícito da seção) | 8 | b1 s7 |
+| Erros que o formulário do Contrato de Venda recusa | `docs/modulos/06_contratos_juridico.md#erros-que-o-formulário-do-contrato-de-venda-recusa` | 4 | — | 3 | p3 |
+| Passo a passo: Contrato Venda de Equipamentos (6.1) | `docs/modulos/06_contratos_juridico.md#passo-a-passo-contrato-venda-de-equipamentos-61` | 4 | — | 15 | p15 |
+| Passo a passo: Contratos & Minutas (6.3) | `docs/modulos/06_contratos_juridico.md#passo-a-passo-contratos--minutas-63` | 4 | — | 8 | p8 |
 | PC-1 Mapa de ligações | `docs/modulos/06_contratos_juridico.md#pc-1-mapa-de-ligações` | 2 | — | 4 | c4 |
 | PC-2 O ciclo do contrato de venda | `docs/modulos/06_contratos_juridico.md#pc-2-o-ciclo-do-contrato-de-venda` | 2 | Conferido (uniforme) | 8 | b1 s7 |
 | PC-3 A assinatura digital pública 🔒 | `docs/modulos/06_contratos_juridico.md#pc-3-a-assinatura-digital-pública-` | 2 | Conferido (uniforme) | 10 | b3 s7 |

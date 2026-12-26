@@ -360,6 +360,59 @@ Em 23/12/2026 o botão desabilitado "Importar minuta" virou "Importar contrato a
 
 ---
 
+### 6.3.13 Copiloto nas telas do Jurídico e guia passo a passo (26/12/2026)
+> **Selo:** Conferido no código e em teste de tela com a resposta do Copiloto simulada (`e2e/copiloto-juridico.spec.js`, 26/12/2026). **Não verificado** com o Copiloto real nem com login real. Pedido do Gelson (26/12/2026): o Copiloto deve ver, interagir e preencher as telas do Jurídico, achar erros e sugerir acertos.
+
+**O que o Copiloto faz nas telas do Jurídico** (Contrato Venda de Equipamentos, Contratos & Minutas, Aval Jurídico e Contrato Instalador):
+- **Vê** a tela inteira, inclusive o texto do contrato na pré-visualização (até 40 mil caracteres na análise).
+- **Preenche** os campos e **escolhe opções** do formulário, sempre depois do **Aplicar** da pessoa.
+- **Navega** no formulário: passos, **Avançar**, **Voltar**, **+ Parcela**, **+ Adicionar parcela**, **+ Adicionar destinatário**, **✎ Cláusulas**, **Novo contrato**, **Importar contrato assinado**.
+- **Acha erros e sugere acertos:** confere o preenchido contra as listas de erros de cada formulário e o texto do contrato, aponta o campo e propõe o valor. Sem o dado correto, pergunta; nunca inventa CNPJ, CPF, valor, data ou número de série.
+
+**O que ele nunca faz** (a tela não entrega esses botões; a regra é uma lista de permitidos em `src/vp-copiloto-juridico.js`): enviar, pedir ou dar aval, reprovar, assinar, gerar o contrato, salvar, excluir, remover, anular, rescindir, distratar, confirmar importação, reenviar aviso, copiar link e anexar arquivo. Se pedirem, ele diz que esse passo é da pessoa. Com um formulário aberto ele também não troca de aba, para não perder o que não foi salvo.
+
+**Como revisar um contrato:** aponte, nesta ordem, (1) campo obrigatório vazio ou inválido; (2) dado diferente entre o formulário e o texto do contrato; (3) soma das parcelas diferente do valor total; (4) datas incoerentes; (5) cláusula alterada sem motivo claro. Diga o item e a correção sugerida. A decisão jurídica é do Jurídico.
+
+#### Erros que o formulário do Contrato de Venda recusa
+- Pessoa Jurídica: razão social; CNPJ com 14 dígitos; representante; endereço da sede; CPF válido, cargo, nacionalidade, estado civil, profissão, RG e endereço residencial do representante.
+- Pessoa Física: nome completo, CPF válido e endereço.
+- Preço: valor total maior que zero.
+
+#### Passo a passo: Contrato Venda de Equipamentos (6.1)
+
+**Antes:** Acesse o VP Gestão pelo card no portal **vpsistema.com**. Você vê esta tela se o módulo **Contratos & Jurídico** estiver liberado para você. Alterar cláusulas pede permissão própria. Nomes e valores dos prints são de exemplo.
+
+1. **Abra o Painel** — No menu, em **Contratos & Jurídico**, clique em **Contrato Venda de Equipamentos**. O **▦ Painel** lista os contratos e sua situação. Quando houver, aparecem também os quadros **Propostas assinadas aguardando contrato** (**Criar contrato**) e **Rascunhos em preenchimento** (**Continuar editando**; a lixeira pede confirmação).
+2. **Crie o contrato** — Clique em **+ Novo contrato** (ou em **Criar contrato** numa proposta assinada). São 5 passos: Cadastro, Objeto, Logística, Preço e Revisão; use **Avançar →** e **← Voltar**. A pré-visualização mostra o texto ao lado.
+3. **Passo 1: dados do comprador** — Escolha o **Tipo de pessoa**. Para empresa: **Razão social**, **CNPJ**, **Endereço (sede)** e o **representante** com CPF, **cargo**, nacionalidade, estado civil, profissão, RG e endereço residencial. Para pessoa física: nome completo, CPF e endereço. O que vem da proposta já entra preenchido.
+4. **Passo 2: o equipamento** — Informe o **tipo**, a **quantidade** e a **descrição conforme a Proposta Comercial** (cláusula 1.1).
+5. **Passo 3: local e distância** — Informe o **endereço completo do local de entrega/obra** e a **distância até Guarulhos/SP (km)**. O aviso amarelo aparece em obra a partir de 100 km.
+6. **Passo 4: preço e pagamento** — Informe o **valor total**, o **sinal / entrada (%)** e o **número de parcelas do saldo**. O resumo mostra o cronograma que vai para o contrato.
+7. **Passo 5: revisão e envio** — Revise a **Pré-visualização**. Os anexos (Proposta, NRs e ART) são opcionais. Guarde com **💾 Salvar rascunho** ou clique em **Gerar e enviar para assinatura →** e envie por **e-mail**, por **WhatsApp** ou copie o **link** de assinatura.
+8. **Altere uma cláusula deste contrato** — Na barra da pré-visualização, clique em **✎ Cláusulas**. Use **Alterar**, **Incluir depois** ou **Suprimir** e informe o motivo. O que mudar sai em **vermelho sublinhado**, na tela, na assinatura e no PDF.
+9. **Envie e acompanhe em sequência** — Depois de gerar, envie ao comprador. Primeiro assina todo o lado do comprador (representante, sócios e jurídico). Depois o **Representante Legal da Vendedora**, a **Testemunha 1** e a **Testemunha 2**, cada um avisado só na sua vez. Abra o contrato no Painel para ver **é a vez** e usar **Reenviar aviso da vez**. A situação passa de **Enviado** para **Visualizado**, depois **Aguardando outras assinaturas** e, com todas, **Assinado**. Sócios e jurídico do comprador entram em **Signatários adicionais**: depois de **+ Adicionar signatário**, envie o link de cada um por **WhatsApp**, **E-mail** ou **Copiar link**.
+
+**Problemas comuns**
+
+- *A Testemunha abriu o link e viu "Ainda não é a sua vez".* É esperado. Ela recebe o aviso quando a pessoa anterior assinar.
+- *O botão "✎ Cláusulas" não aparece.* Falta a permissão de alterar cláusulas. Peça ao Administrador.
+- *Um contrato antigo não segue a sequência.* A sequência e o texto fixo valem para contratos criados depois da mudança. Os anteriores continuam como estavam.
+- *Achei um erro ou tenho uma sugestão. O que faço?* No canto de cima, à direita, clique em **?** e em **Enviar feedback**. Escolha o tipo (e a gravidade, se for erro), conte o que estava fazendo, o que aconteceu e o que esperava.
+
+#### Passo a passo: Contratos & Minutas (6.3)
+
+**Antes:** Acesse o VP Gestão pelo card no portal **vpsistema.com**. Você vê esta tela se o módulo **Contratos & Jurídico** estiver liberado para você. Importar pede permissão própria. Nomes e valores dos prints são de exemplo.
+
+1. **Abra a tela** — No menu, em **Contratos & Jurídico**, clique em **Contratos & Minutas**. No alto estão os indicadores; abaixo, a lista de contratos.
+2. **Leia os quatro indicadores e a lista** — **Contratos no ar** mostra o total; **Em assinatura**, **Assinados** e **Em redação** contam pela situação. Cada cartão da lista mostra cliente, número, data, situação e valor. No contrato importado aparece **Abrir**, com os dados e PDFs; nos demais, **Editar** (o que veio do Contrato de Venda leva para aquela tela).
+3. **Importe um contrato já assinado** — Clique em **Importar contrato assinado**. São 4 etapas: **Arquivos** (o contrato assinado e o desenho), **Dados do contrato**, **Cotação** (vincule a proposta ou crie um registro legado) e **Situação** (sinal pago? equipamento já comprado?). Use **Avançar** e, no fim, **Confirmar importação**. O contrato entra como assinado, sem nova assinatura.
+4. **Crie um contrato novo** — O botão **Novo contrato** abre um cadastro simples. Ele pede tipo de contrato, cliente (obrigatório), proposta de referência, advogado, valor, data e status inicial; sem o cliente aparece **Cliente é obrigatório.** Para o contrato de venda completo, com assinatura, use a tela **Contrato Venda de Equipamentos**. No fim, **Criar e Abrir Editor**. O cartão **Acesso Rápido** abre essa mesma janela; o **Contrato do Montador** está marcado EM BREVE.
+
+**Problemas comuns**
+
+- *O botão "Importar contrato assinado" está apagado.* Falta a permissão "Importar contrato assinado". Peça ao Administrador.
+- *Achei um erro ou tenho uma sugestão. O que faço?* No canto de cima, à direita, clique em **?** e em **Enviar feedback**. Escolha o tipo (e a gravidade, se for erro), conte o que estava fazendo, o que aconteceu e o que esperava.
+
 ## PC-1 Mapa de ligações
 - **Herda de:** Comercial | Pré-venda (4.5: a proposta aprovada, cliente, valor, parcelas, equipamentos e códigos; 4.1: o Nº da cotação) e Financeiro & Preços (5.3: o sinal pago e o Aval de Pagamento).
 - **Doa para:** Financeiro (5.3: o contrato assinado abre a etapa "Aguardando pagamento do Boleto"), Obras & Instalação (9: Dossiê, Checklist, Status da Obra e a Linha do Tempo leem o contrato assinado), Suprimentos & Importação (7: o gate da compra e o da P.I. leem o Aval Jurídico), Geral (1: etapas, notificações, Dashboard, Central de Decisões).

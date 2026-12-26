@@ -127,12 +127,31 @@ function vpcScanPage() {
     els.push(el);
     i++;
   });
+  /* Telas do Jurídico: escolhas do formulário e navegação, por lista de permitidos (vp-copiloto-juridico.js). */
+  const J = window.VpcJuridico;
+  if (J && J.ehTelaJuridica(location.pathname)) {
+    const formularioAberto = !!main.querySelector('.ci-stepbar-item');
+    main.querySelectorAll('button').forEach((el) => {
+      if (!visivel(el) || el.disabled || el.hasAttribute('data-vpc-botao')) return;
+      /* pedaços de texto separados por espaço (número + nome do passo, título + descrição da opção) */
+      const partes = [];
+      const andar = document.createTreeWalker(el, 4);
+      while (andar.nextNode()) partes.push(andar.currentNode.nodeValue);
+      const label = J.rotuloDoControle({ texto: partes.join(' '), classes: el.className, formularioAberto });
+      if (!label) return;
+      el.setAttribute('data-vpc-clique', '');
+      fields.push({ idx: i, label, type: 'checkbox', value: false, required: false });
+      els.push(el);
+      i++;
+    });
+  }
   return { fields, els };
 }
 
 function vpcDocText() {
   const main = document.querySelector('main.main') || document.body;
-  return (main.innerText || '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 12000);
+  const limite = window.VpcJuridico ? window.VpcJuridico.limiteDoDocumento(location.pathname) : 12000;
+  return (main.innerText || '').replace(/\n{3,}/g, '\n\n').trim().slice(0, limite);
 }
 
 /* ---------- VISÃO DA TELA + GPS (10/10/2026) ----------
@@ -247,7 +266,7 @@ function vpcApplyFills(fills, els) {
     const el = els[f.idx];
     if (!el || el.type === 'file') continue;
     // botão: um clique por vez e só depois dos campos (a tela muda com o clique)
-    if (el.hasAttribute('data-vpc-botao')) { if (!clicar && vpcMarcado(f.value)) clicar = el; continue; }
+    if (el.hasAttribute('data-vpc-botao') || el.hasAttribute('data-vpc-clique')) { if (!clicar && vpcMarcado(f.value)) clicar = el; continue; }
     let v = f.value;
     if (el.tagName === 'SELECT') {
       const opts = Array.from(el.options);

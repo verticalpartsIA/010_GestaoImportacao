@@ -210,6 +210,34 @@ Do painel: **+ Novo contrato**, filtros, linha → gaveta. Da gaveta: **Editar**
 
 ---
 
+### 11.3.12 Copiloto e guia passo a passo do Contrato Instalador (26/12/2026)
+> **Selo:** Conferido no código (26/12/2026). O que o Copiloto pode e não pode nas telas do Jurídico está em `06_contratos_juridico.md` 6.3.13 (uma regra em um lugar só).
+
+#### Erros que o formulário do Contrato Instalador recusa
+- **Partes:** razão social; CNPJ válido e **diferente do da Vertical Parts**; logradouro, número, bairro, cidade, UF com 2 letras e CEP com 8 dígitos; responsável com nacionalidade, estado civil, profissão, RG e CPF válido (e endereço, se não for o da empresa).
+- **Objeto:** ao menos um equipamento; descrição dos serviços ou uma fase marcada; local do serviço; com cronograma ligado, prazo total e a data de cada fase marcada; paradas personalizadas com quantidade; na remoção, o destino.
+- **Logística:** em obra distante, cidade e UF da obra.
+- **Valores:** total maior que zero; nas parcelas personalizadas, ao menos uma, todas maiores que zero e **somando o total**.
+- **Assinatura:** dia de 1 a 31, ano com 4 dígitos e cidade.
+
+#### Passo a passo: Contrato Instalador
+
+**Antes:** Acesse o VP Gestão pelo card no portal **vpsistema.com**. Alterar cláusulas, rescindir e subir contrato de fora pedem permissões próprias, dadas pelo Administrador. Nomes e valores dos prints são de exemplo.
+
+1. **Abra o Painel** — No menu, em **Parceiros & Instaladores**, clique em **Contrato Instalador**. O **▦ Painel** lista os contratos com número, empresa, valor e situação. O selo **Externo** marca contrato assinado fora do sistema.
+2. **Crie um contrato** — Clique em **+ Novo contrato**. São 6 passos: Início, Partes, Objeto, Logística, Pagamento e Revisão. A pré-visualização ao lado mostra o texto enquanto você preenche. A cláusula de **assinatura eletrônica** já vem no texto. No passo **Objeto**, o mesmo número de série não pode ir para dois instaladores.
+3. **Altere uma cláusula deste contrato** — Na barra da pré-visualização, clique em **✎ Cláusulas**. Em cada item há **Alterar**, **Incluir depois** e **Suprimir**. O motivo é obrigatório. O que mudar sai em **vermelho sublinhado**, na tela, na assinatura e no PDF.
+4. **Envie e acompanhe as assinaturas** — No passo **Revisão**, use **Gerar e enviar para assinatura →**, informe o WhatsApp do montador e clique em **Pedir aval e enviar →**. Os links só saem depois do **SIM da Juliana** (WhatsApp ou Central de Decisões). Primeiro assina o instalador; depois o CEO, a Testemunha 1 e a Testemunha 2, um de cada vez. Abra o contrato no Painel para ver quem está na vez e, se preciso, **Reenviar aviso da vez**.
+5. **Rescinda um contrato assinado** — No contrato assinado, clique em **Gerar Rescisão Unilateral**. Escolha o motivo, conte o que aconteceu, marque as cláusulas que fundamentam e confira a **Notificação Extrajudicial** sugerida, e clique em **Rescindir o contrato**. O sistema não envia a notificação: baixe o documento, envie ao instalador e registre o envio.
+6. **Suba um contrato assinado fora do sistema** — No Painel, clique em **Subir Contrato Externo**. Escolha a empresa, o Dossiê e o tipo de serviço, confira o número e o objeto sugeridos, informe valor, data da assinatura e as parcelas (marque as já pagas), anexe o PDF e clique em **Salvar como assinado**. Ele entra como **assinado**, sem link de assinatura.
+
+**Problemas comuns**
+
+- *O botão "✎ Cláusulas" não aparece.* Falta a permissão de alterar cláusulas. Peça ao Administrador.
+- *O sistema diz que o número de série já está com outro instalador.* Cada equipamento fica com um só instalador para a instalação e um só para a remoção (podem ser empresas diferentes). Encerre o outro contrato (distrato, rescisão ou anulação) antes.
+- *O contrato não grava depois de alterar uma cláusula.* O texto padrão daquele item mudou (por exemplo, um valor do formulário). Abra **✎ Cláusulas** e refaça ou descarte a alteração.
+- *Achei um erro ou tenho uma sugestão. O que faço?* No canto de cima, à direita, clique em **?** e em **Enviar feedback**. Escolha o tipo (e a gravidade, se for erro), conte o que estava fazendo, o que aconteceu e o que esperava.
+
 ## 11.4 Pagamentos a Instaladores
 
 ### 11.4.1 O que é

@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/11_parceiros_instaladores.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `e53dfa8`)
-- **Palavras:** 9575 · **blocos:** 180 · **seções com selo próprio:** 48 de 73
-- **Origem do selo dos blocos:** próprio 94 · da seção 33 · da seção-pai 0 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 128 · Herdado 21 · Não verificado 7
+- **Palavras:** 10248 · **blocos:** 198 · **seções com selo próprio:** 49 de 76
+- **Origem do selo dos blocos:** próprio 95 · da seção 33 · da seção-pai 17 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Selo efetivo dos blocos:** Conferido 146 · Herdado 21 · Não verificado 7
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -52,6 +52,9 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 11.3.9 Testes | `docs/modulos/11_parceiros_instaladores.md#1139-testes` | 3 | Herdado (uniforme) | 1 | b1 |
 | 11.3.10 Pendências e decisões | `docs/modulos/11_parceiros_instaladores.md#11310-pendências-e-decisões` | 3 | — | 1 | c1 |
 | 11.3.11 Histórico | `docs/modulos/11_parceiros_instaladores.md#11311-histórico` | 3 | Herdado (misto (vale o mais fraco)) | 2 | b2 |
+| 11.3.12 Copiloto e guia passo a passo do Contrato Instalador (26/12/2026) | `docs/modulos/11_parceiros_instaladores.md#11312-copiloto-e-guia-passo-a-passo-do-contrato-instalador-26122026` | 3 | Conferido (selo explícito da seção) | 1 | b1 |
+| Erros que o formulário do Contrato Instalador recusa | `docs/modulos/11_parceiros_instaladores.md#erros-que-o-formulário-do-contrato-instalador-recusa` | 4 | — | 5 | p5 |
+| Passo a passo: Contrato Instalador | `docs/modulos/11_parceiros_instaladores.md#passo-a-passo-contrato-instalador` | 4 | — | 12 | p12 |
 | 11.4 Pagamentos a Instaladores | `docs/modulos/11_parceiros_instaladores.md#114-pagamentos-a-instaladores` | 2 | — | 0 | — |
 | 11.4.1 O que é | `docs/modulos/11_parceiros_instaladores.md#1141-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 11.4.2 Rota e arquivos | `docs/modulos/11_parceiros_instaladores.md#1142-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |

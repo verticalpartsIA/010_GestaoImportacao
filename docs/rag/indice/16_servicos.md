@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/16_servicos.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `ae64ebf`)
-- **Palavras:** 13270 · **blocos:** 269 · **seções com selo próprio:** 78 de 90
-- **Origem do selo dos blocos:** próprio 142 · da seção 71 · da seção-pai 0 · do cabeçalho 25 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 31
-- **Selo efetivo dos blocos:** Conferido 173 · Herdado 39 · Não verificado 26
+- **Palavras:** 13334 · **blocos:** 270 · **seções com selo próprio:** 78 de 90
+- **Origem do selo dos blocos:** próprio 143 · da seção 71 · da seção-pai 0 · do cabeçalho 25 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 31
+- **Selo efetivo dos blocos:** Conferido 173 · Herdado 39 · Não verificado 27
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -45,7 +45,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | S3.2 Onde está | `docs/modulos/16_servicos.md#s32-onde-está` | 3 | Conferido (uniforme) | 4 | b4 |
 | S3.3 Quem usa | `docs/modulos/16_servicos.md#s33-quem-usa` | 3 | Conferido (uniforme) | 1 | b1 |
 | S3.4 Como entra e sai | `docs/modulos/16_servicos.md#s34-como-entra-e-sai` | 3 | Conferido (uniforme) | 3 | b3 |
-| S3.5 Regras e janelas | `docs/modulos/16_servicos.md#s35-regras-e-janelas` | 3 | Não verificado (misto (vale o mais fraco)) | 7 | b7 |
+| S3.5 Regras e janelas | `docs/modulos/16_servicos.md#s35-regras-e-janelas` | 3 | Não verificado (misto (vale o mais fraco)) | 8 | b8 |
 | S3.6 Dados | `docs/modulos/16_servicos.md#s36-dados` | 3 | Conferido (uniforme) | 1 | b1 |
 | S3.7 Segurança | `docs/modulos/16_servicos.md#s37-segurança` | 3 | Herdado (misto (vale o mais fraco)) | 4 | b4 |
 | S3.8 Falhas e como se percebe | `docs/modulos/16_servicos.md#s38-falhas-e-como-se-percebe` | 3 | Conferido (uniforme) | 3 | b3 |
