@@ -304,3 +304,87 @@ test('fotoDoVendedor: casa por e-mail (vendedorChave), cai pro nome quando a cha
   assert.equal(C.fotoDoVendedor(null, null, colaboradores), null);
   assert.equal(C.fotoDoVendedor('regiane@verticalparts.com.br', 'Regiane Rocha', null), null);
 });
+
+test('filtrarPropostas: [de, ate] filtra por dataEmissao de verdade (issue #1559) — proposta fora do período some de QUALQUER métrica/pílula', () => {
+  const propostas = C.normalizarPropostas({
+    omie: [
+      { codigo_pedido: 1, numero_pedido: 'O1', data_emissao: '2026-12-10', valor_total: 100, cancelado: false, convertida: false },
+    ],
+    hub: [
+      // legado real (achado da auditoria): status 'enviada', sem enviada_em — dataEmissao cai no criado_em
+      { id: 'legado1', numero_documento: 'LEGADO-397', status: 'enviada', criado_em: '2026-08-07T14:17:35Z', titulo: 'Gerusa', valor_total: 50 },
+    ],
+    hoje: '2026-12-24',
+  });
+  // período "mês atual" (dezembro): só a do Omie (10/12) entra, a legada de agosto fica de fora
+  const noPeriodo = C.filtrarPropostas(propostas, { de: '2026-12-01', ate: '2026-12-24' });
+  assert.deepStrictEqual(noPeriodo.map((p) => p.chaveProposta), ['O1']);
+  // alargar o calendário (decisão explícita, não silenciosa) volta a trazer a legada
+  const periodoLargo = C.filtrarPropostas(propostas, { de: '2026-01-01', ate: '2026-12-24' });
+  assert.deepStrictEqual(periodoLargo.map((p) => p.chaveProposta).sort(), ['O1', 'legado1']);
+  // o período também filtra a pílula de tratamento (fila de follow-up), não só "todas"
+  const tratamentoNoPeriodo = C.filtrarPropostas(propostas, { de: '2026-12-01', ate: '2026-12-24', pill: 'tratamento' });
+  assert.deepStrictEqual(tratamentoNoPeriodo.map((p) => p.chaveProposta), ['O1']);
+});
+
+test('filtrarPropostas: cross-filter período + origem (sem vendedor) para o Ranking, e + vendedor para Hero/KPIs — mesmo padrão de /crm/crm-metas', () => {
+  const vendedores = { omie: [{ codigo: 7, nome: 'João', email: 'joao@vp.com' }], hub: [{ id: 'u1', nome: 'Maria', email: 'maria@vp.com' }] };
+  const propostas = C.normalizarPropostas({
+    omie: [{ codigo_pedido: 1, numero_pedido: 'O1', data_emissao: '2026-12-10', valor_total: 100, cancelado: false, convertida: false, vendedor_codigo: 7 }],
+    hub: [{ id: 'h1', status: 'enviada', criado_em: '2026-12-11T10:00:00Z', valor_total: 50, vendedor_id: 'u1' }],
+    vendedores, hoje: '2026-12-24',
+  });
+  const baseOrigem = C.filtrarPropostas(propostas, { de: '2026-12-01', ate: '2026-12-24', origem: 'omie' });
+  // Ranking (sem vendedor): só a origem já filtra pra Omie, mas os DOIS vendedores que emitiram Omie continuariam clicáveis
+  assert.deepStrictEqual(baseOrigem.map((p) => p.chaveProposta), ['O1']);
+  const base = C.filtrarPropostas(baseOrigem, { vendedorChave: 'joao@vp.com' });
+  assert.deepStrictEqual(base.map((p) => p.chaveProposta), ['O1']);
+  // vendedor de outra origem não aparece quando a origem já filtrou pra 'omie'
+  const baseVendedorErrado = C.filtrarPropostas(baseOrigem, { vendedorChave: 'maria@vp.com' });
+  assert.deepStrictEqual(baseVendedorErrado, []);
+});
+
+test('normalizarPropostas: descarta proposta de teste identificável do Hub (achado real da auditoria, issue #1559) — nunca entra em nenhuma lista/filtro', () => {
+  const out = C.normalizarPropostas({
+    hub: [
+      { id: 't1', status: 'enviada', criado_em: '2026-08-18T16:01:00Z', titulo: 'teste' },
+      { id: 't2', status: 'enviada', criado_em: '2026-08-18T10:50:00Z', titulo: 'Teste Gelson Simões' },
+      { id: 't3', status: 'enviada', criado_em: '2026-08-13T12:33:00Z', titulo: 'Cliente - Elevador_Teste (editado via teste)' },
+      { id: 'h1', status: 'enviada', criado_em: '2026-08-18T16:01:00Z', titulo: 'LCS Engenharia - Elevador' },
+    ],
+    hoje: '2026-12-24',
+  });
+  assert.deepStrictEqual(out.map((p) => p.chaveProposta), ['h1']);
+});
+
+test('pareceTeste: só pega o marcador "teste" (sem acento/caixa) — não confunde "LEGADO-" (formato antigo legítimo) com teste', () => {
+  assert.strictEqual(C.pareceTeste('teste'), true);
+  assert.strictEqual(C.pareceTeste('Teste Gelson Simões'), true);
+  assert.strictEqual(C.pareceTeste('Cliente - Elevador_Teste (editado via teste)'), true);
+  assert.strictEqual(C.pareceTeste('TESTE'), true);
+  assert.strictEqual(C.pareceTeste('LCS Engenharia - Elevador'), false);
+  assert.strictEqual(C.pareceTeste(null), false);
+  assert.strictEqual(C.pareceTeste(undefined), false);
+});
+
+test('clienteNomeHub: data_json.cliente.nome vence; sem ele, clientes.razao_social por cliente_id; sem os dois, titulo', () => {
+  const clientesHubMap = new Map([['cli-1', { id: 'cli-1', razao_social: 'CONSTRUTORA RIBEIRO CARAM LTDA' }]]);
+  // caso real: proposta 955/AKAI, sem cliente_id, com data_json.cliente.nome
+  assert.strictEqual(C.clienteNomeHub({ cliente: { nome: 'AKAI KB MAGAZINE E COSMETICOS LTDA' }, cliente_id: null, titulo: 'AKAI · AKAI' }, clientesHubMap), 'AKAI KB MAGAZINE E COSMETICOS LTDA');
+  // sem data_json.cliente, mas com cliente_id: cai pro cadastro
+  assert.strictEqual(C.clienteNomeHub({ cliente: null, cliente_id: 'cli-1', titulo: 'algo' }, clientesHubMap), 'CONSTRUTORA RIBEIRO CARAM LTDA');
+  // sem os dois: último recurso é titulo
+  assert.strictEqual(C.clienteNomeHub({ cliente: null, cliente_id: null, titulo: 'Zig Empreendimentos Ltda - Elevador' }, clientesHubMap), 'Zig Empreendimentos Ltda - Elevador');
+  // data_json.cliente presente mas com nome vazio: cai pro cadastro, não usa string vazia
+  assert.strictEqual(C.clienteNomeHub({ cliente: { nome: '' }, cliente_id: 'cli-1', titulo: 'algo' }, clientesHubMap), 'CONSTRUTORA RIBEIRO CARAM LTDA');
+  // nada preenchido: null
+  assert.strictEqual(C.clienteNomeHub({ cliente: null, cliente_id: null, titulo: null }, clientesHubMap), null);
+});
+
+test('normalizarPropostas: clienteNome do Hub usa clienteNomeHub (data_json.cliente.nome em vez do titulo cru)', () => {
+  const out = C.normalizarPropostas({
+    hub: [{ id: 'h1', status: 'enviada', criado_em: '2026-12-01T10:00:00Z', titulo: 'AKAI · AKAI', cliente: { nome: 'AKAI KB MAGAZINE E COSMETICOS LTDA' } }],
+    hoje: '2026-12-24',
+  });
+  assert.strictEqual(out[0].clienteNome, 'AKAI KB MAGAZINE E COSMETICOS LTDA');
+});
