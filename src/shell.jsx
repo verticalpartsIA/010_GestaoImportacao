@@ -30,7 +30,7 @@ const NAV_GROUPS = [
        ver `podeCrmMetas` em `Sidebar`, que segue o acesso real do banco (`crm_acesso()`). */
     { id: "crm-metas", label: "Vendas e Metas", icon: "trending" },
     { id: "crm-canais", label: "Canais", icon: "mail" },
-    { id: "crm-conversao", label: "Conversão", icon: "arrowRight" },
+    { id: "crm-conversao", label: "Propostas & Conversão", icon: "arrowRight" },
     { id: "crm-automacao", label: "Automação", icon: "bolt" },
     { id: "crm-analise", label: "Análise", icon: "trending" },
   ]},
@@ -451,7 +451,7 @@ const BREADCRUMB_MAP = {
   leads:         { module: "CRM", page: "Leads", icon: "flag" },
   "lead-detail": { module: "CRM", page: "Detalhe de Lead", icon: "flag" },
   "crm-canais":     { module: "CRM", page: "Canais", icon: "mail" },
-  "crm-conversao":  { module: "CRM", page: "Conversão", icon: "arrowRight" },
+  "crm-conversao":  { module: "CRM", page: "Propostas & Conversão", icon: "arrowRight" },
   "crm-automacao":  { module: "CRM", page: "Automação", icon: "bolt" },
   "crm-metas":      { module: "CRM", page: "Vendas e Metas", icon: "trending" },
   "crm-analise":    { module: "CRM", page: "Análise", icon: "trending" },

@@ -15,7 +15,7 @@
 | `01_geral.md` | 1.5 Inbox 🔒 | `inbox` | `/geral/inbox` | sim | `docs/modulos/01_geral.md#15-inbox-` |
 | `02_crm.md` | 2.1 Leads | `leads` | `/crm/leads` | sim | `docs/modulos/02_crm.md#21-leads` |
 | `02_crm.md` | 2.2 Canais | `crm-canais` | `/crm/crm-canais` | sim | `docs/modulos/02_crm.md#22-canais` |
-| `02_crm.md` | 2.3 Conversão | `crm-conversao` | `/crm/crm-conversao` | sim | `docs/modulos/02_crm.md#23-conversão` |
+| `02_crm.md` | 2.3 Propostas & Conversão | `crm-conversao` | `/crm/crm-conversao` | sim | `docs/modulos/02_crm.md#23-propostas--conversão` |
 | `02_crm.md` | 2.4 Automação | `crm-automacao` | `/crm/crm-automacao` | sim | `docs/modulos/02_crm.md#24-automação` |
 | `02_crm.md` | 2.5 Análise | `crm-analise` | `/crm/crm-analise` | sim | `docs/modulos/02_crm.md#25-análise` |
 | `02_crm.md` | 2.6 Vendas e Metas (tela, banco e sincronizadores no ar em 24/12/2026) |  |  | — | `docs/modulos/02_crm.md#26-vendas-e-metas-tela-banco-e-sincronizadores-no-ar-em-24122026` |

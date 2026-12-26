@@ -131,22 +131,33 @@ function CRMCanaisPage({ setRoute, setSubsel }) {
   );
 }
 
-/* ---------- CONVERSÃO ---------- */
-function CRMConversaoPage({ setRoute, setSubsel }) {
+/* ---------- CONVERSÃO (Origem dos Leads) ---------- */
+/* Preservada ao pé da letra da antiga CRMConversaoPage (26/09/2026) — só mudou de nome, pois a Fase 6B
+   (issue #1556) passou a chamar "Conversão" de aba "Origem dos Leads", dentro da tela CRM › Propostas &
+   Conversão (ver CRMConversaoPage, abaixo, e o painel novo em src/crm-propostas.jsx). */
+function CRMOrigemLeadsPanel({ setRoute, setSubsel }) {
   const { leads, erro, recarregar } = useLeadsBase();
   if (leads === null) {
-    return <div className="page fade-in"><CRMPageHead eyebrow="CRM · Conversão" title="Conversão"/>
-      <div style={{ textAlign: "center", padding: "60px 0", color: "var(--fg3)", fontSize: 13 }}>Carregando…</div></div>;
+    return <div style={{ textAlign: "center", padding: "60px 0", color: "var(--fg3)", fontSize: 13 }}>Carregando…</div>;
   }
-  if (erro) return <CRMErro eyebrow="CRM · Conversão" title="Conversão" erro={erro} onRetry={recarregar}/>;
+  if (erro) {
+    /* Sem o <div className="page fade-in">/CRMPageHead de CRMErro: aqui já está dentro do painel de
+       CRMConversaoPage, que tem seu próprio cabeçalho — repetir criaria 2 títulos na mesma tela. */
+    return (
+      <Card title="Não foi possível carregar os leads">
+        <p style={{ fontSize: 13, color: "var(--fg2)", margin: "0 0 12px" }}>{erro}</p>
+        <Button variant="outline" size="sm" icon="refresh" onClick={recarregar}>Tentar de novo</Button>
+      </Card>
+    );
+  }
   const total = leads.length;
   const porOrigem = {};
   leads.forEach((l) => { const o = l.origin || "Não informado"; porOrigem[o] = (porOrigem[o] || 0) + 1; });
   const linhas = Object.entries(porOrigem).sort((a, b) => b[1] - a[1]);
 
   return (
-    <div className="page fade-in">
-      <CRMPageHead eyebrow="CRM · Conversão" title="Conversão" sub={total + " leads capturados · de onde eles vieram"}/>
+    <React.Fragment>
+      <p className="page-head__sub" style={{ margin: "0 0 16px" }}>{total + " leads capturados · de onde eles vieram"}</p>
       <div className="grid-2" style={{ marginBottom: 20, alignItems: "start" }}>
         <Card title="Fontes de captura">
           {linhas.length === 0 ? (
@@ -172,6 +183,55 @@ function CRMConversaoPage({ setRoute, setSubsel }) {
             https://jxtqwzmpgofwctqajewt.supabase.co/functions/v1/capturar-lead-verticalparts
           </div>
         </Card>
+      </div>
+    </React.Fragment>
+  );
+}
+
+/* Casa nova da tela (Fase 6B, issue #1556): "CRM › Propostas & Conversão" — rota preservada
+   (`/crm/crm-conversao`, id `crm-conversao`, para não quebrar link/favorito), com 2 abas:
+   "Propostas & SLA" (painel novo, src/crm-propostas.jsx — propostas emitidas Omie+Hub, conversão,
+   SLA e tratativas; só para quem o banco libera) e "Origem dos Leads" (acima, preservada). Quem não
+   tem acesso ao painel de propostas nem vê a aba — só um aviso discreto + Origem dos Leads normal. */
+function CRMConversaoPage({ setRoute, setSubsel }) {
+  const [modo, setModo] = React.useState('carregando'); // 'carregando' | 'gestao' | 'vendedor' | null
+  React.useEffect(() => {
+    let vivo = true;
+    (window.CrmMetasStore ? window.CrmMetasStore.acesso() : Promise.resolve(null))
+      .then((m) => { if (vivo) setModo(m || null); })
+      .catch(() => { if (vivo) setModo(null); });
+    return () => { vivo = false; };
+  }, []);
+  const [aba, setAba] = window.useRouteTab('crm-conversao', 'leads', ['leads', 'propostas']);
+  const temAcesso = modo === 'gestao' || modo === 'vendedor';
+  /* Quem tem acesso e ainda não escolheu aba (link/favorito antigo, 2º segmento vazio) abre direto em
+     "Propostas & SLA" — só uma vez, assim que o acesso resolve; se a pessoa já estava numa aba
+     explícita (inclusive "leads"), essa escolha é respeitada. Troca pelo `setAba` do próprio
+     `useRouteTab` (nunca `VpRouter.navigate` direto): `navigate()` só reescreve a URL — quem decide o
+     estado React da aba é o `setTabState` de dentro do hook, que só `setAba` aciona (ver router.js,
+     o comentário de `vp:navigate` em rota-pcp.js explica por quê). */
+  React.useEffect(() => {
+    if (!temAcesso) return;
+    const loc = window.VpRouter && window.VpRouter.parseLocation();
+    if (loc && loc.route === 'crm-conversao' && !loc.id) setAba('propostas');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modo]);
+
+  const abas = [{ key: 'leads', label: 'Origem dos Leads' }];
+  if (temAcesso) abas.unshift({ key: 'propostas', label: 'Propostas & SLA' });
+  const painelAtivo = temAcesso && aba === 'propostas' ? 'propostas' : 'leads';
+
+  return (
+    <div className="page fade-in">
+      <CRMPageHead eyebrow="CRM · Propostas & Conversão" title="Propostas & Conversão"/>
+      {modo === null ? (
+        <div className="cp-aviso-restrito">O painel de Propostas & SLA é restrito à gestão e aos vendedores cadastrados — aqui você só vê a Origem dos Leads.</div>
+      ) : null}
+      {abas.length > 1 ? <Tabs tabs={abas} active={painelAtivo} onChange={setAba}/> : null}
+      <div style={{ marginTop: abas.length > 1 ? 16 : 0 }}>
+        {painelAtivo === 'propostas'
+          ? <window.CRMPropostasPanel modo={modo}/>
+          : <CRMOrigemLeadsPanel setRoute={setRoute} setSubsel={setSubsel}/>}
       </div>
     </div>
   );
