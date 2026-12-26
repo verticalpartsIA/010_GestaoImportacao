@@ -70,9 +70,16 @@ Ligação do módulo: **ainda não ligado** (sem tutorial de módulo no menu).
 
 | Tela | Rota | Ligação |
 |---|---|---|
-| contrato-venda-equipamentos | `/juridico/contrato-venda-equipamentos` | — |
-| contratos-minutas | `/juridico/juridico` ("Contratos & Minutas") | — |
+| contrato-venda-equipamentos | `/juridico/contrato-venda-equipamentos` | `contrato-venda-equipamentos` |
+| contratos-minutas | `/juridico/juridico` ("Contratos & Minutas") | `juridico` |
 | aval-juridico | `aval-juridico` | `aval-juridico` |
+
+### parceiros-instaladores — "Parceiros & Instaladores"
+Ligação do módulo: **ainda não ligado** (sem tutorial de módulo no menu).
+
+| Tela | Rota | Ligação |
+|---|---|---|
+| contrato-instalador | `/juridico/contrato-instalador` | `contrato-instalador` |
 
 ### obras-instalacao — "Obras & Instalação"
 Ligação do módulo: **ainda não ligado** (sem tutorial de módulo no menu).

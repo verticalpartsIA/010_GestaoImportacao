@@ -88,6 +88,21 @@ function vpcRequired(el) {
 
 /* Varre o <main> e devolve { fields (p/ IA), els (p/ preencher) }.
    Índices alinhados: els[i] corresponde a fields[i].idx === i. */
+/* Rótulo ATUAL de um elemento entregue ao Copiloto. A tela pode mudar entre a proposta e o "Aplicar"
+   (o React reaproveita o mesmo botão: "Avançar" vira "Gerar e enviar"), então tudo é conferido de novo. */
+function vpcRotuloAtual(el) {
+  if (el.hasAttribute('data-vpc-botao')) return el.getAttribute('data-vpc-botao');
+  if (el.hasAttribute('data-vpc-clique')) {
+    const J = window.VpcJuridico;
+    if (!J || !J.ehTelaJuridica(location.pathname)) return null;
+    const partes = [];
+    const andar = document.createTreeWalker(el, 4);
+    while (andar.nextNode()) partes.push(andar.currentNode.nodeValue);
+    return J.rotuloDoControle({ texto: partes.join(' '), classes: el.className, formularioAberto: !!document.querySelector('main.main .ci-stepbar-item') });
+  }
+  return vpcLabelFor(el);
+}
+
 function vpcScanPage() {
   const main = document.querySelector('main.main') || document.body;
   const nodes = main.querySelectorAll('input, textarea, select');
@@ -127,12 +142,28 @@ function vpcScanPage() {
     els.push(el);
     i++;
   });
+  /* Telas do Jurídico: escolhas do formulário e navegação, por lista de permitidos (vp-copiloto-juridico.js). */
+  const J = window.VpcJuridico;
+  if (J && J.ehTelaJuridica(location.pathname)) {
+    const formularioAberto = !!main.querySelector('.ci-stepbar-item');
+    main.querySelectorAll('button').forEach((el) => {
+      if (!visivel(el) || el.disabled || el.hasAttribute('data-vpc-botao')) return;
+      el.setAttribute('data-vpc-clique', '');
+      const label = vpcRotuloAtual(el);
+      if (!label) { el.removeAttribute('data-vpc-clique'); return; }
+      fields.push({ idx: i, label, type: 'checkbox', value: false, required: false });
+      els.push(el);
+      i++;
+    });
+  }
+  els.forEach((el) => { el.__vpcRotulo = vpcRotuloAtual(el); });
   return { fields, els };
 }
 
 function vpcDocText() {
   const main = document.querySelector('main.main') || document.body;
-  return (main.innerText || '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 12000);
+  const limite = window.VpcJuridico ? window.VpcJuridico.limiteDoDocumento(location.pathname) : 12000;
+  return (main.innerText || '').replace(/\n{3,}/g, '\n\n').trim().slice(0, limite);
 }
 
 /* ---------- VISÃO DA TELA + GPS (10/10/2026) ----------
@@ -243,11 +274,26 @@ const vpcMarcado = (v) => v === true || v === 'true' || v === 1 || v === '1';
 function vpcApplyFills(fills, els) {
   let n = 0;
   let clicar = null;
-  for (const f of fills) {
+  let mudou = 0;
+  const escolhas = [];
+  const mesmo = (el) => el.isConnected && vpcRotuloAtual(el) === el.__vpcRotulo;
+  /* confere antes de mexer em qualquer coisa: o que já não é o mesmo campo fica de fora */
+  const validos = fills.filter((f) => {
     const el = els[f.idx];
-    if (!el || el.type === 'file') continue;
-    // botão: um clique por vez e só depois dos campos (a tela muda com o clique)
-    if (el.hasAttribute('data-vpc-botao')) { if (!clicar && vpcMarcado(f.value)) clicar = el; continue; }
+    if (!el || el.type === 'file') return false;
+    if (mesmo(el)) return true;
+    mudou++;
+    return false;
+  });
+  for (const f of validos) {
+    const el = els[f.idx];
+    /* cliques só depois dos campos: todas as opções do formulário e, por último, UM botão (ele muda a tela) */
+    if (el.hasAttribute('data-vpc-botao') || el.hasAttribute('data-vpc-clique')) {
+      if (!vpcMarcado(f.value)) continue;
+      if (window.VpcJuridico && window.VpcJuridico.ehEscolha(el.className)) escolhas.push(el);
+      else if (!clicar) clicar = el;
+      continue;
+    }
     let v = f.value;
     if (el.tagName === 'SELECT') {
       const opts = Array.from(el.options);
@@ -278,7 +324,15 @@ function vpcApplyFills(fills, els) {
     } catch (e) {}
     n++;
   }
-  if (clicar && clicar.isConnected && !clicar.disabled) { clicar.click(); n++; }
+  const acionar = (el) => {
+    if (!mesmo(el) || el.disabled) { mudou++; return; }
+    if (window.ReactDOM && window.ReactDOM.flushSync) window.ReactDOM.flushSync(() => el.click());
+    else el.click();
+    n++;
+  };
+  escolhas.forEach(acionar);
+  if (clicar) acionar(clicar);
+  if (mudou && window.toast) window.toast('A tela mudou desde a proposta: parte não foi aplicada. Peça de novo ao Copiloto.', 'info');
   return n;
 }
 
