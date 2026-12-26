@@ -169,6 +169,10 @@
         vendedorChave: vinfo.chave, vendedorNome: vinfo.nome,
         dataEmissao: o.data_emissao, valorTotal: Number(o.valor_total) || 0,
         statusFunil, motivoPerda: (tratativa && tratativa.motivo_perda) || null,
+        /* Estágio dentro do funil aberto (Fase 6B — "Estágios em Aberto" do painel analítico): sem
+           tratativa ainda, 'aberta'; senão o estágio que a gestão/vendedor escolheu (em_negociacao/
+           aguardando_cliente/sem_resposta). Só faz sentido olhar isto quando statusFunil === 'aberta'. */
+        estagio: (tratativa && tratativa.status_tratativa) || 'aberta',
         slaFollowup: statusFunil === 'aberta' ? calcSlaFollowup(o.data_emissao, tratativa, cfg, hoje) : null,
         slaEmissao: null, // Omie não tem data de origem comercial própria no Hub
       };
@@ -187,6 +191,7 @@
         vendedorChave: vinfo.chave, vendedorNome: vinfo.nome,
         dataEmissao, valorTotal: Number(p.valor_total) || 0,
         statusFunil, motivoPerda: (tratativa && tratativa.motivo_perda) || null,
+        estagio: (tratativa && tratativa.status_tratativa) || 'aberta',
         slaFollowup: statusFunil === 'aberta' ? calcSlaFollowup(dataEmissao, tratativa, cfg, hoje) : null,
         slaEmissao: calcSlaEmissao(dataOrigem, p.enviada_em, cfg),
       };
@@ -202,13 +207,18 @@
     let abertas = 0, convertidas = 0, perdidas = 0, canceladas = 0;
     let valorAberto = 0, slaFollowupSoma = 0, slaFollowupN = 0, slaEmissaoSoma = 0, slaEmissaoN = 0, slaEstourado = 0;
     const motivosPerda = {};
+    const estagiosAbertos = {};
     const porVendedor = new Map();
     lista.forEach((p) => {
       if (p.statusFunil === 'aberta') abertas++;
       else if (p.statusFunil === 'convertida') convertidas++;
       else if (p.statusFunil === 'perdida') perdidas++;
       else if (p.statusFunil === 'cancelada') canceladas++;
-      if (p.statusFunil === 'aberta') valorAberto = round2(valorAberto + (p.valorTotal || 0));
+      if (p.statusFunil === 'aberta') {
+        valorAberto = round2(valorAberto + (p.valorTotal || 0));
+        const e = p.estagio || 'aberta';
+        estagiosAbertos[e] = (estagiosAbertos[e] || 0) + 1;
+      }
       if (p.slaFollowup) {
         slaFollowupSoma += p.slaFollowup.diasUteis; slaFollowupN++;
         if (p.slaFollowup.status === 'estourado') slaEstourado++;
@@ -241,6 +251,7 @@
       slaEmissaoMedioDiasUteis: slaEmissaoN ? round2(slaEmissaoSoma / slaEmissaoN) : null,
       slaEstourado,
       motivosPerda,
+      estagiosAbertos,
       ranking,
     };
   }
@@ -261,9 +272,33 @@
       });
   }
 
+  /* Texto sem acento/caixa, para busca "numero/cliente/vendedor" tolerante (mesmo padrão de
+     `limpa()` em crm-metas-calc.js, repetido aqui: arquivos de calc não dependem um do outro). */
+  const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  /* Filtro único da Fila de Ação & Lista de Propostas (Fase 6B): origem (tudo/omie/hub), vendedor
+     (cross-filter do Ranking), busca por texto e a pílula de status. A pílula "tratamento" usa a
+     MESMA ordenação de `filaTratamento` (SLA estourado mais antigo primeiro); as demais só filtram
+     por `statusFunil` e ordenam pela emissão mais recente primeiro. */
+  function filtrarPropostas(propostas, { origem, vendedorChave, busca, pill } = {}) {
+    let lista = propostas || [];
+    if (origem && origem !== 'tudo') lista = lista.filter((p) => p.origem === origem);
+    if (vendedorChave) lista = lista.filter((p) => p.vendedorChave === vendedorChave);
+    if (busca) {
+      const q = semAcento(busca);
+      lista = lista.filter((p) => [p.numeroDocumento, p.clienteNome, p.vendedorNome].some((v) => semAcento(v).includes(q)));
+    }
+    if (pill === 'tratamento') return filaTratamento(lista);
+    if (pill === 'abertas') lista = lista.filter((p) => p.statusFunil === 'aberta');
+    else if (pill === 'convertidas') lista = lista.filter((p) => p.statusFunil === 'convertida');
+    else if (pill === 'perdidas') lista = lista.filter((p) => p.statusFunil === 'perdida');
+    // 'todas' (ou vazio): sem filtro de status, inclusive canceladas.
+    return lista.slice().sort((a, b) => (b.dataEmissao || '').localeCompare(a.dataEmissao || ''));
+  }
+
   const api = {
     diasUteisEntre, STATUS_TRATATIVA, MOTIVOS_PERDA,
-    agruparPropostasOmie, normalizarPropostas, resumoConversao, filaTratamento,
+    agruparPropostasOmie, normalizarPropostas, resumoConversao, filaTratamento, filtrarPropostas,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmPropostasCalc = api;

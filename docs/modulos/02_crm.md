@@ -15,7 +15,7 @@
    &nbsp;&nbsp;&nbsp;2.1.1 O que é · 2.1.2 Rota e arquivos · 2.1.3 Perfil e acesso · 2.1.4 O que a tela mostra · 2.1.5 Botões e controles · 2.1.6 Comportamento · 2.1.7 Dados (lê/grava) · 2.1.8 Regras e armadilhas · 2.1.9 Testes · 2.1.10 Pendências e decisões · 2.1.11 Histórico
    2.2 Canais
    &nbsp;&nbsp;&nbsp;2.2.1 O que é · 2.2.2 Rota e arquivos · 2.2.3 Perfil e acesso · 2.2.4 O que a tela mostra · 2.2.5 Botões e controles · 2.2.6 Comportamento · 2.2.7 Dados (lê/grava) · 2.2.8 Regras e armadilhas · 2.2.9 Testes · 2.2.10 Pendências e decisões · 2.2.11 Histórico
-   2.3 Conversão
+   2.3 Propostas & Conversão (painel "Propostas & SLA" + aba "Origem dos Leads")
    &nbsp;&nbsp;&nbsp;2.3.1 O que é · 2.3.2 Rota e arquivos · 2.3.3 Perfil e acesso · 2.3.4 O que a tela mostra · 2.3.5 Botões e controles · 2.3.6 Comportamento · 2.3.7 Dados (lê/grava) · 2.3.8 Regras e armadilhas · 2.3.9 Testes · 2.3.10 Pendências e decisões · 2.3.11 Histórico
    2.4 Automação
    &nbsp;&nbsp;&nbsp;2.4.1 O que é · 2.4.2 Rota e arquivos · 2.4.3 Perfil e acesso · 2.4.4 O que a tela mostra · 2.4.5 Botões e controles · 2.4.6 Comportamento · 2.4.7 Dados (lê/grava) · 2.4.8 Regras e armadilhas · 2.4.9 Testes · 2.4.10 Pendências e decisões · 2.4.11 Histórico
@@ -45,6 +45,13 @@ Termos gerais (soft-delete, alerta, alçada, Nº da cotação, cadeia de etapas)
 - **Captura automática:** lead criado por uma Edge Function sem ninguém digitar (formulário do site; formulário público do Quadro de Comando). PC-2.
 - **Canal:** forma de falar com o lead. Hoje só **WhatsApp** (link `wa.me`); o e-mail é feito pelo Inbox (módulo 1).
 - **`useLeadsBase`:** leitura própria das quatro telas de `crm.jsx` (PC-5); **não** é a mesma leitura da lista de Leads.
+- **Proposta (2.3, Fase 6B):** registro comercial que pode virar venda — do **Omie** (etapa `00`, `crm_propostas_omie`) ou do **Hub** (tabela `propostas`, módulo 4, `status <> 'rascunho'`). Uma só lista unificada (`CrmPropostasCalc.normalizarPropostas`); cada uma guarda a própria origem (`origem: 'omie'|'hub'`) e chave (`numero_pedido` no Omie, `id` no Hub).
+- **Status do funil (da proposta):** `aberta` (padrão) → `convertida` (virou venda real no Omie, ou `aprovada` no Hub, ou a tratativa foi marcada "Ganha") → `perdida` (a tratativa foi encerrada assim, com motivo) → `cancelada` (cancelada/recusada/expirada no sistema de origem). Convertida/cancelada são **fatos**, não se reabrem pela tratativa; perdida é decisão da gestão/vendedor e pode ser reaberta.
+- **Tratativa:** o registro de acompanhamento de UMA proposta, só no Hub (`crm_propostas_tratativas` + `crm_propostas_historico`, imutável) — **nunca** escreve no Omie nem no Hub original. Guarda o **estágio** (Aberta/Em negociação/Aguardando cliente/Sem resposta/Perdida/Ganha), o próximo contato agendado e o motivo quando perdida.
+- **Estágio:** dentro de uma proposta **aberta**, qual o último passo registrado pela tratativa (Em negociação, Aguardando cliente, Sem resposta) ou "Aberta" quando ainda não foi tratada nenhuma vez. Não confundir com o status do funil, que só tem 4 valores.
+- **Motivo da perda:** um dos 7 valores fixos de `MOTIVOS_PERDA` (Preço, Prazo, Concorrência, Sem retorno, Cancelado pelo cliente, Especificação, Outro); obrigatório para encerrar uma proposta como Perdida.
+- **SLA de follow-up:** dias úteis em aberto desde o último contato (ou a emissão, sem contato nenhum) contra a meta configurável (`crm_sla_config`, padrão 3 dias úteis); com próximo contato agendado, vale a data agendada. Selo verde (no prazo) / amarelo (atenção) / vermelho (estourado).
+- **SLA de emissão:** só propostas do **Hub** — dias úteis entre a origem comercial (Lead/Formulário da mesma cotação) e a 1ª emissão da proposta, contra a meta (padrão 2 dias úteis). Sem Nº de cotação ou sem Formulário correspondente, fica `null` ("sem vínculo histórico com formulário") — **nunca** mostra zero por engano.
 
 ---
 
@@ -225,47 +232,61 @@ E2E `e2e/crm.spec.js`: "Canais: WhatsApp usa o helper único" e "Canais: falha d
 
 ---
 
-## 2.3 Conversão
+## 2.3 Propostas & Conversão
 
 ### 2.3.1 O que é
-Mostra **de onde vêm** os leads: quantos há de cada origem, com barra de comparação, e explica a captura automática do site. Só consulta.
+Duas coisas, numa tela só: o painel **"Propostas & SLA"** — todas as propostas comerciais emitidas (Omie **e** Hub), taxa de conversão, os dois SLAs (follow-up e emissão) e a gaveta para **tratar** cada proposta (registrar follow-up, encerrar como Perdida com motivo, marcar Ganha, reabrir) — e a aba **"Origem dos Leads"**, preservada ao pé da letra da antiga tela "Conversão" (26/09/2026): de onde vêm os leads, com barra de comparação. "Propostas & SLA" é restrito à gestão e aos vendedores cadastrados; "Origem dos Leads" é igual à 2.1.3 para todo mundo.
 
 ### 2.3.2 Rota e arquivos
-`/crm/crm-conversao` (id `crm-conversao`); menu "CRM", 3º item (ícone seta). Tela: `CRMConversaoPage` em `src/crm.jsx`. Texto do "?" e tutorial `crm/conversao` (PC-10). **Selo:** Conferido 31/10/2026.
+`/crm/crm-conversao` (id `crm-conversao`, preservado — não quebra link/favorito antigo); menu "CRM", 3º item, rótulo **"Propostas & Conversão"** (ícone seta, `src/shell.jsx`). Tela-mãe `CRMConversaoPage` (decide o acesso e as 2 abas) e `CRMOrigemLeadsPanel` (a antiga "Conversão", intocada por dentro) em `src/crm.jsx`; painel `CRMPropostasPanel` em `src/crm-propostas.jsx`; gaveta "Tratar Proposta" (`CPDrawerTratar`) em `src/crm-propostas-drawer.jsx`; CSS próprio em `styles/crm-propostas.css`. Motor/store (Fase 6A, intocados): `src/crm-propostas-calc.js` (`window.CrmPropostasCalc`) e `src/crm-propostas-store.js` (`window.CrmPropostasStore`). Texto do "?" e tutorial `crm/conversao` (PC-10, **superado pelo Art. 46** — ajuda passou a ser o Copiloto, não se atualiza mais o tutorial). **Selo:** Conferido 26/12/2026 (Fase 6B, issue #1556).
 
 ### 2.3.3 Perfil e acesso
-Igual à 2.1.3.
+**"Origem dos Leads":** igual à 2.1.3 (qualquer um que acesse o módulo CRM). **"Propostas & SLA":** só quem `CrmMetasStore.acesso()` libera — **gestão** (`crm_gestores`) vê tudo e filtra por vendedor (Ranking); **vendedor** (e-mail do login igual ao cadastro no Omie **ou** `vendedor_id` no Hub) vê só as próprias propostas, sem Ranking e sem o botão "Configurar SLA" (mesma regra de acesso de Vendas e Metas, 2.6 — a RLS das 4 tabelas da Fase 6A já filtra isso no banco). Sem nenhum dos dois, a aba "Propostas & SLA" **nem aparece**: só um aviso discreto ("O painel de Propostas & SLA é restrito à gestão e aos vendedores cadastrados") acima da Origem dos Leads, que continua normal.
 
 ### 2.3.4 O que a tela mostra
-Cabeçalho com "N leads capturados · de onde eles vieram"; cartão **Fontes de captura** (uma linha por origem, ordenada da maior para a menor, com barra e contagem; lead sem origem entra em "Não informado"; os excluídos não contam; **os convertidos contam**); cartão **Captura automática do site** (texto sobre o formulário de `verticalparts.com.br` e a Edge Function `capturar-lead-verticalparts`, e o endereço do Webhook a configurar no Elementor). Vazio: "Nenhum lead cadastrado ainda."
+**Acesso liberado** (gestão ou vendedor) abre direto em "Propostas & SLA":
+- **Barra de controles:** segmentado **Tudo · Omie · Hub** (`?origem=`); pílula de período **De/Até** (`CPPeriodoSeletor`, mesmo visual da Fase 5 de Vendas e Metas — atalhos Últimos 7 dias/Mês atual/Mês anterior/Últimos 30 dias/Ano atual + calendário livre, `?de=&ate=`); botão **Configurar SLA** (só gestão); botão **Exportar CSV**.
+- **Hero escuro** (`.cm-heroi`, reaproveitado de Vendas e Metas): número grande = taxa de conversão sobre as decididas; ao lado, valor em aberto no funil, emitidas/abertas/convertidas/perdidas; faixa vermelha quando há SLA de follow-up estourado; com vendedor filtrado (só gestão), mostra o nome e "← Toda a equipe"; em modo vendedor, "Suas propostas".
+- **4 KPIs:** Propostas Emitidas (quebra Omie/Hub) · Taxa de Conversão (as duas fórmulas) · SLA de Follow-up (média + quantas estouradas, com destaque vermelho quando > 0) · SLA de Emissão (Hub; "—" com "sem vínculo histórico com formulário" quando não há dado, nunca um zero inventado).
+- **Painel analítico**, 2 colunas: **Ranking de Vendedores** (só gestão; clicar filtra a tela inteira, `?vendedor=`) e **Motivos de Perda & Estágios em Aberto** (duas barras dentro do mesmo cartão: motivos de quem perdeu, e em que estágio estão as propostas abertas — Aberta/Em negociação/Aguardando cliente/Sem resposta).
+- **Fila de ação & Lista de propostas:** pílulas **Precisam de tratamento · Abertas · Convertidas · Perdidas · Todas** (cada uma com a contagem ao lado) + busca por nº/cliente/vendedor; tabela com Origem, Nº, Cliente, Vendedor, Emissão, Valor, Estágio/Status, SLA Follow-up, SLA Emissão e botão **Tratar**.
+
+**Sem acesso:** só o aviso + "Origem dos Leads" (2.3.4 antigo, inalterado): cabeçalho "N leads capturados · de onde eles vieram", cartão Fontes de captura (barra por origem) e cartão Captura automática do site.
 
 ### 2.3.5 Botões e controles
-Nenhum, além de "Tentar de novo" no cartão de erro. O endereço do Webhook é texto (não há botão de copiar).
+- **Tudo/Omie/Hub**, **pílula de período**, **Configurar SLA** (modal: 2 campos numéricos, 1–60 dias úteis cada), **Exportar CSV** (exporta exatamente o recorte filtrado — origem + vendedor + busca + pílula — com a mesma proteção de fórmula de `CrmMetasCalc.csv()`).
+- **Ranking de Vendedores:** clique no rosto/linha filtra (`?vendedor=`); clicar de novo no mesmo tira o filtro.
+- **Pílulas da fila** e **busca**: filtram só a lista de baixo (não mexem no Hero/KPIs/painel analítico, que são sempre do recorte origem+vendedor+período).
+- **Tratar** (por linha): abre a gaveta `CPDrawerTratar`. Dentro dela, conforme o status da proposta: **aberta** → formulário de follow-up (estágio + próximo contato opcional + observação + Salvar) e, abaixo, **Encerrar como Perdida** (exige escolher o motivo antes de confirmar) ou **Marcar como Ganha**; **perdida** → **Reabrir**; **convertida/cancelada** → só leitura (resumo + histórico, sem ação — são fatos, não se reescrevem pela tratativa). Histórico da proposta sempre visível, mais recente primeiro.
+- "Tentar de novo" no cartão de erro de qualquer um dos dois painéis.
 
 ### 2.3.6 Comportamento
-Conta `leads` por `origin` (PC-5). Lê tudo em páginas de 1000.
+`CRMConversaoPage` chama `CrmMetasStore.acesso()` ao montar (igual a 2.6); falha vira "sem acesso" (nunca trava a tela). Sem aba escolhida na URL e com acesso liberado, troca sozinha para "Propostas & SLA" (pelo `setAba` do próprio `useRouteTab`, 1 vez, assim que o acesso resolve — **não** por `VpRouter.navigate` direto, que só reescreve a URL e não atualiza o estado React da aba sozinho); escolha explícita da pessoa (inclusive "Origem dos Leads") nunca é desfeita. `CRMPropostasPanel` chama `CrmPropostasStore.carregar(de, ate, hoje)` a cada troca de período, normaliza com `CrmPropostasCalc.normalizarPropostas` e deriva tudo (`resumoConversao`, `filtrarPropostas`) em memória — filtro de origem/vendedor/busca/pílula nunca refaz a consulta ao banco. Depois de **Salvar follow-up / Perdida / Ganha / Reabrir**, a tratativa nova entra no estado local (`tratativas`) e a lista se recalcula na hora, sem recarregar o banco (só o histórico da gaveta é relido).
 
 ### 2.3.7 Dados — o que lê e o que grava
-**Lê:** `leads`. **Grava:** nada.
+**Lê (Propostas & SLA):** `crm_propostas_omie`, `propostas` (Hub, `status <> 'rascunho'`), `crm_propostas_tratativas`, `crm_sla_config`, `crm_clientes`, `crm_vendedores`, `formularios_elevador`, `leads`, `perfis` — todas via `CrmPropostasStore.carregar` (Fase 6A). **Grava:** `crm_propostas_tratativas` (upsert) + `crm_propostas_historico` (insert, imutável) ao tratar uma proposta; `crm_sla_config` ao salvar a configuração de SLA. **Nunca escreve** em `propostas`/`crm_propostas_omie`/Omie/Hub original. **Origem dos Leads:** igual a antes — só lê `leads`.
 
 ### 2.3.8 Regras e armadilhas
-- **O texto "Falta só configurar a ação de Webhook no Elementor" fica de propósito:** o Webhook **ainda não está no ar** (confirmado pelo Gelson em 31/10/2026; issue #1204 aberta). Quando entrar: conferir leads com origem "Site verticalparts.com.br", trocar o texto para "Captura ativa", subir o `?v=` de `crm.jsx` e pedir à sessão de tutoriais que regere o tutorial "Conversão".
-- Origens parecidas contam separado ("Site" e "Site verticalparts.com.br"; ver 2.1.8).
-- "Conversão" aqui é **origem**; a taxa de conversão está na Análise (2.5).
+- **Convertida/cancelada são fatos, não se desfazem pela tratativa.** `CrmPropostasCalc.statusFunilOmie/Hub` checa o estado nativo (`o.convertida`/Hub `status==='aprovada'`, cancelado/recusado/expirado) **antes** de olhar a tratativa marcada "perdida" — por isso a gaveta só oferece "Reabrir" quando a proposta está **perdida** (decisão da gestão), nunca quando está convertida/cancelada de verdade.
+- **`?vendedor=` só vale em modo gestão.** Em modo vendedor a RLS da Fase 6A já devolve só as propostas da própria pessoa — aplicar o filtro de novo no front seria redundante e escondia o Ranking (que nem aparece nesse modo).
+- **Estágio só existe dentro de "aberta".** Uma proposta "perdida"/"convertida" guarda o último `status_tratativa` gravado (ex. `'perdida'`), mas isso não entra no cartão "Estágios em Aberto" (`resumoConversao.estagiosAbertos` só conta `statusFunil === 'aberta'`).
+- **O texto "Falta só configurar a ação de Webhook no Elementor" (Origem dos Leads) continua de propósito** — o Webhook **ainda não está no ar** (2.3.10, item antigo #1204). Origens parecidas continuam contando separado ("Site" × "Site verticalparts.com.br"; ver 2.1.8).
+- **"Conversão" na Origem dos Leads é origem**, não taxa; a taxa de conversão de leads está na Análise (2.5) — a taxa **daqui** (2.3) é de **propostas**, outra conta, com outro denominador. Nenhuma das duas é a "Conversão Lead→Proposta" do Dashboard (1.1), que mede lead com proposta enviada, não proposta decidida.
 
 ### 2.3.9 Testes
-E2E: cartão de erro e "Tentar de novo" (`e2e/crm.spec.js`, laço das quatro telas). Sem teste da contagem por origem.
+Unitários: `src/crm-propostas-calc.test.js` (11 casos — `diasUteisEntre`, agrupamento de propostas parciais do Omie, status do funil, os dois SLAs, unificação de vendedor, `resumoConversao` — incluindo `estagiosAbertos`, novo nesta Fase —, `filtrarPropostas` e `filaTratamento`). E2E: `e2e/crm.spec.js` (11/11) e o laço das quatro telas de erro/"Tentar de novo" rodados de verdade nesta sessão, sem regressão (Chromium real, sandbox com `executablePath` próprio — ver `01_geral.md` PC-9); smoke test de `crm-conversao` (`e2e/smoke.spec.js`) também rodado, verde. **Testado interativamente em Playwright (Chromium real, dados simulados, fora do repositório — não virou arquivo `.spec.js` commitado, mesmo padrão já usado nas Fases 2/3/5 de Vendas e Metas):** modo gestão abre direto em "Propostas & SLA"; Hero/KPIs/Ranking corretos; clique no vendedor do Ranking grava `?vendedor=`; pílulas e busca filtram a lista; gaveta registra follow-up (estágio aparece na linha), bloqueia "Confirmar — Perdida" sem motivo e libera ao escolher um, encerra como Perdida (cartão de Motivos de Perda atualiza na hora, pílula "Perdidas" sobe), e "Reabrir" devolve a proposta para "Abertas" sem recarregar; modal Configurar SLA salva; aba "Origem dos Leads" abre. Modo vendedor: sem Ranking, sem "Configurar SLA", Hero diz "Suas propostas". Sem acesso: só o aviso + "Origem dos Leads", sem a aba "Propostas & SLA". **Zero erro de console/`pageerror`** em todas as rodadas (um único `console.error` de 403 em cada rodada vem de `rpc/boletos_avisos_pode`, chamada de outra parte do shell não coberta pelo mock — mesma classe de ruído que `e2e/helpers.js` já trata como não contável, nada ligado a esta entrega).
 
 ### 2.3.10 Pendências e decisões
 1. **#1204 (aberta):** o texto do Webhook (2.3.8).
 2. Padronizar os nomes de origem entre a janela de lead e as capturas automáticas (decisão do Gelson; ver 2.1.8).
-3. **Tutorial desatualizado** (PC-10).
-4. **Fase 6A pronta, Fase 6B (tela) pendente (26/12/2026, issue #1554).** A fundação de dados de "**Propostas & Conversão**" — o nome que esta tela vai ganhar na Fase 6B, substituindo "Conversão" e absorvendo a seção de Origem dos Leads de hoje — está pronta: 4 tabelas novas (PC-8), o sincronizador `sync-vendas-omie` passou a capturar a etapa `00` (Proposta Comercial) do Omie sem nenhuma chamada extra à API, e o motor puro `src/crm-propostas-calc.js` (+ `src/crm-propostas-store.js`) já calcula conversão e os dois SLAs (follow-up e emissão) a partir de propostas do Omie **e** do Hub (`propostas`). **`src/crm.jsx` não foi tocado** — a tela em si, com tratativas/perdas e o visual de `/impeccable`, é a Fase 6B. Volumetria conferida em 26/12/2026 (banco real, antes do sync rodar): 313 propostas do Hub "emitidas" (status ≠ rascunho) de 388 totais; só 5 têm Nº de cotação preenchido e só 4 batem com um Formulário existente — o SLA de emissão é métrica nova, olhando para a frente, quase sem histórico retroativo hoje.
+3. **Tutorial não se aplica mais** (Art. 46 — ajuda do "?" descontinuada; não se cria/atualiza tutorial HTML).
+4. Fase 7 (unificação completa do módulo CRM) ainda não começou.
 
 ### 2.3.11 Histórico (só o que ainda ensina)
-- **26/09/2026:** tela criada (origem dos leads, sem editor de página).
+- **26/09/2026:** tela "Conversão" criada (origem dos leads, sem editor de página).
 - **31/10/2026 (#1203):** leitura paginada e cartão de erro.
-- **26/12/2026 (Fase 6A, issue #1554):** fundação de dados de Propostas & Conversão — ver 2.3.10 item 4 e PC-8.
+- **26/12/2026 (Fase 6A, issue #1554):** fundação de dados de Propostas & Conversão (4 tabelas, sync da etapa `00`, motor e store) — ver PC-8.
+- **26/12/2026 (Fase 6B, issue #1556):** tela "Propostas & Conversão" construída em cima da Fase 6A — painel "Propostas & SLA" (Hero, KPIs, Ranking, Motivos de Perda/Estágios, fila de ação, gaveta de tratamento, modal de SLA) + aba "Origem dos Leads" preservada; `resumoConversao` ganhou `estagiosAbertos` e o motor ganhou `filtrarPropostas` (origem/vendedor/busca/pílula), ambos testados. Zero migration, zero Edge Function.
 
 ---
 
@@ -457,6 +478,9 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 | `omie-buscar-cliente` | data/código do cliente no Omie | **2.1** (coluna), Cadastros › Clientes |
 | `leads` | KPIs e funil | Dashboard (1.1) |
 | `leads` e o trigger de cadastro | evento "Lead cadastrado" | trilha de eventos (1.4) e avisos por WhatsApp |
+| Proposta de Elevador (`propostas`, módulo 4) | emissão, valor, status | **2.3** painel "Propostas & SLA" (só leitura — nunca escreve em `propostas`) |
+| Pedido do Omie em etapa `00` (`sync-vendas-omie`) | `crm_propostas_omie` | **2.3** painel "Propostas & SLA" |
+| **2.3** | `crm_propostas_tratativas`/`crm_propostas_historico` | só o próprio painel lê de volta (histórico da gaveta) |
 
 ### PC-2 Captura de leads
 Duas Edge Functions criam lead sem ninguém digitar. **Selo:** Conferido 31/10/2026 (código); versões em produção: **Não verificado** (listei as funções só no repositório).
@@ -507,14 +531,14 @@ O CRM **não tem rotina agendada** (nenhum job de `pg_cron` cita leads — Confe
 | `dossier_obra.lead_id` | 1 com lead (sem chave estrangeira) | Dossiê |
 | `quadros_comando.lead_id` | 0 com lead (sem chave estrangeira) | Quadro de Comando |
 | `cotacoes.lead_id` | — (chave estrangeira sem ação) | cotações |
-| `crm_propostas_omie` (Fase 6A, 26/12/2026) | 0 até o 1º sync | 2.3 (fundação; tela na Fase 6B) |
-| `crm_propostas_tratativas` (Fase 6A) | 0 | 2.3 (fundação; tela na Fase 6B) |
-| `crm_propostas_historico` (Fase 6A, imutável) | 0 | 2.3 (fundação; tela na Fase 6B) |
-| `crm_sla_config` (Fase 6A, singleton) | 1 | 2.3 (fundação; tela na Fase 6B) |
+| `crm_propostas_omie` (Fase 6A, 26/12/2026) | 19 na 1ª leitura (cresce a cada sync) | 2.3, painel "Propostas & SLA" |
+| `crm_propostas_tratativas` (Fase 6A) | 0 até a 1ª tratativa | 2.3, painel "Propostas & SLA" |
+| `crm_propostas_historico` (Fase 6A, imutável) | 0 até a 1ª tratativa | 2.3, painel "Propostas & SLA" |
+| `crm_sla_config` (Fase 6A, singleton) | 1 | 2.3, painel "Propostas & SLA" |
 Chaves estrangeiras que **apontam para** `leads`: só `cotacoes` e `formularios_elevador` (Conferido, banco). Migrações do CRM: `20260818140000_leads_cliente_id`, `20260828130000_leads_clientes_documento_pendente`, `20260926160000_leads_soft_delete`, `20261004180000_leads_comissao_pct`, `20261007160000_leads_especificacao_tecnica`, `20261014130000_leads_vincular_quadros_ao_converter`, `20261016160000_leads_contribuinte_icms`, `20261023122207_eventos_fluxo_lead_cliente_cadastrado` (arquivo recriado em 31/10/2026; ver PC-7) e `20261227120000_crm_propostas_sla` (Fase 6A, issue #1554 — as 4 tabelas acima, RLS fechada desde o nascimento: SELECT para gestão `crm_metas_pode()` ou o vendedor dono, nenhuma escrita de `authenticated` em `crm_propostas_omie`, que só a Edge Function `sync-vendas-omie` grava como `service_role`).
 
 ### PC-9 Navegação, cache e testes
-- **Padrões gerais** (navegar por `setSubsel` + `setRoute`, estado na URL, cache-busting `?v=`, mapa de rotas, testes e CI): `01_geral.md` PC-9. **Específico do CRM:** `comercial.jsx` está em `?v=46` e `crm.jsx` em `?v=3` no `index.html` (Conferido); `crm.jsx` carrega **depois** de `comercial.jsx`: `LEAD_STATUSES`, `comercialSb` e `waLink` só existem em `window` depois que `comercial.jsx` carrega, então qualquer tela nova de CRM tem de carregar depois dele.
+- **Padrões gerais** (navegar por `setSubsel` + `setRoute`, estado na URL, cache-busting `?v=`, mapa de rotas, testes e CI): `01_geral.md` PC-9. **Específico do CRM:** `comercial.jsx` está em `?v=49` e `crm.jsx` em `?v=4` no `index.html` (Conferido, 26/12/2026); `crm.jsx` carrega **depois** de `comercial.jsx` (mesmo motivo de sempre: `LEAD_STATUSES`/`comercialSb`/`waLink`) e **antes** de `crm-propostas-drawer.jsx`/`crm-propostas.jsx` (Fase 6B — carregam depois de `crm-metas-graficos.jsx`/`crm-metas.jsx`, para reaproveitar `CMOndas`/`CMConta`/`CMRosto` e as classes `.cm-heroi`/`.cm-periodo-*` de `styles/crm-metas.css`, e depois de `crm.jsx`, para reaproveitar `CRMBarra`). Como tudo aqui são declarações de função globais (sem módulo ES), a ordem só importa pra garantir que o helper já existe quando a tela **roda** (não quando é só declarada) — ver `01_geral.md` PC-9 para o mecanismo completo do `jsx-loader`.
 - Rota nova de CRM entra no teste de fumaça sozinha (`KNOWN_ROUTES`). `lead-detail` abre pelo id (`ASYNC_FETCH_ROUTES`).
 - Os arquivos `.jsx` do CRM não têm teste unitário (são tela); a regra pura mora em `enderecos-api.js` e `cadastros-clientes-store.js`.
 

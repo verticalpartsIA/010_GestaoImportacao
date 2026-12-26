@@ -214,6 +214,20 @@ test('resumoConversao: totais, as duas taxas de conversão, valor em aberto, SLA
   assert.strictEqual(fulano.abertas, 2);
 });
 
+test('resumoConversao: estágios em aberto (sem tratativa ainda vale "aberta"; só conta quem está aberto)', () => {
+  const propostas = C.normalizarPropostas({
+    omie: [
+      { codigo_pedido: 1, numero_pedido: 'O1', data_emissao: '2026-12-01', valor_total: 10, cancelado: false, convertida: false }, // sem tratativa
+      { codigo_pedido: 2, numero_pedido: 'O2', data_emissao: '2026-12-01', valor_total: 10, cancelado: false, convertida: false },
+      { codigo_pedido: 3, numero_pedido: 'O3', data_emissao: '2026-12-01', valor_total: 10, cancelado: false, convertida: true }, // convertida: não conta
+    ],
+    tratativas: [{ origem: 'omie', chave_proposta: 'O2', status_tratativa: 'aguardando_cliente' }],
+    hoje: '2026-12-24',
+  });
+  const r = C.resumoConversao(propostas);
+  assert.deepStrictEqual(r.estagiosAbertos, { aberta: 1, aguardando_cliente: 1 });
+});
+
 test('resumoConversao: motivos de perda agregados só das propostas perdidas', () => {
   const propostas = C.normalizarPropostas({
     omie: [
@@ -228,6 +242,36 @@ test('resumoConversao: motivos de perda agregados só das propostas perdidas', (
   });
   const r = C.resumoConversao(propostas);
   assert.deepStrictEqual(r.motivosPerda, { preco: 2 });
+});
+
+test('filtrarPropostas: origem, vendedor, busca sem acento/caixa e as 4 pílulas de status', () => {
+  const hoje = '2026-12-24';
+  const cfg = { sla_followup_dias_uteis: 3, sla_emissao_dias_uteis: 2 };
+  const vendedores = { omie: [{ codigo: 7, nome: 'João Pereira', email: 'joao@vp.com' }] };
+  const propostas = C.normalizarPropostas({
+    omie: [
+      { codigo_pedido: 1, numero_pedido: 'O1', data_emissao: '2026-12-01', valor_total: 100, cancelado: false, convertida: true, vendedor_codigo: 7 },
+      { codigo_pedido: 2, numero_pedido: 'O2', data_emissao: '2026-12-20', valor_total: 50, cancelado: false, convertida: false, vendedor_codigo: 7 }, // aberta, estourada
+      { codigo_pedido: 3, numero_pedido: 'O3', data_emissao: '2026-12-02', valor_total: 30, cancelado: false, convertida: false }, // perdida
+    ],
+    hub: [
+      { id: 'h1', numero_documento: 'VP-1', status: 'enviada', criado_em: '2026-12-10T10:00:00Z', titulo: 'Condomínio São José', valor_total: 10 },
+    ],
+    tratativas: [{ origem: 'omie', chave_proposta: 'O3', status_tratativa: 'perdida', motivo_perda: 'preco' }],
+    vendedores, config: cfg, hoje,
+  });
+
+  assert.deepStrictEqual(C.filtrarPropostas(propostas, { origem: 'hub' }).map((p) => p.chaveProposta), ['h1']);
+  assert.deepStrictEqual(C.filtrarPropostas(propostas, { vendedorChave: 'joao@vp.com' }).map((p) => p.chaveProposta).sort(), ['O1', 'O2']);
+  // "Sao Jose" (sem acento, minúsculo) acha "São José"
+  assert.deepStrictEqual(C.filtrarPropostas(propostas, { busca: 'sao jose' }).map((p) => p.chaveProposta), ['h1']);
+  assert.deepStrictEqual(C.filtrarPropostas(propostas, { pill: 'convertidas' }).map((p) => p.chaveProposta), ['O1']);
+  assert.deepStrictEqual(C.filtrarPropostas(propostas, { pill: 'perdidas' }).map((p) => p.chaveProposta), ['O3']);
+  assert.deepStrictEqual(C.filtrarPropostas(propostas, { pill: 'abertas' }).map((p) => p.chaveProposta).sort(), ['O2', 'h1']);
+  // 'tratamento' reusa a ordenação de filaTratamento (ambas estouradas; a mais antiga primeiro)
+  assert.deepStrictEqual(C.filtrarPropostas(propostas, { pill: 'tratamento' }).map((p) => p.chaveProposta), ['h1', 'O2']);
+  // 'todas' (ou sem pill) ordena pela emissão mais recente primeiro, incluindo convertida/perdida
+  assert.deepStrictEqual(C.filtrarPropostas(propostas, { pill: 'todas' }).map((p) => p.chaveProposta), ['O2', 'h1', 'O3', 'O1']);
 });
 
 test('filaTratamento: só abertas, SLA estourado primeiro, depois atenção, depois no prazo; empate = mais antiga primeiro', () => {
