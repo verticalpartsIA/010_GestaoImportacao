@@ -32,10 +32,18 @@
         else if (nome.split(/[\s\-–—/&|.]+/).some((w) => w.startsWith(t))) score = 1;
         else if (nome.includes(t)) score = 2;
         else if (gl.includes(t)) score = 3;
-        if (score !== null) out.push({ id: it.id, label: it.label, grupo: g.label, icon: it.icon, score, ordem: ordem++ });
+        if (score !== null) out.push({ id: it.id, label: it.label, grupo: g.label, icon: it.icon, score, tam: nome.length, ordem: ordem++ });
       });
     });
-    out.sort((a, b) => a.score - b.score || a.ordem - b.ordem);
+    /* Empate no score 0 (ex.: "Propostas" e "Propostas & Conversão" começam as duas com "propost") —
+       desempata pelo nome mais curto, o casamento mais exato. Os demais níveis (1/2/3) continuam só
+       pela ordem dos grupos, como sempre foram — não é um empate do mesmo tipo (ali o texto não é
+       necessariamente o começo do nome, "mais curto" não quer dizer "mais parecido"). */
+    out.sort((a, b) => {
+      if (a.score !== b.score) return a.score - b.score;
+      if (a.score === 0 && a.tam !== b.tam) return a.tam - b.tam;
+      return a.ordem - b.ordem;
+    });
     return out.slice(0, max);
   }
 
