@@ -47,11 +47,14 @@
     const idsCotacoesHub = semRepetir(hub.map((p) => p.numero_cotacao));
     const idsVendedoresHub = semRepetir(hub.map((p) => p.vendedor_id));
 
-    const [clientes, vendedoresOmie, formularios, perfisHub] = await Promise.all([
+    const [clientes, vendedoresOmie, formularios, perfisHub, colaboradores] = await Promise.all([
       emLotes(idsClientes, (ids) => todas(() => c.from('crm_clientes').select('*').in('codigo', ids))),
       todas(() => c.from('crm_vendedores').select('*').order('codigo')),
       emLotes(idsCotacoesHub, (ids) => todas(() => c.from('formularios_elevador').select('id,numero_cotacao,created_at,lead_id').in('numero_cotacao', ids))),
       emLotes(idsVendedoresHub, (ids) => todas(() => c.from('perfis').select('id,nome,email').in('id', ids))),
+      /* Foto do vendedor (mesma fonte de /crm/crm-metas — crm-metas-store.js): casa por e-mail, com
+         fallback por nome, nunca pelo código/id interno (Omie e Hub não têm o mesmo identificador). */
+      todas(() => c.from('colaboradores_vpsistema').select('nome,email,avatar_url').order('nome')),
     ]);
 
     const idsLeads = semRepetir(formularios.map((f) => f.lead_id));
@@ -60,6 +63,7 @@
     return {
       omie, hub, tratativas, clientes, formularios, leads,
       vendedores: { omie: vendedoresOmie, hub: perfisHub },
+      colaboradores,
       config: configRow.data || null,
       hoje,
     };

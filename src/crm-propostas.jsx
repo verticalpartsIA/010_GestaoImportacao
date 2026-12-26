@@ -92,13 +92,13 @@ function CPKpi({ rotulo, valor, formato, texto, alerta }) {
   );
 }
 
-function CPHero({ resumo, vendedorFiltrado, vendedorNome, onLimparVendedor, modo }) {
+function CPHero({ resumo, vendedorFiltrado, vendedorNome, fotoDe, onLimparVendedor, modo }) {
   const nivel = Math.max(0.08, Math.min(1, resumo.taxaConversaoDecididas || 0));
   return (
     <div className="cm-heroi" data-testid="cp-heroi">
       <CMOndas nivel={nivel}/>
       <div className="cm-heroi__c cm-entra" key={(vendedorFiltrado || 'equipe')}>
-        {vendedorFiltrado ? <CMRosto nome={vendedorNome} foto={null} tam={96} onClick={onLimparVendedor}/> : null}
+        {vendedorFiltrado ? <CMRosto nome={vendedorNome} foto={fotoDe(vendedorFiltrado, vendedorNome)} tam={96} onClick={onLimparVendedor}/> : null}
         <div>
           <div style={{ fontSize: 13, textTransform: 'uppercase', letterSpacing: '.1em' }}>
             {vendedorFiltrado ? vendedorNome : modo === 'vendedor' ? 'Suas propostas' : 'Equipe comercial'}
@@ -120,12 +120,12 @@ function CPHero({ resumo, vendedorFiltrado, vendedorNome, onLimparVendedor, modo
   );
 }
 
-function CPRankingVendedores({ ranking, vendedorAtivo, onEscolher }) {
+function CPRankingVendedores({ ranking, vendedorAtivo, fotoDe, onEscolher }) {
   if (!ranking.length) return <p className="cp-vazio">Sem propostas no período.</p>;
   const max = Math.max(1, ...ranking.map((r) => r.emitidas));
   return ranking.map((r) => (
     <div key={r.chave} className={'cp-rank-linha' + (vendedorAtivo === r.chave ? ' is-on' : '')} onClick={() => onEscolher(r.chave)}>
-      <CMRosto nome={r.nome} foto={null} tam={36} onClick={() => onEscolher(r.chave)}/>
+      <CMRosto nome={r.nome} foto={fotoDe(r.chave, r.nome)} tam={36} onClick={() => onEscolher(r.chave)}/>
       <div className="cp-rank-linha__meio">
         <div className="row sb"><b>{r.nome}</b><span>{r.emitidas} emitida(s)</span></div>
         <div className="cm-barra"><div style={{ width: (r.emitidas / max * 100) + '%' }}/></div>
@@ -252,6 +252,9 @@ function CRMPropostasPanel({ modo }) {
   const vendedorAtivo = gestao ? fVend : '';
   const vendedorNome = vendedorAtivo ? (resumo.ranking.find((r) => r.chave === vendedorAtivo)?.nome || propostas.find((p) => p.vendedorChave === vendedorAtivo)?.vendedorNome) : null;
 
+  /* Foto do vendedor — regra pura em C.fotoDoVendedor (mesma de /crm/crm-metas). */
+  const fotoDe = (chave, nome) => C.fotoDoVendedor(chave, nome, dados.colaboradores);
+
   const base = C.filtrarPropostas(propostas, { origem, vendedorChave: vendedorAtivo });
   const contagemPill = Object.fromEntries(CP_PILLS.map(([k]) => [k, C.filtrarPropostas(base, { pill: k }).length]));
   const visiveis = C.filtrarPropostas(base, { busca, pill });
@@ -308,7 +311,7 @@ function CRMPropostasPanel({ modo }) {
         </div>
       </div>
 
-      <CPHero resumo={resumo} vendedorFiltrado={vendedorAtivo} vendedorNome={vendedorNome} onLimparVendedor={() => setFVend('')} modo={modo}/>
+      <CPHero resumo={resumo} vendedorFiltrado={vendedorAtivo} vendedorNome={vendedorNome} fotoDe={fotoDe} onLimparVendedor={() => setFVend('')} modo={modo}/>
 
       <div className="grid-4" style={{ marginBottom: 16 }}>
         <CPKpi rotulo="Propostas emitidas" valor={resumo.emitidas} formato={(v) => Math.round(v)}
@@ -325,7 +328,7 @@ function CRMPropostasPanel({ modo }) {
       <div style={{ display: 'grid', gridTemplateColumns: gestao ? 'repeat(auto-fit, minmax(340px, 1fr))' : '1fr', gap: 16, alignItems: 'start', marginBottom: 16 }}>
         {gestao ? (
           <Card title="Ranking de vendedores" sub="clique para filtrar a tela">
-            <CPRankingVendedores ranking={resumo.ranking} vendedorAtivo={vendedorAtivo} onEscolher={(c) => setFVend(fVend === c ? '' : c)}/>
+            <CPRankingVendedores ranking={resumo.ranking} vendedorAtivo={vendedorAtivo} fotoDe={fotoDe} onEscolher={(c) => setFVend(fVend === c ? '' : c)}/>
           </Card>
         ) : null}
         <Card title="Motivos de Perda & Estágios em Aberto">

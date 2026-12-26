@@ -276,6 +276,20 @@
      `limpa()` em crm-metas-calc.js, repetido aqui: arquivos de calc não dependem um do outro). */
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+  /* Foto do vendedor — mesma regra de /crm/crm-metas (`fotoDe` em crm-metas.jsx): `colaboradores` é
+     colaboradores_vpsistema (nome/email/avatar_url), carregado por crm-propostas-store.js junto com o
+     resto. `vendedorChave` já É o e-mail em minúsculas quando existe dos dois lados (Omie/Hub, ver
+     vendedorInfoOmie/Hub acima) — casa direto por isso; só cai pro nome quando a chave é sintética
+     ("omie:10"/"hub:uuid", vendedor sem e-mail cadastrado em nenhum dos dois sistemas). Sem
+     correspondência, null — a tela mostra as iniciais, nunca quebra. */
+  function fotoDoVendedor(vendedorChave, vendedorNome, colaboradores) {
+    const lista = colaboradores || [];
+    const email = vendedorChave && vendedorChave.includes('@') ? vendedorChave : null;
+    const col = (email && lista.find((c) => String(c.email || '').toLowerCase() === email))
+      || lista.find((c) => String(c.nome || '').toLowerCase() === String(vendedorNome || '').toLowerCase());
+    return (col && col.avatar_url) || null;
+  }
+
   /* Filtro único da Fila de Ação & Lista de Propostas (Fase 6B): origem (tudo/omie/hub), vendedor
      (cross-filter do Ranking), busca por texto e a pílula de status. A pílula "tratamento" usa a
      MESMA ordenação de `filaTratamento` (SLA estourado mais antigo primeiro); as demais só filtram
@@ -298,7 +312,7 @@
 
   const api = {
     diasUteisEntre, STATUS_TRATATIVA, MOTIVOS_PERDA,
-    agruparPropostasOmie, normalizarPropostas, resumoConversao, filaTratamento, filtrarPropostas,
+    agruparPropostasOmie, normalizarPropostas, resumoConversao, filaTratamento, filtrarPropostas, fotoDoVendedor,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmPropostasCalc = api;

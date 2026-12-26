@@ -289,3 +289,18 @@ test('filaTratamento: só abertas, SLA estourado primeiro, depois atenção, dep
   const fila = C.filaTratamento(propostas);
   assert.deepStrictEqual(fila.map((p) => p.chaveProposta), ['O2', 'O3', 'O1']);
 });
+
+test('fotoDoVendedor: casa por e-mail (vendedorChave), cai pro nome quando a chave é sintética, senão null', () => {
+  const colaboradores = [
+    { nome: 'Regiane Rocha', email: 'regiane@verticalparts.com.br', avatar_url: 'https://x/regiane.png' },
+    { nome: 'Vagner Gianini', email: null, avatar_url: 'https://x/vagner.png' },
+  ];
+  // vendedorChave já é o e-mail (caso normal — Omie/Hub unificados por e-mail, ver normalizarPropostas)
+  assert.equal(C.fotoDoVendedor('regiane@verticalparts.com.br', 'Regiane Rocha', colaboradores), 'https://x/regiane.png');
+  // chave sintética (vendedor sem e-mail em nenhum dos dois sistemas) cai pro nome
+  assert.equal(C.fotoDoVendedor('omie:10', 'Vagner Gianini', colaboradores), 'https://x/vagner.png');
+  // sem correspondência nenhuma: null, nunca quebra (a tela mostra as iniciais)
+  assert.equal(C.fotoDoVendedor('omie:99', 'Fulano de Tal', colaboradores), null);
+  assert.equal(C.fotoDoVendedor(null, null, colaboradores), null);
+  assert.equal(C.fotoDoVendedor('regiane@verticalparts.com.br', 'Regiane Rocha', null), null);
+});
