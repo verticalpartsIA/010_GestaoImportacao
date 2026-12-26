@@ -29,6 +29,7 @@ Ligação do módulo: `MODULOS_TUTORIAL["CRM"] = "crm"`
 | conversao | `crm-conversao` | `crm-conversao` |
 | automacao | `crm-automacao` | `crm-automacao` |
 | analise | `crm-analise` | `crm-analise` |
+| metas | `crm-metas` | `crm-metas` |
 
 ### cadastros-mestres — "Cadastros Mestres"
 Ligação do módulo: `MODULOS_TUTORIAL["Cadastros Mestres"] = "cadastros-mestres"`

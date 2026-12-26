@@ -154,6 +154,112 @@ test('aplicarPendente: atualiza todos os registros da mesma proposta, sem mutar 
   assert.deepStrictEqual(r2.map((v) => v.pendente), [false, false, false]);
 });
 
+test('periodoAnterior: mês atual compara com o mesmo trecho do mês anterior', () => {
+  // 2026-12-01 → 2026-12-24 (mês em curso, como mesAnterior já fazia)
+  assert.deepStrictEqual(C.periodoAnterior('2026-12-01', '2026-12-24'), ['2026-11-01', '2026-11-24']);
+});
+
+test('periodoAnterior: mês fechado (Mês anterior) compara com o mês fechado anterior', () => {
+  assert.deepStrictEqual(C.periodoAnterior('2026-11-01', '2026-11-30'), ['2026-10-01', '2026-10-31']);
+  // mês de 31 dias comparado com mês de 28/29: o dia-fim é limitado ao tamanho do mês comparativo
+  assert.deepStrictEqual(C.periodoAnterior('2027-03-01', '2027-03-31'), ['2027-02-01', '2027-02-28']);
+});
+
+test('periodoAnterior: range customizado (não começa no dia 1) compara com os N dias imediatamente antes', () => {
+  // "Últimos 7 dias": 2026-12-18 → 2026-12-24 (7 dias) compara com os 7 dias anteriores
+  assert.deepStrictEqual(C.periodoAnterior('2026-12-18', '2026-12-24'), ['2026-12-11', '2026-12-17']);
+  assert.deepStrictEqual(C.periodoAnterior('2026-12-10', '2026-12-18'), ['2026-12-01', '2026-12-09']); // 9 dias
+});
+
+test('periodoAnterior: ano inteiro compara com o ano inteiro anterior', () => {
+  assert.deepStrictEqual(C.periodoAnterior('2025-01-01', '2025-12-31'), ['2024-01-01', '2024-12-31']);
+  // "Ano atual" parcial (até hoje) compara com o mesmo trecho do ano anterior
+  assert.deepStrictEqual(C.periodoAnterior('2026-01-01', '2026-12-24'), ['2025-01-01', '2025-12-24']);
+});
+
+test('mesesCompletosPeriodo: só mês(es) civis inteiros; recorte parcial devolve []', () => {
+  assert.deepStrictEqual(C.mesesCompletosPeriodo('2026-11-01', '2026-11-30'), [{ ano: 2026, mes: 11 }]);
+  assert.deepStrictEqual(C.mesesCompletosPeriodo('2025-01-01', '2025-12-31'), Array.from({ length: 12 }, (_, i) => ({ ano: 2025, mes: i + 1 })));
+  assert.deepStrictEqual(C.mesesCompletosPeriodo('2026-12-01', '2026-12-24'), []); // mês atual, ainda não fechou
+  assert.deepStrictEqual(C.mesesCompletosPeriodo('2026-12-10', '2026-12-18'), []); // recorte parcial no meio do mês
+});
+
+test('mesesTocadosPeriodo: todo (ano, mes) tocado pelo range, inclusive recorte parcial', () => {
+  assert.deepStrictEqual(C.mesesTocadosPeriodo('2026-11-15', '2027-01-10'), [{ ano: 2026, mes: 11 }, { ano: 2026, mes: 12 }, { ano: 2027, mes: 1 }]);
+});
+
+test('diasUteisPeriodo: conta só seg–sex dentro do range, inclusive os extremos', () => {
+  assert.strictEqual(C.diasUteisPeriodo('2026-12-21', '2026-12-25'), 5); // segunda a sexta, 5 dias úteis
+  assert.strictEqual(C.diasUteisPeriodo('2026-12-19', '2026-12-20'), 0); // sábado e domingo
+});
+
+test('ritmoMeta: acumula proporcional aos dias úteis, em patamar no fim de semana', () => {
+  // 2026-12-21 (seg) a 2026-12-27 (dom): 5 dias úteis (21 a 25), meta 1000
+  const r = C.ritmoMeta(1000, '2026-12-21', '2026-12-27');
+  const esperado = Object.fromEntries(r.map((p) => [p.iso, p.esperado]));
+  assert.strictEqual(esperado['2026-12-21'], 200); // 1/5
+  assert.strictEqual(esperado['2026-12-25'], 1000); // último dia útil = 100%
+  assert.strictEqual(esperado['2026-12-26'], 1000); // sábado: patamar, não volta a crescer nem cai
+  assert.strictEqual(esperado['2026-12-27'], 1000); // domingo: patamar
+  // sem meta ou sem dia útil, fica 0
+  assert.strictEqual(C.ritmoMeta(0, '2026-12-21', '2026-12-27')[0].esperado, 0);
+  assert.deepStrictEqual(C.ritmoMeta(1000, '2026-12-19', '2026-12-20').map((p) => p.esperado), [0, 0]); // só fim de semana
+});
+
+test('acumuladoPeriodo: acumula por dia dentro de [de, ate], ignorando venda fora do range', () => {
+  const vendas = [
+    { data_venda: '2026-12-20', valor_total: 10 }, { data_venda: '2026-12-21', valor_total: 5 },
+    { data_venda: '2026-12-25', valor_total: 100 }, // fora do range
+  ];
+  const r = C.acumuladoPeriodo(vendas, '2026-12-20', '2026-12-22');
+  assert.deepStrictEqual(r.map((p) => [p.iso, p.total]), [['2026-12-20', 10], ['2026-12-21', 15], ['2026-12-22', 15]]);
+});
+
+test('agruparSerie: range curto fica por dia; range longo agrupa por semana/mês', () => {
+  const serie = C.acumuladoPeriodo([{ data_venda: '2026-12-01', valor_total: 10 }], '2026-12-01', '2026-12-10');
+  const ritmo = C.ritmoMeta(0, '2026-12-01', '2026-12-10');
+  assert.strictEqual(C.agruparSerie(serie, ritmo, '2026-12-01', '2026-12-10').granularidade, 'dia');
+  assert.strictEqual(C.agruparGranularidade('2026-01-01', '2026-03-01'), 'semana'); // ~60 dias
+  assert.strictEqual(C.agruparGranularidade('2025-01-01', '2025-12-31'), 'mes'); // ano inteiro
+});
+
+test('recebimento: todos os títulos presentes pagos mas abaixo da numeração vira Incompleto, nunca Recebido', () => {
+  const t = (situacao, vencimento, parcela, valor = 100) => ({ situacao, vencimento, parcela, valor });
+  const r = (l) => C.recebimento(l, '2026-12-24');
+  assert.strictEqual(r([t('RECEBIDO', '2026-12-01', '001/003'), t('RECEBIDO', '2026-12-10', '002/003')]).rotulo, 'Incompleto · 2 de 3');
+  // os 3 presentes e pagos: Recebido de verdade
+  assert.strictEqual(r([t('RECEBIDO', '2026-12-01', '001/003'), t('RECEBIDO', '2026-12-10', '002/003'), t('PAGO', '2026-12-15', '003/003')]).rotulo, 'Recebido');
+  // sem numeração reconhecível (parcela vazia/formato antigo), continua Recebido como sempre
+  assert.strictEqual(r([t('RECEBIDO', '2026-12-01', '')]).rotulo, 'Recebido');
+  // atrasado continua tendo prioridade (não há título "incompleto" sem todos pagos)
+  assert.strictEqual(r([t('A VENCER', '2026-12-20', '001/002')]).rotulo, 'Atrasado');
+});
+
+test('clicarDataRange: 1º clique começa, 2º fecha (trocando ordem se preciso), 3º começa de novo', () => {
+  assert.deepStrictEqual(C.clicarDataRange('', '', '2026-12-10'), ['2026-12-10', '']);
+  assert.deepStrictEqual(C.clicarDataRange('2026-12-10', '', '2026-12-20'), ['2026-12-10', '2026-12-20']);
+  assert.deepStrictEqual(C.clicarDataRange('2026-12-10', '', '2026-12-01'), ['2026-12-01', '2026-12-10']); // clicou antes do início
+  assert.deepStrictEqual(C.clicarDataRange('2026-12-01', '2026-12-10', '2026-12-05'), ['2026-12-05', '']); // 3º clique recomeça
+});
+
+test('atalhosPeriodo/rotuloPeriodo: os 7 atalhos batem exatamente com o que o botão aplica', () => {
+  const hoje = '2026-12-24';
+  const atalhos = C.atalhosPeriodo(hoje);
+  assert.strictEqual(atalhos.length, 7);
+  assert.deepStrictEqual(atalhos.find((a) => a.chave === 'mes_atual'), { chave: 'mes_atual', rotulo: 'Mês atual', de: '2026-12-01', ate: '2026-12-24' });
+  assert.deepStrictEqual(atalhos.find((a) => a.chave === 'mes_anterior'), { chave: 'mes_anterior', rotulo: 'Mês anterior', de: '2026-11-01', ate: '2026-11-30' });
+  assert.deepStrictEqual(atalhos.find((a) => a.chave === '7dias'), { chave: '7dias', rotulo: 'Últimos 7 dias', de: '2026-12-18', ate: hoje });
+  assert.deepStrictEqual(atalhos.find((a) => a.chave === '2025'), { chave: '2025', rotulo: '2025 inteiro', de: '2025-01-01', ate: '2025-12-31' });
+  assert.strictEqual(C.rotuloPeriodo('2026-12-01', '2026-12-24', hoje), 'Mês atual');
+  assert.strictEqual(C.rotuloPeriodo('2026-12-10', '2026-12-18', hoje), 'Personalizado');
+});
+
+test('limitarData: trava um valor dentro de [min, max]', () => {
+  assert.strictEqual(C.limitarData('2024-01-01', '2025-01-01', '2026-12-24'), '2025-01-01');
+  assert.strictEqual(C.limitarData('2027-01-01', '2025-01-01', '2026-12-24'), '2026-12-24');
+  assert.strictEqual(C.limitarData('2026-06-01', '2025-01-01', '2026-12-24'), '2026-06-01');
+});
+
 test('aplicarPendente: sem numero_pedido, só mexe no próprio codigo_pedido', () => {
   const vendas = [
     { codigo_pedido: 5, numero_pedido: '', pendente: false },
