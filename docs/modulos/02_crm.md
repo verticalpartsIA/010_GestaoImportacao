@@ -260,10 +260,12 @@ E2E: cartão de erro e "Tentar de novo" (`e2e/crm.spec.js`, laço das quatro tel
 1. **#1204 (aberta):** o texto do Webhook (2.3.8).
 2. Padronizar os nomes de origem entre a janela de lead e as capturas automáticas (decisão do Gelson; ver 2.1.8).
 3. **Tutorial desatualizado** (PC-10).
+4. **Fase 6A pronta, Fase 6B (tela) pendente (26/12/2026, issue #1554).** A fundação de dados de "**Propostas & Conversão**" — o nome que esta tela vai ganhar na Fase 6B, substituindo "Conversão" e absorvendo a seção de Origem dos Leads de hoje — está pronta: 4 tabelas novas (PC-8), o sincronizador `sync-vendas-omie` passou a capturar a etapa `00` (Proposta Comercial) do Omie sem nenhuma chamada extra à API, e o motor puro `src/crm-propostas-calc.js` (+ `src/crm-propostas-store.js`) já calcula conversão e os dois SLAs (follow-up e emissão) a partir de propostas do Omie **e** do Hub (`propostas`). **`src/crm.jsx` não foi tocado** — a tela em si, com tratativas/perdas e o visual de `/impeccable`, é a Fase 6B. Volumetria conferida em 26/12/2026 (banco real, antes do sync rodar): 313 propostas do Hub "emitidas" (status ≠ rascunho) de 388 totais; só 5 têm Nº de cotação preenchido e só 4 batem com um Formulário existente — o SLA de emissão é métrica nova, olhando para a frente, quase sem histórico retroativo hoje.
 
 ### 2.3.11 Histórico (só o que ainda ensina)
 - **26/09/2026:** tela criada (origem dos leads, sem editor de página).
 - **31/10/2026 (#1203):** leitura paginada e cartão de erro.
+- **26/12/2026 (Fase 6A, issue #1554):** fundação de dados de Propostas & Conversão — ver 2.3.10 item 4 e PC-8.
 
 ---
 
@@ -505,7 +507,11 @@ O CRM **não tem rotina agendada** (nenhum job de `pg_cron` cita leads — Confe
 | `dossier_obra.lead_id` | 1 com lead (sem chave estrangeira) | Dossiê |
 | `quadros_comando.lead_id` | 0 com lead (sem chave estrangeira) | Quadro de Comando |
 | `cotacoes.lead_id` | — (chave estrangeira sem ação) | cotações |
-Chaves estrangeiras que **apontam para** `leads`: só `cotacoes` e `formularios_elevador` (Conferido, banco). Migrações do CRM: `20260818140000_leads_cliente_id`, `20260828130000_leads_clientes_documento_pendente`, `20260926160000_leads_soft_delete`, `20261004180000_leads_comissao_pct`, `20261007160000_leads_especificacao_tecnica`, `20261014130000_leads_vincular_quadros_ao_converter`, `20261016160000_leads_contribuinte_icms` e `20261023122207_eventos_fluxo_lead_cliente_cadastrado` (arquivo recriado em 31/10/2026; ver PC-7).
+| `crm_propostas_omie` (Fase 6A, 26/12/2026) | 0 até o 1º sync | 2.3 (fundação; tela na Fase 6B) |
+| `crm_propostas_tratativas` (Fase 6A) | 0 | 2.3 (fundação; tela na Fase 6B) |
+| `crm_propostas_historico` (Fase 6A, imutável) | 0 | 2.3 (fundação; tela na Fase 6B) |
+| `crm_sla_config` (Fase 6A, singleton) | 1 | 2.3 (fundação; tela na Fase 6B) |
+Chaves estrangeiras que **apontam para** `leads`: só `cotacoes` e `formularios_elevador` (Conferido, banco). Migrações do CRM: `20260818140000_leads_cliente_id`, `20260828130000_leads_clientes_documento_pendente`, `20260926160000_leads_soft_delete`, `20261004180000_leads_comissao_pct`, `20261007160000_leads_especificacao_tecnica`, `20261014130000_leads_vincular_quadros_ao_converter`, `20261016160000_leads_contribuinte_icms`, `20261023122207_eventos_fluxo_lead_cliente_cadastrado` (arquivo recriado em 31/10/2026; ver PC-7) e `20261227120000_crm_propostas_sla` (Fase 6A, issue #1554 — as 4 tabelas acima, RLS fechada desde o nascimento: SELECT para gestão `crm_metas_pode()` ou o vendedor dono, nenhuma escrita de `authenticated` em `crm_propostas_omie`, que só a Edge Function `sync-vendas-omie` grava como `service_role`).
 
 ### PC-9 Navegação, cache e testes
 - **Padrões gerais** (navegar por `setSubsel` + `setRoute`, estado na URL, cache-busting `?v=`, mapa de rotas, testes e CI): `01_geral.md` PC-9. **Específico do CRM:** `comercial.jsx` está em `?v=46` e `crm.jsx` em `?v=3` no `index.html` (Conferido); `crm.jsx` carrega **depois** de `comercial.jsx`: `LEAD_STATUSES`, `comercialSb` e `waLink` só existem em `window` depois que `comercial.jsx` carrega, então qualquer tela nova de CRM tem de carregar depois dele.

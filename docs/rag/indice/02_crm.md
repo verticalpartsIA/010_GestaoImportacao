@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/02_crm.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `5d62c56`)
-- **Palavras:** 15354 · **blocos:** 312 · **seções com selo próprio:** 24 de 81
-- **Origem do selo dos blocos:** próprio 45 · da seção 157 · da seção-pai 0 · do cabeçalho 85 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
-- **Selo efetivo dos blocos:** Conferido 226 · Herdado 13 · Não verificado 48
+- **Palavras:** 15643 · **blocos:** 314 · **seções com selo próprio:** 24 de 81
+- **Origem do selo dos blocos:** próprio 45 · da seção 157 · da seção-pai 0 · do cabeçalho 87 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
+- **Selo efetivo dos blocos:** Conferido 228 · Herdado 13 · Não verificado 48
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -50,8 +50,8 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 2.3.7 Dados — o que lê e o que grava | `docs/modulos/02_crm.md#237-dados--o-que-lê-e-o-que-grava` | 3 | — | 1 | c1 |
 | 2.3.8 Regras e armadilhas | `docs/modulos/02_crm.md#238-regras-e-armadilhas` | 3 | — | 3 | c3 |
 | 2.3.9 Testes | `docs/modulos/02_crm.md#239-testes` | 3 | — | 1 | c1 |
-| 2.3.10 Pendências e decisões | `docs/modulos/02_crm.md#2310-pendências-e-decisões` | 3 | — | 3 | c3 |
-| 2.3.11 Histórico (só o que ainda ensina) | `docs/modulos/02_crm.md#2311-histórico-só-o-que-ainda-ensina` | 3 | — | 2 | c2 |
+| 2.3.10 Pendências e decisões | `docs/modulos/02_crm.md#2310-pendências-e-decisões` | 3 | — | 4 | c4 |
+| 2.3.11 Histórico (só o que ainda ensina) | `docs/modulos/02_crm.md#2311-histórico-só-o-que-ainda-ensina` | 3 | — | 3 | c3 |
 | 2.4 Automação | `docs/modulos/02_crm.md#24-automação` | 2 | — | 0 | — |
 | 2.4.1 O que é | `docs/modulos/02_crm.md#241-o-que-é` | 3 | — | 1 | c1 |
 | 2.4.2 Rota e arquivos | `docs/modulos/02_crm.md#242-rota-e-arquivos` | 3 | Conferido (selo explícito da seção) | 1 | b1 |

@@ -1,0 +1,247 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const C = require('./crm-propostas-calc.js');
+
+test('diasUteisEntre: dias úteis decorridos, sem contar o dia inicial', () => {
+  assert.strictEqual(C.diasUteisEntre('2026-12-24', '2026-12-24'), 0);
+  // 24/12/2026 é quinta; 25 (sex) e 28 (seg) são úteis, 26-27 (sáb/dom) não contam
+  assert.strictEqual(C.diasUteisEntre('2026-12-24', '2026-12-25'), 1);
+  assert.strictEqual(C.diasUteisEntre('2026-12-24', '2026-12-28'), 2);
+  // ordem invertida devolve negativo, mesma magnitude
+  assert.strictEqual(C.diasUteisEntre('2026-12-28', '2026-12-24'), -2);
+});
+
+test('agruparPropostasOmie: proposta única passa direto; parcial (mesmo numero_pedido) soma valor e usa a emissão mais antiga', () => {
+  const unica = C.agruparPropostasOmie([
+    { numero_pedido: '1', data_emissao: '2026-12-10', valor_total: 100, cancelado: false, convertida: false },
+  ]);
+  assert.strictEqual(unica.length, 1);
+  assert.strictEqual(unica[0].valor_total, 100);
+
+  const grupo = C.agruparPropostasOmie([
+    { numero_pedido: '2', data_emissao: '2026-12-15', valor_total: 100, cancelado: false, convertida: false, vendedor_codigo: null, codigo_cliente: 9 },
+    { numero_pedido: '2', data_emissao: '2026-12-10', valor_total: 50, cancelado: true, convertida: true, data_conversao: '2026-12-20', vendedor_codigo: 7, codigo_cliente: null },
+  ]);
+  assert.strictEqual(grupo.length, 1);
+  const g = grupo[0];
+  assert.strictEqual(g.valor_total, 150);
+  assert.strictEqual(g.data_emissao, '2026-12-10'); // a mais antiga do grupo
+  assert.strictEqual(g.cancelado, false); // só cancelada se TODAS estiverem
+  assert.strictEqual(g.convertida, true); // convertida se QUALQUER uma estiver
+  assert.strictEqual(g.data_conversao, '2026-12-20');
+  assert.strictEqual(g.vendedor_codigo, 7); // completa o que faltava
+  assert.strictEqual(g.codigo_cliente, 9); // mantém o que já tinha
+});
+
+test('statusFunil (Omie e Hub): convertida > perdida > cancelada > aberta, e "ganha"/"perdida" da tratativa vencem o estado nativo', () => {
+  const hoje = '2026-12-24';
+  const base = { omie: [{ codigo_pedido: 1, numero_pedido: 'O1', data_emissao: '2026-12-01', valor_total: 10, cancelado: false, convertida: false }] };
+
+  // aberta (sem tratativa)
+  let out = C.normalizarPropostas({ ...base, hoje });
+  assert.strictEqual(out[0].statusFunil, 'aberta');
+
+  // convertida (flag nativo)
+  out = C.normalizarPropostas({ omie: [{ ...base.omie[0], convertida: true }], hoje });
+  assert.strictEqual(out[0].statusFunil, 'convertida');
+
+  // cancelada (flag nativo), sem tratativa
+  out = C.normalizarPropostas({ omie: [{ ...base.omie[0], cancelado: true }], hoje });
+  assert.strictEqual(out[0].statusFunil, 'cancelada');
+
+  // tratativa "ganha" vence até uma proposta cancelada no Omie
+  out = C.normalizarPropostas({
+    omie: [{ ...base.omie[0], cancelado: true }],
+    tratativas: [{ origem: 'omie', chave_proposta: 'O1', status_tratativa: 'ganha' }],
+    hoje,
+  });
+  assert.strictEqual(out[0].statusFunil, 'convertida');
+
+  // tratativa "perdida" vence o estado "aberta" nativo
+  out = C.normalizarPropostas({
+    omie: [base.omie[0]],
+    tratativas: [{ origem: 'omie', chave_proposta: 'O1', status_tratativa: 'perdida', motivo_perda: 'preco' }],
+    hoje,
+  });
+  assert.strictEqual(out[0].statusFunil, 'perdida');
+  assert.strictEqual(out[0].motivoPerda, 'preco');
+
+  // Hub: rascunho nunca entra na lista
+  out = C.normalizarPropostas({ hub: [{ id: 'p1', status: 'rascunho', criado_em: '2026-12-01T10:00:00Z' }], hoje });
+  assert.strictEqual(out.length, 0);
+
+  // Hub: aprovada = convertida; cancelada/recusada/expirada = cancelada
+  out = C.normalizarPropostas({ hub: [{ id: 'p1', status: 'aprovada', criado_em: '2026-12-01T10:00:00Z' }], hoje });
+  assert.strictEqual(out[0].statusFunil, 'convertida');
+  for (const status of ['cancelada', 'recusada', 'expirada']) {
+    out = C.normalizarPropostas({ hub: [{ id: 'p1', status, criado_em: '2026-12-01T10:00:00Z' }], hoje });
+    assert.strictEqual(out[0].statusFunil, 'cancelada', status);
+  }
+  // Hub: enviada/visualizada/revisao_solicitada = aberta
+  for (const status of ['enviada', 'visualizada', 'revisao_solicitada']) {
+    out = C.normalizarPropostas({ hub: [{ id: 'p1', status, criado_em: '2026-12-01T10:00:00Z' }], hoje });
+    assert.strictEqual(out[0].statusFunil, 'aberta', status);
+  }
+});
+
+test('SLA de follow-up: próximo contato agendado manda; sem agendamento, conta dias úteis desde o último contato (ou a emissão)', () => {
+  const hoje = '2026-12-24'; // quinta
+  const omie = (extra) => ({ codigo_pedido: 1, numero_pedido: 'O1', data_emissao: '2026-12-01', valor_total: 10, cancelado: false, convertida: false, ...extra });
+
+  // próximo contato no futuro → no_prazo
+  let out = C.normalizarPropostas({
+    omie: [omie()], tratativas: [{ origem: 'omie', chave_proposta: 'O1', status_tratativa: 'em_negociacao', proximo_contato: '2026-12-30' }], hoje,
+  });
+  assert.strictEqual(out[0].slaFollowup.status, 'no_prazo');
+
+  // próximo contato vencido → estourado
+  out = C.normalizarPropostas({
+    omie: [omie()], tratativas: [{ origem: 'omie', chave_proposta: 'O1', status_tratativa: 'em_negociacao', proximo_contato: '2026-12-20' }], hoje,
+  });
+  assert.strictEqual(out[0].slaFollowup.status, 'estourado');
+
+  // sem agendamento, meta padrão 3 dias úteis: 0/1/2 dias → no_prazo; 3 → atencao; 4+ → estourado
+  const cfg = { sla_followup_dias_uteis: 3, sla_emissao_dias_uteis: 2 };
+  out = C.normalizarPropostas({ omie: [omie({ data_emissao: '2026-12-24' })], config: cfg, hoje: '2026-12-24' });
+  assert.strictEqual(out[0].slaFollowup.diasUteis, 0);
+  assert.strictEqual(out[0].slaFollowup.status, 'no_prazo');
+  out = C.normalizarPropostas({ omie: [omie({ data_emissao: '2026-12-21' })], config: cfg, hoje: '2026-12-24' }); // 3 dias úteis (22,23,24)
+  assert.strictEqual(out[0].slaFollowup.diasUteis, 3);
+  assert.strictEqual(out[0].slaFollowup.status, 'atencao');
+  out = C.normalizarPropostas({ omie: [omie({ data_emissao: '2026-12-18' })], config: cfg, hoje: '2026-12-24' }); // 4 dias úteis
+  assert.strictEqual(out[0].slaFollowup.diasUteis, 4);
+  assert.strictEqual(out[0].slaFollowup.status, 'estourado');
+
+  // com último contato registrado, conta a partir dele, não da emissão
+  out = C.normalizarPropostas({
+    omie: [omie({ data_emissao: '2026-11-01' })],
+    tratativas: [{ origem: 'omie', chave_proposta: 'O1', status_tratativa: 'em_negociacao', ultimo_contato_em: '2026-12-23T12:00:00Z' }],
+    config: cfg, hoje: '2026-12-24',
+  });
+  assert.strictEqual(out[0].slaFollowup.diasUteis, 1);
+  assert.strictEqual(out[0].slaFollowup.status, 'no_prazo');
+
+  // proposta convertida/perdida/cancelada não tem fila de follow-up
+  out = C.normalizarPropostas({ omie: [omie({ convertida: true })], hoje });
+  assert.strictEqual(out[0].slaFollowup, null);
+});
+
+test('SLA de emissão (só Hub): dias úteis da origem comercial até enviada_em; sem numero_cotacao/formulário/lead, fica null — nunca zero', () => {
+  const cfg = { sla_followup_dias_uteis: 3, sla_emissao_dias_uteis: 2 };
+  const hub = (extra) => ({ id: 'p1', status: 'enviada', criado_em: '2026-12-01T10:00:00Z', enviada_em: '2026-12-10T10:00:00Z', ...extra });
+
+  // sem numero_cotacao: sem dado
+  let out = C.normalizarPropostas({ hub: [hub()], config: cfg, hoje: '2026-12-24' });
+  assert.strictEqual(out[0].slaEmissao, null);
+
+  // com numero_cotacao, sem formulário correspondente: sem dado
+  out = C.normalizarPropostas({ hub: [hub({ numero_cotacao: 955 })], config: cfg, hoje: '2026-12-24' });
+  assert.strictEqual(out[0].slaEmissao, null);
+
+  // com formulário (created_at 05/12, sexta), emitida 10/12 (quinta seguinte): 3 dias úteis (08,09,10 — seg,ter,qua é 07,08,09... conferir)
+  const formularios = [{ id: 'f1', numero_cotacao: 955, created_at: '2026-12-07T09:00:00Z', lead_id: null }];
+  out = C.normalizarPropostas({ hub: [hub({ numero_cotacao: 955 })], formularios, config: cfg, hoje: '2026-12-24' });
+  assert.strictEqual(out[0].slaEmissao.diasUteis, C.diasUteisEntre('2026-12-07', '2026-12-10'));
+  assert.strictEqual(out[0].slaEmissao.status, 'estourado'); // 3 > meta 2
+
+  // lead ANTERIOR ao formulário: usa a data do lead (atraso maior)
+  const leads = [{ id: 'l1', date: '2026-12-01' }];
+  const formulariosComLead = [{ id: 'f1', numero_cotacao: 955, created_at: '2026-12-07T09:00:00Z', lead_id: 'l1' }];
+  out = C.normalizarPropostas({ hub: [hub({ numero_cotacao: 955 })], formularios: formulariosComLead, leads, config: cfg, hoje: '2026-12-24' });
+  assert.strictEqual(out[0].slaEmissao.diasUteis, C.diasUteisEntre('2026-12-01', '2026-12-10'));
+
+  // lead POSTERIOR ao formulário: ignorado (nunca inventa atraso negativo), vale a data do formulário
+  const leadsDepois = [{ id: 'l2', date: '2026-12-09' }];
+  const formulariosComLeadDepois = [{ id: 'f2', numero_cotacao: 955, created_at: '2026-12-07T09:00:00Z', lead_id: 'l2' }];
+  out = C.normalizarPropostas({ hub: [hub({ numero_cotacao: 955 })], formularios: formulariosComLeadDepois, leads: leadsDepois, config: cfg, hoje: '2026-12-24' });
+  assert.strictEqual(out[0].slaEmissao.diasUteis, C.diasUteisEntre('2026-12-07', '2026-12-10'));
+});
+
+test('vendedorChave unifica Omie (crm_vendedores) e Hub (perfis) por e-mail; sem e-mail, chave sintética própria de cada origem', () => {
+  const hoje = '2026-12-24';
+  const vendedores = {
+    omie: [{ codigo: 7, nome: 'Fulano', email: 'Fulano@VerticalParts.com.br' }, { codigo: 8, nome: 'Sem Email' }],
+    hub: [{ id: 'uuid-1', nome: 'Fulano Hub', email: 'fulano@verticalparts.com.br' }, { id: 'uuid-2', nome: 'Sem Email Hub' }],
+  };
+  const out = C.normalizarPropostas({
+    omie: [
+      { codigo_pedido: 1, numero_pedido: 'O1', data_emissao: '2026-12-01', valor_total: 10, cancelado: false, convertida: false, vendedor_codigo: 7 },
+      { codigo_pedido: 2, numero_pedido: 'O2', data_emissao: '2026-12-01', valor_total: 10, cancelado: false, convertida: false, vendedor_codigo: 8 },
+    ],
+    hub: [
+      { id: 'h1', status: 'enviada', criado_em: '2026-12-01T10:00:00Z', vendedor_id: 'uuid-1' },
+      { id: 'h2', status: 'enviada', criado_em: '2026-12-01T10:00:00Z', vendedor_id: 'uuid-2' },
+    ],
+    vendedores, hoje,
+  });
+  const porChave = Object.fromEntries(out.map((p) => [p.chaveProposta, p]));
+  // mesma pessoa, mesmo e-mail em minúsculas, nos dois sistemas com IDs diferentes
+  assert.strictEqual(porChave.O1.vendedorChave, 'fulano@verticalparts.com.br');
+  assert.strictEqual(porChave.h1.vendedorChave, 'fulano@verticalparts.com.br');
+  // sem e-mail: chave sintética própria de cada origem, nunca mistura
+  assert.strictEqual(porChave.O2.vendedorChave, 'omie:8');
+  assert.strictEqual(porChave.h2.vendedorChave, 'hub:uuid-2');
+});
+
+test('resumoConversao: totais, as duas taxas de conversão, valor em aberto, SLA estourado e ranking por vendedor somando os dois sistemas', () => {
+  const hoje = '2026-12-24';
+  const vendedores = { omie: [{ codigo: 7, nome: 'Fulano', email: 'fulano@vp.com' }], hub: [{ id: 'u1', nome: 'Fulano', email: 'fulano@vp.com' }] };
+  const propostas = C.normalizarPropostas({
+    omie: [
+      { codigo_pedido: 1, numero_pedido: 'O1', data_emissao: '2026-11-01', valor_total: 100, cancelado: false, convertida: true, vendedor_codigo: 7 },
+      { codigo_pedido: 2, numero_pedido: 'O2', data_emissao: '2026-12-18', valor_total: 50, cancelado: false, convertida: false, vendedor_codigo: 7 }, // aberta, SLA estourado
+    ],
+    hub: [
+      { id: 'h1', status: 'enviada', criado_em: '2026-12-01T10:00:00Z', valor_total: 200, vendedor_id: 'u1' }, // aberta
+    ],
+    tratativas: [{ origem: 'omie', chave_proposta: 'O2', status_tratativa: 'sem_resposta' }],
+    vendedores, hoje,
+  });
+  const r = C.resumoConversao(propostas);
+  assert.strictEqual(r.emitidas, 3);
+  assert.strictEqual(r.convertidas, 1);
+  assert.strictEqual(r.abertas, 2);
+  assert.strictEqual(r.perdidas, 0);
+  assert.strictEqual(r.taxaConversaoEmitidas, 1 / 3);
+  assert.strictEqual(r.taxaConversaoDecididas, 1); // 1 convertida / (1 convertida + 0 perdidas)
+  assert.strictEqual(r.valorAberto, 250); // 50 + 200, só as abertas
+  assert.ok(r.slaEstourado >= 1); // O2 está aberta desde 18/12, estoura a meta padrão de 3 dias úteis
+  assert.strictEqual(r.ranking.length, 1); // Fulano some num único vendedor nos dois sistemas
+  const fulano = r.ranking[0];
+  assert.strictEqual(fulano.chave, 'fulano@vp.com');
+  assert.strictEqual(fulano.emitidas, 3);
+  assert.strictEqual(fulano.convertidas, 1);
+  assert.strictEqual(fulano.abertas, 2);
+});
+
+test('resumoConversao: motivos de perda agregados só das propostas perdidas', () => {
+  const propostas = C.normalizarPropostas({
+    omie: [
+      { codigo_pedido: 1, numero_pedido: 'O1', data_emissao: '2026-12-01', valor_total: 10, cancelado: false, convertida: false },
+      { codigo_pedido: 2, numero_pedido: 'O2', data_emissao: '2026-12-01', valor_total: 10, cancelado: false, convertida: false },
+    ],
+    tratativas: [
+      { origem: 'omie', chave_proposta: 'O1', status_tratativa: 'perdida', motivo_perda: 'preco' },
+      { origem: 'omie', chave_proposta: 'O2', status_tratativa: 'perdida', motivo_perda: 'preco' },
+    ],
+    hoje: '2026-12-24',
+  });
+  const r = C.resumoConversao(propostas);
+  assert.deepStrictEqual(r.motivosPerda, { preco: 2 });
+});
+
+test('filaTratamento: só abertas, SLA estourado primeiro, depois atenção, depois no prazo; empate = mais antiga primeiro', () => {
+  const cfg = { sla_followup_dias_uteis: 3, sla_emissao_dias_uteis: 2 };
+  const omie = (numero, data_emissao, extra) => ({ codigo_pedido: Number(numero.slice(1)), numero_pedido: numero, data_emissao, valor_total: 10, cancelado: false, convertida: false, ...extra });
+  const propostas = C.normalizarPropostas({
+    omie: [
+      omie('O1', '2026-12-23'), // 1 dia útil → no_prazo
+      omie('O2', '2026-12-01'), // bem estourado
+      omie('O3', '2026-12-18'), // também estourado, mas mais recente que O2
+      { ...omie('O4', '2026-12-01'), convertida: true }, // convertida: não entra na fila
+    ],
+    config: cfg, hoje: '2026-12-24',
+  });
+  const fila = C.filaTratamento(propostas);
+  assert.deepStrictEqual(fila.map((p) => p.chaveProposta), ['O2', 'O3', 'O1']);
+});
