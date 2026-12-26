@@ -1,10 +1,12 @@
 /* sync-vendas-omie — SÓ LÊ do Omie e grava em crm_vendas / crm_venda_itens e nos caches de cliente, produto e vendedor.
-   Tela CRM › Vendas e Metas. Nada é escrito no Omie.
+   Tela CRM › Vendas e Metas. Também grava, no mesmo laço de páginas e sem nenhuma chamada extra ao Omie, o
+   espelho de propostas comerciais (etapa "00") em crm_propostas_omie — CRM › Fase 6A, issue #1554.
+   Nada é escrito no Omie.
    Body: { de?: "AAAA-MM-DD" (padrão: 3 dias atrás), pagina?: número }. Lê os pedidos ALTERADOS desde `de`.
    Responde `proximaPagina` quando o tempo acaba antes do fim: chame de novo com ela.
    Sem `de` (leitura agendada), a própria função chama a página seguinte: o cron não lê a resposta.
    Sem supabase-js (import remoto já derrubou produção): PostgREST via fetch. */
-import { datasDaVenda, montarVenda, hojeBrasilia, diasAntes } from "./regras.mjs";
+import { datasDaVenda, montarVenda, montarPropostaOmie, hojeBrasilia, diasAntes } from "./regras.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = (() => {
@@ -162,6 +164,10 @@ Deno.serve(async (req) => {
         ? await pgTodas<any>(`crm_vendas?select=codigo_pedido,numero_pedido,cancelado,data_venda,data_origem&numero_pedido=in.(${numeros.join(",")})&order=codigo_pedido`)
         : [];
       const atuais = new Set(gravadas.map((l) => Number(l.codigo_pedido)));
+      // CRM › Fase 6A (issue #1554): propostas comerciais do Omie (etapa "00"), do MESMO lote de pedidos já
+      // lido acima — zero chamadas novas ao Omie. Não interfere no filtro de `montadas` logo abaixo.
+      const propostasEtapa00 = pedidos.filter((p) => String(p.cabecalho?.etapa) === "00").map((p) => montarPropostaOmie(p, hoje));
+      if (propostasEtapa00.length) await pgUpsert("crm_propostas_omie", propostasEtapa00, "codigo_pedido");
       // Proposta (etapa 00) não é venda; só atualiza se o pedido já tinha sido gravado e voltou para ela.
       const montadas = pedidos
         .filter((p) => String(p.cabecalho?.etapa) !== "00" || atuais.has(Number(p.cabecalho?.codigo_pedido)))
@@ -184,6 +190,17 @@ Deno.serve(async (req) => {
         await pg("rpc/crm_substituir_venda_itens", {
           method: "POST", headers: pgH({ Prefer: "return=minimal" }),
           body: JSON.stringify({ p_codigos: montadas.map((m) => m.venda.codigo_pedido), p_itens: montadas.flatMap((m) => m.itens) }),
+        });
+      }
+      // CRM › Fase 6A (issue #1554): pedido que virou venda válida (não cancelada) fecha a proposta Omie
+      // correspondente (mesmo numero_pedido) em crm_propostas_omie, quando ela ainda estava aberta — o funil
+      // de conversão enxerga na hora, sem esperar o próximo sync varrer a etapa "00" de novo.
+      const vendidas = datas.slice(0, montadas.length).filter((d) => !d.cancelado);
+      for (const numero of [...new Set(vendidas.map((d) => d.numero_pedido))]) {
+        const dataConversao = vendidas.find((d) => d.numero_pedido === numero)!.data_venda;
+        await pg(`crm_propostas_omie?numero_pedido=eq.${encodeURIComponent(String(numero))}&convertida=eq.false`, {
+          method: "PATCH", headers: pgH({ Prefer: "return=minimal" }),
+          body: JSON.stringify({ convertida: true, data_conversao: dataConversao }),
         });
       }
       vendas += montadas.length;

@@ -69,6 +69,39 @@ test('hojeBrasilia e diasAntes: fuso de Brasília, nunca UTC', async () => {
   assert.strictEqual(diasAntes('2026-03-01', 1), '2026-02-28'); // fevereiro não bissexto
 });
 
+test('proposta comercial do Omie (etapa 00) vira linha de crm_propostas_omie — CRM Fase 6A (issue #1554)', async () => {
+  const { montarPropostaOmie } = await carregar();
+  const pedido = {
+    cabecalho: { codigo_pedido: 42, numero_pedido: '900', etapa: '00', codigo_cliente: 9 },
+    infoCadastro: { dInc: '10/12/2026', dAlt: '15/12/2026', cancelado: 'N' },
+    informacoes_adicionais: { codVend: 603461175 },
+    det: [
+      { produto: { quantidade: 2, valor_total: 10.5 } },
+      { produto: { quantidade: 0, valor_total: 99 } }, // quantidade 0 não entra na soma
+    ],
+  };
+  const p = montarPropostaOmie(pedido, '2026-12-24');
+  assert.strictEqual(p.codigo_pedido, 42);
+  assert.strictEqual(p.numero_pedido, '900');
+  assert.strictEqual(p.etapa, '00');
+  assert.strictEqual(p.cancelado, false);
+  assert.strictEqual(p.data_emissao, '2026-12-10');
+  assert.strictEqual(p.data_alteracao, '2026-12-15');
+  assert.strictEqual(p.codigo_cliente, 9);
+  assert.strictEqual(p.vendedor_codigo, 603461175);
+  assert.strictEqual(p.valor_total, 10.5);
+});
+
+test('proposta do Omie sem dInc/dAlt/vendedor/cliente: usa hoje e deixa nulo o que falta', async () => {
+  const { montarPropostaOmie } = await carregar();
+  const p = montarPropostaOmie({ cabecalho: { codigo_pedido: 1, numero_pedido: '1', etapa: '00' }, infoCadastro: {} }, '2026-12-24');
+  assert.strictEqual(p.data_emissao, '2026-12-24');
+  assert.strictEqual(p.data_alteracao, null);
+  assert.strictEqual(p.codigo_cliente, null);
+  assert.strictEqual(p.vendedor_codigo, null);
+  assert.strictEqual(p.valor_total, 0);
+});
+
 test('liberação digitada errada: zero a mais no mês, ano seguinte, depois da nota ou no futuro', async () => {
   const { montarVenda } = await import('../supabase/functions/sync-vendas-omie/regras.mjs');
   const venda = (dInc, dFat, obs) => montarVenda({ cabecalho: { codigo_pedido: 1 }, infoCadastro: { dInc, dFat }, observacoes: { obs_venda: obs } }, '2026-12-25').venda.data_venda;

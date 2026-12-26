@@ -82,6 +82,26 @@ export function montarVenda(pedido, hojeIso) {
   };
 }
 
+/* Pedido do ListarPedidos em etapa "00" (Proposta Comercial) → linha de crm_propostas_omie (CRM › Fase 6A,
+   issue #1554). Espelho só leitura: valor = soma dos itens com quantidade > 0 (mesma regra de montarVenda);
+   data_emissao = inclusão do registro no Omie (dInc); data_alteracao = dAlt, quando existir. `convertida`/
+   `data_conversao` NÃO entram aqui — são marcadas à parte, só quando o mesmo numero_pedido aparece depois
+   como venda válida (ver index.ts). */
+export function montarPropostaOmie(pedido, hojeIso) {
+  const c = pedido.cabecalho || {}, info = pedido.infoCadastro || {};
+  const itens = (pedido.det || []).filter((d) => (Number(d.produto?.quantidade) || 0) > 0);
+  const valor_total = Math.round(itens.reduce((s, d) => s + (Number(d.produto?.valor_total) || 0), 0) * 100) / 100;
+  return {
+    codigo_pedido: Number(c.codigo_pedido), numero_pedido: String(c.numero_pedido || ""), etapa: String(c.etapa || ""),
+    cancelado: info.cancelado === "S",
+    data_emissao: dataIso(info.dInc) || hojeIso, data_alteracao: dataIso(info.dAlt),
+    codigo_cliente: Number(c.codigo_cliente) || null,
+    vendedor_codigo: Number(pedido.informacoes_adicionais?.codVend) || null,
+    valor_total,
+    atualizado_em: new Date().toISOString(),
+  };
+}
+
 /* Uma venda conta uma vez, na data da venda, mesmo entregue em partes (como o Comercial lança).
    Todos os registros do mesmo numero_pedido recebem a melhor data do grupo: a liberação escrita; sem ela, a
    inclusão do primeiro envio parcial (criado na venda); sem os dois, a inclusão. Entre iguais, a mais antiga.
