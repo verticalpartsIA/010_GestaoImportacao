@@ -62,6 +62,7 @@ const TELAS = {
   'contratos-juridico/contrato-venda-equipamentos': ['src/contrato-venda.jsx', 'src/contrato-venda-store.js', 'src/contrato-venda-engine.js', 'src/contrato-venda-preview.jsx'],
   'contratos-juridico/contratos-minutas': ['src/operacoes.jsx', 'src/contrato-editor.jsx'],
   'contratos-juridico/aval-juridico': ['src/aval-juridico.jsx', 'src/aval-juridico-store.js'],
+  'parceiros-instaladores/contrato-instalador': ['src/contrato-instalador.jsx', 'src/contrato-instalador-store.js', 'src/contrato-instalador-engine.js', 'src/contrato-instalador-clausulas.jsx', 'src/contrato-instalador-rescisao.jsx', 'src/contrato-instalador-externo.jsx'],
   'contratos-juridico': [],
 };
 const EMAILS_PERMITIDOS = /^(suporte@verticalparts\.com\.br|suporte@vpsistema\.com)$/i;
