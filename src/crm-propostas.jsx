@@ -350,6 +350,16 @@ function CRMPropostasPanel({ modo }) {
         </div>
         <div className="table-wrap">
           <table className="t">
+            {/* Larguras intencionais (issue #1556, ajuste pedido depois da pré-visualização): sem isto a
+               tabela de 10 colunas espalha o espaço sobrando do jeito que o navegador acha melhor, com
+               buracos de espaço em branco nas colunas estreitas (Origem/SLA). <colgroup> dá a proporção
+               certa a cada uma — ainda com table-layout:auto (não :fixed), então uma célula com conteúdo
+               maior que a largura sugerida continua empurrando a coluna, sem cortar nada. */}
+            <colgroup>
+              <col style={{ width: '6%' }}/><col style={{ width: '9%' }}/><col style={{ width: '19%' }}/>
+              <col style={{ width: '14%' }}/><col style={{ width: '8%' }}/><col style={{ width: '10%' }}/>
+              <col style={{ width: '12%' }}/><col style={{ width: '9%' }}/><col style={{ width: '9%' }}/><col style={{ width: '4%' }}/>
+            </colgroup>
             <thead><tr>
               <th>Origem</th><th>Nº Proposta</th><th>Cliente</th><th>Vendedor</th><th>Emissão</th>
               <th style={{ textAlign: 'right' }}>Valor</th><th>Estágio/Status</th><th>SLA Follow-up</th><th>SLA Emissão</th><th></th>
