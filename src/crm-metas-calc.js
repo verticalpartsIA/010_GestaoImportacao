@@ -59,6 +59,7 @@
   const iso = (dt) => dt.toISOString().slice(0, 10);
   const mais = (s, n) => iso(new Date(d(s).getTime() + n * 86400000));
   const ultimoDia = (ano, mes) => new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  const pad2 = (n) => String(n).padStart(2, '0');
 
   /* 'dia' = hoje; 'semana' = de segunda até hoje; 'mes' = do dia 1 até hoje. */
   function periodo(hoje, tipo) {
@@ -67,6 +68,128 @@
     return [hoje.slice(0, 8) + '01', hoje];
   }
   const entre = (vendas, [ini, fim]) => vendas.filter((v) => v.data_venda >= ini && v.data_venda <= fim);
+
+  /* Quantos dias (inclusive) há entre duas datas "AAAA-MM-DD". */
+  const diasEntre = (de, ate) => Math.round((d(ate).getTime() - d(de).getTime()) / 86400000) + 1;
+  /* Limita `s` ao intervalo [min, max] (datas "AAAA-MM-DD", comparadas como texto). */
+  const limitarData = (s, min, max) => (s < min ? min : s > max ? max : s);
+
+  /* Dias úteis (seg–sex, sem feriados) dentro de [de, ate], inclusive dos dois extremos. */
+  function diasUteisPeriodo(de, ate) {
+    let n = 0;
+    for (let x = de; x <= ate; x = mais(x, 1)) if (util(x)) n++;
+    return n;
+  }
+
+  /* Meses civis COMPLETOS cobertos por [de, ate] — só quando `de` é o dia 1 de um mês E `ate` é o
+     último dia do mês dele (um só mês ou vários seguidos). Recorte parcial (começa depois do dia 1,
+     ou termina antes do fim do mês) devolve [] — é o sinal de "sem meta para recorte parcial". */
+  function mesesCompletosPeriodo(de, ate) {
+    if (Number(de.slice(8)) !== 1) return [];
+    const anoAte = Number(ate.slice(0, 4)), mesAte = Number(ate.slice(5, 7));
+    if (Number(ate.slice(8)) !== ultimoDia(anoAte, mesAte)) return [];
+    const anoDe = Number(de.slice(0, 4)), mesDe = Number(de.slice(5, 7));
+    const out = [];
+    let a = anoDe, m = mesDe;
+    while (a < anoAte || (a === anoAte && m <= mesAte)) { out.push({ ano: a, mes: m }); m++; if (m > 12) { m = 1; a++; } }
+    return out;
+  }
+
+  /* Todo (ano, mes) tocado por [de, ate] — para a carga de metas no banco (pode incluir mês com
+     recorte parcial nas pontas; quem decide se usa a meta é `mesesCompletosPeriodo`). */
+  function mesesTocadosPeriodo(de, ate) {
+    const anoDe = Number(de.slice(0, 4)), mesDe = Number(de.slice(5, 7));
+    const anoAte = Number(ate.slice(0, 4)), mesAte = Number(ate.slice(5, 7));
+    const out = [];
+    let a = anoDe, m = mesDe;
+    while (a < anoAte || (a === anoAte && m <= mesAte)) { out.push({ ano: a, mes: m }); m++; if (m > 12) { m = 1; a++; } }
+    return out;
+  }
+
+  /* Período comparativo de [de, ate]: quando `de` é o dia 1 de um mês (mês fechado, vários meses
+     seguidos ou o mês em curso até hoje), compara com o mesmo nº de meses e o mesmo trecho
+     imediatamente anteriores; range livre (não começa no dia 1) compara com os mesmos N dias
+     imediatamente antes de `de`. */
+  function periodoAnterior(de, ate) {
+    if (Number(de.slice(8)) !== 1) {
+      const n = diasEntre(de, ate);
+      return [mais(de, -n), mais(de, -1)];
+    }
+    const anoDe = Number(de.slice(0, 4)), mesDe = Number(de.slice(5, 7));
+    const anoAte = Number(ate.slice(0, 4)), mesAte = Number(ate.slice(5, 7)), diaAte = Number(ate.slice(8));
+    const nMeses = (anoAte - anoDe) * 12 + (mesAte - mesDe) + 1;
+    let anoIni = anoDe, mesIni = mesDe - nMeses;
+    while (mesIni <= 0) { mesIni += 12; anoIni--; }
+    let anoFim = anoAte, mesFim = mesAte - nMeses;
+    while (mesFim <= 0) { mesFim += 12; anoFim--; }
+    const ultimoFim = ultimoDia(anoFim, mesFim);
+    const diaFim = diaAte === ultimoDia(anoAte, mesAte) ? ultimoFim : Math.min(diaAte, ultimoFim);
+    return [`${anoIni}-${pad2(mesIni)}-01`, `${anoFim}-${pad2(mesFim)}-${pad2(diaFim)}`];
+  }
+
+  /* Valor esperado acumulado da meta em cada dia de [de, ate], proporcional aos dias úteis já
+     passados: fica no patamar horizontal em sábados/domingos e chega a 100% da meta no último dia
+     útil do período (sem meta ou sem dia útil nenhum, fica 0 o período inteiro). */
+  function ritmoMeta(meta, de, ate) {
+    const totalUteis = diasUteisPeriodo(de, ate);
+    const out = [];
+    let passados = 0;
+    for (let x = de; x <= ate; x = mais(x, 1)) {
+      if (util(x)) passados++;
+      out.push({ iso: x, esperado: meta > 0 && totalUteis > 0 ? Math.round(((meta * passados) / totalUteis) * 100) / 100 : 0 });
+    }
+    return out;
+  }
+
+  /* Vendido acumulado em cada dia de [de, ate] (generaliza `acumulado`, que só olhava o mês de
+     `hoje`). Agrupa primeiro por dia pra não refiltrar a lista inteira de vendas a cada dia do range. */
+  function acumuladoPeriodo(vendas, de, ate) {
+    const porDia = new Map();
+    vendas.forEach((v) => {
+      if (v.data_venda >= de && v.data_venda <= ate) porDia.set(v.data_venda, (porDia.get(v.data_venda) || 0) + (Number(v.valor_total) || 0));
+    });
+    const out = []; let total = 0;
+    for (let x = de; x <= ate; x = mais(x, 1)) {
+      total += porDia.get(x) || 0;
+      out.push({ iso: x, total: Math.round(total * 100) / 100 });
+    }
+    return out;
+  }
+
+  /* Agrupa uma série diária (acumuladoPeriodo/ritmoMeta, mesmas datas) por dia, semana (seg–dom) ou
+     mês, para a curva não desenhar um ponto por dia num range longo. Cada ponto de saída é o ÚLTIMO
+     dia do grupo (o acumulado já é cumulativo, então o último dia do grupo já tem o total certo).
+     `rotulo`: "dd/mm" (dia), "dd/mm a dd/mm" (semana) ou "mmm/aaaa" (mês). */
+  const MESES_ABREV = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  function agruparGranularidade(de, ate) {
+    const dias = diasEntre(de, ate);
+    return dias <= 45 ? 'dia' : dias <= 120 ? 'semana' : 'mes';
+  }
+  function chaveGrupo(isoData, granularidade) {
+    if (granularidade === 'dia') return isoData;
+    if (granularidade === 'mes') return isoData.slice(0, 7);
+    /* Semana ISO simplificada: segunda-feira da semana do dia (seg–dom). */
+    return mais(isoData, -((d(isoData).getUTCDay() + 6) % 7));
+  }
+  function rotuloGrupo(chave, granularidade) {
+    if (granularidade === 'dia') return chave.slice(8) + '/' + chave.slice(5, 7);
+    if (granularidade === 'mes') return MESES_ABREV[Number(chave.slice(5, 7)) - 1] + '/' + chave.slice(0, 4);
+    const fim = mais(chave, 6);
+    return chave.slice(8) + '/' + chave.slice(5, 7) + ' a ' + fim.slice(8) + '/' + fim.slice(5, 7);
+  }
+  /* `serie`/`ritmo`: saída de acumuladoPeriodo/ritmoMeta, mesmas datas em paralelo. */
+  function agruparSerie(serie, ritmo, de, ate) {
+    const granularidade = agruparGranularidade(de, ate);
+    const ritmoDe = new Map(ritmo.map((p) => [p.iso, p.esperado]));
+    const porChave = new Map();
+    serie.forEach((p) => {
+      const chave = chaveGrupo(p.iso, granularidade);
+      porChave.set(chave, { chave, fim: p.iso, total: p.total, esperado: ritmoDe.get(p.iso) || 0 });
+    });
+    const pontos = [...porChave.values()].sort((a, b) => a.chave.localeCompare(b.chave))
+      .map((p, i) => ({ x: i + 1, iso: p.fim, total: p.total, esperado: p.esperado, rotulo: rotuloGrupo(p.chave, granularidade), diario: granularidade === 'dia' }));
+    return { granularidade, pontos };
+  }
 
   /* Filtro cruzado da tela: cada gráfico clicado restringe os demais. Com família, a venda passa a valer só os
      itens daquele grupo. `ignorar` deixa um gráfico mostrar as outras opções da própria dimensão. */
@@ -88,8 +211,24 @@
     return { vendas: v, itens: i };
   }
 
+  /* "001/003"/"2/4" → 3/4 (maior denominador visto); sem parcela reconhecível, 0. Usado só pra achar
+     o total de parcelas da proposta, nunca pra decidir se está pago. */
+  function totalParcelasEsperado(titulos) {
+    let maior = 0;
+    titulos.forEach((x) => {
+      const m = String(x.parcela || '').match(/(\d+)\s*\/\s*(\d+)/);
+      if (m) maior = Math.max(maior, Number(m[2]));
+    });
+    return maior;
+  }
+
   /* Situação do recebimento de uma venda, pelos títulos do contas a receber do pedido. O Omie só muda o texto
-     do título quando ele é alterado, então o atraso é conferido pelo vencimento. */
+     do título quando ele é alterado, então o atraso é conferido pelo vencimento.
+     Recebimentos incompletos (issue #1550): a sincronização só trouxe o histórico de parcelas a partir de
+     01/11/2026 — uma proposta antiga pode ter só 2 dos 3 títulos no hub, os 2 pagos, e por isso pareceria
+     "Recebido" sem ser. `totalParcelasEsperado` lê o denominador da própria numeração ("001/003") pra pegar
+     esse caso: com todos os títulos PRESENTES pagos mas menos títulos do que a numeração promete, o rótulo
+     vira "Incompleto · X de Y" — nunca "Recebido". */
   function recebimento(titulos, hoje) {
     const t = titulos.filter((x) => limpa(x.situacao) !== 'CANCELADO');
     if (!t.length) return { rotulo: 'Sem título', tom: 'neutral', recebido: 0 };
@@ -97,7 +236,11 @@
     const pagos = t.filter(pago);
     const recebido = soma(pagos, (x) => x.valor);
     const parte = pagos.length + ' de ' + t.length;
-    if (pagos.length === t.length) return { rotulo: 'Recebido', tom: 'success', recebido };
+    if (pagos.length === t.length) {
+      const totalEsperado = Math.max(t.length, totalParcelasEsperado(t));
+      if (totalEsperado > t.length) return { rotulo: 'Incompleto · ' + pagos.length + ' de ' + totalEsperado, tom: 'warning', recebido };
+      return { rotulo: 'Recebido', tom: 'success', recebido };
+    }
     if (t.some((x) => !pago(x) && x.vencimento && x.vencimento < hoje)) return { rotulo: 'Atrasado' + (pagos.length ? ' · ' + parte : ''), tom: 'danger', recebido };
     if (pagos.length || t.some((x) => limpa(x.situacao) === 'PAGTO PARCIAL')) return { rotulo: 'Parcial · ' + parte, tom: 'warning', recebido };
     return { rotulo: 'A receber', tom: 'info', recebido };
@@ -198,7 +341,44 @@
       && (!f.recebimento || String(l.recebimento).startsWith(f.recebimento)) && (!minimo || l.valor >= minimo));
   }
 
-  const api = { filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, soma, periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking, compras, contarVendas, csv, aplicarPendente };
+  /* Atalhos de 1 clique do seletor de período (issue #1550), a partir de `hoje`. Mínimo 01/01/2025. */
+  function atalhosPeriodo(hoje) {
+    const ano = Number(hoje.slice(0, 4)), mes = Number(hoje.slice(5, 7));
+    const inicioTrimestre = `${ano}-${pad2(Math.floor((mes - 1) / 3) * 3 + 1)}-01`;
+    const mesAtualIni = hoje.slice(0, 8) + '01';
+    const mesAnteriorFim = mais(mesAtualIni, -1);
+    const mesAnteriorIni = mesAnteriorFim.slice(0, 8) + '01';
+    return [
+      { chave: 'mes_atual', rotulo: 'Mês atual', de: mesAtualIni, ate: hoje },
+      { chave: 'mes_anterior', rotulo: 'Mês anterior', de: mesAnteriorIni, ate: mesAnteriorFim },
+      { chave: '7dias', rotulo: 'Últimos 7 dias', de: mais(hoje, -6), ate: hoje },
+      { chave: '30dias', rotulo: 'Últimos 30 dias', de: mais(hoje, -29), ate: hoje },
+      { chave: 'trimestre', rotulo: 'Trimestre atual', de: inicioTrimestre, ate: hoje },
+      { chave: 'ano_atual', rotulo: 'Ano atual', de: ano + '-01-01', ate: hoje },
+      { chave: '2025', rotulo: '2025 inteiro', de: '2025-01-01', ate: '2025-12-31' },
+    ];
+  }
+  /* Nome do atalho que bate exatamente com [de, ate], ou 'Personalizado'. */
+  function rotuloPeriodo(de, ate, hoje) {
+    const achou = atalhosPeriodo(hoje).find((a) => a.de === de && a.ate === ate);
+    return achou ? achou.rotulo : 'Personalizado';
+  }
+
+  /* Clique num dia do calendário "De/Até" do seletor de período: o 1º clique começa a seleção (zera o
+     fim); o 2º fecha o intervalo, trocando a ordem se o 2º dia vier antes do 1º; um 3º clique (com os
+     dois já escolhidos) começa de novo a partir dele. */
+  function clicarDataRange(deAtual, ateAtual, iso) {
+    if (!deAtual || ateAtual) return [iso, ''];
+    return iso < deAtual ? [iso, deAtual] : [deAtual, iso];
+  }
+
+  const api = {
+    filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, soma,
+    periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking,
+    compras, contarVendas, csv, aplicarPendente, diasEntre, limitarData, diasUteisPeriodo, mesesCompletosPeriodo,
+    mesesTocadosPeriodo, periodoAnterior, ritmoMeta, acumuladoPeriodo, agruparGranularidade, agruparSerie,
+    atalhosPeriodo, rotuloPeriodo, clicarDataRange,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmMetasCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

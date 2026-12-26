@@ -89,39 +89,54 @@ function CMDica({ dica }) {
   );
 }
 
-/* Acumulado do mês: passar o mouse mostra o dia; clicar filtra a tela por ele. */
-function CMCurva({ serie, meta, dias, mesAno, diaSel, onDia }) {
+/* Acumulado do período (issue #1550: generalizado de "mês" para qualquer [de, ate] escolhido no
+   seletor de calendário — `pontos` vem de `CrmMetasCalc.agruparSerie`, 1 ponto por dia/semana/mês
+   conforme `granularidade`). Passar o mouse mostra o ponto; clicar só filtra a tela quando a
+   granularidade é diária (período curto) — num range agrupado por semana/mês não há como filtrar
+   "o dia", por isso `onDia` some e o cursor deixa de ser crosshair. */
+function CMCurva({ pontos, granularidade, diaSel, onDia }) {
   const [sobre, setSobre] = React.useState(null);
   const [dica, setDica] = React.useState(null);
   const W = 760, H = 260, L = 56, B = 24;
-  const topo = Math.max(1, meta, ...serie.map((p) => p.total)) * 1.08;
-  const x = (dia) => L + (dia * (W - L - 12)) / dias;
+  const n = pontos.length || 1;
+  const temRitmo = pontos.some((p) => p.esperado > 0);
+  const topo = Math.max(1, ...pontos.map((p) => Math.max(p.total, p.esperado))) * 1.08;
+  const x = (i) => L + (i * (W - L - 12)) / n;
   const y = (v) => H - B - (v / topo) * (H - B - 14);
-  const pontos = [{ dia: 0, total: 0 }].concat(serie);
+  const todos = [{ x: 0, total: 0, esperado: 0 }].concat(pontos);
   /* Controle horizontal: a curva é suave sem passar do valor real. */
-  const caminho = pontos.map((p, i) => {
-    if (!i) return `M${x(p.dia)},${y(p.total)}`;
-    const a = pontos[i - 1], meio = (x(a.dia) + x(p.dia)) / 2;
-    return `C${meio},${y(a.total)} ${meio},${y(p.total)} ${x(p.dia)},${y(p.total)}`;
+  const caminho = todos.map((p, i) => {
+    if (!i) return `M${x(p.x)},${y(p.total)}`;
+    const a = todos[i - 1], meio = (x(a.x) + x(p.x)) / 2;
+    return `C${meio},${y(a.total)} ${meio},${y(p.total)} ${x(p.x)},${y(p.total)}`;
   }).join('');
-  const fim = serie[serie.length - 1];
-  const doDia = (e) => {
+  const caminhoRitmo = temRitmo ? todos.map((p, i) => (i ? 'L' : 'M') + x(p.x) + ',' + y(p.esperado)).join('') : '';
+  const fim = pontos[pontos.length - 1] || { x: 0, total: 0 };
+  const clicavel = granularidade === 'dia' && typeof onDia === 'function';
+  const doPonto = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const d = Math.round((((e.clientX - r.left) * W) / r.width - L) / ((W - L - 12) / dias));
-    return serie[Math.max(1, Math.min(serie.length, d)) - 1];
+    const i = Math.round((((e.clientX - r.left) * W) / r.width - L) / ((W - L - 12) / n));
+    return pontos[Math.max(1, Math.min(n, i)) - 1];
   };
   const mover = (e) => {
-    const p = doDia(e);
-    const antes = p.dia > 1 ? serie[p.dia - 2].total : 0;
+    const p = doPonto(e);
+    if (!p) return;
+    const idx = pontos.indexOf(p);
+    const antes = idx > 0 ? pontos[idx - 1].total : 0;
     setSobre(p);
-    setDica({ x: e.clientX, y: e.clientY, linhas: [String(p.dia).padStart(2, '0') + '/' + mesAno, 'No dia: ' + fmtBRL(p.total - antes), 'Acumulado: ' + fmtBRL(p.total)]
-      .concat(meta > 0 ? ['Ritmo da meta: ' + fmtBRL((meta * p.dia) / dias)] : [], ['Clique para ver só este dia']) });
+    setDica({ x: e.clientX, y: e.clientY, linhas: [p.rotulo, 'No período: ' + fmtBRL(p.total - antes), 'Acumulado: ' + fmtBRL(p.total)]
+      .concat(temRitmo ? ['Ritmo da meta: ' + fmtBRL(p.esperado)] : [], clicavel ? ['Clique para ver só este dia'] : []) });
   };
-  const marcado = sobre || (diaSel ? serie[diaSel - 1] : null);
+  const selecionado = diaSel ? pontos.find((p) => p.diario && p.iso === diaSel) : null;
+  const marcado = sobre || selecionado;
+  /* Com muitos pontos (range longo), só rotula uma amostra no eixo X pra não empilhar texto. */
+  const passo = Math.max(1, Math.ceil(n / 10));
+  const fonte = granularidade === 'semana' ? 10 : 11;
   return (
     <React.Fragment>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Vendido acumulado no mês" style={{ cursor: 'crosshair' }}
-        onMouseMove={mover} onMouseLeave={() => { setSobre(null); setDica(null); }} onClick={(e) => onDia(doDia(e).dia)}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Vendido acumulado no período" style={{ cursor: clicavel ? 'crosshair' : 'default' }}
+        onMouseMove={mover} onMouseLeave={() => { setSobre(null); setDica(null); }}
+        onClick={clicavel ? (e) => { const p = doPonto(e); if (p) onDia(p.iso); } : undefined}>
         <defs><linearGradient id="cm-grad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={CM_AMARELO} stopOpacity=".55"/><stop offset="1" stopColor={CM_AMARELO} stopOpacity="0"/></linearGradient></defs>
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
@@ -129,18 +144,20 @@ function CMCurva({ serie, meta, dias, mesAno, diaSel, onDia }) {
             <text x="0" y={y(topo * f) + 4} fontSize="11" fill="var(--fg3)">{Math.round((topo * f) / 1000).toLocaleString('pt-BR')} mil</text>
           </g>
         ))}
-        <path key={'a' + caminho} className="cm-area" d={`${caminho}L${x(fim.dia)},${y(0)}L${x(0)},${y(0)}Z`} fill="url(#cm-grad)"/>
+        <path key={'a' + caminho} className="cm-area" d={`${caminho}L${x(fim.x)},${y(0)}L${x(0)},${y(0)}Z`} fill="url(#cm-grad)"/>
+        {temRitmo ? <path key={'r' + caminhoRitmo} d={caminhoRitmo} fill="none" stroke="var(--fg1)" strokeWidth="1.5" strokeDasharray="6 5"/> : null}
         <path key={'l' + caminho} className="cm-traco" pathLength="1" d={caminho} fill="none" stroke={CM_AMARELO} strokeWidth="3.5"/>
-        {meta > 0 ? <line x1={x(0)} y1={y(0)} x2={x(dias)} y2={y(meta)} stroke="var(--fg1)" strokeWidth="1.5" strokeDasharray="6 5"/> : null}
         {marcado ? (
           <g>
-            <line x1={x(marcado.dia)} x2={x(marcado.dia)} y1={14} y2={y(0)} stroke="var(--fg2)" strokeDasharray="3 3"/>
-            <circle cx={x(marcado.dia)} cy={y(marcado.total)} r="7" fill={CM_AMARELO} stroke="var(--fg1)" strokeWidth="2.5"/>
+            <line x1={x(marcado.x)} x2={x(marcado.x)} y1={14} y2={y(0)} stroke="var(--fg2)" strokeDasharray="3 3"/>
+            <circle cx={x(marcado.x)} cy={y(marcado.total)} r="7" fill={CM_AMARELO} stroke="var(--fg1)" strokeWidth="2.5"/>
           </g>
-        ) : <circle cx={x(fim.dia)} cy={y(fim.total)} r="5" fill="var(--fg1)"/>}
-        {[1, 5, 10, 15, 20, 25, dias].map((n) => <text key={n} x={x(n) - 5} y={H - 6} fontSize="11" fill="var(--fg3)">{n}</text>)}
+        ) : <circle cx={x(fim.x)} cy={y(fim.total)} r="5" fill="var(--fg1)"/>}
+        {pontos.filter((p, i) => i % passo === 0 || i === n - 1).map((p) => (
+          <text key={p.x} x={x(p.x) - p.rotulo.length * 2.6} y={H - 6} fontSize={fonte} fill="var(--fg3)">{p.rotulo}</text>
+        ))}
       </svg>
-      <div style={{ fontSize: 12, color: 'var(--fg2)' }}>Amarelo: vendido acumulado{meta > 0 ? ' · tracejado: ritmo da meta' : ''}</div>
+      <div style={{ fontSize: 12, color: 'var(--fg2)' }}>Amarelo: vendido acumulado{temRitmo ? ' · tracejado: ritmo da meta (dias úteis)' : ''}</div>
       <CMDica dica={dica}/>
     </React.Fragment>
   );

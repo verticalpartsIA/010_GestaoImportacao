@@ -45,7 +45,7 @@ function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
               <th>{escolha('vendedor', opcoes(linhas.map((l) => l.vendedor)))}</th>
               <th>{escolha('familia', window.CrmMetasCalc.GRUPOS)}</th>
               <th>{texto('valorMinimo', 'a partir de')}</th>
-              {comRecebimento ? <th>{escolha('recebimento', ['Recebido', 'Parcial', 'Atrasado', 'A receber', 'Sem título'])}</th> : null}
+              {comRecebimento ? <th>{escolha('recebimento', ['Recebido', 'Incompleto', 'Parcial', 'Atrasado', 'A receber', 'Sem título'])}</th> : null}
               {onPendente ? <th></th> : null}
             </tr>
           </thead>

@@ -38,3 +38,59 @@
   .cm-degrau, .cm-traco, .cm-area, .cm-entra { animation: none; stroke-dashoffset: 0; }
   .cm-barra > div, .cm-rosca, .cm-rosca circle.cm-arco, .cm-uf, .cm-rosto, .cm-linha { transition: none; }
 }
+
+/* Seletor de período "De/Até" (issue #1550) — pílula + popover com calendário e atalhos. */
+.cm-periodo-pill {
+  display: inline-flex; align-items: center; gap: 8px; border: 1px solid #111; background: #111; color: #fff;
+  padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 999px; line-height: 1;
+  transition: background .15s, transform .15s;
+}
+.cm-periodo-pill:hover, .cm-periodo-pill[aria-expanded="true"] { background: #000; transform: translateY(-1px); }
+.cm-periodo-pill b { font-weight: 700; }
+.cm-periodo-pill__rotulo { color: var(--vp-yellow); font-weight: 700; white-space: nowrap; }
+.cm-periodo-pop {
+  position: fixed; z-index: 120; display: flex; background: var(--bg1, #fff); color: var(--fg1);
+  border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(0,0,0,.22); min-width: 580px; max-width: 92vw;
+  animation: cm-pop-entra .18s cubic-bezier(.2,.9,.3,1.1) both;
+}
+@keyframes cm-pop-entra { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+.cm-periodo-pop__atalhos {
+  display: flex; flex-direction: column; gap: 2px; padding: 12px; min-width: 164px; border-right: 1px solid var(--border);
+  background: var(--surface-2, #fafafa);
+}
+.cm-periodo-pop__atalhos button {
+  text-align: left; border: 0; background: none; color: inherit; padding: 8px 10px; font-size: 13px; cursor: pointer;
+  border-radius: 4px; transition: background .12s;
+}
+.cm-periodo-pop__atalhos button:hover { background: rgba(245,196,0,.18); }
+.cm-periodo-pop__atalhos button.is-active { background: #111; color: var(--vp-yellow); font-weight: 700; }
+.cm-periodo-pop__cal { padding: 14px 16px; flex: 1; min-width: 340px; }
+.cm-periodo-nav {
+  border: 1px solid var(--border); background: none; color: inherit; width: 26px; height: 26px; line-height: 1;
+  cursor: pointer; font-size: 15px; border-radius: 4px;
+}
+.cm-periodo-nav:hover:not(:disabled) { background: rgba(245,196,0,.18); }
+.cm-periodo-nav:disabled { opacity: .3; cursor: not-allowed; }
+.cm-periodo-grade__semana { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 4px; }
+.cm-periodo-grade__semana span { text-align: center; font-size: 11px; font-weight: 700; color: var(--fg3); text-transform: uppercase; }
+.cm-periodo-grade__dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cm-periodo-dia {
+  aspect-ratio: 1; border: 0; background: none; color: inherit; font-size: 12.5px; cursor: pointer; border-radius: 50%;
+  transition: background .12s, color .12s;
+}
+.cm-periodo-dia:hover:not(:disabled) { background: rgba(245,196,0,.3); }
+.cm-periodo-dia.is-fora { color: var(--fg3); opacity: .35; cursor: not-allowed; }
+.cm-periodo-dia.is-meio { background: rgba(245,196,0,.22); border-radius: 0; }
+.cm-periodo-dia.is-ponta { background: var(--vp-yellow); color: #111; font-weight: 800; border-radius: 50%; }
+.cm-periodo-dia.is-hoje:not(.is-ponta) { box-shadow: inset 0 0 0 1.5px #111; }
+.cm-periodo-campo { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--fg3); flex: 1; }
+.cm-periodo-campo input { padding: 5px 6px; border: 1px solid var(--border); background: var(--bg1, #fff); color: var(--fg1); font-size: 13px; }
+.cm-periodo-voltar { border: 0; background: none; color: var(--fg3); font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
+.cm-periodo-aviso { background: rgba(245,196,0,.14); padding: 8px 12px; font-size: 12px; color: var(--fg2); margin-bottom: 12px; }
+@media (max-width: 640px) {
+  .cm-periodo-pop { flex-direction: column; min-width: 0; width: calc(100vw - 24px); }
+  .cm-periodo-pop__atalhos { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-periodo-pop { animation: none; }
+}

@@ -27,6 +27,7 @@ const TELAS = {
   'geral/prazos-e-pendencias': ['src/gatilhos-engine.js'],
   'geral/inbox': ['src/logistica.jsx', 'src/inbox-gmail.jsx', 'src/inbox-triagem.jsx', 'src/inbox-organizar.jsx', 'src/inbox-conversas.jsx', 'src/inbox-decisao.jsx', 'src/inbox-preco.jsx', 'src/inbox-historico.jsx'],
   'crm/leads': ['src/comercial.jsx', 'src/leads-tooltips.js'],
+  'crm/metas': ['src/crm-metas.jsx', 'src/crm-metas-calc.js', 'src/crm-metas-store.js', 'src/crm-metas-tabela.jsx', 'src/crm-metas-graficos.jsx'],
   geral: [],   // visão do módulo: depende dos tutoriais de cada tela
   // CRM
   'crm/canais': ['src/crm.jsx'],

@@ -27,35 +27,52 @@
     return antiga.data ? 'gestao' : null;
   }
 
-  /* Vendas do mês anterior e do atual, com itens, cadastros e metas do mês.
+  /* Vendas de [de, ate] (mais o período comparativo anterior), com itens, cadastros e metas dos meses
+     tocados pelo range (issue #1550, Fase 5 — calendário "De/Até" substitui o mês anterior+atual fixo).
      Clientes e produtos: só os referenciados pelas vendas/itens deste recorte (não a tabela inteira, que
      tem anos de histórico) — vendedores continuam completos, pois o modal Metas (issue #1539) lista todos
      os vendedores cadastrados no Omie, mesmo os sem venda no período. */
-  async function carregar(hoje) {
+  async function carregar(de, ate, hoje) {
+    const C = window.CrmMetasCalc;
     const c = sb();
-    const inicio = window.CrmMetasCalc.mesAnterior(hoje)[0];
-    const ano = Number(hoje.slice(0, 4)), mes = Number(hoje.slice(5, 7));
-    const vendas = await todas(() => c.from('crm_vendas').select('*').gte('data_venda', inicio).order('codigo_pedido'));
+    const [compIni] = C.periodoAnterior(de, ate);
+    const inicio = compIni < de ? compIni : de;
+    const meses = C.mesesTocadosPeriodo(de, ate);
+    const vendas = await todas(() => c.from('crm_vendas').select('*').gte('data_venda', inicio).lte('data_venda', ate).order('codigo_pedido'));
     const itens = await emLotes(vendas.map((v) => v.codigo_pedido), (ids) =>
       todas(() => c.from('crm_venda_itens').select('*').in('codigo_pedido', ids).order('codigo_pedido').order('seq')));
     const idsClientes = [...new Set(vendas.map((v) => v.codigo_cliente).filter((x) => x != null))];
     const idsProdutos = [...new Set(itens.map((i) => i.codigo_produto).filter((x) => x != null))];
+    /* Metas dos meses tocados por [de, ate] (podem ser vários, p.ex. "2025 inteiro" ou "Ano atual") —
+       filtro por pares (ano, mes) exatos, nunca por "ano IN (...) e mes IN (...)" solto (misturaria
+       pares que não existem de verdade quando o range cruza o fim de um ano). */
+    const filtroMetas = meses.map((m) => `and(ano.eq.${m.ano},mes.eq.${m.mes})`).join(',');
     const [clientes, produtos, vendedores, metas, colaboradores, sync] = await Promise.all([
       emLotes(idsClientes, (ids) => todas(() => c.from('crm_clientes').select('*').in('codigo', ids).order('codigo'))),
       emLotes(idsProdutos, (ids) => todas(() => c.from('crm_produtos').select('*').in('codigo_produto', ids).order('codigo_produto'))),
       todas(() => c.from('crm_vendedores').select('*').order('codigo')),
-      todas(() => c.from('crm_metas').select('tipo,chave,valor').eq('ano', ano).eq('mes', mes).order('tipo').order('chave')),
+      todas(() => c.from('crm_metas').select('ano,mes,tipo,chave,valor').or(filtroMetas).order('ano').order('mes').order('tipo').order('chave')),
       todas(() => c.from('colaboradores_vpsistema').select('nome,email,avatar_url').order('nome')),
       todas(() => c.from('crm_sync').select('atualizado_em').order('id')),
     ]);
-    /* Contas a receber: se a tabela ainda não existe no banco, a tela segue sem a coluna. */
+    /* Contas a receber: se a tabela ainda não existe no banco, a tela segue sem a coluna.
+       `parcela` (ex. "001/003") entra pra pegar recebimento incompleto (issue #1550): a sincronização só
+       tem histórico desde 01/11/2026, então uma proposta antiga pode ter menos títulos no hub do que o
+       total da numeração — sem essa coluna, todos os títulos PRESENTES pagos pareceria "Recebido". */
     let recebimentos = null;
     try {
       recebimentos = await emLotes([...new Set(vendas.map((v) => v.numero_pedido))], (ids) =>
-        todas(() => c.from('crm_recebimentos').select('numero_pedido,situacao,valor,vencimento').in('numero_pedido', ids).order('codigo_titulo')));
+        todas(() => c.from('crm_recebimentos').select('numero_pedido,parcela,situacao,valor,vencimento').in('numero_pedido', ids).order('codigo_titulo')));
     } catch (e) { console.warn('[crm-metas] recebimentos indisponíveis:', e.message); }
     const limpar = (l) => l.map((x) => ({ ...x, nome: window.CrmMetasCalc.nomeLimpo(x.nome) }));
     return { recebimentos, vendas, itens, clientes: limpar(clientes), produtos, vendedores: limpar(vendedores), metas, colaboradores, atualizadoEm: sync[0] ? sync[0].atualizado_em : null };
+  }
+
+  /* Metas de UM mês específico, sob demanda — usado pelo modal Metas (issue #1550) pra cadastrar/consultar
+     qualquer competência, mesmo fora do range de `carregar()` (que só traz os meses tocados pelo período
+     escolhido na tela). */
+  async function buscarMetasDoMes(ano, mes) {
+    return todas(() => sb().from('crm_metas').select('ano,mes,tipo,chave,valor').eq('ano', ano).eq('mes', mes).order('tipo').order('chave'));
   }
 
   async function salvarMetas(ano, mes, linhas) {
@@ -117,5 +134,5 @@
     return { vendas, incompleto: !!pagina };
   }
 
-  window.CrmMetasStore = { acesso, carregar, salvarMetas, marcarPendente, sincronizar };
+  window.CrmMetasStore = { acesso, carregar, buscarMetasDoMes, salvarMetas, marcarPendente, sincronizar };
 })();
