@@ -62,3 +62,32 @@ for (const [nome, caminho, pronto] of [['Contratos & Minutas', '/juridico/juridi
     expect(rotulos.join(' | ')).not.toMatch(PROIBIDO);
   });
 }
+
+test('aplica várias opções e o botão juntos', async ({ page }) => {
+  const c = await abrir(page, '/juridico/contrato-venda-equipamentos/novo', '.ci-stepbar-item');
+  await page.locator('.ci-stepbar-item').nth(4).click();
+  const campos = await c.pedir('o que você vê?');
+  const opcoes = campos.filter((f) => f.label.startsWith('Opção')).slice(0, 2);
+  expect(opcoes.length).toBe(2);
+  const antes = await page.locator('.cv-check-row.on').count();
+  await c.pedir('marque as duas', () => opcoes.map((o) => ({ idx: o.idx, value: true })));
+  await expect.poll(() => page.locator('.cv-check-row.on').count()).not.toBe(antes);
+});
+
+test('se a pessoa muda de passo antes do Aplicar, o "Avançar" não vira "Gerar e enviar"', async ({ page }) => {
+  const c = await abrir(page, '/juridico/contrato-instalador/novo', '.ci-stepbar-item');
+  const passos = page.locator('.ci-stepbar-item');
+  await passos.nth(4).click();
+  const campos = await c.pedir('o que você vê?');
+  const avancar = campos.find((f) => f.label.includes('Avançar')).idx;
+  await page.route('**/copiloto.vpsistema.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ reply: 'ok', fills: [{ idx: avancar, value: true }] }) }));
+  await page.locator('.vpc-input').fill('avance');
+  await page.locator('.vpc-send').click();
+  await expect(page.locator('.vpc-confirm')).toBeVisible();
+  await passos.nth(5).click();
+  await page.locator('.vpc-confirm').getByRole('button', { name: 'Aplicar' }).click();
+  await expect(page.locator('.vpc-confirm')).toHaveCount(0);
+  await expect(passos.nth(5)).toHaveClass(/is-active/);
+  await expect(page.locator('.ci-field-err')).toHaveCount(0);
+});

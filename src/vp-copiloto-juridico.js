@@ -12,6 +12,8 @@
 
   const ehTelaJuridica = (caminho) => TELAS.test(String(caminho || ''));
 
+  const ehEscolha = (classes) => String(classes || '').split(/\s+/).some((c) => ESCOLHAS.includes(c));
+
   /* devolve o rótulo que vai para o Copiloto, ou null se ele não pode clicar */
   function rotuloDoControle({ texto, classes, formularioAberto }) {
     const t = String(texto || '').replace(/\s+/g, ' ').trim();
@@ -29,7 +31,7 @@
   /* contrato inteiro na análise de erros: o texto de um contrato passa de 12 mil caracteres */
   const limiteDoDocumento = (caminho) => (ehTelaJuridica(caminho) ? 40000 : 12000);
 
-  const api = { ehTelaJuridica, rotuloDoControle, limiteDoDocumento };
+  const api = { ehEscolha, ehTelaJuridica, rotuloDoControle, limiteDoDocumento };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VpcJuridico = api;
 })(typeof window !== 'undefined' ? window : globalThis);
