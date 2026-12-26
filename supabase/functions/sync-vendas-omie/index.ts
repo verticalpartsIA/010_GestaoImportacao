@@ -159,6 +159,19 @@ Deno.serve(async (req) => {
           falhasNumero = 0;
         } catch (e) { falhasNumero++; erros.push(`pedido ${n}: ${(e as Error).message}`); }
       }
+      // Dedupe por codigo_pedido ANTES de montar qualquer upsert desta página — achado real (26/12/2026,
+      // issue #1559, carga retroativa de 60 dias): com uma janela de `filtrar_por_data_de` bem mais larga
+      // que o cron normal (3 dias), o próprio `ListarPedidos` do Omie devolveu o mesmo `codigo_pedido` duas
+      // vezes na mesma página, e um upsert em lote com a chave repetida no payload dá erro do Postgres
+      // ("ON CONFLICT DO UPDATE command cannot affect row a second time") — igual ao já corrigido em
+      // sync-importacao-varejo-fornecedor/index.ts. Mantém só a última ocorrência (mesmo codigo_pedido =
+      // mesmo pedido; não há "mais recente" real para decidir entre as duas, qualquer uma serve).
+      {
+        const porCodigo = new Map<number, any>();
+        for (const p of pedidos) porCodigo.set(Number(p.cabecalho?.codigo_pedido), p);
+        pedidos.length = 0;
+        pedidos.push(...porCodigo.values());
+      }
       const numeros = [...new Set(pedidos.map((p) => String(p.cabecalho?.numero_pedido || "").replace(/\D/g, "")).filter(Boolean))];
       const gravadas: any[] = numeros.length
         ? await pgTodas<any>(`crm_vendas?select=codigo_pedido,numero_pedido,cancelado,data_venda,data_origem&numero_pedido=in.(${numeros.join(",")})&order=codigo_pedido`)
