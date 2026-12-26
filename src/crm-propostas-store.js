@@ -34,7 +34,7 @@
         .or(`and(data_emissao.gte.${de},data_emissao.lte.${ate}),and(convertida.eq.false,cancelado.eq.false)`)
         .order('data_emissao')),
       todas(() => c.from('propostas')
-        .select('id,numero_documento,vendedor_id,titulo,status,valor_total,numero_cotacao,criado_em,enviada_em')
+        .select('id,numero_documento,vendedor_id,titulo,status,valor_total,numero_cotacao,criado_em,enviada_em,cliente_id,cliente:data_json->cliente')
         .neq('status', 'rascunho')
         .or(`and(enviada_em.gte.${de},enviada_em.lte.${fimDoDia(ate)}),status.in.(enviada,visualizada,revisao_solicitada)`)
         .order('criado_em')),
@@ -46,8 +46,9 @@
     const idsClientes = semRepetir(omie.map((o) => o.codigo_cliente));
     const idsCotacoesHub = semRepetir(hub.map((p) => p.numero_cotacao));
     const idsVendedoresHub = semRepetir(hub.map((p) => p.vendedor_id));
+    const idsClientesHub = semRepetir(hub.map((p) => p.cliente_id));
 
-    const [clientes, vendedoresOmie, formularios, perfisHub, colaboradores] = await Promise.all([
+    const [clientes, vendedoresOmie, formularios, perfisHub, colaboradores, clientesHub] = await Promise.all([
       emLotes(idsClientes, (ids) => todas(() => c.from('crm_clientes').select('*').in('codigo', ids))),
       todas(() => c.from('crm_vendedores').select('*').order('codigo')),
       emLotes(idsCotacoesHub, (ids) => todas(() => c.from('formularios_elevador').select('id,numero_cotacao,created_at,lead_id').in('numero_cotacao', ids))),
@@ -55,13 +56,18 @@
       /* Foto do vendedor (mesma fonte de /crm/crm-metas — crm-metas-store.js): casa por e-mail, com
          fallback por nome, nunca pelo código/id interno (Omie e Hub não têm o mesmo identificador). */
       todas(() => c.from('colaboradores_vpsistema').select('nome,email,avatar_url').order('nome')),
+      /* Nome real do cliente do Hub (issue #1559): fallback só quando `data_json.cliente.nome` da
+         proposta vem vazio — a maioria das propostas reais já traz o nome ali (ver CrmPropostasCalc.
+         clienteNomeHub); `clientes` (tabela de Cadastros Mestres, não confundir com `crm_clientes` do
+         Omie acima) só entra quando falta os dois. */
+      emLotes(idsClientesHub, (ids) => todas(() => c.from('clientes').select('id,razao_social').in('id', ids))),
     ]);
 
     const idsLeads = semRepetir(formularios.map((f) => f.lead_id));
     const leads = await emLotes(idsLeads, (ids) => todas(() => c.from('leads').select('id,date,created_at').in('id', ids)));
 
     return {
-      omie, hub, tratativas, clientes, formularios, leads,
+      omie, hub, tratativas, clientes, clientesHub, formularios, leads,
       vendedores: { omie: vendedoresOmie, hub: perfisHub },
       colaboradores,
       config: configRow.data || null,

@@ -245,17 +245,32 @@ function CRMPropostasPanel({ modo }) {
   const { dados } = estado;
   const config = dados.config || { sla_followup_dias_uteis: 3, sla_emissao_dias_uteis: 2 };
   const propostas = C.normalizarPropostas({ ...dados, config, hoje });
-  const resumo = C.resumoConversao(propostas);
   const gestao = modo === 'gestao';
   /* `?vendedor=` só vale em modo gestão (cross-filter do Ranking) — em modo vendedor o banco já
      devolve só as propostas da própria pessoa (RLS, Fase 6A), sem Ranking para clicar. */
   const vendedorAtivo = gestao ? fVend : '';
-  const vendedorNome = vendedorAtivo ? (resumo.ranking.find((r) => r.chave === vendedorAtivo)?.nome || propostas.find((p) => p.vendedorChave === vendedorAtivo)?.vendedorNome) : null;
 
   /* Foto do vendedor — regra pura em C.fotoDoVendedor (mesma de /crm/crm-metas). */
   const fotoDe = (chave, nome) => C.fotoDoVendedor(chave, nome, dados.colaboradores);
 
-  const base = C.filtrarPropostas(propostas, { origem, vendedorChave: vendedorAtivo });
+  /* issue #1559 (Fase 6B.2) — achado real: Hero, 4 KPIs, Ranking e Motivos de Perda ignoravam
+     `?origem=`/`?vendedor=` (só a tabela mudava) e nenhuma métrica respeitava [de, ate] de verdade
+     (`crm-propostas-store.js` busca também propostas abertas fora do período de propósito, pra não
+     esconder follow-up — ver comentário lá —, mas isso inflava os números com ~300 propostas legadas
+     de meses passados). Agora todo recorte passa por `C.filtrarPropostas({ de, ate, ... })`, igual
+     ao padrão de cross-filter de `/crm/crm-metas` (`cortar('vend')` + `noPeriodo`): `baseOrigem`
+     (período + origem, SEM vendedor) alimenta só o Ranking — pra continuar clicável mesmo com um
+     vendedor já selecionado; `base` (período + origem + vendedor) alimenta Hero, KPIs, Motivos de
+     Perda/Estágios e a tabela. */
+  const baseOrigem = C.filtrarPropostas(propostas, { de, ate, origem });
+  const base = vendedorAtivo ? C.filtrarPropostas(baseOrigem, { vendedorChave: vendedorAtivo }) : baseOrigem;
+  const resumo = C.resumoConversao(base);
+  const ranking = C.resumoConversao(baseOrigem).ranking;
+  /* Nome do vendedor filtrado: cai pro `propostas` SEM nenhum recorte quando o período/origem
+     escolhidos não têm nenhuma proposta dele (ex.: trocou de período depois de já ter clicado no
+     Ranking) — é só rótulo, não deve ficar em branco por causa do filtro que já zera os números certos. */
+  const vendedorNome = vendedorAtivo ? (ranking.find((r) => r.chave === vendedorAtivo)?.nome || propostas.find((p) => p.vendedorChave === vendedorAtivo)?.vendedorNome) : null;
+
   const contagemPill = Object.fromEntries(CP_PILLS.map(([k]) => [k, C.filtrarPropostas(base, { pill: k }).length]));
   const visiveis = C.filtrarPropostas(base, { busca, pill });
   refVisiveis.current = visiveis;
@@ -315,7 +330,8 @@ function CRMPropostasPanel({ modo }) {
 
       <div className="grid-4" style={{ marginBottom: 16 }}>
         <CPKpi rotulo="Propostas emitidas" valor={resumo.emitidas} formato={(v) => Math.round(v)}
-          texto={propostas.filter((p) => p.origem === 'omie').length + ' Omie · ' + propostas.filter((p) => p.origem === 'hub').length + ' Hub'}/>
+          texto={origem === 'hub' ? 'somente Hub' : origem === 'omie' ? 'somente Omie'
+            : base.filter((p) => p.origem === 'omie').length + ' Omie · ' + base.filter((p) => p.origem === 'hub').length + ' Hub'}/>
         <CPKpi rotulo="Taxa de conversão" valor={resumo.taxaConversaoDecididas * 100} formato={(v) => Math.round(v) + '%'}
           texto={Math.round(resumo.taxaConversaoEmitidas * 100) + '% sobre as emitidas'}/>
         <CPKpi rotulo="SLA de follow-up" valor={resumo.slaFollowupMedioDiasUteis} formato={(v) => v.toFixed(1).replace('.', ',') + ' dias'}
@@ -328,7 +344,7 @@ function CRMPropostasPanel({ modo }) {
       <div style={{ display: 'grid', gridTemplateColumns: gestao ? 'repeat(auto-fit, minmax(340px, 1fr))' : '1fr', gap: 16, alignItems: 'start', marginBottom: 16 }}>
         {gestao ? (
           <Card title="Ranking de vendedores" sub="clique para filtrar a tela">
-            <CPRankingVendedores ranking={resumo.ranking} vendedorAtivo={vendedorAtivo} fotoDe={fotoDe} onEscolher={(c) => setFVend(fVend === c ? '' : c)}/>
+            <CPRankingVendedores ranking={ranking} vendedorAtivo={vendedorAtivo} fotoDe={fotoDe} onEscolher={(c) => setFVend(fVend === c ? '' : c)}/>
           </Card>
         ) : null}
         <Card title="Motivos de Perda & Estágios em Aberto">
