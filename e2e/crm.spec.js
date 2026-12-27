@@ -274,7 +274,7 @@ test.describe('CRM', () => {
     await preparar(page, st);
     await page.goto('/crm/crm-automacao');
     await page.waitForSelector('[data-testid="mp-restrito"]', { timeout: 60_000 });
-    await expect(page.locator('nav >> text=Metas')).toHaveCount(0);
+    await expect(page.locator('.sidebar').getByText('Metas', { exact: true })).toHaveCount(0);
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
@@ -303,7 +303,9 @@ test.describe('CRM', () => {
     await page.goto('/crm/crm-metas');
     await page.waitForSelector('[data-testid="cm-forecast"]', { timeout: 60_000 });
     await expect(page.locator('[data-testid="cm-forecast"]')).toContainText('Vendedor Teste');
-    await expect(page.locator('button:has-text("Metas")')).toHaveCount(0);
+    /* O botão "Metas" saiu do cabeçalho de Vendas; o item "Metas" do menu lateral continua (gestão). */
+    await expect(page.locator('main.main button:has-text("Metas")')).toHaveCount(0);
+    await expect(page.locator('.sidebar').getByText('Metas', { exact: true })).toHaveCount(1);
     expect(erros, erros.join('\n')).toEqual([]);
   });
 });
