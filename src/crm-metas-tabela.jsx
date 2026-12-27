@@ -1,6 +1,7 @@
 /* CRM › Vendas e Metas — lista das vendas com filtro e ordenação por coluna (usada por crm-metas.jsx).
-   `linhas`: { id, iso, data, proposta, cliente, vendedor, familia, valor, recebimento, tom, pendente, fora, rosto }.
-   `fora`: selo do pedido que aparece mas não conta como venda (entrega ou repetição de outra). */
+   `linhas`: { id, iso, data, proposta, cliente, vendedor, familia, valor, recebimento, tom, pendente, fora, pagamento, rosto }.
+   `fora`: selo do pedido que aparece mas não conta como venda (entrega ou repetição de outra).
+   `pagamento`: selo da venda que conta e foi paga em permuta, ou sem cobrança no Omie. */
 function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
   const ord = window.useOrdenacao();
   const [f, setF] = React.useState({});
@@ -56,7 +57,7 @@ function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
               <tr key={l.id} style={l.pendente || l.fora ? { opacity: 0.55 } : null}>
                 <td className="mono">{l.data}</td>
                 <td className="mono">{l.proposta}{parciais.has(l.proposta) ? <span style={{ marginLeft: 6, fontSize: 10, color: 'var(--fg3)' }} title="Proposta com mais de um envio (entrega parcial) no período">· parcial</span> : null}</td>
-                <td>{l.cliente || '—'}{l.pendente ? <div><Badge variant="warning">Pendente · fora da conta</Badge></div> : null}{l.fora ? <div><Badge variant="neutral">{l.fora}</Badge></div> : null}</td>
+                <td>{l.cliente || '—'}{l.pendente ? <div><Badge variant="warning">Pendente · fora da conta</Badge></div> : null}{l.fora ? <div><Badge variant="neutral">{l.fora}</Badge></div> : null}{l.pagamento ? <div><Badge variant="info">{l.pagamento}</Badge></div> : null}</td>
                 <td><span className="row gap-2" style={{ alignItems: 'center' }}>{l.rosto}{l.vendedor}</span></td>
                 <td>{l.familia}</td>
                 <td style={{ textAlign: 'right' }}><b>{fmtBRL(l.valor, { decimals: 2 })}</b></td>

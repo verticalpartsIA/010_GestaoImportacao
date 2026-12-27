@@ -58,6 +58,32 @@
   /* Selo da lista para o registro que aparece mas não soma. */
   const seloFora = (v) => (!v.fora_motivo ? ''
     : (v.fora_motivo === 'entrega' ? 'Entrega' : 'Repetida') + (v.numero_origem ? ' da ' + v.numero_origem : '') + ' · fora da conta');
+  /* Selo da venda que conta, mas não foi cobrada do jeito normal: só o que o próprio pedido diz (regras.mjs). */
+  const seloPagamento = (v) => (v.fora_motivo ? ''
+    : v.pagamento === 'permuta' ? 'Permuta'
+    : v.pagamento === 'parte_permuta' ? 'Permuta em parte'
+    : v.pagamento === 'sem_cobranca' ? 'Sem cobrança no Omie' : '');
+  /* Quanto das vendas foi pago em permuta. Na permuta em parte, o valor escrito é da proposta inteira: conta uma vez
+     por número, até o valor dela nestas vendas. `semValor`: propostas que falam em permuta sem dizer quanto. */
+  function permuta(vendas) {
+    const parte = new Map();
+    let valor = 0;
+    vendas.forEach((v) => {
+      if (v.pagamento === 'permuta') valor += Number(v.valor_total) || 0;
+      if (v.pagamento !== 'parte_permuta') return;
+      const p = parte.get(v.numero_pedido) || { dito: 0, total: 0 };
+      parte.set(v.numero_pedido, { dito: Math.max(p.dito, Number(v.permuta_valor) || 0), total: p.total + (Number(v.valor_total) || 0) });
+    });
+    let semValor = 0;
+    parte.forEach((p) => { if (p.dito) valor += Math.min(p.dito, p.total); else semValor++; });
+    return { valor: Math.round(valor * 100) / 100, semValor };
+  }
+  /* "inclui R$ X em permuta", ou '' quando não há. `brl` formata o valor. */
+  function textoPermuta(vendas, brl) {
+    const p = permuta(vendas);
+    return [p.valor ? 'inclui ' + brl(p.valor) + ' em permuta' : '',
+      p.semValor ? p.semValor + ' venda(s) com permuta sem valor informado' : ''].filter(Boolean).join(' · ');
+  }
   const soma = (l, f) => Math.round(l.reduce((s, x) => s + (Number(f ? f(x) : x.valor_total) || 0), 0) * 100) / 100;
 
   const d = (iso) => new Date(iso + 'T12:00:00Z');
@@ -391,7 +417,7 @@
   }
 
   const api = {
-    filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, seloFora, soma,
+    filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, seloFora, seloPagamento, permuta, textoPermuta, soma,
     periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking,
     compras, contarVendas, csv, aplicarPendente, diasEntre, limitarData, diasUteisPeriodo, mesesCompletosPeriodo,
     mesesTocadosPeriodo, periodoAnterior, ritmoMeta, acumuladoPeriodo, agruparGranularidade, agruparSerie,

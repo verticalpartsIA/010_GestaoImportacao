@@ -226,3 +226,35 @@ test('pagamento que cita o próprio pedido de entrega: a venda é o pagamento, e
   /* Sem sinal de pagamento, substituição ou entrega, citar a entrega continua sem efeito. */
   assert.deepStrictEqual(aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom({ nota: 'Proposta Comercial n° 30100' })), new Map([['30100', [entrega]]])), vendaNova);
 });
+
+/* Venda direta sem cobrança: `cat` = categoria do item no Omie (1.01.90 = equipamento). */
+const semCobrar = ({ cat = '1.01.90', cfop = '6.108', nao = 'S', ...p } = {}) => {
+  const x = pedidoCom({ cfop, semCobranca: nao === 'S', ...p });
+  x.det.forEach((d) => { d.inf_adic = { ...d.inf_adic, nao_gerar_financeiro: nao, codigo_categoria_item: cat }; });
+  return x;
+};
+
+test('venda paga em permuta conta; entrega, troca e reposição sem cobrança continuam fora', async () => {
+  const { vinculoDoPedido, aplicarVinculo } = await carregar();
+  const fora = (p) => aplicarVinculo(vendaNova, vinculoDoPedido(p), new Map()).fora_motivo;
+  assert.strictEqual(fora(semCobrar({ nota: 'VENDA CONFORME CONTRATO DE PERMUTA' })), null);
+  assert.strictEqual(fora(semCobrar({ cat: '1.01.01', nota: 'Pago em permuta' })), null);
+  assert.strictEqual(fora(semCobrar()), null); // equipamento em venda direta, sem dizer o motivo
+  assert.strictEqual(fora(semCobrar({ cat: '1.01.01', cfop: '5.101' })), 'entrega'); // peças trocadas
+  assert.strictEqual(fora(semCobrar({ cat: '1.01.83', cfop: '5.102', nota: 'Proposta Comercial 30100' })), 'entrega'); // reposição
+  assert.strictEqual(fora(semCobrar({ cfop: '6.102', contrato: '30100/2026' })), 'entrega'); // cita a venda que entrega
+  for (const cfop of ['5.116', '6.117', '5.917', '6.922']) assert.strictEqual(fora(semCobrar({ cfop, nota: 'permuta' })), 'entrega', cfop);
+});
+
+test('pagamento: só chama de permuta quando o pedido diz', async () => {
+  const { pagamentoDoPedido } = await carregar();
+  assert.deepStrictEqual(pagamentoDoPedido(semCobrar({ nota: 'Contrato de permuta de 02/02/2020' }), 100), { pagamento: 'permuta', permuta_valor: 100 });
+  assert.deepStrictEqual(pagamentoDoPedido(semCobrar(), 100), { pagamento: 'sem_cobranca', permuta_valor: null });
+  assert.deepStrictEqual(pagamentoDoPedido(semCobrar({ nao: 'N' }), 100), { pagamento: null, permuta_valor: null });
+  const parte = (obs, total) => pagamentoDoPedido(semCobrar({ nao: 'N', obs }), total);
+  assert.deepStrictEqual(parte('Permuta: R$ 1.500,50 - Parcelas: R$ 200,00', 3000), { pagamento: 'parte_permuta', permuta_valor: 1500.5 });
+  assert.deepStrictEqual(parte('Total R$ 3.000,00 | Permuta R$ 700,00 | Aditivo R$ 9,00', 3000), { pagamento: 'parte_permuta', permuta_valor: 700 });
+  assert.deepStrictEqual(parte('Permuta: R$ 3.000,00', 3000), { pagamento: 'permuta', permuta_valor: 3000 });
+  assert.deepStrictEqual(parte('Contrato de permuta de 02/02/2020', 3000), { pagamento: 'parte_permuta', permuta_valor: null });
+  assert.deepStrictEqual(parte('verificar permutação', 3000), { pagamento: null, permuta_valor: null });
+});

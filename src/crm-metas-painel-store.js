@@ -31,7 +31,7 @@
     const ate = ano + '-12-31';
     const [vendas, metas, vendedores, sync] = await Promise.all([
       todas(() => c.from('crm_vendas')
-        .select('codigo_pedido,numero_pedido,etapa,cancelado,devolvido,pendente,data_venda,codigo_cliente,vendedor_codigo,valor_total,fora_motivo')
+        .select('codigo_pedido,numero_pedido,etapa,cancelado,devolvido,pendente,data_venda,codigo_cliente,vendedor_codigo,valor_total,fora_motivo,pagamento,permuta_valor')
         .gte('data_venda', INICIO_HISTORICO).lte('data_venda', ate).order('codigo_pedido')),
       todas(() => c.from('crm_metas').select('ano,mes,tipo,chave,valor').in('ano', [ano - 1, ano]).order('ano').order('mes').order('tipo').order('chave')),
       todas(() => c.from('crm_vendedores').select('*').order('codigo')),

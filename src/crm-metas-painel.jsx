@@ -282,6 +282,9 @@ function CRMMetasPainelPage() {
   const sitVendas = sitMes(mes);
   const projAno = P.projecaoAno(realAno.reduce((s, x) => s + x, 0), ano, hoje);
   const metaAno = meses.reduce((s, m) => s + m.meta, 0);
+  const brl2 = (v) => fmtBRL(v, { decimals: 2 });
+  const permutaMes = C.textoPermuta(vendasMes.filter(P.valida), brl2);
+  const permutaAno = C.textoPermuta(vendas.filter((v) => P.valida(v) && v.data_venda.slice(0, 4) === String(ano)), brl2);
   const agreg = P.agregar(vendasMes, itens || [], (i) => i.grupo);
   const fechado = (m) => !!(fechamento || []).find((f) => f.mes === m);
   const indDe = (m, k) => (indicadores || []).find((x) => x.mes === m && x.indicador === k) || null;
@@ -290,11 +293,12 @@ function CRMMetasPainelPage() {
   const cob = propostas ? P.cobertura(abertasTotal, metaMes, realMes) : null;
   const nomeMes = MP_MESES[mes - 1] + '/' + ano;
   const listaVendas = (lista) => lista.filter(P.valida).sort((a, b) => (a.data_venda < b.data_venda ? -1 : 1))
-    .map((v) => [mpData(v.data_venda), v.numero_pedido || v.codigo_pedido, nomeVend(v.vendedor_codigo == null ? 'sem' : v.vendedor_codigo), fmtBRL(Number(v.valor_total) || 0)]);
+    .map((v) => [mpData(v.data_venda), (v.numero_pedido || v.codigo_pedido) + (C.seloPagamento(v) ? ' · ' + C.seloPagamento(v) : ''), nomeVend(v.vendedor_codigo == null ? 'sem' : v.vendedor_codigo), fmtBRL(Number(v.valor_total) || 0)]);
 
   const abrirVendasMes = () => setGaveta({
     titulo: 'Vendas de ' + nomeMes,
     formula: ['Realizado = soma das vendas válidas do mês = ' + fmtBRL(realMes),
+      permutaMes ? 'Neste total: ' + permutaMes + '.' : '',
       'Alvo = meta da empresa no mês = ' + (metaMes ? fmtBRL(metaMes) : 'sem meta'),
       metaMes ? '% atingido = Realizado ÷ Alvo = ' + mpPct(realMes / metaMes) : '',
       fr.emAndamento && metaMes ? 'Esperado até hoje = Alvo × ' + fr.passados + ' ÷ ' + fr.du + ' dias úteis = ' + fmtBRL(metaMes * fr.frac) : '',
@@ -357,7 +361,7 @@ function CRMMetasPainelPage() {
         <div className="mp-cards">
           <MPCartao rotulo={'Vendas · ' + nomeMes} valor={realMes} un="R$" alvo={metaMes || null} sit={sitVendas}
             pct={P.pctAtingido(realMes, metaMes)} fonte={'Omie · crm_vendas' + (dados.atualizadoEm ? ' · ' + new Date(dados.atualizadoEm).toLocaleDateString('pt-BR') : '')}
-            sub={fr.emAndamento && metaMes ? 'esperado até hoje: ' + fmtBRL(metaMes * fr.frac) : null} onClick={abrirVendasMes}/>
+            sub={[fr.emAndamento && metaMes ? 'esperado até hoje: ' + fmtBRL(metaMes * fr.frac) : '', permutaMes].filter(Boolean).join(' · ') || null} onClick={abrirVendasMes}/>
           {principais.map((ind) => {
             const r = indicadores ? indDe(mes, ind.k) : null;
             const real = r ? r.realizado : null;
@@ -368,7 +372,7 @@ function CRMMetasPainelPage() {
               fonte={r && r.fonte ? 'Lançamento manual · ' + r.fonte + (r.data_dado ? ' · ' + mpData(r.data_dado) : '') : 'Lançamento manual'} onClick={() => abrirIndicador(ind, mes)}/>;
           })}
         </div>
-        <Card title={'Meta × realizado em ' + ano} sub={'meta do ano: ' + (metaAno ? fmtBRL(metaAno) : 'sem meta') + ' · projeção até dezembro: ' + (projAno ? fmtBRL(projAno) : '—') + ' (ritmo, não funil) · clique num mês'} style={{ marginBottom: 16 }}>
+        <Card title={'Meta × realizado em ' + ano} sub={'meta do ano: ' + (metaAno ? fmtBRL(metaAno) : 'sem meta') + ' · projeção até dezembro: ' + (projAno ? fmtBRL(projAno) : '—') + ' (ritmo, não funil) · clique num mês' + (permutaAno ? ' · ' + permutaAno : '')} style={{ marginBottom: 16 }}>
           <MPGraficoAno meses={meses} mesSel={mes} onMes={(m) => setMesQ(String(m))} projecao={projAno} onDica={setDica}/>
         </Card>
         <Card title={'Ritmo do mês · ' + nomeMes} sub="alvo diário = meta do mês ÷ dias úteis" style={{ marginBottom: 16 }}>

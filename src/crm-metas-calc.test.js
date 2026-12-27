@@ -287,3 +287,18 @@ test('adiantamento e a parcela que ele baixou são o mesmo dinheiro', () => {
   assert.strictEqual(C.recebimento([t('001/001', 60, 'RECEBIDO', true)], '2026-12-27').recebido, 60); // nota ainda não saiu
   assert.strictEqual(C.recebimento([t('001/001', 60, 'RECEBIDO'), t('001/001', 60, 'RECEBIDO')], '2026-12-27').recebido, 120); // dois envios iguais
 });
+
+test('permuta: selo só na venda que conta, e o total em permuta sem repetir a proposta em partes', () => {
+  assert.strictEqual(C.seloPagamento({ pagamento: 'permuta' }), 'Permuta');
+  assert.strictEqual(C.seloPagamento({ pagamento: 'parte_permuta' }), 'Permuta em parte');
+  assert.strictEqual(C.seloPagamento({ pagamento: 'sem_cobranca' }), 'Sem cobrança no Omie');
+  assert.strictEqual(C.seloPagamento({ pagamento: 'sem_cobranca', fora_motivo: 'entrega' }), '');
+  assert.strictEqual(C.seloPagamento({}), '');
+  const v = (numero_pedido, valor_total, pagamento, permuta_valor) => ({ numero_pedido, valor_total, pagamento, permuta_valor });
+  const lista = [v('1', 100, 'permuta', 100), v('2', 300, 'parte_permuta', 400), v('2', 300, 'parte_permuta', 400), v('3', 50, 'parte_permuta', 80),
+    v('4', 70, 'sem_cobranca'), v('5', 90, null)];
+  assert.deepStrictEqual(C.permuta(lista), { valor: 550, semValor: 0 });
+  assert.strictEqual(C.textoPermuta(lista, (x) => 'R$ ' + x), 'inclui R$ 550 em permuta');
+  assert.strictEqual(C.textoPermuta([v('9', 70, 'parte_permuta', null)], String), '1 venda(s) com permuta sem valor informado');
+  assert.strictEqual(C.textoPermuta([v('5', 90, null)], String), '');
+});
