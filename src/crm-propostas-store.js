@@ -29,7 +29,7 @@
      esconder o que ainda está pendente de tratar. */
   async function carregar(de, ate, hoje) {
     const c = sb();
-    const [omie, hub, tratativas, configRow] = await Promise.all([
+    const [omie, hub, tratativas, vendas, configRow] = await Promise.all([
       todas(() => c.from('crm_propostas_omie').select('*')
         .or(`and(data_emissao.gte.${de},data_emissao.lte.${ate}),and(convertida.eq.false,cancelado.eq.false)`)
         .order('data_emissao')),
@@ -39,6 +39,11 @@
         .or(`and(enviada_em.gte.${de},enviada_em.lte.${fimDoDia(ate)}),status.in.(enviada,visualizada,revisao_solicitada)`)
         .order('criado_em')),
       todas(() => c.from('crm_propostas_tratativas').select('*')),
+      /* Valor REAL vendido (issue #1559): crm_propostas_omie.valor_total só é o saldo ainda não enviado —
+         com entrega parcial, o valor de verdade está espalhado em crm_vendas por numero_pedido. Tabela
+         pequena (~5 mil linhas): carrega inteira, sem filtro de período (o período já filtra as propostas
+         em `omie`/`hub`; esta é só a fonte de valor pra quem já passou nesse filtro). */
+      todas(() => c.from('crm_vendas').select('numero_pedido,valor_total,cancelado,devolvido')),
       c.from('crm_sla_config').select('*').eq('id', 1).maybeSingle(),
     ]);
     if (configRow.error) throw new Error(configRow.error.message);
@@ -67,7 +72,7 @@
     const leads = await emLotes(idsLeads, (ids) => todas(() => c.from('leads').select('id,date,created_at').in('id', ids)));
 
     return {
-      omie, hub, tratativas, clientes, clientesHub, formularios, leads,
+      omie, hub, tratativas, vendas, clientes, clientesHub, formularios, leads,
       vendedores: { omie: vendedoresOmie, hub: perfisHub },
       colaboradores,
       config: configRow.data || null,

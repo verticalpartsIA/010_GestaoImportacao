@@ -178,10 +178,15 @@ function CPSlaConfigModal({ config, onClose, onSalvo }) {
   );
 }
 
-function CPLinhaProposta({ p, onTratar }) {
+function CPLinhaProposta({ p, onTratar, vendasPorNumero }) {
   const C = window.CrmPropostasCalc;
   const slaBadge = (sla) => sla ? <Badge variant={{ no_prazo: 'success', atencao: 'warning', estourado: 'danger' }[sla.status]}>{sla.diasUteis}d · {{ no_prazo: 'no prazo', atencao: 'atenção', estourado: 'estourado' }[sla.status]}</Badge> : <span style={{ color: 'var(--fg3)' }}>—</span>;
   const statusBadge = { aberta: ['info', 'Aberta'], convertida: ['success', 'Convertida'], perdida: ['danger', 'Perdida'], cancelada: ['neutral', 'Cancelada'] }[p.statusFunil];
+  /* issue #1559 (27/12/2026): linha "Convertida" mostra o valor REAL vendido (crm_vendas), não o saldo
+     ainda não enviado de valorTotal — é a mesma correção do KPI "Valor convertido" e do CSV, por linha
+     (CPLinhaProposta.valorRealConvertido, Art. 44 — não duplica a conta). Valor devolvido some em
+     parênteses quando existir, pra não esconder que parte voltou. */
+  const vr = p.statusFunil === 'convertida' ? C.valorRealConvertido(p, vendasPorNumero) : null;
   return (
     <tr>
       <td><Badge variant="outline">{p.origem === 'omie' ? 'Omie' : 'Hub'}</Badge></td>
@@ -189,7 +194,10 @@ function CPLinhaProposta({ p, onTratar }) {
       <td>{p.clienteNome || '—'}</td>
       <td>{p.vendedorNome || '—'}</td>
       <td>{cpBR(p.dataEmissao)}</td>
-      <td style={{ textAlign: 'right' }}>{fmtBRL(p.valorTotal, { decimals: 2 })}</td>
+      <td style={{ textAlign: 'right' }}>
+        {fmtBRL(vr ? vr.bruto : p.valorTotal, { decimals: 2 })}
+        {vr && vr.devolvido > 0 ? <div className="cell-sub">{fmtBRL(vr.devolvido, { decimals: 2 })} devolvido</div> : null}
+      </td>
       <td><Badge variant={statusBadge[0]}>{statusBadge[1]}</Badge>{p.statusFunil === 'aberta' && p.estagio !== 'aberta' ? <div className="cell-sub">{C.STATUS_TRATATIVA[p.estagio] || p.estagio}</div> : null}</td>
       <td>{slaBadge(p.slaFollowup)}</td>
       <td>{p.origem === 'hub' ? slaBadge(p.slaEmissao) : <span style={{ color: 'var(--fg3)' }}>—</span>}</td>
@@ -264,8 +272,14 @@ function CRMPropostasPanel({ modo }) {
      Perda/Estágios e a tabela. */
   const baseOrigem = C.filtrarPropostas(propostas, { de, ate, origem });
   const base = vendedorAtivo ? C.filtrarPropostas(baseOrigem, { vendedorChave: vendedorAtivo }) : baseOrigem;
-  const resumo = C.resumoConversao(base);
-  const ranking = C.resumoConversao(baseOrigem).ranking;
+  /* issue #1559 (27/12/2026, achado do Claude Duet, confirmado ao vivo no Omie): crm_propostas_omie.
+     valor_total de uma proposta CONVERTIDA é só o saldo que ainda não foi enviado, não o valor vendido —
+     fica 0 quando a proposta foi entregue 100% em parciais. O valor real está em crm_vendas, por
+     numero_pedido; `vendasPorNumero` é essa fonte, e `resumoConversao` a usa só pra propostas já
+     convertidas (nunca muda status nem as abertas). */
+  const vendasPorNumero = C.valorVendidoPorNumero(dados.vendas);
+  const resumo = C.resumoConversao(base, { vendasPorNumero });
+  const ranking = C.resumoConversao(baseOrigem, { vendasPorNumero }).ranking;
   /* Nome do vendedor filtrado: cai pro `propostas` SEM nenhum recorte quando o período/origem
      escolhidos não têm nenhuma proposta dele (ex.: trocou de período depois de já ter clicado no
      Ranking) — é só rótulo, não deve ficar em branco por causa do filtro que já zera os números certos. */
@@ -298,10 +312,14 @@ function CRMPropostasPanel({ modo }) {
   };
 
   const exportar = () => {
+    /* issue #1559: mesma correção do KPI "Valor convertido" — pra uma linha convertida, o valor exportado
+       é o REAL (crm_vendas via valorRealConvertido), não o saldo não enviado de valorTotal; o CSV e o card
+       nunca podem divergir no mesmo valor (Art. 44). */
+    const valorLinha = (p) => (p.statusFunil === 'convertida' ? C.valorRealConvertido(p, vendasPorNumero).bruto : (p.valorTotal || 0));
     const linhas = [['Origem', 'Proposta', 'Cliente', 'Vendedor', 'Emissão', 'Valor', 'Status', 'SLA Follow-up (dias úteis)', 'SLA Emissão (dias úteis)']]
       .concat(refVisiveis.current.map((p) => [
         p.origem === 'omie' ? 'Omie' : 'Hub', p.numeroDocumento || p.chaveProposta, p.clienteNome || '', p.vendedorNome || '',
-        cpBR(p.dataEmissao), String(p.valorTotal).replace('.', ','), p.statusFunil,
+        cpBR(p.dataEmissao), String(valorLinha(p)).replace('.', ','), p.statusFunil,
         p.slaFollowup ? p.slaFollowup.diasUteis : '', p.slaEmissao ? p.slaEmissao.diasUteis : '',
       ]));
     const a = document.createElement('a');
@@ -335,7 +353,9 @@ function CRMPropostasPanel({ modo }) {
         <CPKpi rotulo="Taxa de conversão" valor={resumo.taxaConversaoDecididas * 100} formato={(v) => Math.round(v) + '%'}
           texto={Math.round(resumo.taxaConversaoEmitidas * 100) + '% sobre as emitidas'}/>
         <CPKpi rotulo="Valor convertido" valor={resumo.valorConvertido} formato={(v) => fmtBRL(v)}
-          texto={resumo.convertidas + ' proposta(s) convertida(s) no período'}/>
+          texto={resumo.valorConvertidoDevolvido > 0
+            ? resumo.convertidas + ' convertida(s) · líquido ' + fmtBRL(resumo.valorConvertidoLiquido) + ' (' + fmtBRL(resumo.valorConvertidoDevolvido) + ' devolvido)'
+            : resumo.convertidas + ' proposta(s) convertida(s) no período'}/>
         <CPKpi rotulo="SLA de follow-up" valor={resumo.slaFollowupMedioDiasUteis} formato={(v) => v.toFixed(1).replace('.', ',') + ' dias'}
           alerta={resumo.slaEstourado > 0}
           texto={resumo.slaEstourado + ' estourada(s) · meta ' + config.sla_followup_dias_uteis + ' dia(s) útil(eis)'}/>
@@ -388,7 +408,7 @@ function CRMPropostasPanel({ modo }) {
             <tbody>
               {visiveis.length === 0 ? (
                 <tr><td colSpan={10} style={{ textAlign: 'center', padding: '48px 0', color: 'var(--fg3)', fontSize: 13 }}>Nenhuma proposta neste filtro.</td></tr>
-              ) : visiveis.map((p) => <CPLinhaProposta key={p.origem + '|' + p.chaveProposta} p={p} onTratar={setDrawerRec}/>)}
+              ) : visiveis.map((p) => <CPLinhaProposta key={p.origem + '|' + p.chaveProposta} p={p} onTratar={setDrawerRec} vendasPorNumero={vendasPorNumero}/>)}
             </tbody>
           </table>
         </div>

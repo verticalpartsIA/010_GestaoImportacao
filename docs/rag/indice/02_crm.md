@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/02_crm.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `5d62c56`)
-- **Palavras:** 19307 · **blocos:** 352 · **seções com selo próprio:** 25 de 81
-- **Origem do selo dos blocos:** próprio 47 · da seção 165 · da seção-pai 0 · do cabeçalho 108 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 32
-- **Selo efetivo dos blocos:** Conferido 259 · Herdado 13 · Não verificado 48
+- **Palavras:** 20696 · **blocos:** 362 · **seções com selo próprio:** 25 de 81
+- **Origem do selo dos blocos:** próprio 48 · da seção 171 · da seção-pai 0 · do cabeçalho 111 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 32
+- **Selo efetivo dos blocos:** Conferido 269 · Herdado 13 · Não verificado 48
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -49,9 +49,9 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 2.3.6 Comportamento | `docs/modulos/02_crm.md#236-comportamento` | 3 | — | 4 | c4 |
 | 2.3.7 Dados — o que lê e o que grava | `docs/modulos/02_crm.md#237-dados--o-que-lê-e-o-que-grava` | 3 | Conferido (uniforme) | 3 | b1 s2 |
 | 2.3.8 Regras e armadilhas | `docs/modulos/02_crm.md#238-regras-e-armadilhas` | 3 | — | 5 | c5 |
-| 2.3.9 Testes | `docs/modulos/02_crm.md#239-testes` | 3 | — | 2 | c2 |
-| 2.3.10 Pendências e decisões | `docs/modulos/02_crm.md#2310-pendências-e-decisões` | 3 | — | 6 | c6 |
-| 2.3.11 Histórico (só o que ainda ensina) | `docs/modulos/02_crm.md#2311-histórico-só-o-que-ainda-ensina` | 3 | — | 7 | c7 |
+| 2.3.9 Testes | `docs/modulos/02_crm.md#239-testes` | 3 | — | 3 | c3 |
+| 2.3.10 Pendências e decisões | `docs/modulos/02_crm.md#2310-pendências-e-decisões` | 3 | — | 7 | c7 |
+| 2.3.11 Histórico (só o que ainda ensina) | `docs/modulos/02_crm.md#2311-histórico-só-o-que-ainda-ensina` | 3 | — | 8 | c8 |
 | 2.4 Automação | `docs/modulos/02_crm.md#24-automação` | 2 | — | 0 | — |
 | 2.4.1 O que é | `docs/modulos/02_crm.md#241-o-que-é` | 3 | — | 1 | c1 |
 | 2.4.2 Rota e arquivos | `docs/modulos/02_crm.md#242-rota-e-arquivos` | 3 | Conferido (selo explícito da seção) | 1 | b1 |
@@ -76,7 +76,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 2.5.9 Testes | `docs/modulos/02_crm.md#259-testes` | 3 | — | 1 | c1 |
 | 2.5.10 Pendências e decisões | `docs/modulos/02_crm.md#2510-pendências-e-decisões` | 3 | — | 3 | c3 |
 | 2.5.11 Histórico (só o que ainda ensina) | `docs/modulos/02_crm.md#2511-histórico-só-o-que-ainda-ensina` | 3 | — | 2 | c2 |
-| 2.6 Vendas e Metas (tela, banco e sincronizadores no ar em 24/12/2026) | `docs/modulos/02_crm.md#26-vendas-e-metas-tela-banco-e-sincronizadores-no-ar-em-24122026` | 2 | Conferido (uniforme) | 71 | b7 s64 |
+| 2.6 Vendas e Metas (tela, banco e sincronizadores no ar em 24/12/2026) | `docs/modulos/02_crm.md#26-vendas-e-metas-tela-banco-e-sincronizadores-no-ar-em-24122026` | 2 | Conferido (uniforme) | 78 | b8 s70 |
 | Parte comum do CRM | `docs/modulos/02_crm.md#parte-comum-do-crm` | 2 | — | 1 | c1 |
 | PC-1 Mapa de ligações | `docs/modulos/02_crm.md#pc-1-mapa-de-ligações` | 3 | — | 1 | c1 |
 | PC-2 Captura de leads | `docs/modulos/02_crm.md#pc-2-captura-de-leads` | 3 | Conferido (selo explícito da seção) | 4 | b3 s1 |
