@@ -52,7 +52,12 @@
     return Number(str) || 0;
   }
 
-  const valida = (v) => v.etapa !== '00' && !v.cancelado && !v.devolvido && !v.pendente;
+  /* "00" e "10" são "Proposta Comercial" no Omie (a "10" recebe a que voltou de pedido, quase sempre cancelada).
+     `fora_motivo` vem da sincronização: pedido que só entrega ou repete uma venda já contada (regras.mjs). */
+  const valida = (v) => v.etapa !== '00' && v.etapa !== '10' && !v.cancelado && !v.devolvido && !v.pendente && !v.fora_motivo;
+  /* Selo da lista para o registro que aparece mas não soma. */
+  const seloFora = (v) => (!v.fora_motivo ? ''
+    : (v.fora_motivo === 'entrega' ? 'Entrega' : 'Repetida') + (v.numero_origem ? ' da ' + v.numero_origem : '') + ' · fora da conta');
   const soma = (l, f) => Math.round(l.reduce((s, x) => s + (Number(f ? f(x) : x.valor_total) || 0), 0) * 100) / 100;
 
   const d = (iso) => new Date(iso + 'T12:00:00Z');
@@ -222,6 +227,19 @@
     return maior;
   }
 
+  /* O adiantamento do cliente é um título; quando a nota sai, o Omie baixa com ele a parcela dela, que também
+     fica "Recebido". É o mesmo dinheiro: cada adiantamento some quando há uma parcela paga igual (número e valor). */
+  function semAdiantamentoBaixado(titulos, pago) {
+    const chave = (x) => x.parcela + '|' + Number(x.valor);
+    const baixadas = new Map();
+    titulos.filter((x) => !x.adiantamento && pago(x)).forEach((x) => baixadas.set(chave(x), (baixadas.get(chave(x)) || 0) + 1));
+    return titulos.filter((x) => {
+      const n = x.adiantamento ? baixadas.get(chave(x)) || 0 : 0;
+      if (n) baixadas.set(chave(x), n - 1);
+      return !n;
+    });
+  }
+
   /* Situação do recebimento de uma venda, pelos títulos do contas a receber do pedido. O Omie só muda o texto
      do título quando ele é alterado, então o atraso é conferido pelo vencimento.
      Recebimentos incompletos (issue #1550): a sincronização só trouxe o histórico de parcelas a partir de
@@ -230,9 +248,9 @@
      esse caso: com todos os títulos PRESENTES pagos mas menos títulos do que a numeração promete, o rótulo
      vira "Incompleto · X de Y" — nunca "Recebido". */
   function recebimento(titulos, hoje) {
-    const t = titulos.filter((x) => limpa(x.situacao) !== 'CANCELADO');
-    if (!t.length) return { rotulo: 'Sem título', tom: 'neutral', recebido: 0 };
     const pago = (x) => ['RECEBIDO', 'LIQUIDADO', 'PAGO'].includes(limpa(x.situacao));
+    const t = semAdiantamentoBaixado(titulos.filter((x) => limpa(x.situacao) !== 'CANCELADO'), pago);
+    if (!t.length) return { rotulo: 'Sem título', tom: 'neutral', recebido: 0 };
     const pagos = t.filter(pago);
     const recebido = soma(pagos, (x) => x.valor);
     const parte = pagos.length + ' de ' + t.length;
@@ -373,7 +391,7 @@
   }
 
   const api = {
-    filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, soma,
+    filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, seloFora, soma,
     periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking,
     compras, contarVendas, csv, aplicarPendente, diasEntre, limitarData, diasUteisPeriodo, mesesCompletosPeriodo,
     mesesTocadosPeriodo, periodoAnterior, ritmoMeta, acumuladoPeriodo, agruparGranularidade, agruparSerie,

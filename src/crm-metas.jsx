@@ -413,8 +413,9 @@ function CRMMetasPage() {
   const mapaVendas = C.entre(semUf.vendas, fDia ? [fDia, fDia] : [de, ate]);
   const porUF = C.ranking(mapaVendas, ufDe).map((r) => ({ ...r, vendas: mapaVendas.filter((v) => ufDe(v) === r.chave) }));
 
-  /* A lista mostra também as marcadas como pendentes, para a gestão poder liberar. */
-  const comPendentes = C.filtrar(vendas.filter((v) => C.valida({ ...v, pendente: false })), itens, f, grupoDe, ufDe);
+  /* A lista mostra também o que não soma: as pendentes, para a gestão poder liberar, e os pedidos que só entregam
+     ou repetem uma venda já contada, com o selo dizendo qual. */
+  const comPendentes = C.filtrar(vendas.filter((v) => C.valida({ ...v, pendente: false, fora_motivo: null })), itens, f, grupoDe, ufDe);
   const lista = noPeriodo(comPendentes)
     .sort((a, b) => b.data_venda.localeCompare(a.data_venda) || Number(b.valor_total) - Number(a.valor_total));
   const familiasDa = (v) => [...new Set(itens.filter((i) => Number(i.codigo_pedido) === Number(v.codigo_pedido)).map(grupoDe))].join(', ');
@@ -440,14 +441,14 @@ function CRMMetasPage() {
     return {
       id: v.codigo_pedido, iso: v.data_venda, data: cmBR(v.data_venda), proposta: v.numero_pedido,
       cliente: cli.get(Number(v.codigo_cliente))?.nome || '', vendedor: nomeVend(v.vendedor_codigo), familia: familiasDa(v),
-      valor: Number(v.valor_total), recebimento: r ? r.rotulo : '', tom: r ? r.tom : 'neutral', pendente: v.pendente,
+      valor: Number(v.valor_total), recebimento: r ? r.rotulo : '', tom: r ? r.tom : 'neutral', pendente: v.pendente, fora: C.seloFora(v),
       rosto: <CMRosto nome={nomeVend(v.vendedor_codigo)} foto={fotoDe(v.vendedor_codigo)} tam={28} onClick={gestao ? () => escolher(String(v.vendedor_codigo || 'sem')) : semAcao}/>,
     };
   };
   /* Exporta o que a lista está mostrando (com os filtros e a ordem das colunas). */
   const exportar = () => {
-    const linhas = [['Data', 'Proposta', 'Cliente', 'Vendedor', 'Família', 'Valor', 'Pendente', 'Recebimento']].concat(refVisiveis.current.map((l) => [
-      l.data, l.proposta, l.cliente, l.vendedor, l.familia, l.valor.toFixed(2).replace('.', ','), l.pendente ? 'sim' : '', l.recebimento]));
+    const linhas = [['Data', 'Proposta', 'Cliente', 'Vendedor', 'Família', 'Valor', 'Pendente', 'Fora da conta', 'Recebimento']].concat(refVisiveis.current.map((l) => [
+      l.data, l.proposta, l.cliente, l.vendedor, l.familia, l.valor.toFixed(2).replace('.', ','), l.pendente ? 'sim' : '', l.fora, l.recebimento]));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([C.csv(linhas)], { type: 'text/csv;charset=utf-8' }));
     a.download = 'vendas-' + de + '-a-' + ate + '.csv';

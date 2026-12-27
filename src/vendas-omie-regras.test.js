@@ -156,3 +156,57 @@ test('liberação digitada errada: zero a mais no mês, ano seguinte, depois da 
   assert.strictEqual(venda('01/12/2026', '', 'Liberação 30/12/2026'), '2026-12-01');
   assert.strictEqual(venda('01/12/2026', '03/12/2026', 'Liberação 03/12/2026'), '2026-12-03');
 });
+
+/* Vendas contadas uma vez, no mês da proposta original (27/12/2026). */
+const pedidoCom = ({ numero = '30200', cfop = '5.102', semCobranca = false, contrato = '', nota = '', obs = '' }) => ({
+  cabecalho: { codigo_pedido: 1, numero_pedido: numero, etapa: '70' },
+  informacoes_adicionais: { numero_contrato: contrato, dados_adicionais_nf: nota }, observacoes: { obs_venda: obs },
+  det: [{ produto: { quantidade: 1, valor_total: 100, cfop }, inf_adic: { nao_gerar_financeiro: semCobranca ? 'S' : 'N' } }],
+});
+const registro = (extra) => ({ numero_pedido: '30100', etapa: '70', cancelado: false, devolvido: false, data_venda: '2026-08-05', codigo_cliente: 9, valor_total: 100, ...extra });
+const vendaNova = { numero_pedido: '30200', codigo_cliente: 9, valor_total: 100, data_venda: '2026-12-10', data_origem: 'inclusao', numero_origem: null, fora_motivo: null };
+
+test('propostas citadas: contrato, nota e observação, sem a própria nem outros números', async () => {
+  const { vinculoDoPedido } = await carregar();
+  const citadas = (p) => vinculoDoPedido(pedidoCom(p)).citadas;
+  assert.deepStrictEqual(citadas({ contrato: '30100 | 706' }), ['30100']);
+  assert.deepStrictEqual(citadas({ contrato: '540 D 30100 MX/2026' }), ['30100']);
+  assert.deepStrictEqual(citadas({ nota: 'Proposta Comercial n°30100/30200.' }), ['30100']);
+  assert.deepStrictEqual(citadas({ nota: 'Proposta Comercial n° 30150 - SUBSTITUIÇÃO DA PROPOSTA 30100' }), ['30100', '30150']);
+  assert.deepStrictEqual(citadas({ obs: 'Dados da Obra: CEP: 88801-505|Proposta Comercial/Contrato: 30100 - 736 C' }), ['30100']);
+  assert.deepStrictEqual(citadas({ nota: 'Proposta Comercial n° 30200' }), []);
+});
+
+test('pedido de entrega (sem cobrança própria no Omie) fica fora da conta', async () => {
+  const { vinculoDoPedido, aplicarVinculo } = await carregar();
+  const r = aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom({ cfop: '5.117', semCobranca: true, contrato: '30100 | 1004' })), new Map());
+  assert.strictEqual(r.fora_motivo, 'entrega');
+  assert.strictEqual(r.numero_origem, '30100');
+});
+
+test('simples faturamento ou substituição de uma venda ainda válida não conta de novo', async () => {
+  const { vinculoDoPedido, aplicarVinculo } = await carregar();
+  const por = new Map([['30100', [registro({ valor_total: 99.5 })]]]);
+  const aplicar = (p, mapa = por) => aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom(p)), mapa);
+  assert.strictEqual(aplicar({ cfop: '6.922', nota: 'Proposta Comercial n° 30100' }).fora_motivo, 'repetida');
+  assert.strictEqual(aplicar({ obs: 'Essa proposta está substituindo a NF 1.', nota: 'Proposta Comercial n°30100/30200' }).fora_motivo, 'repetida');
+  assert.strictEqual(aplicar({ cfop: '6.922', nota: 'Proposta Comercial n° 30100' }, new Map([['30100', [registro({ valor_total: 500 })]]])).fora_motivo, null); // valor não bate
+});
+
+test('nota refeita ou entrega de outra parte da venda conta no mês da original', async () => {
+  const { vinculoDoPedido, aplicarVinculo, datasDaVenda } = await carregar();
+  const aplicar = (p, original) => aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom(p)), new Map([['30100', [registro(original)]]]));
+  for (const original of [{ cancelado: true }, { devolvido: true }]) {
+    const r = aplicar({ nota: 'Proposta Comercial n° 30100' }, original);
+    assert.strictEqual(r.data_venda, '2026-08-05');
+    assert.strictEqual(r.fora_motivo, null);
+    assert.strictEqual(datasDaVenda([r, { ...vendaNova, data_origem: 'liberacao' }])[1].data_venda, '2026-08-05'); // vale para todos os envios
+  }
+  assert.strictEqual(aplicar({ obs: 'Proposta referente a entrega.|Proposta Comercial/Contrato: 30100' }, { valor_total: 700 }).data_venda, '2026-08-05');
+});
+
+test('citar uma proposta antiga válida, sem outro sinal, é texto copiado: venda nova', async () => {
+  const { vinculoDoPedido, aplicarVinculo } = await carregar();
+  const r = aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom({ nota: 'Proposta Comercial nº30100' })), new Map([['30100', [registro()]]]));
+  assert.deepStrictEqual(r, vendaNova);
+});

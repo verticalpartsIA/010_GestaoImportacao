@@ -62,7 +62,7 @@
     let recebimentos = null;
     try {
       recebimentos = await emLotes([...new Set(vendas.map((v) => v.numero_pedido))], (ids) =>
-        todas(() => c.from('crm_recebimentos').select('numero_pedido,parcela,situacao,valor,vencimento').in('numero_pedido', ids).order('codigo_titulo')));
+        todas(() => c.from('crm_recebimentos').select('numero_pedido,parcela,situacao,valor,vencimento,adiantamento').in('numero_pedido', ids).order('codigo_titulo')));
     } catch (e) { console.warn('[crm-metas] recebimentos indisponíveis:', e.message); }
     const limpar = (l) => l.map((x) => ({ ...x, nome: window.CrmMetasCalc.nomeLimpo(x.nome) }));
     return { recebimentos, vendas, itens, clientes: limpar(clientes), produtos, vendedores: limpar(vendedores), metas, colaboradores, atualizadoEm: sync[0] ? sync[0].atualizado_em : null };

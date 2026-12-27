@@ -417,9 +417,11 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 **Botões.** Atualizar (lê os pedidos alterados nos últimos 3 dias), Metas (digitar total, famílias e vendedores), Exportar (CSV), Marcar pendente / Voltar a contar por venda (a marcada mostra o selo "Pendente · fora da conta").
 
 **Regras.**
-- Conta o registro fora da etapa "Proposta" (00), não cancelado, não devolvido por inteiro e não marcado como pendente. Devolução parcial **não** é tratada.
+- Conta o registro fora das etapas de proposta (00 e 10, as duas chamadas "Proposta Comercial" no Omie), sem `fora_motivo`, não cancelado, não devolvido por inteiro e não marcado como pendente. Devolução parcial **não** é tratada.
 - Valor = soma do total dos itens com quantidade (inclui IPI). Proposta com entrega parcial tem vários registros e conta como uma compra.
 - Dia da venda = data de liberação escrita em `obs_venda`; sem ela, a data de inclusão do registro no Omie, a mesma do relatório diário (conferido em 24/12/2026 nos relatórios de 01 e 07/12). Data de liberação mais de 31 dias antes da inclusão ou no futuro é ignorada.
+- **Cada venda conta uma vez, no mês da proposta original (27/12/2026).** `vinculoDoPedido`/`aplicarVinculo` (`regras.mjs`) leem as propostas citadas no pedido (contrato, dados da nota, observação): pedido com todos os itens em "não gerar financeiro" é só entrega e fica fora da conta (`fora_motivo = 'entrega'`); simples faturamento (CFOP 5.922/6.922) ou substituição de proposta ainda válida, com valor até 2% diferente, também (`'repetida'`); quando a original foi cancelada ou devolvida, ou quando o pedido entrega outra parte da venda, ele conta com a data da original (`numero_origem`, `data_origem = 'original'`). Só citar outra proposta não muda nada, porque o texto costuma ser copiado. O que fica fora continua na lista, com o selo "Entrega da N · fora da conta". **Conferido** (27/12/2026) com os pedidos lidos do Omie: em dezembro/2026 a regra achou os mesmos 7 pedidos da conferência manual. Limite: se a original for cancelada mais de 3 dias depois da última leitura do pedido novo, a data só se ajusta na próxima releitura dele.
+- **Recebido não soma o adiantamento duas vezes (27/12/2026).** O título de adiantamento (origem `ADVR`, coluna `adiantamento`) sai da soma quando há uma parcela paga com o mesmo número e valor.
 - Família do Omie → grupo conforme o anexo do procedimento; "Degraus" e "Correntes de Degraus" aparecem lá em dois grupos e aqui contam em "Cor. de Degrau" (**a confirmar**).
 - Proposta entregue em partes conta **só na venda**, como o Comercial (decisão do usuário, 24/12/2026): todos os registros do número ficam na data de liberação; sem ela, na do primeiro envio parcial.
 - Pendência de pagamento ou crédito é marcada à mão na lista.
@@ -487,6 +489,8 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 - **Não feito/não verificado**: clique real no navegador (sem acesso interativo ao Hub nesta sessão); o deploy do fix de `sync-vendas-omie` (achado 5a) em produção, bloqueado pelo Auto Mode — nenhuma nova proposta vai sumir do funil até esse deploy ser aprovado e aplicado, mas o caso (entrega inteira, sem parcial, entre 2 leituras do sync) continua possível até lá.
 
 **Pendências.**
+- **Venda contada uma vez e recebido sem dobra (27/12/2026): só no código.** Falta "Confirmo" para, nesta ordem: migration `20261228130000_crm_vendas_contam_uma_vez.sql`; publicar `sync-vendas-omie` e `sync-recebimentos-omie`; reler o Omie desde 01/01/2025 (vendas) e 01/11/2026 (recebimentos) para preencher as colunas novas; e só então o merge. **Não testado:** tela aberta no navegador e as funções rodando no Supabase.
+- **Achado, sem correção:** o funil de Propostas & Conversão ainda trata a etapa 10 e os pedidos de entrega como venda.
 - Proposta aprovada depois, sem data de liberação escrita, conta no dia da inclusão, não no da aprovação.
 - Continuação da leitura agendada quando passa do tempo (revisão do PR 1526): **publicada em 24/12/2026** com "Confirmo"; chamada testada (leitura coube numa só, a continuação não foi exercitada).
 - Regra do envio parcial no ar e conferida no banco (24/12/2026): nenhum número com duas datas; 30039 inteiro em 25/09.

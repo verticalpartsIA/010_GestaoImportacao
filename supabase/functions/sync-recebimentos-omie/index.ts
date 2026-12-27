@@ -122,6 +122,8 @@ Deno.serve(async (req) => {
         situacao: String(t.status_titulo || ""),
         valor: Number(t.valor_documento) || 0,
         vencimento: dataIso(t.data_vencimento),
+        // Adiantamento do cliente: vira também a parcela baixada da nota, e a tela não pode somar os dois.
+        adiantamento: t.id_origem === "ADVR",
         atualizado_em: new Date().toISOString(),
       }));
       if (linhas.length) {

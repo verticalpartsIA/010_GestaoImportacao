@@ -268,3 +268,22 @@ test('aplicarPendente: sem numero_pedido, só mexe no próprio codigo_pedido', (
   const r = C.aplicarPendente(vendas, { codigo_pedido: 5, numero_pedido: '' }, true);
   assert.deepStrictEqual(r.map((v) => v.pendente), [true, false]);
 });
+
+test('etapa 10 e pedido que só entrega ou repete outra venda não contam', () => {
+  const base = { etapa: '70', cancelado: false, devolvido: false, pendente: false };
+  assert.strictEqual(C.valida({ ...base, etapa: '10' }), false); // "Proposta Comercial" no Omie
+  assert.strictEqual(C.valida({ ...base, fora_motivo: 'entrega' }), false);
+  assert.strictEqual(C.valida({ ...base, fora_motivo: null }), true);
+  assert.strictEqual(C.seloFora({ fora_motivo: 'entrega', numero_origem: '30100' }), 'Entrega da 30100 · fora da conta');
+  assert.strictEqual(C.seloFora({ fora_motivo: 'repetida', numero_origem: null }), 'Repetida · fora da conta');
+  assert.strictEqual(C.seloFora(base), '');
+});
+
+test('adiantamento e a parcela que ele baixou são o mesmo dinheiro', () => {
+  const t = (parcela, valor, situacao, adiantamento = false) => ({ parcela, valor, situacao, adiantamento, vencimento: '2027-01-10' });
+  const r = C.recebimento([t('001/002', 60, 'RECEBIDO', true), t('001/002', 60, 'RECEBIDO'), t('002/002', 40, 'A VENCER')], '2026-12-27');
+  assert.strictEqual(r.recebido, 60);
+  assert.strictEqual(r.rotulo, 'Parcial · 1 de 2');
+  assert.strictEqual(C.recebimento([t('001/001', 60, 'RECEBIDO', true)], '2026-12-27').recebido, 60); // nota ainda não saiu
+  assert.strictEqual(C.recebimento([t('001/001', 60, 'RECEBIDO'), t('001/001', 60, 'RECEBIDO')], '2026-12-27').recebido, 120); // dois envios iguais
+});
