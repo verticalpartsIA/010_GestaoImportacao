@@ -1,8 +1,7 @@
 -- CRM › Metas (/crm/crm-automacao) — docs/modulos/02_crm.md, seção 2.7.
 -- Revisões das metas (imutáveis), fechamento de mês, indicadores lançados à mão e rampa do vendedor novo.
 -- Tudo nasce FECHADO (Art. 26): leitura e escrita só para a gestão (crm_metas_pode()).
--- NÃO APLICAR sem o "Confirmo" do Gelson (Art. 14). A tela funciona sem estas tabelas: mostra "não apurado"
--- e grava as metas como antes (sem motivo nem histórico) até a migration ser aplicada.
+-- Aplicada em produção em 27/12/2026, com o "Confirmo" do Gelson (Art. 14).
 
 -- 1) Revisões (antes, depois, motivo, quem, quando). Só o gatilho grava; ninguém altera nem apaga.
 create table if not exists public.crm_metas_revisoes (

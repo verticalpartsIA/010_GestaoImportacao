@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/02_crm.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `5d62c56`)
-- **Palavras:** 24636 · **blocos:** 445 · **seções com selo próprio:** 31 de 94
-- **Origem do selo dos blocos:** próprio 55 · da seção 187 · da seção-pai 68 · do cabeçalho 97 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 38
-- **Selo efetivo dos blocos:** Conferido 290 · Herdado 13 · Não verificado 104
+- **Palavras:** 24689 · **blocos:** 446 · **seções com selo próprio:** 31 de 94
+- **Origem do selo dos blocos:** próprio 56 · da seção 186 · da seção-pai 69 · do cabeçalho 97 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 38
+- **Selo efetivo dos blocos:** Conferido 290 · Herdado 13 · Não verificado 105
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -84,11 +84,11 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 2.7.4 O que a tela mostra | `docs/modulos/02_crm.md#274-o-que-a-tela-mostra` | 3 | — | 10 | p10 |
 | 2.7.5 Botões e controles | `docs/modulos/02_crm.md#275-botões-e-controles` | 3 | — | 1 | p1 |
 | 2.7.6 Comportamento | `docs/modulos/02_crm.md#276-comportamento` | 3 | — | 4 | p4 |
-| 2.7.7 Dados — o que lê e o que grava | `docs/modulos/02_crm.md#277-dados--o-que-lê-e-o-que-grava` | 3 | Conferido (uniforme) | 4 | b1 s3 |
+| 2.7.7 Dados — o que lê e o que grava | `docs/modulos/02_crm.md#277-dados--o-que-lê-e-o-que-grava` | 3 | Conferido (uniforme) | 4 | b2 s2 |
 | 2.7.8 Regras e armadilhas | `docs/modulos/02_crm.md#278-regras-e-armadilhas` | 3 | — | 12 | p12 |
 | 2.7.9 Testes (cenários de aceitação) | `docs/modulos/02_crm.md#279-testes-cenários-de-aceitação` | 3 | — | 14 | p14 |
 | 2.7.10 Pendências e decisões (Clarify — perguntas ao Gelson) | `docs/modulos/02_crm.md#2710-pendências-e-decisões-clarify--perguntas-ao-gelson` | 3 | — | 8 | p8 |
-| 2.7.11 Histórico | `docs/modulos/02_crm.md#2711-histórico` | 3 | — | 3 | p3 |
+| 2.7.11 Histórico | `docs/modulos/02_crm.md#2711-histórico` | 3 | — | 4 | p4 |
 | 2.7.12 Forecast em Vendas (/crm/crm-metas) — mudança na tela 2.6 | `docs/modulos/02_crm.md#2712-forecast-em-vendas-crmcrm-metas--mudança-na-tela-26` | 3 | Conferido (uniforme) | 7 | b1 s6 |
 | Parte comum do CRM | `docs/modulos/02_crm.md#parte-comum-do-crm` | 2 | — | 1 | c1 |
 | PC-1 Mapa de ligações | `docs/modulos/02_crm.md#pc-1-mapa-de-ligações` | 3 | — | 1 | c1 |
