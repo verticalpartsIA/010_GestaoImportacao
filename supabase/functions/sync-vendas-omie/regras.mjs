@@ -112,7 +112,9 @@ export function vinculoDoPedido(pedido) {
    - original cancelada ou devolvida: a nova vale, com a data da original;
    - original ainda válida, e a nova é o simples faturamento dela ou a substitui, com valor até 2% diferente:
      fora da conta (fora_motivo = "repetida");
-   - original válida e a nova é entrega de outra parte da venda: vale, com a data da original.
+   - original válida e a nova é entrega de outra parte da venda: vale, com a data da original;
+   - a citada só entrega (o pagamento cita o número do pedido de entrega dele): a nova é a venda e vale, com a data
+     da citada. Se a entrega aponta para outra venda que conta, quem se compara é essa outra.
    Citar outra proposta sem nenhum desses sinais não muda nada: o Comercial copia o texto de propostas antigas. */
 export function aplicarVinculo(venda, vinculo, porNumero) {
   if (vinculo.soEntrega) return { ...venda, numero_origem: vinculo.citadas[0] || null, fora_motivo: "entrega" };
@@ -120,12 +122,19 @@ export function aplicarVinculo(venda, vinculo, porNumero) {
   for (const numero of vinculo.citadas) {
     const originais = (porNumero.get(numero) || []).filter((r) => !["00", "10"].includes(String(r.etapa)));
     if (!originais.length) continue;
-    const vivas = originais.filter((r) => !r.cancelado && !r.devolvido);
+    const validas = originais.filter((r) => !r.cancelado && !r.devolvido);
+    let vivas = validas.filter((r) => !r.fora_motivo);
+    if (validas.length && !vivas.length) {
+      const outra = validas.map((r) => r.numero_origem).find((n) => n && n !== venda.numero_pedido);
+      vivas = (porNumero.get(outra) || []).filter((r) => !["00", "10"].includes(String(r.etapa)) && !r.cancelado && !r.devolvido && !r.fora_motivo);
+    }
     const mesmoCliente = originais.some((r) => Number(r.codigo_cliente) === Number(venda.codigo_cliente));
     const data = originais.map((r) => r.data_venda).sort()[0];
     const comData = data < venda.data_venda
       ? { ...venda, numero_origem: numero, data_venda: data, data_origem: "original" } : { ...venda, numero_origem: numero };
-    if (!vivas.length) {
+    if (!vivas.length && validas.length) {
+      if (mesmoCliente && (vinculo.simplesFaturamento || vinculo.substitui || vinculo.citaEntrega)) return comData;
+    } else if (!vivas.length) {
       if (mesmoCliente || Math.abs(total(originais) - venda.valor_total) <= 1) return comData;
     } else if (vinculo.simplesFaturamento || vinculo.substitui) {
       if (Math.abs(total(vivas) - venda.valor_total) <= total(vivas) * 0.02) return { ...venda, numero_origem: numero, fora_motivo: "repetida" };

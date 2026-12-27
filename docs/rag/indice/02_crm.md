@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/02_crm.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `5d62c56`)
-- **Palavras:** 25171 · **blocos:** 451 · **seções com selo próprio:** 31 de 94
-- **Origem do selo dos blocos:** próprio 57 · da seção 189 · da seção-pai 70 · do cabeçalho 97 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 38
-- **Selo efetivo dos blocos:** Conferido 294 · Herdado 13 · Não verificado 106
+- **Palavras:** 25264 · **blocos:** 452 · **seções com selo próprio:** 31 de 94
+- **Origem do selo dos blocos:** próprio 57 · da seção 190 · da seção-pai 70 · do cabeçalho 97 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 38
+- **Selo efetivo dos blocos:** Conferido 295 · Herdado 13 · Não verificado 106
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -76,7 +76,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 2.5.9 Testes | `docs/modulos/02_crm.md#259-testes` | 3 | — | 1 | c1 |
 | 2.5.10 Pendências e decisões | `docs/modulos/02_crm.md#2510-pendências-e-decisões` | 3 | — | 3 | c3 |
 | 2.5.11 Histórico (só o que ainda ensina) | `docs/modulos/02_crm.md#2511-histórico-só-o-que-ainda-ensina` | 3 | — | 2 | c2 |
-| 2.6 Vendas e Metas (tela, banco e sincronizadores no ar em 24/12/2026) | `docs/modulos/02_crm.md#26-vendas-e-metas-tela-banco-e-sincronizadores-no-ar-em-24122026` | 2 | Conferido (uniforme) | 83 | b9 s74 |
+| 2.6 Vendas e Metas (tela, banco e sincronizadores no ar em 24/12/2026) | `docs/modulos/02_crm.md#26-vendas-e-metas-tela-banco-e-sincronizadores-no-ar-em-24122026` | 2 | Conferido (uniforme) | 84 | b9 s75 |
 | 2.7 Metas (layout aprovado em 27/12/2026; código na branch claude/metas-tela-spec, PR em rascunho) | `docs/modulos/02_crm.md#27-metas-layout-aprovado-em-27122026-código-na-branch-claudemetas-tela-spec-pr-em-rascunho` | 2 | Não verificado (misto (vale o mais fraco)) | 2 | b1 s1 |
 | 2.7.1 O que é | `docs/modulos/02_crm.md#271-o-que-é` | 3 | — | 2 | p2 |
 | 2.7.2 Rota e arquivos | `docs/modulos/02_crm.md#272-rota-e-arquivos` | 3 | Conferido (uniforme) | 4 | b2 s2 |

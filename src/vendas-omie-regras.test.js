@@ -210,3 +210,19 @@ test('citar uma proposta antiga válida, sem outro sinal, é texto copiado: vend
   const r = aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom({ nota: 'Proposta Comercial nº30100' })), new Map([['30100', [registro()]]]));
   assert.deepStrictEqual(r, vendaNova);
 });
+
+test('pagamento que cita o próprio pedido de entrega: a venda é o pagamento, e só um dos dois conta', async () => {
+  const { vinculoDoPedido, aplicarVinculo } = await carregar();
+  const entrega = registro({ fora_motivo: 'entrega', numero_origem: '30200' });
+  const pagamento = vinculoDoPedido(pedidoCom({ cfop: '6.922', nota: 'Proposta Comercial n° 30100' }));
+  for (const e of [entrega, { ...entrega, numero_origem: null }, { ...entrega, numero_origem: '30050' }]) { // 30050: fora do banco
+    const r = aplicarVinculo(vendaNova, pagamento, new Map([['30100', [e]]]));
+    assert.strictEqual(r.fora_motivo, null);
+    assert.strictEqual(r.data_venda, '2026-08-05');
+  }
+  /* A entrega é de outra venda que já conta: aí o novo pedido repete essa outra. */
+  const r = aplicarVinculo(vendaNova, pagamento, new Map([['30100', [{ ...entrega, numero_origem: '30050' }]], ['30050', [registro({ numero_pedido: '30050' })]]]));
+  assert.strictEqual(r.fora_motivo, 'repetida');
+  /* Sem sinal de pagamento, substituição ou entrega, citar a entrega continua sem efeito. */
+  assert.deepStrictEqual(aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom({ nota: 'Proposta Comercial n° 30100' })), new Map([['30100', [entrega]]])), vendaNova);
+});

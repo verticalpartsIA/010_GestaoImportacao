@@ -190,10 +190,22 @@ Deno.serve(async (req) => {
       const citadas = [...new Set(montadas.flatMap((m) => m.vinculo.citadas))];
       const originais = new Map<number, any>();
       if (citadas.length) {
-        for (const l of await pgTodas<any>(`crm_vendas?select=codigo_pedido,numero_pedido,etapa,cancelado,devolvido,data_venda,codigo_cliente,valor_total&numero_pedido=in.(${citadas.join(",")})&order=codigo_pedido`)) {
-          originais.set(Number(l.codigo_pedido), l);
-        }
-        for (const m of montadas) if (citadas.includes(m.venda.numero_pedido)) originais.set(m.venda.codigo_pedido, m.venda);
+        const buscar = async (nums: string[]) => {
+          for (const l of await pgTodas<any>(`crm_vendas?select=codigo_pedido,numero_pedido,etapa,cancelado,devolvido,data_venda,codigo_cliente,valor_total,numero_origem,fora_motivo&numero_pedido=in.(${nums.join(",")})&order=codigo_pedido`)) {
+            originais.set(Number(l.codigo_pedido), l);
+          }
+          for (const m of montadas) {
+            if (!nums.includes(m.venda.numero_pedido)) continue;
+            // A marca de "só entrega" sai do próprio pedido, porque a venda desta página ainda não passou pelo vínculo.
+            originais.set(m.venda.codigo_pedido, m.vinculo.soEntrega
+              ? { ...m.venda, fora_motivo: "entrega", numero_origem: m.vinculo.citadas[0] || null } : m.venda);
+          }
+        };
+        await buscar(citadas);
+        // A citada pode ser só a entrega de uma terceira: busca também essa venda.
+        const segundas = [...new Set([...originais.values()].filter((l) => l.fora_motivo && l.numero_origem).map((l) => String(l.numero_origem)))]
+          .filter((n) => !citadas.includes(n));
+        if (segundas.length) await buscar(segundas);
       }
       const porNumero = new Map<string, any[]>();
       for (const l of originais.values()) porNumero.set(l.numero_pedido, (porNumero.get(l.numero_pedido) || []).concat(l));
