@@ -572,6 +572,17 @@ async function lerSuporte(supabase: any, limit: number, simular: boolean): Promi
 }
 
 /* ================= entrada ================= */
+/* Só usuário ATIVO do sistema recebe conteúdo. A chave pública não é um usuário. */
+async function usuarioAtivo(req: Request, supabase: any): Promise<boolean> {
+  const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (tok.split(".").length !== 3) return false;
+  const { data, error } = await supabase.auth.getUser(tok);
+  const email = data?.user?.email;
+  if (error || !email) return false;
+  const r = await supabase.rpc("vp_email_ativo", { p_email: email });
+  return r.data === true;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Método não suportado" }, 405);
@@ -611,5 +622,7 @@ Deno.serve(async (req: Request) => {
 
   mensagens.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   mensagens = mensagens.slice(0, limit);
+  // O cron chama sem sessão: a leitura e a gravação acontecem, mas nenhuma mensagem volta na resposta.
+  if (!(await usuarioAtivo(req, supabase))) return json({ ok: true, semSessao: true, messages: [], total: 0, fontes });
   return json({ ok: true, messages: mensagens, total, fontes, ...(simular ? { simulado: true } : {}) });
 });

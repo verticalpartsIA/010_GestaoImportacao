@@ -38,6 +38,17 @@ const BUCKET = "emails-anexos";
 const EXPIRY_SECONDS = 60 * 60 * 24 * 7; // 7 dias — mesma validade do read-inbox
 const MAX_PATHS_POR_CHAMADA = 100; // defesa simples contra payload absurdo
 
+/* Só usuário ATIVO do sistema recebe conteúdo. A chave pública não é um usuário. */
+async function usuarioAtivo(req: Request, supabase: any): Promise<boolean> {
+  const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (tok.split(".").length !== 3) return false;
+  const { data, error } = await supabase.auth.getUser(tok);
+  const email = data?.user?.email;
+  if (error || !email) return false;
+  const r = await supabase.rpc("vp_email_ativo", { p_email: email });
+  return r.data === true;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Método não suportado" }, 405);
@@ -57,6 +68,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")!)["default"]);
+    if (!(await usuarioAtivo(req, supabase))) return json({ error: "Entre de novo pelo portal para abrir anexos." }, 403);
     const urls: Record<string, string | null> = {};
     await Promise.all(paths.map(async (path) => {
       const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, EXPIRY_SECONDS);
