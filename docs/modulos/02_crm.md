@@ -17,11 +17,13 @@
    &nbsp;&nbsp;&nbsp;2.2.1 O que é · 2.2.2 Rota e arquivos · 2.2.3 Perfil e acesso · 2.2.4 O que a tela mostra · 2.2.5 Botões e controles · 2.2.6 Comportamento · 2.2.7 Dados (lê/grava) · 2.2.8 Regras e armadilhas · 2.2.9 Testes · 2.2.10 Pendências e decisões · 2.2.11 Histórico
    2.3 Propostas & Conversão (painel "Propostas & SLA" + aba "Origem dos Leads")
    &nbsp;&nbsp;&nbsp;2.3.1 O que é · 2.3.2 Rota e arquivos · 2.3.3 Perfil e acesso · 2.3.4 O que a tela mostra · 2.3.5 Botões e controles · 2.3.6 Comportamento · 2.3.7 Dados (lê/grava) · 2.3.8 Regras e armadilhas · 2.3.9 Testes · 2.3.10 Pendências e decisões · 2.3.11 Histórico
-   2.4 Automação
+   2.4 Automação (desde 27/12/2026 é a aba "Lead → Cliente" da 2.3; a rota virou a tela Metas, 2.7)
    &nbsp;&nbsp;&nbsp;2.4.1 O que é · 2.4.2 Rota e arquivos · 2.4.3 Perfil e acesso · 2.4.4 O que a tela mostra · 2.4.5 Botões e controles · 2.4.6 Comportamento · 2.4.7 Dados (lê/grava) · 2.4.8 Regras e armadilhas · 2.4.9 Testes · 2.4.10 Pendências e decisões · 2.4.11 Histórico
    2.5 Análise
    &nbsp;&nbsp;&nbsp;2.5.1 O que é · 2.5.2 Rota e arquivos · 2.5.3 Perfil e acesso · 2.5.4 O que a tela mostra · 2.5.5 Botões e controles · 2.5.6 Comportamento · 2.5.7 Dados (lê/grava) · 2.5.8 Regras e armadilhas · 2.5.9 Testes · 2.5.10 Pendências e decisões · 2.5.11 Histórico
-   2.6 Vendas e Metas (tela e banco no ar)
+   2.6 Vendas (antes "Vendas e Metas"; tela e banco no ar)
+   2.7 Metas (layout aprovado e código na branch `claude/metas-tela-spec`, PR em rascunho; banco novo ainda não aplicado) — inclui 2.7.12 Forecast em Vendas
+   &nbsp;&nbsp;&nbsp;2.7.1 O que é · 2.7.2 Rota e arquivos · 2.7.3 Perfil e acesso · 2.7.4 O que a tela mostra · 2.7.5 Botões e controles · 2.7.6 Comportamento · 2.7.7 Dados (lê/grava) · 2.7.8 Regras e armadilhas · 2.7.9 Testes (aceitação) · 2.7.10 Pendências e decisões (Clarify) · 2.7.11 Histórico · 2.7.12 Forecast em Vendas
    Parte comum do CRM (sem número de tela)
    &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Captura de leads (site e formulário público) · PC-3 Convertido → Cliente (todos os caminhos) · PC-4 Consulta do CNPJ/CPF no Omie e a coluna "Está no Omie desde" · PC-5 As duas leituras de leads · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos e rotinas · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
 3. Cadastros Mestres → `03_cadastros_mestres.md`
@@ -52,6 +54,12 @@ Termos gerais (soft-delete, alerta, alçada, Nº da cotação, cadeia de etapas)
 - **Motivo da perda:** um dos 7 valores fixos de `MOTIVOS_PERDA` (Preço, Prazo, Concorrência, Sem retorno, Cancelado pelo cliente, Especificação, Outro); obrigatório para encerrar uma proposta como Perdida.
 - **SLA de follow-up:** dias úteis em aberto desde o último contato (ou a emissão, sem contato nenhum) contra a meta configurável (`crm_sla_config`, padrão 3 dias úteis); com próximo contato agendado, vale a data agendada. Selo verde (no prazo) / amarelo (atenção) / vermelho (estourado).
 - **SLA de emissão:** só propostas do **Hub** — dias úteis entre a origem comercial (Lead/Formulário da mesma cotação) e a 1ª emissão da proposta, contra a meta (padrão 2 dias úteis). Sem Nº de cotação ou sem Formulário correspondente, fica `null` ("sem vínculo histórico com formulário") — **nunca** mostra zero por engano.
+- **Metas (tela 2.7, em especificação):** tela só da gestão, na rota `/crm/crm-automacao`, para definir, distribuir e acompanhar metas (empresa → família → vendedor) e indicadores mensais. Não confundir com o **% da meta** que continua em Vendas (2.6).
+- **Contribuição:** vendido de um vendedor ÷ meta da empresa no período (2.7.8). **Participação:** vendido do vendedor ÷ total vendido.
+- **Projeção por ritmo:** vendido ÷ dias úteis passados × dias úteis do período; é ritmo, não funil (2.7.8).
+- **Rampa:** percentual da meta cheia que vale para um vendedor novo, por trimestre de casa (padrão proposto 30/50/75/100%, 2.7.8).
+- **Mês fechado:** mês cujas metas não aceitam mais alteração (2.7.7).
+- **Indicador manual:** número que o hub ainda não apura (margem, devoluções, inadimplência, lucro, despesas) lançado à mão com fonte e data; sem lançamento, "não apurado" (2.7.7).
 
 ---
 
@@ -238,7 +246,7 @@ E2E `e2e/crm.spec.js`: "Canais: WhatsApp usa o helper único" e "Canais: falha d
 Duas coisas, numa tela só: o painel **"Propostas & SLA"** — todas as propostas comerciais emitidas (Omie **e** Hub), taxa de conversão, os dois SLAs (follow-up e emissão) e a gaveta para **tratar** cada proposta (registrar follow-up, encerrar como Perdida com motivo, marcar Ganha, reabrir) — e a aba **"Origem dos Leads"**, preservada ao pé da letra da antiga tela "Conversão" (26/09/2026): de onde vêm os leads, com barra de comparação. "Propostas & SLA" é restrito à gestão e aos vendedores cadastrados; "Origem dos Leads" é igual à 2.1.3 para todo mundo.
 
 ### 2.3.2 Rota e arquivos
-`/crm/crm-conversao` (id `crm-conversao`, preservado — não quebra link/favorito antigo); menu "CRM", 3º item, rótulo **"Propostas & Conversão"** (ícone seta, `src/shell.jsx`). Tela-mãe `CRMConversaoPage` (decide o acesso e as 2 abas) e `CRMOrigemLeadsPanel` (a antiga "Conversão", intocada por dentro) em `src/crm.jsx`; painel `CRMPropostasPanel` em `src/crm-propostas.jsx`; gaveta "Tratar Proposta" (`CPDrawerTratar`) em `src/crm-propostas-drawer.jsx`; CSS próprio em `styles/crm-propostas.css`. Motor/store (Fase 6A, intocados): `src/crm-propostas-calc.js` (`window.CrmPropostasCalc`) e `src/crm-propostas-store.js` (`window.CrmPropostasStore`). Texto do "?" e tutorial `crm/conversao` (PC-10, **superado pelo Art. 46** — ajuda passou a ser o Copiloto, não se atualiza mais o tutorial). **Selo:** Conferido 26/12/2026 (Fase 6B, issue #1556).
+`/crm/crm-conversao` (id `crm-conversao`, preservado — não quebra link/favorito antigo); menu "CRM", 3º item, rótulo **"Propostas & Conversão"** (ícone seta, `src/shell.jsx`). Tela-mãe `CRMConversaoPage` (decide o acesso e as abas; desde 27/12/2026 tem também a aba **"Lead → Cliente"**, `CRMLeadClientePanel`, que é a antiga Automação 2.4, link `/crm/crm-conversao/lead-cliente`, para todos que abrem a tela) e `CRMOrigemLeadsPanel` (a antiga "Conversão", intocada por dentro) em `src/crm.jsx`; painel `CRMPropostasPanel` em `src/crm-propostas.jsx`; gaveta "Tratar Proposta" (`CPDrawerTratar`) em `src/crm-propostas-drawer.jsx`; CSS próprio em `styles/crm-propostas.css`. Motor/store (Fase 6A, intocados): `src/crm-propostas-calc.js` (`window.CrmPropostasCalc`) e `src/crm-propostas-store.js` (`window.CrmPropostasStore`). Texto do "?" e tutorial `crm/conversao` (PC-10, **superado pelo Art. 46** — ajuda passou a ser o Copiloto, não se atualiza mais o tutorial). **Selo:** Conferido 26/12/2026 (Fase 6B, issue #1556).
 
 ### 2.3.3 Perfil e acesso
 **"Origem dos Leads":** igual à 2.1.3 (qualquer um que acesse o módulo CRM). **"Propostas & SLA":** só quem `CrmMetasStore.acesso()` libera — **gestão** (`crm_gestores`) vê tudo e filtra por vendedor (Ranking); **vendedor** (e-mail do login igual ao cadastro no Omie **ou** `vendedor_id` no Hub) vê só as próprias propostas, sem Ranking e sem o botão "Configurar SLA" (mesma regra de acesso de Vendas e Metas, 2.6 — a RLS das 4 tabelas da Fase 6A já filtra isso no banco). Sem nenhum dos dois, a aba "Propostas & SLA" **nem aparece**: só um aviso discreto ("O painel de Propostas & SLA é restrito à gestão e aos vendedores cadastrados") acima da Origem dos Leads, que continua normal.
@@ -308,6 +316,8 @@ Unitários: `src/crm-propostas-calc.test.js` (24 casos — `diasUteisEntre`, agr
 
 ## 2.4 Automação
 
+> **27/12/2026 (branch `claude/metas-tela-spec`, ainda não em produção):** esta tela virou a aba **"Lead → Cliente"** de Propostas & Conversão (`/crm/crm-conversao/lead-cliente`, componente `CRMLeadClientePanel` em `src/crm.jsx`), com o mesmo comportamento descrito abaixo, sem o cabeçalho de página. A rota `/crm/crm-automacao` passou a ser a tela **Metas** (2.7). O texto abaixo descreve a função, que não mudou. **Selo:** Conferido 27/12/2026 (código).
+
 ### 2.4.1 O que é
 Documenta e confere **uma regra automática**: "lead Convertido → Cliente". Lista os leads convertidos e se cada um já tem cliente vinculado; nos que ficaram sem vínculo, o botão "Vincular agora" corrige. **Não é motor de disparo** de e-mail, SMS ou mensagens em massa.
 
@@ -339,6 +349,7 @@ E2E: "Análise e Automação: leitura paginada, Outros no funil, vincular sem re
 ### 2.4.10 Pendências e decisões
 1. "Vincular agora" sem alçada nem confirmação.
 2. O nome "Automação" promete mais do que a tela faz (é uma regra, não um motor); decisão do Gelson se renomeia.
+   - **27/12/2026:** decisão em especificação — a rota passa a ser a tela **Metas** e esta função vira a aba "Lead → Cliente" da 2.3 (ver 2.7; ainda não implementado).
 3. **Tutorial desatualizado** (PC-10).
 
 ### 2.4.11 Histórico (só o que ainda ensina)
@@ -391,6 +402,8 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 ---
 
 ## 2.6 Vendas e Metas (tela, banco e sincronizadores no ar em 24/12/2026)
+
+> **27/12/2026 (branch `claude/metas-tela-spec`, ainda não em produção):** a tela passa a se chamar **"Vendas"** no menu, no título e na busca (rota e id `crm-metas` mantidos). O botão "Metas" e o modal `CMMetas` saíram: as metas se digitam na tela Metas (2.7, aba Cadastro). Ganhou o bloco "Contribuição para a meta" (2.7.12). O resto desta seção continua valendo.
 
 **O que é.** Painel da gestão com o realizado de vendas lido do Omie contra as metas do mês. Substitui o controle manual da instrução "Controle de Metas" (10/11/2026); não grava nada no ERP.
 
@@ -489,12 +502,133 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 - **Não feito/não verificado**: clique real no navegador (sem acesso interativo ao Hub nesta sessão); o deploy do fix de `sync-vendas-omie` (achado 5a) em produção, bloqueado pelo Auto Mode — nenhuma nova proposta vai sumir do funil até esse deploy ser aprovado e aplicado, mas o caso (entrega inteira, sem parcial, entre 2 leituras do sync) continua possível até lá.
 
 **Pendências.**
-- **Venda contada uma vez e recebido sem dobra (27/12/2026): só no código.** Falta "Confirmo" para, nesta ordem: migration `20261228130000_crm_vendas_contam_uma_vez.sql`; publicar `sync-vendas-omie` e `sync-recebimentos-omie`; reler o Omie desde 01/01/2025 (vendas) e 01/11/2026 (recebimentos) para preencher as colunas novas; e só então o merge. **Não testado:** tela aberta no navegador e as funções rodando no Supabase.
+- **Venda contada uma vez e recebido sem dobra (27/12/2026): só no código (PR #1565), nas telas Vendas e Metas.** Falta "Confirmo" para, nesta ordem: migration `20261228130000_crm_vendas_contam_uma_vez.sql`; publicar `sync-vendas-omie` e `sync-recebimentos-omie`; reler o Omie desde 01/01/2025 (vendas) e 01/11/2026 (recebimentos) para preencher as colunas novas; e só então o merge. A tela Metas pede a coluna `fora_motivo`: sem a migration ela não abre. A releitura também traz as propostas abertas antigas, e a cobertura (2.7.8) sobe. **Não testado:** tela aberta no navegador e as funções rodando no Supabase.
 - **Achado, sem correção:** o funil de Propostas & Conversão ainda trata a etapa 10 e os pedidos de entrega como venda.
 - Proposta aprovada depois, sem data de liberação escrita, conta no dia da inclusão, não no da aprovação.
 - Continuação da leitura agendada quando passa do tempo (revisão do PR 1526): **publicada em 24/12/2026** com "Confirmo"; chamada testada (leitura coube numa só, a continuação não foi exercitada).
 - Regra do envio parcial no ar e conferida no banco (24/12/2026): nenhum número com duas datas; 30039 inteiro em 25/09.
 - Receber as metas; carga histórica de recebimentos de 2025 (piso aceito, carga não disparada); avaliação do Codex sobre o tutorial (sem ferramenta disponível nesta sessão); persistência de `?de=&ate=` em F5/Voltar-Avançar ainda não testada com clique real.
+
+---
+
+## 2.7 Metas (layout aprovado em 27/12/2026; código na branch `claude/metas-tela-spec`, PR em rascunho)
+
+> **Status (27/12/2026):** especificação pedida pelo Gelson no comentário "Claude Duet: tela de Metas (CRM) e forecast em Vendas" da discussão #1563. Passos: (1) esta especificação; (2) protótipo navegável com números fictícios e rotulados como fictícios; (3) **layout aprovado pelo Gelson em 27/12/2026**; (4) implementação, **feita na branch `claude/metas-tela-spec`, ainda não mesclada** (merge só com "Confirmo"). **O banco novo (2.7.7) foi aplicado em 27/12/2026, com o "Confirmo" do Gelson** (migration `20261228120000_crm_metas_painel.sql`, registrada como `crm_metas_painel`). Se um dia faltar, a tela continua abrindo e avisa "Ainda não ligado" nessas partes. Quando o PR entrar, a numeração se reorganiza (Art. 43): esta seção passa a ocupar a 2.4 e a Automação já está na 2.3 (pendência 2.7.10, item 8).
+>
+> **Selos:** o que descreve o código está **Conferido 27/12/2026 (código da branch, testes de unidade e a tela montada fora do navegador com dados fictícios em memória)**; o comportamento em navegador real e no banco de produção está **Não verificado** até o e2e do CI e a aplicação da migration. Repositório público: nenhum valor, meta, nome de vendedor ou cliente nesta seção (Art. 28 e pedido do Gelson).
+
+### 2.7.1 O que é
+Uma tela **só de metas**, para a gestão: define, distribui, acompanha e explica as metas do ano (empresa → família → vendedor), com indicadores de resultado além de vendas. A tela de Vendas (2.6) fica **só com vendas** e ganha o bloco de **forecast por vendedor** (2.7.12).
+
+**Fora do escopo (desta entrega):** gravar qualquer coisa no Omie (só leitura, Art. 30); calcular margem, devoluções, inadimplência, lucro líquido ou despesas fixas a partir do Omie ou das contas a pagar/receber (na 1ª versão esses números são **lançados à mão**, com fonte e data — 2.7.7); funil com probabilidade (não há probabilidade cadastrada); feriados nos dias úteis (mesma limitação da 2.6); comissões (módulo 5); modo TV/apresentação automática; metas por área (Engenharia, Obras, Importação, Financeiro); qualquer biblioteca nova de gráfico ou UI (Tremor, Shadcn etc.).
+
+### 2.7.2 Rota e arquivos
+- **Rota:** `/crm/crm-automacao` (id `crm-automacao`, **mantido** — não quebra link nem favorito). Rótulo no menu e na busca (Ctrl K): **"Metas"**. Ícone a definir na implementação. **Conferido 27/12/2026 (código):** hoje o id é declarado em `src/shell.jsx` (menu e `PAGE_META`), `src/router.js` (lista de rotas) e `src/app.jsx` (`case "crm-automacao"` → `CRMAutomacaoPage`).
+- **Abas pela URL** (padrão `useRouteTab`, como a 2.3): `/crm/crm-automacao/executivo` (padrão), `/vendedores`, `/cadastro`; ano e mês em `?ano=&mes=`; o detalhe de um vendedor em `?vendedor=` (Art. 22: estado que se recarrega ou compartilha mora na URL).
+- **Arquivos (Art. 20 e 21; Conferido 27/12/2026, branch):** `src/crm-metas-painel.jsx` (`window.CRMMetasPainelPage`, a tela) · `src/crm-metas-painel-calc.js` (`window.CrmMetasPainelCalc`, regras puras: faixas, situação, ritmo, projeção, cobertura, rampa, aviso de soma, agregação, concentração, clientes novos, leitura de valor digitado) + `src/crm-metas-painel-calc.test.js` · `src/crm-metas-painel-store.js` (`window.CrmMetasPainelStore`, leitura e gravação; as tabelas novas são opcionais e voltam vazias se a migration não estiver aplicada) · `styles/crm-metas-painel.css` · migration `supabase/migrations/20261228120000_crm_metas_painel.sql` (**aplicada em 27/12/2026**). Reaproveita `crm-metas-calc.js` (família, dias úteis, validação de venda), `crm-propostas-calc.js` (propostas abertas) e `crm-metas-graficos.jsx` (balão e foto), sem copiar regra (Art. 44). Menu, título e busca: `src/shell.jsx` (`crmModo === 'gestao'`), `src/app.jsx` (`case "crm-automacao"` → `CRMMetasPainelPage`), `src/colaboradores-admin-store.js` (rótulo "Vendas").
+- **Automação:** a lista "Leads convertidos" e o botão "Vincular agora" (`CRMAutomacaoPage`, `src/crm.jsx`) vão, **sem mudança de comportamento**, para uma aba nova **"Lead → Cliente"** de `/crm/crm-conversao` (2.3). A função não é apagada.
+
+### 2.7.3 Perfil e acesso
+- **Só gestão:** `crm_acesso() = 'gestao'` (lista `crm_gestores`). **Conferido 27/12/2026 (migration `20261225120000_crm_metas_acesso.sql`):** `crm_acesso()` devolve `'gestao'`, `'vendedor'` ou nada.
+- A trava vale em **três lugares**: (1) **menu** — o item "Metas" só aparece para a gestão, pelo mesmo caminho do `podeCrmMetas` em `shell.jsx` (ignora a alocação de módulo); (2) **busca Ctrl K** — mesmo filtro do menu; (3) **banco (RLS)** — as tabelas novas (2.7.7) só abrem para `crm_metas_pode()`. Trava na tela é organização, não segurança (Art. 25): a garantia é a RLS.
+- **Vendedor** que abrir o link direto vê o aviso "A tela Metas é restrita à gestão" e nada mais. A própria meta ele continua vendo em Vendas (2.6), como hoje.
+- **Achado a registrar (não corrigir aqui):** hoje `crm_metas` tem política de leitura para o vendedor (`tipo = 'vendedor'` e a chave dele) — isso continua, porque a tela Vendas usa. A tela Metas não muda essa política.
+
+### 2.7.4 O que a tela mostra
+**Barra superior (fixa nas três abas):** seletor de **ano** e **mês**; alternância **Executivo | Vendedores | Cadastro**; carimbo "dados de vendas lidos em DD/MM HH:MM" (de `crm_sync`).
+
+**Executivo**
+1. **Linha de cartões principais** — Vendas · Margem bruta de peças · Devoluções reais · Inadimplência de terceiros. Cada cartão traz: **alvo**, **realizado**, **% atingido**, **situação** numa escala de cinco cores, do ruim ao excelente, **sempre com o texto junto** (Crítico, Abaixo, Atenção, Atingida ou No ritmo, Excelente ou Acima do ritmo — 2.7.8); a faixa colorida no topo do cartão e a barra mudam de cor com o resultado, **fonte** ("Omie · crm_vendas" ou "Lançamento manual") e **data do dado**. Indicador em que **menor é melhor** (devoluções, inadimplência) inverte a régua (2.7.8).
+2. **Gráfico largo:** meta × realizado mês a mês do ano escolhido (barras), linha do **acumulado** contra a meta acumulada e **projeção até dezembro** (tracejada, a partir do ritmo do ano — 2.7.8). A barra de cada mês tem a cor da faixa do mês; ao passar o mouse, os outros meses esmaecem e aparece um balão com meta, realizado, % e situação.
+3. **Ritmo do mês (alvo diário):** alvo por dia útil (meta do mês ÷ dias úteis), quanto deveria ter até hoje, quanto tem (com o desvio), quanto precisa vender por dia nos dias que faltam e a **cobertura do que falta** (2.7.8). Gráfico de uma barra por dia útil, colorida contra o alvo diário, com a linha do alvo; dias que não chegaram aparecem tracejados. Mês futuro: só o alvo diário.
+4. **Dois painéis lado a lado:** **meta por família** (barra realizado × meta por família) e **concentração das vendas** (participação do 1º vendedor, dos 3 primeiros e dos demais no total do período).
+5. **Faixa de acompanhamento, menor:** margem de contribuição, lucro líquido, despesas fixas, refaturamentos e clientes novos — só realizado × alvo (quando houver alvo), fonte e data; sem destaque de cor quando não há alvo.
+
+**Vendedores:** árvore **empresa → família → vendedor** (expandir/recolher). Tabela com meta, realizado, % atingido, **contribuição** (realizado do vendedor ÷ meta da empresa), projeção e **rampa** (mês de casa e % da meta cheia que vale no mês). Clicar num vendedor abre o detalhe: por mês (meta × realizado) e por cliente (realizado no período).
+
+**Cadastro:** meta anual da empresa distribuída por **mês**, **família** e **vendedor**. Mostra a **soma dos vendedores contra a meta da família** e avisa a diferença (sugestão do Gelson: 5% a 10% acima — fora da faixa, aviso amarelo; abaixo da meta da família, aviso vermelho; **aviso, não bloqueio**). Rampa sugerida para vendedor novo: **30%, 50%, 75% e 100%** por trimestre de casa, editável. Lista das **revisões** (quem, quando, antes, depois, motivo). Mês **fechado** aparece travado (cadeado + texto "Mês fechado").
+
+**Clique até a origem (drill-down):** todo número da tela abre uma gaveta com **a lista que o compõe** (as vendas, os lançamentos manuais) e **a fórmula** em texto ("Realizado ÷ Alvo = …"). Número sem dado mostra **"não apurado"**, nunca zero.
+
+### 2.7.5 Botões e controles
+Ano/mês · Executivo/Vendedores/Cadastro · expandir/recolher a árvore · clicar no vendedor (detalhe) · clicar em qualquer número (gaveta da origem) · **Cadastro:** editar valores, "Distribuir pelo histórico" (proposta de distribuição mensal pelo peso do mês no ano anterior — **o usuário confere e salva**, nada grava sozinho), editar a rampa, **Salvar** (pede o motivo), **Fechar mês** (a definir — ver 2.7.10, pergunta 3), lançar indicador manual (valor, fonte, data do dado).
+
+### 2.7.6 Comportamento
+- Lê tudo de uma vez por ano escolhido; filtros e troca de aba recalculam em memória (padrão da 2.3 e da 2.6).
+- **Salvar no Cadastro** grava a meta e, na mesma operação, uma linha de revisão por valor alterado (quem, quando, antes, depois, motivo). Motivo é obrigatório. Mês fechado recusa a gravação **no banco**, não só na tela.
+- Falha de leitura ou gravação vira cartão de erro com "Tentar de novo" ou aviso explícito (Art. 9).
+- **Ponto de troca isolado:** a regra "o que conta como venda" fica numa função única do calc (`valida`, em `crm-metas-calc.js`; `crm-metas-painel-calc.js` usa a mesma: fora das etapas 00 e 10, não cancelado, não devolvido por inteiro, não pendente e sem `fora_motivo`, ou seja, o pedido que só entrega ou repete uma venda não soma). A troca pendente do Gelson (medir pelo **faturamento** e **excluir as empresas do grupo**) mexe só nessa função e passa a valer nas duas telas ao mesmo tempo.
+
+### 2.7.7 Dados — o que lê e o que grava
+- **Lê (já existe):** `crm_vendas`, `crm_venda_itens`, `crm_produtos` (família), `crm_vendedores`, `crm_clientes`, `crm_metas`, `crm_sync`, `colaboradores_vpsistema` (foto). **Conferido 27/12/2026 (migration `20261224120000`):** `crm_metas` tem chave `(ano, mes, tipo, chave)`, `tipo` em `total | vendedor | familia`, `valor`, `atualizado_por`, `atualizado_em` — **sem** histórico de revisões, **sem** motivo e **sem** trava de mês fechado.
+- **Grava (migration `20261228120000_crm_metas_painel.sql`, aplicada em 27/12/2026 com o "Confirmo" do Gelson). Conferido 27/12/2026 (banco):** as 4 tabelas com RLS ligada, políticas só para `authenticated` e sem acesso da chave pública; teste numa transação desfeita: motivo curto recusado, revisão gravada com o motivo, mês fechado recusa pela função e por gravação direta, indicador sem fonte recusado, usuário fora da gestão não lê revisões nem grava. **Como ficou:** revisões, fechamento, indicadores e rampa em tabelas próprias; gatilho `crm_metas_guarda` recusa gravação em mês fechado e escreve a revisão (motivo vem da função `crm_metas_salvar`); gatilho `crm_indicadores_guarda` recusa mudar o alvo em mês fechado e registra a revisão do indicador; `crm_indicador_salvar` exige fonte e data quando há realizado. As funções são `SECURITY INVOKER`: a RLS de `crm_metas_pode()` continua valendo. O texto da proposta original segue abaixo:
+  - `crm_metas` — continua a fonte das metas de vendas (total, família, vendedor).
+  - `crm_metas_revisoes` (nova, imutável — Art. 27): `ano, mes, tipo, chave, antes, depois, motivo, por, em`. Gravada por gatilho em `crm_metas`, para não depender da tela.
+  - `crm_metas_fechamento` (nova): `ano, mes, fechado_em, fechado_por`. Gatilho em `crm_metas` recusa insert/update de mês fechado.
+  - `crm_indicadores_mensais` (nova): `ano, mes, indicador, alvo, realizado, fonte, data_dado, por, em` — para margem bruta de peças, devoluções reais, inadimplência de terceiros, margem de contribuição, lucro líquido, despesas fixas, refaturamentos. Revisões na mesma tabela de revisões ou numa irmã (decidir no Plan).
+  - `crm_metas_rampa` (nova) ou colunas novas: data de início do vendedor e os percentuais por trimestre (padrão 30/50/75/100).
+  - Todas nascem com **RLS fechada**: leitura e escrita só `crm_metas_pode()` (Art. 26).
+- **Contas a pagar e a receber:** antes de usar como fonte de qualquer indicador, conferir a situação da sincronização e informar o Gelson **em privado** (pedido do Gelson). Na 1ª versão não são fonte.
+- **Nunca** número de exemplo em produção: o protótipo é um arquivo à parte, fora do hub.
+
+### 2.7.8 Regras e armadilhas
+- **% atingido** = realizado ÷ alvo. Para "menor é melhor" (devoluções, inadimplência): atingido quando realizado ≤ alvo; a régua de cor se inverte.
+- **Situação (proposta, a confirmar — 2.7.10, pergunta 5):** cinco faixas sobre o realizado ÷ esperado: **Crítico** abaixo de 70%; **Abaixo** de 70% a 90%; **Atenção** de 90% a 100%; **Atingida** de 100% a 110% (no mês em andamento, "No ritmo"); **Excelente** a partir de 110% (no mês em andamento, "Acima do ritmo"). Cor sempre acompanhada do texto. "Esperado até a data" = alvo do período × dias úteis passados ÷ dias úteis do período (mesmo ritmo da 2.6); vale só para o que se acumula no mês (vendas). Indicador em porcentagem (margem) compara direto com o alvo. "Menor é melhor" usa alvo ÷ realizado na mesma escala.
+- **Alvo diário** = meta do mês ÷ dias úteis do mês. "Para bater a meta" = (meta − realizado) ÷ dias úteis que faltam.
+- **Cobertura do que falta** = valor das propostas abertas ÷ (meta − realizado). **Não é probabilidade e não entra na projeção**: diz quanto há em proposta para cada real que falta. Faixas propostas: abaixo de 1x "Não cobre"; 1x a 1,5x "Apertada"; 1,5x a 2x "Justa"; 2x a 3x "Boa"; 3x ou mais "Folgada". Com a meta batida, "meta batida".
+- **Movimento:** cartões sobem levemente ao passar o mouse, barras crescem ao abrir e mudam de cor com transição ao trocar o mês, a linha do acumulado se desenha, o selo "Excelente" pulsa de leve. Tudo desligado quando o sistema pede menos movimento (`prefers-reduced-motion`). Só CSS e o que o hub já tem; nenhuma biblioteca nova.
+- **Projeção até dezembro:** realizado do ano ÷ dias úteis passados no ano × dias úteis do ano. É **ritmo, não funil** — a tela escreve isso.
+- **Contribuição** = realizado do vendedor ÷ meta da empresa no período; **participação** = realizado do vendedor ÷ total vendido.
+- **Rampa:** meta do mês do vendedor novo = meta cheia × percentual do trimestre de casa. Sem data de início cadastrada, a rampa não se aplica e a tela diz "sem data de início" (não inventa a primeira venda como início sem decisão do Gelson — 2.7.10, pergunta 4).
+- **Soma dos vendedores × meta da família:** só aviso. A sugestão do Gelson é ficar de 5% a 10% acima.
+- **Vendas sem vendedor** (existem no Omie — 2.6 "Histórico desde 2025") aparecem numa linha própria "Sem vendedor", nunca somem.
+- **Mês fechado** não muda nem pela tela nem por gravação direta (gatilho).
+- Margem, devoluções, inadimplência, lucro e despesas **não são apurados pelo hub hoje de forma confiável**: lançamento manual, com fonte e data; sem lançamento, "não apurado".
+
+### 2.7.9 Testes (cenários de aceitação)
+**Ligação aos testes (27/12/2026):** A4 e A6 (e as regras da 2.7.8) em `src/crm-metas-painel-calc.test.js` (14 testes); A1, A2 (parte da tela e do menu) e A12 em `e2e/crm.spec.js` ("Metas: vendedor vê o aviso…" e "Metas: gestão abre Executivo, Vendedores e Cadastro; Vendas mostra a contribuição"); A11 no e2e antigo da Automação, agora em `/crm/crm-conversao/lead-cliente`. A2 (RLS), A7 e A8 conferidos no banco em 27/12/2026, numa transação desfeita (nada ficou gravado). A10 (celular) não testado em navegador.
+
+- **A1** Dado um usuário da gestão, quando abre `/crm/crm-automacao`, então vê a tela Metas na aba Executivo, e o menu e a busca mostram "Metas".
+- **A2** Dado um vendedor (ou alguém sem acesso), quando abre o link direto, então vê o aviso de acesso restrito, o item não aparece no menu nem na busca, e uma leitura direta das tabelas novas pela chave pública não devolve linhas (RLS).
+- **A3** Dado um indicador sem lançamento no mês, quando a tela abre, então o cartão mostra "não apurado", sem zero e sem cor de situação.
+- **A4** Dado um realizado e um alvo, quando a tela calcula, então % atingido, situação e projeção batem com as fórmulas da 2.7.8 (teste de unidade no calc).
+- **A5** Dada a soma das metas dos vendedores de uma família 3% acima da meta da família, quando abre o Cadastro, então aparece o aviso amarelo com a diferença em valor e em %.
+- **A6** Dado um vendedor com 2 meses de casa e rampa padrão, quando a tela calcula a meta do mês, então usa 30% da meta cheia.
+- **A7** Dado um mês fechado, quando alguém tenta salvar meta desse mês (pela tela ou direto no banco), então a gravação é recusada com mensagem clara.
+- **A8** Dada uma alteração de meta com motivo, quando salva, então a revisão registra quem, quando, antes, depois e motivo; sem motivo, não salva.
+- **A9** Dado qualquer número da tela, quando clica, então abre a lista que o compõe e a fórmula.
+- **A10** Dado o leiaute em celular (largura de 375 px), quando abre cada aba, então nada fica cortado e a cor de situação sempre tem texto junto.
+- **A11** Dado `/crm/crm-conversao/lead-cliente`, quando abre, então a lista de leads convertidos e o "Vincular agora" funcionam como na antiga Automação (e2e existente migrado).
+- **A12** Dado o forecast em Vendas (2.7.12) com um vendedor logado, então ele vê só a própria linha, sem ranking e sem a meta da empresa.
+- Smoke test: a rota continua no laço de `e2e/smoke.spec.js` (Art. 33).
+
+### 2.7.10 Pendências e decisões (Clarify — perguntas ao Gelson)
+**Escolhas adotadas na implementação enquanto não há resposta (27/12/2026; todas trocáveis sem perder dado):** 1 → (a) só total por vendedor; 2 → lançamento manual; 3 → (a) botão "Fechar mês"; 4 → (a) digitar a data de início na aba Cadastro; 5 → as faixas propostas; 6 → clientes novos calculados a partir de jan/2026 (antes disso, "não apurado"); 7 → continua pendente.
+**Pendências novas da implementação:** 8. Renumerar o documento quando o PR entrar (Art. 43). 9. A rampa só aparece na tela Metas: a meta usada em Vendas continua a cheia (decidir se Vendas também aplica a rampa). 10. Propostas feitas só no hub (`propostas`) não entram na cobertura, porque não têm o código de vendedor do Omie. 11. ~~Aplicar a migration e conferir A2, A7 e A8~~ (feito em 27/12/2026). 12. **Gatilhos das revisões (achado de 27/12/2026, corrigido só no código):** gravar uma meta que já existe registra duas revisões, a primeira com "antes" vazio, e o realizado de um indicador com alvo é recusado depois de fechar o mês. A correção é a migration `20261228140000_crm_metas_revisoes_uma_vez.sql`, **não aplicada** (espera "Confirmo"); testada num Postgres local. 13. **Propostas abertas incompletas:** o hub só tem as propostas lidas desde que a leitura começou; as mais antigas sem alteração faltam, então a cobertura sai menor que a real até a releitura do Omie.
+
+1. **Meta do vendedor por família?** A árvore empresa → família → vendedor pede meta de cada vendedor **dentro** de cada família; hoje `crm_metas` guarda só o total do vendedor. (a) só total por vendedor (a árvore mostra o realizado por família, sem meta); (b) meta por vendedor × família (nova chave em `crm_metas`).
+2. **Margem bruta de peças:** lançamento manual mensal na 1ª versão, ou já tentar calcular pelo custo dos itens? (O comentário pede manual; confirmar.)
+3. **Quem fecha o mês?** (a) botão "Fechar mês" da gestão; (b) automático no dia N do mês seguinte; (c) os dois.
+4. **Data de início do vendedor (rampa):** o Omie não traz. (a) digitar na tela Cadastro; (b) usar a 1ª venda como aproximação (erra para quem entrou e demorou a vender, e para quem veio antes de 2025, início do histórico do hub).
+5. **Faixas de cor:** cinco faixas (abaixo de 70%, 70–90%, 90–100%, 100–110%, 110% ou mais) e as faixas da cobertura (1x, 1,5x, 2x, 3x) — servem? (Gelson pediu cores do ruim ao excelente em 27/12/2026; os cortes são proposta.)
+6. **"Clientes novos":** dá para calcular pelo hub (cliente cuja 1ª venda desde 01/01/2025 cai no mês), mas 2025 sai inflado por falta de histórico anterior. Calcular a partir de 2026 e lançar 2025 à mão?
+7. **Venda medida por faturamento e sem as empresas do grupo** (pendente do Gelson, comentário): continua pendente; o ponto de troca fica isolado (2.7.6).
+
+### 2.7.11 Histórico
+- **27/12/2026:** especificação escrita (passo 1 do comentário da discussão #1563). Próximo passo: protótipo navegável com números fictícios para aprovação do layout.
+- **27/12/2026:** a pedido do Gelson, depois de ver as referências da discussão (Salesforce Revenue Insights e Klipfolio), entraram no protótipo e nesta especificação: escala de cinco cores, ritmo do mês com alvo diário, cobertura do que falta e movimento ao passar o mouse.
+- **27/12/2026:** layout aprovado pelo Gelson; implementação na branch `claude/metas-tela-spec` (tela Metas, aba Lead → Cliente, bloco de contribuição em Vendas).
+- **27/12/2026:** o Gelson decidiu manter o endereço `/crm/crm-automacao`; banco novo aplicado com o "Confirmo" dele.
+- **27/12/2026 (PR #1565):** a tela passou a usar a regra única de venda válida; "Distribuir pelo histórico" desconta os meses já fechados (antes a soma do ano passava da meta pedida); o Cadastro e a rampa ganharam o botão que mostra os vendedores sem venda nem meta, para o vendedor novo receber a primeira meta.
+
+### 2.7.12 Forecast em Vendas (`/crm/crm-metas`) — mudança na tela 2.6
+- A tela 2.6 passa a se chamar **"Vendas"** no menu e na busca (id `crm-metas` e rota mantidos). O botão **"Metas"** (modal de cadastro, `CMMetas`) sai de lá e vai para a aba Cadastro da tela Metas; o **"% da meta"** continua em Vendas.
+- **Bloco novo "Contribuição para a meta"**, por vendedor, no período escolhido: vendido · meta própria · % da meta própria · **contribuição** (vendido ÷ meta da empresa) e participação no total vendido · **projeção** (vendido ÷ dias úteis passados × dias úteis do período — a tela diz "ritmo, não funil") · quanto falta por dia útil · **cobertura** (propostas abertas do vendedor ÷ o que falta da meta própria). No topo do bloco, a cobertura da empresa.
+- **Barra empilhada:** a parte de cada vendedor até a meta da empresa, e o que falta.
+- **Propostas abertas** aparecem à parte (contagem e valor do funil, da 2.3), **sem somar** no forecast — não há probabilidade cadastrada.
+- **Vendedor logado** vê só a própria linha, sem ranking e sem a meta da empresa — a RLS já faz isso hoje (Conferido 27/12/2026, migration `20261225120000`).
+- Sem meta lançada para o período: "sem meta" no lugar de %, contribuição e falta por dia.
+- **Implementado (27/12/2026, branch):** `src/crm-metas-forecast.jsx` (`window.CMForecast`), chamado por `src/crm-metas.jsx`. No "Mês atual" as vendas contam até hoje, mas a projeção e a falta por dia útil usam o mês inteiro (`fimMeta`). A gestão vê a meta da empresa, a cobertura da empresa e a barra empilhada; o vendedor vê só as próprias linhas.
 
 ---
 

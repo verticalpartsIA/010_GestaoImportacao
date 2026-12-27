@@ -1,4 +1,4 @@
-/* CRM › Vendas e Metas (/crm/crm-metas) — só para a gestão. Cálculos em crm-metas-calc.js, gráficos em crm-metas-graficos.jsx.
+/* CRM › Vendas (/crm/crm-metas) — gestão e vendedores (cada vendedor vê só o que é dele). Cálculos em crm-metas-calc.js, gráficos em crm-metas-graficos.jsx.
    Clicar num vendedor, família, estado ou dia filtra a tela inteira; vendedor, família, estado e período
    ficam na URL (?vendedor=&familia=&uf=&de=&ate=).
    Período (issue #1550): o seletor "De/Até" (pílula no topo, CMPeriodoSeletor) troca o antigo mês fixo
@@ -153,80 +153,8 @@ function CMPeriodoSeletor({ de, ate, hoje, onAplicar }) {
   );
 }
 
-function CMMetas({ anoInicial, mesInicial, vendedoresAtivos, vendedoresOutros, onClose, onSalvo }) {
-  const C = window.CrmMetasCalc;
-  const [ano, setAno] = React.useState(anoInicial);
-  const [mesN, setMesN] = React.useState(mesInicial);
-  const [metasDoMes, setMetasDoMes] = React.useState(null); // null = carregando a competência escolhida
-  const [valores, setValores] = React.useState({});
-  const [salvando, setSalvando] = React.useState(false);
-  /* Todos os vendedores cadastrados podem receber meta desde o dia 1 (issue #1539): os ativos no período
-     (com venda válida ou meta > 0) vêm primeiro, os demais depois de um divisor discreto. */
-  const campos = [{ tipo: 'total', chave: '', rotulo: 'Meta total do mês' }]
-    .concat(C.GRUPOS.map((g) => ({ tipo: 'familia', chave: g, rotulo: 'Família: ' + g })))
-    .concat(vendedoresAtivos.map((v) => ({ tipo: 'vendedor', chave: String(v.codigo), rotulo: 'Vendedor: ' + v.nome })))
-    .concat(vendedoresOutros.map((v) => ({ tipo: 'vendedor', chave: String(v.codigo), rotulo: 'Vendedor: ' + v.nome })));
-  const divisorApos = vendedoresOutros.length ? campos.length - vendedoresOutros.length : -1;
-  /* Competência (mês de referência) é escolhida aqui dentro — permite cadastrar/consultar a meta de
-     qualquer mês, não só o do período que está aberto na tela (issue #1550, Fase 5). */
-  React.useEffect(() => {
-    let cancelado = false;
-    setMetasDoMes(null);
-    window.CrmMetasStore.buscarMetasDoMes(ano, mesN).then((m) => { if (!cancelado) setMetasDoMes(m); }).catch(() => { if (!cancelado) setMetasDoMes([]); });
-    return () => { cancelado = true; };
-  }, [ano, mesN]);
-  React.useEffect(() => {
-    if (metasDoMes === null) return;
-    /* Filtra por (ano, mes) aqui também, mesmo o store já tendo pedido só essa competência ao banco —
-       mesma defesa de `metaDoMes` no resto da tela, nunca confiar cegamente no que veio da consulta. */
-    const atual = Object.fromEntries(metasDoMes.filter((m) => m.ano === ano && m.mes === mesN).map((m) => [m.tipo + '|' + m.chave, Number(m.valor)]));
-    setValores(Object.fromEntries(campos.map((c) => { const k = c.tipo + '|' + c.chave; return [k, atual[k] ? String(atual[k]).replace('.', ',') : '']; })));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [metasDoMes]);
-  const salvar = async () => {
-    setSalvando(true);
-    try {
-      const atual = Object.fromEntries((metasDoMes || []).filter((m) => m.ano === ano && m.mes === mesN).map((m) => [m.tipo + '|' + m.chave, Number(m.valor)]));
-      /* Campo vazio que já tinha meta grava 0 (sem meta). */
-      const linhas = campos.map((c) => ({ ...c, k: c.tipo + '|' + c.chave }))
-        .filter((c) => valores[c.k] !== '' || atual[c.k])
-        .map((c) => ({ tipo: c.tipo, chave: c.chave, valor: Math.max(0, cmNum(valores[c.k])) }));
-      if (linhas.length) await window.CrmMetasStore.salvarMetas(ano, mesN, linhas);
-      window.toast?.('Metas salvas');
-      onSalvo();
-    } catch (e) { window.toast?.('Não foi possível salvar: ' + e.message, 'error'); }
-    setSalvando(false);
-  };
-  return (
-    <Modal title="Metas" width={520} onClose={onClose}
-      footer={<React.Fragment><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={salvando || metasDoMes === null} onClick={salvar}>Salvar</Button></React.Fragment>}>
-      <div className="row" style={{ gap: 8, marginBottom: 12 }}>
-        <label className="cm-periodo-campo">Mês
-          <select value={mesN} onChange={(e) => setMesN(Number(e.target.value))}>
-            {CM_MESES.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
-          </select>
-        </label>
-        <label className="cm-periodo-campo">Ano<input type="number" value={ano} onChange={(e) => setAno(Number(e.target.value) || ano)} style={{ width: 90 }}/></label>
-      </div>
-      {metasDoMes === null ? <div style={{ padding: '12px 0', color: 'var(--fg3)' }}>Carregando metas de {CM_MESES[mesN - 1]}/{ano}…</div> : campos.map((c, i) => {
-        const k = c.tipo + '|' + c.chave;
-        return (
-          <React.Fragment key={k}>
-            {i === divisorApos ? (
-              <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: 12, color: 'var(--fg3)' }}>
-                Outros vendedores cadastrados no Omie
-              </div>
-            ) : null}
-            <label className="row sb" style={{ padding: '6px 0', fontSize: 13, gap: 12 }}>
-              <span>{c.rotulo}</span>
-              <input inputMode="decimal" placeholder="R$" value={valores[k] || ''} onChange={(e) => setValores({ ...valores, [k]: e.target.value })} style={{ width: 160, textAlign: 'right' }}/>
-            </label>
-          </React.Fragment>
-        );
-      })}
-    </Modal>
-  );
-}
+/* O cadastro de metas (antes um modal aqui, botão "Metas") foi para a aba Cadastro da tela Metas
+   (/crm/crm-automacao/cadastro, crm-metas-painel.jsx) em 27/12/2026 — docs/modulos/02_crm.md, 2.7.12. */
 
 function CRMMetasPage() {
   const C = window.CrmMetasCalc;
@@ -235,7 +163,6 @@ function CRMMetasPage() {
   const anoHoje = Number(hoje.slice(0, 4)), mesHoje = Number(hoje.slice(5, 7));
   const [estado, setEstado] = React.useState({ carregando: true });
   const [tipo, setTipo] = window.useRouteTab('crm-metas', 'mes', ['dia', 'semana', 'mes']);
-  const [editarMetas, setEditarMetas] = React.useState(false);
   const [lendo, setLendo] = React.useState(false);
   const [fVend, setFVend] = window.useQueryParam('vendedor', '');
   const [fFam, setFFam] = window.useQueryParam('familia', '');
@@ -282,8 +209,8 @@ function CRMMetasPage() {
   const cabeca = (sub, acoes) => (
     <div className="page-head">
       <div className="page-head__l">
-        <div className="page-head__eyebrow"><span className="vp-rule"/>CRM · Vendas e Metas</div>
-        <h1 className="page-head__title">Vendas e Metas</h1>
+        <div className="page-head__eyebrow"><span className="vp-rule"/>CRM · Vendas</div>
+        <h1 className="page-head__title">Vendas</h1>
         <p className="page-head__sub">{sub}</p>
       </div>
       <div className="page-head__r">{acoes}</div>
@@ -349,14 +276,6 @@ function CRMMetasPage() {
   const metaTotal = metaIndisponivel ? 0
     : !gestao ? (fUf || fFam ? 0 : meus.reduce((s, c) => s + metaDoVendedor(c), 0))
     : fUf || (fVend && fFam) ? 0 : fVend ? metaDoVendedor(String(fVend)) : fFam ? metaFamilia(fFam) : (modoMesAtual ? meta('total', '') : somaMetaMeses('total', ''));
-  /* Modal Metas: todo vendedor cadastrado pode receber meta desde o dia 1 (issue #1539) — ativos (venda
-     válida no período aberto, ou alguma meta já lançada em qualquer competência carregada) primeiro, em
-     ordem alfabética; os demais depois de um divisor. */
-  const alfabNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
-  const temAlgumaMeta = (cod) => metas.some((m) => m.tipo === 'vendedor' && m.chave === String(cod) && Number(m.valor) > 0);
-  const vendedoresMetaAtivos = vendedores.filter((v) => validas.some((x) => Number(x.vendedor_codigo) === Number(v.codigo)) || temAlgumaMeta(v.codigo)).sort(alfabNome);
-  const codsMetaAtivos = new Set(vendedoresMetaAtivos.map((v) => v.codigo));
-  const vendedoresMetaOutros = vendedores.filter((v) => !codsMetaAtivos.has(v.codigo)).sort(alfabNome);
   const restantes = C.diasUteisRestantes(hoje);
   const falta = Math.max(0, metaTotal - vPeriodo);
   const pct = metaTotal > 0 ? Math.round((vPeriodo / metaTotal) * 100) : null;
@@ -485,7 +404,6 @@ function CRMMetasPage() {
         <React.Fragment>
           <CMPeriodoSeletor de={de} ate={ate} hoje={hoje} onAplicar={aplicarPeriodo}/>
           {gestao ? <Button disabled={lendo} onClick={atualizar}>{lendo ? 'Lendo o Omie…' : 'Atualizar'}</Button> : null}
-          {gestao ? <Button onClick={() => setEditarMetas(true)}>Metas</Button> : null}
           <Button onClick={exportar}>Exportar</Button>
         </React.Fragment>
       )}
@@ -526,7 +444,7 @@ function CRMMetasPage() {
             <CMKpi rotulo="Vendido hoje" valor={vHoje} formato={(v) => fmtBRL(v)} delta={C.variacao(vHoje, ontem)} texto={C.compras(deHoje) + ' proposta(s)'}/>
             <CMKpi rotulo="Vendido no mês" valor={vPeriodo} formato={(v) => fmtBRL(v)} delta={C.variacao(vPeriodo, vAnterior)} texto="contra o mesmo trecho do mês anterior"/>
             <CMKpi rotulo="Meta atingida" valor={pct} formato={(v) => Math.round(v) + '%'} texto={metaTotal > 0 ? 'meta ' + fmtBRL(metaTotal) : 'sem meta para este filtro'}/>
-            <CMKpi rotulo="Falta vender" valor={metaTotal > 0 ? falta : null} formato={(v) => fmtBRL(v)} texto={metaTotal > 0 ? fmtBRL(falta / restantes) + ' por dia útil' : 'cadastre em Metas'}/>
+            <CMKpi rotulo="Falta vender" valor={metaTotal > 0 ? falta : null} formato={(v) => fmtBRL(v)} texto={metaTotal > 0 ? fmtBRL(falta / restantes) + ' por dia útil' : (gestao ? 'cadastre na tela Metas' : 'sem meta lançada')}/>
           </React.Fragment>
         ) : (
           <React.Fragment>
@@ -537,10 +455,15 @@ function CRMMetasPage() {
               texto={metaIndisponivel ? 'sem meta para recorte parcial' : metaTotal > 0 ? 'meta ' + fmtBRL(metaTotal) : 'sem meta para este período'}/>
             <CMKpi rotulo="Resultado da meta" valor={metaIndisponivel || metaTotal <= 0 ? null : Math.abs(vPeriodo - metaTotal)}
               formato={(v) => (vPeriodo - metaTotal >= 0 ? 'Superou em ' : 'Faltou ') + fmtBRL(v)}
-              texto={metaIndisponivel ? 'sem meta para recorte parcial' : metaTotal > 0 ? 'meta ' + fmtBRL(metaTotal) : 'cadastre em Metas'}/>
+              texto={metaIndisponivel ? 'sem meta para recorte parcial' : metaTotal > 0 ? 'meta ' + fmtBRL(metaTotal) : (gestao ? 'cadastre na tela Metas' : 'sem meta lançada')}/>
           </React.Fragment>
         )}
       </div>
+      {window.CMForecast ? (
+        <CMForecast validas={validas} de={de} ate={ate} fimMeta={modoMesAtual && window.CrmMetasPainelCalc ? window.CrmMetasPainelCalc.fimMes(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7))) : ate} hoje={hoje} gestao={gestao} meus={meus}
+          metaEmpresa={metaIndisponivel ? 0 : (modoMesAtual ? meta('total', '') : somaMetaMeses('total', ''))}
+          metaDoVendedor={metaDoVendedor} metaIndisponivel={metaIndisponivel} nomeVend={nomeVend} fotoDe={fotoDe} vendedores={vendedores}/>
+      ) : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 16, marginBottom: 16 }}>
         <Card title={modoMesAtual ? 'Curva do mês' : 'Curva do período'} sub={granularidade === 'dia' ? 'passe o mouse; clique num dia' : 'passe o mouse'}>
           <CMCurva pontos={pontos} granularidade={granularidade} diaSel={fDia}
@@ -574,11 +497,6 @@ function CRMMetasPage() {
       </Card>
       <CMTabela titulo={'Vendas ' + nomePeriodo} comRecebimento={!!recebimentos} refVisiveis={refVisiveis}
         linhas={lista.map(linhaDaVenda)} onPendente={gestao ? (id) => pendente(lista.find((v) => v.codigo_pedido === id)) : null}/>
-      {editarMetas ? (
-        <CMMetas anoInicial={modoMesAtual ? anoHoje : Number(ate.slice(0, 4))} mesInicial={modoMesAtual ? mesHoje : Number(ate.slice(5, 7))}
-          vendedoresAtivos={vendedoresMetaAtivos} vendedoresOutros={vendedoresMetaOutros}
-          onClose={() => setEditarMetas(false)} onSalvo={() => { setEditarMetas(false); carregar(); }}/>
-      ) : null}
     </div>
   );
 }

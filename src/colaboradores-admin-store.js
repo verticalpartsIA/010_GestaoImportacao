@@ -169,7 +169,7 @@
     ]},
     { grupo: 'Comercial', itens: [
       { modulo: 'leads', label: 'Leads' },
-      { modulo: 'crm-metas', label: 'Vendas e Metas' },
+      { modulo: 'crm-metas', label: 'Vendas' },
       { modulo: 'formularios', label: 'Formulários', capacidades: [
         ...ACOES_PADRAO,
         /* 02/10/2026: sem esta alçada o vendedor só vê/edita as cotações que ELE criou

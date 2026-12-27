@@ -202,7 +202,7 @@ function CRMConversaoPage({ setRoute, setSubsel }) {
       .catch(() => { if (vivo) setModo(null); });
     return () => { vivo = false; };
   }, []);
-  const [aba, setAba] = window.useRouteTab('crm-conversao', 'leads', ['leads', 'propostas']);
+  const [aba, setAba] = window.useRouteTab('crm-conversao', 'leads', ['leads', 'propostas', 'lead-cliente']);
   const temAcesso = modo === 'gestao' || modo === 'vendedor';
   /* Quem tem acesso e ainda não escolheu aba (link/favorito antigo, 2º segmento vazio) abre direto em
      "Propostas & SLA" — só uma vez, assim que o acesso resolve; se a pessoa já estava numa aba
@@ -217,9 +217,11 @@ function CRMConversaoPage({ setRoute, setSubsel }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modo]);
 
-  const abas = [{ key: 'leads', label: 'Origem dos Leads' }];
+  /* "Lead → Cliente" (27/12/2026): era a tela Automação (/crm/crm-automacao), que virou a tela Metas
+     (docs/modulos/02_crm.md, 2.7). Mesmo comportamento de antes, agora como aba; vale para todos. */
+  const abas = [{ key: 'leads', label: 'Origem dos Leads' }, { key: 'lead-cliente', label: 'Lead → Cliente' }];
   if (temAcesso) abas.unshift({ key: 'propostas', label: 'Propostas & SLA' });
-  const painelAtivo = temAcesso && aba === 'propostas' ? 'propostas' : 'leads';
+  const painelAtivo = temAcesso && aba === 'propostas' ? 'propostas' : aba === 'lead-cliente' ? 'lead-cliente' : 'leads';
 
   return (
     <div className="page fade-in">
@@ -227,26 +229,30 @@ function CRMConversaoPage({ setRoute, setSubsel }) {
       {modo === null ? (
         <div className="cp-aviso-restrito">O painel de Propostas & SLA é restrito à gestão e aos vendedores cadastrados — aqui você só vê a Origem dos Leads.</div>
       ) : null}
-      {abas.length > 1 ? <Tabs tabs={abas} active={painelAtivo} onChange={setAba}/> : null}
-      <div style={{ marginTop: abas.length > 1 ? 16 : 0 }}>
+      <Tabs tabs={abas} active={painelAtivo} onChange={setAba}/>
+      <div style={{ marginTop: 16 }}>
         {painelAtivo === 'propostas'
           ? <window.CRMPropostasPanel modo={modo}/>
+          : painelAtivo === 'lead-cliente'
+          ? <CRMLeadClientePanel/>
           : <CRMOrigemLeadsPanel setRoute={setRoute} setSubsel={setSubsel}/>}
       </div>
     </div>
   );
 }
 
-/* ---------- AUTOMAÇÃO ---------- */
-function CRMAutomacaoPage({ setRoute, setSubsel }) {
+/* ---------- LEAD → CLIENTE (aba de Propostas & Conversão; antes a tela Automação) ---------- */
+function CRMLeadClientePanel() {
   const { leads, erro, recarregar, atualizarLead } = useLeadsBase();
   const [corrigindo, setCorrigindo] = React.useState(null);
 
-  if (leads === null) {
-    return <div className="page fade-in"><CRMPageHead eyebrow="CRM · Automação" title="Automação"/>
-      <div style={{ textAlign: "center", padding: "60px 0", color: "var(--fg3)", fontSize: 13 }}>Carregando…</div></div>;
-  }
-  if (erro) return <CRMErro eyebrow="CRM · Automação" title="Automação" erro={erro} onRetry={recarregar}/>;
+  if (leads === null) return <div style={{ textAlign: "center", padding: "60px 0", color: "var(--fg3)", fontSize: 13 }}>Carregando…</div>;
+  if (erro) return (
+    <Card title="Não foi possível carregar os leads">
+      <p style={{ fontSize: 13, color: "var(--fg2)", margin: "0 0 12px" }}>{erro}</p>
+      <Button variant="outline" size="sm" icon="refresh" onClick={recarregar}>Tentar de novo</Button>
+    </Card>
+  );
 
   const convertidos = leads.filter((l) => l.status === "Convertido");
 
@@ -265,8 +271,7 @@ function CRMAutomacaoPage({ setRoute, setSubsel }) {
   };
 
   return (
-    <div className="page fade-in">
-      <CRMPageHead eyebrow="CRM · Automação" title="Automação" sub="Regras automáticas do funil — não é disparo de e-mail/SMS em massa."/>
+    <React.Fragment>
       <Card title="Regra ativa: Lead convertido → Cliente" style={{ marginBottom: 20 }}>
         <p style={{ fontSize: 13, color: "var(--fg2)", margin: 0 }}>
           Sempre que um lead vira <b>"Convertido"</b> — seja porque uma Proposta foi assinada, seja porque alguém mudou o status manualmente (edição ou arrastando no Kanban) —
@@ -300,7 +305,7 @@ function CRMAutomacaoPage({ setRoute, setSubsel }) {
           </div>
         )}
       </Card>
-    </div>
+    </React.Fragment>
   );
 }
 
@@ -367,4 +372,4 @@ function CRMAnalisePage({ setRoute, setSubsel }) {
   );
 }
 
-Object.assign(window, { CRMCanaisPage, CRMConversaoPage, CRMAutomacaoPage, CRMAnalisePage });
+Object.assign(window, { CRMCanaisPage, CRMConversaoPage, CRMLeadClientePanel, CRMAnalisePage });
