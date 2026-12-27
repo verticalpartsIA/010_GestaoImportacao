@@ -328,12 +328,14 @@ function CRMPropostasPanel({ modo }) {
 
       <CPHero resumo={resumo} vendedorFiltrado={vendedorAtivo} vendedorNome={vendedorNome} fotoDe={fotoDe} onLimparVendedor={() => setFVend('')} modo={modo}/>
 
-      <div className="grid-4" style={{ marginBottom: 16 }}>
+      <div className="grid-5" style={{ marginBottom: 16 }}>
         <CPKpi rotulo="Propostas emitidas" valor={resumo.emitidas} formato={(v) => Math.round(v)}
           texto={origem === 'hub' ? 'somente Hub' : origem === 'omie' ? 'somente Omie'
             : base.filter((p) => p.origem === 'omie').length + ' Omie · ' + base.filter((p) => p.origem === 'hub').length + ' Hub'}/>
         <CPKpi rotulo="Taxa de conversão" valor={resumo.taxaConversaoDecididas * 100} formato={(v) => Math.round(v) + '%'}
           texto={Math.round(resumo.taxaConversaoEmitidas * 100) + '% sobre as emitidas'}/>
+        <CPKpi rotulo="Valor convertido" valor={resumo.valorConvertido} formato={(v) => fmtBRL(v)}
+          texto={resumo.convertidas + ' proposta(s) convertida(s) no período'}/>
         <CPKpi rotulo="SLA de follow-up" valor={resumo.slaFollowupMedioDiasUteis} formato={(v) => v.toFixed(1).replace('.', ',') + ' dias'}
           alerta={resumo.slaEstourado > 0}
           texto={resumo.slaEstourado + ' estourada(s) · meta ' + config.sla_followup_dias_uteis + ' dia(s) útil(eis)'}/>

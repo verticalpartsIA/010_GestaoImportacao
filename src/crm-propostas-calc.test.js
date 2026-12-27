@@ -205,6 +205,7 @@ test('resumoConversao: totais, as duas taxas de conversão, valor em aberto, SLA
   assert.strictEqual(r.taxaConversaoEmitidas, 1 / 3);
   assert.strictEqual(r.taxaConversaoDecididas, 1); // 1 convertida / (1 convertida + 0 perdidas)
   assert.strictEqual(r.valorAberto, 250); // 50 + 200, só as abertas
+  assert.strictEqual(r.valorConvertido, 100); // só a O1, que converteu
   assert.ok(r.slaEstourado >= 1); // O2 está aberta desde 18/12, estoura a meta padrão de 3 dias úteis
   assert.strictEqual(r.ranking.length, 1); // Fulano some num único vendedor nos dois sistemas
   const fulano = r.ranking[0];
@@ -212,6 +213,25 @@ test('resumoConversao: totais, as duas taxas de conversão, valor em aberto, SLA
   assert.strictEqual(fulano.emitidas, 3);
   assert.strictEqual(fulano.convertidas, 1);
   assert.strictEqual(fulano.abertas, 2);
+  assert.strictEqual(fulano.valorConvertido, 100);
+});
+
+test('resumoConversao: valorConvertido é 0 sem nenhuma proposta convertida, e soma corretamente 2+ convertidas', () => {
+  const hoje = '2026-12-24';
+  const semConvertida = C.normalizarPropostas({
+    omie: [{ codigo_pedido: 1, numero_pedido: 'O1', data_emissao: '2026-12-01', valor_total: 999, cancelado: false, convertida: false, vendedor_codigo: null }],
+    hub: [], tratativas: [], vendedores: { omie: [], hub: [] }, hoje,
+  });
+  assert.strictEqual(C.resumoConversao(semConvertida).valorConvertido, 0);
+
+  const duasConvertidas = C.normalizarPropostas({
+    omie: [
+      { codigo_pedido: 1, numero_pedido: 'O1', data_emissao: '2026-12-01', valor_total: 1000.50, cancelado: false, convertida: true, vendedor_codigo: null },
+      { codigo_pedido: 2, numero_pedido: 'O2', data_emissao: '2026-12-02', valor_total: 2500.25, cancelado: false, convertida: true, vendedor_codigo: null },
+    ],
+    hub: [], tratativas: [], vendedores: { omie: [], hub: [] }, hoje,
+  });
+  assert.strictEqual(C.resumoConversao(duasConvertidas).valorConvertido, 3500.75);
 });
 
 test('resumoConversao: estágios em aberto (sem tratativa ainda vale "aberta"; só conta quem está aberto)', () => {
