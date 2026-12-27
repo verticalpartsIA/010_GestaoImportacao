@@ -14,7 +14,7 @@
 - O 1º segmento (**módulo**) vem do `BREADCRUMB_MAP` do `shell.jsx` via `MODULE_SLUG` do `router.js`; só o 2º segmento (a rota) decide o que abre.
 - A **aba padrão** deixa a URL limpa (sem o último segmento). Aba inválida na URL cai na padrão.
 - Abas entram na URL com `window.useRouteTab(rota, padrão, [válidas], comId?)` (em `router.js`).
-- Rotas no roteador: **96** · itens de menu: **81** · telas com abas na URL: **20**.
+- Rotas no roteador: **96** · itens de menu: **81** · telas com abas na URL: **22**.
 
 ## Verificações automáticas
 
@@ -37,10 +37,10 @@
 | Item do menu | Rota | Endereço | Abas (padrão em **negrito**) | Detalhe por id |
 |---|---|---|---|---|
 | Leads | `leads` | `/crm/leads` | — | — |
-| Vendas e Metas | `crm-metas` | `/crm/crm-metas[/<aba>]` | dia, semana, **mes** | — |
+| Vendas | `crm-metas` | `/crm/crm-metas[/<aba>]` | dia, semana, **mes** | — |
 | Canais | `crm-canais` | `/crm/crm-canais` | — | — |
-| Conversão | `crm-conversao` | `/crm/crm-conversao` | — | — |
-| Automação | `crm-automacao` | `/crm/crm-automacao` | — | — |
+| Propostas & Conversão | `crm-conversao` | `/crm/crm-conversao[/<aba>]` | **leads**, propostas, lead-cliente | — |
+| Metas | `crm-automacao` | `/crm/crm-automacao[/<aba>]` | **executivo**, vendedores, cadastro | — |
 | Análise | `crm-analise` | `/crm/crm-analise` | — | — |
 
 ### Cadastros Mestres
@@ -201,7 +201,7 @@ Navegação por `setRoute("destino")` com destino fixo no código. (Destinos cal
 |---|---|---|---|---|
 | (? em central-documentos.jsx) | (acionado por um handler — ver o código) | `dossier-obra` | `/engenharia/dossier-obra` | `central-documentos.jsx:84` |
 | (? em central-documentos.jsx) | (acionado por um handler — ver o código) | `rh-homologacao` | `/rh/rh-homologacao` | `central-documentos.jsx:86` |
-| (App em app.jsx) | (acionado por um handler — ver o código) | `dashboard` | `/geral/dashboard` | `app.jsx:356` |
+| (App em app.jsx) | (acionado por um handler — ver o código) | `dashboard` | `/geral/dashboard` | `app.jsx:357` |
 | (CardContratoInstalador em dossier-obra.jsx) | Abrir no Jurídico → | `contrato-instalador` | `/juridico/contrato-instalador` | `dossier-obra.jsx:616` |
 | (CVDetalhe em cotacoes-varejo.jsx) | (acionado por um handler — ver o código) | `cadastro-fornecedores` | `/cadastros/cadastro-fornecedores` | `cotacoes-varejo.jsx:1052` |
 | (CVLista em cotacoes-varejo.jsx) | Ir para Importação Varejo | `compras` | `/logistica/compras` | `cotacoes-varejo.jsx:61` |
@@ -286,6 +286,7 @@ São abas de formulário/modal, filtros, modos de visualização e passos de ass
 | `comercial.jsx:660` | LeadsPage | `view` | `"lista"` | `leads` |
 | `contrato-importado.jsx:35` | ContratoImportadoModal | `passo` | `0` | (modal/componente interno) |
 | `cotacoes-fornecedor.jsx:76` | CotacoesFornecedorPage | `tab` | `'todos'` | `cotacoes-fornecedor` |
+| `crm.jsx:197` | CRMConversaoPage | `modo` | `'carregando'` | `crm-conversao` |
 | `decisoes.jsx:308` | DecisoesPage | `modoAdmin` | `false` | `decisoes` |
 | `dossier-obra.jsx:955` | TermoEntregaPanel | `modo` | `'self_service'` | `dossier-obra`, `status-obras` |
 | `dossier-obra.jsx:1638` | FormAdicionarItemTemplate | `etapa` | `''` | `dossier-obra`, `status-obras` |

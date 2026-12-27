@@ -17,12 +17,12 @@
    &nbsp;&nbsp;&nbsp;2.2.1 O que é · 2.2.2 Rota e arquivos · 2.2.3 Perfil e acesso · 2.2.4 O que a tela mostra · 2.2.5 Botões e controles · 2.2.6 Comportamento · 2.2.7 Dados (lê/grava) · 2.2.8 Regras e armadilhas · 2.2.9 Testes · 2.2.10 Pendências e decisões · 2.2.11 Histórico
    2.3 Propostas & Conversão (painel "Propostas & SLA" + aba "Origem dos Leads")
    &nbsp;&nbsp;&nbsp;2.3.1 O que é · 2.3.2 Rota e arquivos · 2.3.3 Perfil e acesso · 2.3.4 O que a tela mostra · 2.3.5 Botões e controles · 2.3.6 Comportamento · 2.3.7 Dados (lê/grava) · 2.3.8 Regras e armadilhas · 2.3.9 Testes · 2.3.10 Pendências e decisões · 2.3.11 Histórico
-   2.4 Automação
+   2.4 Automação (desde 27/12/2026 é a aba "Lead → Cliente" da 2.3; a rota virou a tela Metas, 2.7)
    &nbsp;&nbsp;&nbsp;2.4.1 O que é · 2.4.2 Rota e arquivos · 2.4.3 Perfil e acesso · 2.4.4 O que a tela mostra · 2.4.5 Botões e controles · 2.4.6 Comportamento · 2.4.7 Dados (lê/grava) · 2.4.8 Regras e armadilhas · 2.4.9 Testes · 2.4.10 Pendências e decisões · 2.4.11 Histórico
    2.5 Análise
    &nbsp;&nbsp;&nbsp;2.5.1 O que é · 2.5.2 Rota e arquivos · 2.5.3 Perfil e acesso · 2.5.4 O que a tela mostra · 2.5.5 Botões e controles · 2.5.6 Comportamento · 2.5.7 Dados (lê/grava) · 2.5.8 Regras e armadilhas · 2.5.9 Testes · 2.5.10 Pendências e decisões · 2.5.11 Histórico
-   2.6 Vendas e Metas (tela e banco no ar)
-   2.7 Metas (especificação aguardando aprovação do layout; nada implementado) — inclui 2.7.12 Forecast em Vendas
+   2.6 Vendas (antes "Vendas e Metas"; tela e banco no ar)
+   2.7 Metas (layout aprovado e código na branch `claude/metas-tela-spec`, PR em rascunho; banco novo ainda não aplicado) — inclui 2.7.12 Forecast em Vendas
    &nbsp;&nbsp;&nbsp;2.7.1 O que é · 2.7.2 Rota e arquivos · 2.7.3 Perfil e acesso · 2.7.4 O que a tela mostra · 2.7.5 Botões e controles · 2.7.6 Comportamento · 2.7.7 Dados (lê/grava) · 2.7.8 Regras e armadilhas · 2.7.9 Testes (aceitação) · 2.7.10 Pendências e decisões (Clarify) · 2.7.11 Histórico · 2.7.12 Forecast em Vendas
    Parte comum do CRM (sem número de tela)
    &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Captura de leads (site e formulário público) · PC-3 Convertido → Cliente (todos os caminhos) · PC-4 Consulta do CNPJ/CPF no Omie e a coluna "Está no Omie desde" · PC-5 As duas leituras de leads · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos e rotinas · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
@@ -246,7 +246,7 @@ E2E `e2e/crm.spec.js`: "Canais: WhatsApp usa o helper único" e "Canais: falha d
 Duas coisas, numa tela só: o painel **"Propostas & SLA"** — todas as propostas comerciais emitidas (Omie **e** Hub), taxa de conversão, os dois SLAs (follow-up e emissão) e a gaveta para **tratar** cada proposta (registrar follow-up, encerrar como Perdida com motivo, marcar Ganha, reabrir) — e a aba **"Origem dos Leads"**, preservada ao pé da letra da antiga tela "Conversão" (26/09/2026): de onde vêm os leads, com barra de comparação. "Propostas & SLA" é restrito à gestão e aos vendedores cadastrados; "Origem dos Leads" é igual à 2.1.3 para todo mundo.
 
 ### 2.3.2 Rota e arquivos
-`/crm/crm-conversao` (id `crm-conversao`, preservado — não quebra link/favorito antigo); menu "CRM", 3º item, rótulo **"Propostas & Conversão"** (ícone seta, `src/shell.jsx`). Tela-mãe `CRMConversaoPage` (decide o acesso e as 2 abas) e `CRMOrigemLeadsPanel` (a antiga "Conversão", intocada por dentro) em `src/crm.jsx`; painel `CRMPropostasPanel` em `src/crm-propostas.jsx`; gaveta "Tratar Proposta" (`CPDrawerTratar`) em `src/crm-propostas-drawer.jsx`; CSS próprio em `styles/crm-propostas.css`. Motor/store (Fase 6A, intocados): `src/crm-propostas-calc.js` (`window.CrmPropostasCalc`) e `src/crm-propostas-store.js` (`window.CrmPropostasStore`). Texto do "?" e tutorial `crm/conversao` (PC-10, **superado pelo Art. 46** — ajuda passou a ser o Copiloto, não se atualiza mais o tutorial). **Selo:** Conferido 26/12/2026 (Fase 6B, issue #1556).
+`/crm/crm-conversao` (id `crm-conversao`, preservado — não quebra link/favorito antigo); menu "CRM", 3º item, rótulo **"Propostas & Conversão"** (ícone seta, `src/shell.jsx`). Tela-mãe `CRMConversaoPage` (decide o acesso e as abas; desde 27/12/2026 tem também a aba **"Lead → Cliente"**, `CRMLeadClientePanel`, que é a antiga Automação 2.4, link `/crm/crm-conversao/lead-cliente`, para todos que abrem a tela) e `CRMOrigemLeadsPanel` (a antiga "Conversão", intocada por dentro) em `src/crm.jsx`; painel `CRMPropostasPanel` em `src/crm-propostas.jsx`; gaveta "Tratar Proposta" (`CPDrawerTratar`) em `src/crm-propostas-drawer.jsx`; CSS próprio em `styles/crm-propostas.css`. Motor/store (Fase 6A, intocados): `src/crm-propostas-calc.js` (`window.CrmPropostasCalc`) e `src/crm-propostas-store.js` (`window.CrmPropostasStore`). Texto do "?" e tutorial `crm/conversao` (PC-10, **superado pelo Art. 46** — ajuda passou a ser o Copiloto, não se atualiza mais o tutorial). **Selo:** Conferido 26/12/2026 (Fase 6B, issue #1556).
 
 ### 2.3.3 Perfil e acesso
 **"Origem dos Leads":** igual à 2.1.3 (qualquer um que acesse o módulo CRM). **"Propostas & SLA":** só quem `CrmMetasStore.acesso()` libera — **gestão** (`crm_gestores`) vê tudo e filtra por vendedor (Ranking); **vendedor** (e-mail do login igual ao cadastro no Omie **ou** `vendedor_id` no Hub) vê só as próprias propostas, sem Ranking e sem o botão "Configurar SLA" (mesma regra de acesso de Vendas e Metas, 2.6 — a RLS das 4 tabelas da Fase 6A já filtra isso no banco). Sem nenhum dos dois, a aba "Propostas & SLA" **nem aparece**: só um aviso discreto ("O painel de Propostas & SLA é restrito à gestão e aos vendedores cadastrados") acima da Origem dos Leads, que continua normal.
@@ -315,6 +315,8 @@ Unitários: `src/crm-propostas-calc.test.js` (24 casos — `diasUteisEntre`, agr
 ---
 
 ## 2.4 Automação
+
+> **27/12/2026 (branch `claude/metas-tela-spec`, ainda não em produção):** esta tela virou a aba **"Lead → Cliente"** de Propostas & Conversão (`/crm/crm-conversao/lead-cliente`, componente `CRMLeadClientePanel` em `src/crm.jsx`), com o mesmo comportamento descrito abaixo, sem o cabeçalho de página. A rota `/crm/crm-automacao` passou a ser a tela **Metas** (2.7). O texto abaixo descreve a função, que não mudou. **Selo:** Conferido 27/12/2026 (código).
 
 ### 2.4.1 O que é
 Documenta e confere **uma regra automática**: "lead Convertido → Cliente". Lista os leads convertidos e se cada um já tem cliente vinculado; nos que ficaram sem vínculo, o botão "Vincular agora" corrige. **Não é motor de disparo** de e-mail, SMS ou mensagens em massa.
@@ -400,6 +402,8 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 ---
 
 ## 2.6 Vendas e Metas (tela, banco e sincronizadores no ar em 24/12/2026)
+
+> **27/12/2026 (branch `claude/metas-tela-spec`, ainda não em produção):** a tela passa a se chamar **"Vendas"** no menu, no título e na busca (rota e id `crm-metas` mantidos). O botão "Metas" e o modal `CMMetas` saíram: as metas se digitam na tela Metas (2.7, aba Cadastro). Ganhou o bloco "Contribuição para a meta" (2.7.12). O resto desta seção continua valendo.
 
 **O que é.** Painel da gestão com o realizado de vendas lido do Omie contra as metas do mês. Substitui o controle manual da instrução "Controle de Metas" (10/11/2026); não grava nada no ERP.
 
@@ -503,11 +507,11 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 
 ---
 
-## 2.7 Metas (especificação — SDD, aguardando aprovação do layout; nada implementado ainda)
+## 2.7 Metas (layout aprovado em 27/12/2026; código na branch `claude/metas-tela-spec`, PR em rascunho)
 
-> **Status (27/12/2026):** especificação pedida pelo Gelson no comentário "Claude Duet: tela de Metas (CRM) e forecast em Vendas" da discussão #1563. Ordem combinada: (1) esta especificação; (2) protótipo navegável, com números **fictícios e rotulados como fictícios**, para o Gelson aprovar o layout; (3) só depois da aprovação, a implementação. **Até a implementação, a tela 2.4 Automação e a 2.6 Vendas e Metas continuam exatamente como descritas acima** — esta seção descreve o que vai mudar, não o que está no ar. Quando a implementação entrar, a numeração se reorganiza (Art. 43): esta seção passa a ocupar a 2.4 (mesma rota e mesmo id) e a Automação vira aba da 2.3.
+> **Status (27/12/2026):** especificação pedida pelo Gelson no comentário "Claude Duet: tela de Metas (CRM) e forecast em Vendas" da discussão #1563. Passos: (1) esta especificação; (2) protótipo navegável com números fictícios e rotulados como fictícios; (3) **layout aprovado pelo Gelson em 27/12/2026**; (4) implementação, **feita na branch `claude/metas-tela-spec`, ainda não mesclada** (merge só com "Confirmo"). **O banco novo (2.7.7) ainda não foi aplicado:** sem ele a tela abre, mostra vendas e metas que já existem e avisa "Ainda não ligado" no fechamento do mês, nos indicadores manuais, na rampa e nas revisões; gravar meta funciona, mas sem histórico. Quando o PR entrar, a numeração se reorganiza (Art. 43): esta seção passa a ocupar a 2.4 e a Automação já está na 2.3 (pendência 2.7.10, item 8).
 >
-> **Selos:** o que descreve o código atual está **Conferido 27/12/2026 (leitura do código e das migrations, `origin/main` `733d6ec`)**; o resto é **proposta**, ainda não verificada em tela nem em banco. Repositório público: nenhum valor, meta, nome de vendedor ou cliente nesta seção (Art. 28 e pedido do Gelson).
+> **Selos:** o que descreve o código está **Conferido 27/12/2026 (código da branch, testes de unidade e a tela montada fora do navegador com dados fictícios em memória)**; o comportamento em navegador real e no banco de produção está **Não verificado** até o e2e do CI e a aplicação da migration. Repositório público: nenhum valor, meta, nome de vendedor ou cliente nesta seção (Art. 28 e pedido do Gelson).
 
 ### 2.7.1 O que é
 Uma tela **só de metas**, para a gestão: define, distribui, acompanha e explica as metas do ano (empresa → família → vendedor), com indicadores de resultado além de vendas. A tela de Vendas (2.6) fica **só com vendas** e ganha o bloco de **forecast por vendedor** (2.7.12).
@@ -517,7 +521,7 @@ Uma tela **só de metas**, para a gestão: define, distribui, acompanha e explic
 ### 2.7.2 Rota e arquivos
 - **Rota:** `/crm/crm-automacao` (id `crm-automacao`, **mantido** — não quebra link nem favorito). Rótulo no menu e na busca (Ctrl K): **"Metas"**. Ícone a definir na implementação. **Conferido 27/12/2026 (código):** hoje o id é declarado em `src/shell.jsx` (menu e `PAGE_META`), `src/router.js` (lista de rotas) e `src/app.jsx` (`case "crm-automacao"` → `CRMAutomacaoPage`).
 - **Abas pela URL** (padrão `useRouteTab`, como a 2.3): `/crm/crm-automacao/executivo` (padrão), `/vendedores`, `/cadastro`; ano e mês em `?ano=&mes=`; o detalhe de um vendedor em `?vendedor=` (Art. 22: estado que se recarrega ou compartilha mora na URL).
-- **Arquivos propostos (Art. 20 e 21):** `src/crm-metas-painel.jsx` (tela) · `src/crm-metas-painel-calc.js` (regras puras: atingimento, situação, projeção, rampa, diferença soma × meta, concentração) + `src/crm-metas-painel-calc.test.js` · `src/crm-metas-painel-store.js` (leitura e gravação) · `styles/crm-metas-painel.css`. Reaproveitar `src/crm-metas-graficos.jsx`, `src/crm-metas-calc.js` (dias úteis, período, ranking) e `styles/crm-metas.css` — sem copiar regra que já existe lá (Art. 44). Nomes finais confirmados no Plan.
+- **Arquivos (Art. 20 e 21; Conferido 27/12/2026, branch):** `src/crm-metas-painel.jsx` (`window.CRMMetasPainelPage`, a tela) · `src/crm-metas-painel-calc.js` (`window.CrmMetasPainelCalc`, regras puras: faixas, situação, ritmo, projeção, cobertura, rampa, aviso de soma, agregação, concentração, clientes novos, leitura de valor digitado) + `src/crm-metas-painel-calc.test.js` · `src/crm-metas-painel-store.js` (`window.CrmMetasPainelStore`, leitura e gravação; as tabelas novas são opcionais e voltam vazias se a migration não estiver aplicada) · `styles/crm-metas-painel.css` · migration `supabase/migrations/20261228120000_crm_metas_painel.sql` (**não aplicada**). Reaproveita `crm-metas-calc.js` (família, dias úteis, validação de venda), `crm-propostas-calc.js` (propostas abertas) e `crm-metas-graficos.jsx` (balão e foto), sem copiar regra (Art. 44). Menu, título e busca: `src/shell.jsx` (`crmModo === 'gestao'`), `src/app.jsx` (`case "crm-automacao"` → `CRMMetasPainelPage`), `src/colaboradores-admin-store.js` (rótulo "Vendas").
 - **Automação:** a lista "Leads convertidos" e o botão "Vincular agora" (`CRMAutomacaoPage`, `src/crm.jsx`) vão, **sem mudança de comportamento**, para uma aba nova **"Lead → Cliente"** de `/crm/crm-conversao` (2.3). A função não é apagada.
 
 ### 2.7.3 Perfil e acesso
@@ -553,7 +557,7 @@ Ano/mês · Executivo/Vendedores/Cadastro · expandir/recolher a árvore · clic
 
 ### 2.7.7 Dados — o que lê e o que grava
 - **Lê (já existe):** `crm_vendas`, `crm_venda_itens`, `crm_produtos` (família), `crm_vendedores`, `crm_clientes`, `crm_metas`, `crm_sync`, `colaboradores_vpsistema` (foto). **Conferido 27/12/2026 (migration `20261224120000`):** `crm_metas` tem chave `(ano, mes, tipo, chave)`, `tipo` em `total | vendedor | familia`, `valor`, `atualizado_por`, `atualizado_em` — **sem** histórico de revisões, **sem** motivo e **sem** trava de mês fechado.
-- **Grava (proposta, exige migration com "Confirmo", Art. 14 e 31):**
+- **Grava (migration `20261228120000_crm_metas_painel.sql` escrita, NÃO aplicada; exige "Confirmo", Art. 14 e 31). Como ficou:** revisões, fechamento, indicadores e rampa em tabelas próprias; gatilho `crm_metas_guarda` recusa gravação em mês fechado e escreve a revisão (motivo vem da função `crm_metas_salvar`); gatilho `crm_indicadores_guarda` recusa mudar o alvo em mês fechado e registra a revisão do indicador; `crm_indicador_salvar` exige fonte e data quando há realizado. As funções são `SECURITY INVOKER`: a RLS de `crm_metas_pode()` continua valendo. O texto da proposta original segue abaixo:
   - `crm_metas` — continua a fonte das metas de vendas (total, família, vendedor).
   - `crm_metas_revisoes` (nova, imutável — Art. 27): `ano, mes, tipo, chave, antes, depois, motivo, por, em`. Gravada por gatilho em `crm_metas`, para não depender da tela.
   - `crm_metas_fechamento` (nova): `ano, mes, fechado_em, fechado_por`. Gatilho em `crm_metas` recusa insert/update de mês fechado.
@@ -577,7 +581,9 @@ Ano/mês · Executivo/Vendedores/Cadastro · expandir/recolher a árvore · clic
 - **Mês fechado** não muda nem pela tela nem por gravação direta (gatilho).
 - Margem, devoluções, inadimplência, lucro e despesas **não são apurados pelo hub hoje de forma confiável**: lançamento manual, com fonte e data; sem lançamento, "não apurado".
 
-### 2.7.9 Testes (cenários de aceitação — a ligar a testes na implementação)
+### 2.7.9 Testes (cenários de aceitação)
+**Ligação aos testes (27/12/2026):** A4 e A6 (e as regras da 2.7.8) em `src/crm-metas-painel-calc.test.js` (14 testes); A1, A2 (parte da tela e do menu) e A12 em `e2e/crm.spec.js` ("Metas: vendedor vê o aviso…" e "Metas: gestão abre Executivo, Vendedores e Cadastro; Vendas mostra a contribuição"); A11 no e2e antigo da Automação, agora em `/crm/crm-conversao/lead-cliente`. A2 na parte da RLS, A7 e A8 no banco dependem da migration aplicada (não testados). A10 (celular) não testado em navegador.
+
 - **A1** Dado um usuário da gestão, quando abre `/crm/crm-automacao`, então vê a tela Metas na aba Executivo, e o menu e a busca mostram "Metas".
 - **A2** Dado um vendedor (ou alguém sem acesso), quando abre o link direto, então vê o aviso de acesso restrito, o item não aparece no menu nem na busca, e uma leitura direta das tabelas novas pela chave pública não devolve linhas (RLS).
 - **A3** Dado um indicador sem lançamento no mês, quando a tela abre, então o cartão mostra "não apurado", sem zero e sem cor de situação.
@@ -592,7 +598,10 @@ Ano/mês · Executivo/Vendedores/Cadastro · expandir/recolher a árvore · clic
 - **A12** Dado o forecast em Vendas (2.7.12) com um vendedor logado, então ele vê só a própria linha, sem ranking e sem a meta da empresa.
 - Smoke test: a rota continua no laço de `e2e/smoke.spec.js` (Art. 33).
 
-### 2.7.10 Pendências e decisões (Clarify — perguntas ao Gelson, sem resposta ainda)
+### 2.7.10 Pendências e decisões (Clarify — perguntas ao Gelson)
+**Escolhas adotadas na implementação enquanto não há resposta (27/12/2026; todas trocáveis sem perder dado):** 1 → (a) só total por vendedor; 2 → lançamento manual; 3 → (a) botão "Fechar mês"; 4 → (a) digitar a data de início na aba Cadastro; 5 → as faixas propostas; 6 → clientes novos calculados a partir de jan/2026 (antes disso, "não apurado"); 7 → continua pendente.
+**Pendências novas da implementação:** 8. Renumerar o documento quando o PR entrar (Art. 43). 9. A rampa só aparece na tela Metas: a meta usada em Vendas continua a cheia (decidir se Vendas também aplica a rampa). 10. Propostas feitas só no hub (`propostas`) não entram na cobertura, porque não têm o código de vendedor do Omie. 11. Aplicar a migration (com "Confirmo") e conferir A2, A7 e A8 no banco.
+
 1. **Meta do vendedor por família?** A árvore empresa → família → vendedor pede meta de cada vendedor **dentro** de cada família; hoje `crm_metas` guarda só o total do vendedor. (a) só total por vendedor (a árvore mostra o realizado por família, sem meta); (b) meta por vendedor × família (nova chave em `crm_metas`).
 2. **Margem bruta de peças:** lançamento manual mensal na 1ª versão, ou já tentar calcular pelo custo dos itens? (O comentário pede manual; confirmar.)
 3. **Quem fecha o mês?** (a) botão "Fechar mês" da gestão; (b) automático no dia N do mês seguinte; (c) os dois.
@@ -604,6 +613,7 @@ Ano/mês · Executivo/Vendedores/Cadastro · expandir/recolher a árvore · clic
 ### 2.7.11 Histórico
 - **27/12/2026:** especificação escrita (passo 1 do comentário da discussão #1563). Próximo passo: protótipo navegável com números fictícios para aprovação do layout.
 - **27/12/2026:** a pedido do Gelson, depois de ver as referências da discussão (Salesforce Revenue Insights e Klipfolio), entraram no protótipo e nesta especificação: escala de cinco cores, ritmo do mês com alvo diário, cobertura do que falta e movimento ao passar o mouse.
+- **27/12/2026:** layout aprovado pelo Gelson; implementação na branch `claude/metas-tela-spec` (tela Metas, aba Lead → Cliente, bloco de contribuição em Vendas, migration escrita e não aplicada).
 
 ### 2.7.12 Forecast em Vendas (`/crm/crm-metas`) — mudança na tela 2.6
 - A tela 2.6 passa a se chamar **"Vendas"** no menu e na busca (id `crm-metas` e rota mantidos). O botão **"Metas"** (modal de cadastro, `CMMetas`) sai de lá e vai para a aba Cadastro da tela Metas; o **"% da meta"** continua em Vendas.
@@ -612,6 +622,7 @@ Ano/mês · Executivo/Vendedores/Cadastro · expandir/recolher a árvore · clic
 - **Propostas abertas** aparecem à parte (contagem e valor do funil, da 2.3), **sem somar** no forecast — não há probabilidade cadastrada.
 - **Vendedor logado** vê só a própria linha, sem ranking e sem a meta da empresa — a RLS já faz isso hoje (Conferido 27/12/2026, migration `20261225120000`).
 - Sem meta lançada para o período: "sem meta" no lugar de %, contribuição e falta por dia.
+- **Implementado (27/12/2026, branch):** `src/crm-metas-forecast.jsx` (`window.CMForecast`), chamado por `src/crm-metas.jsx`. No "Mês atual" as vendas contam até hoje, mas a projeção e a falta por dia útil usam o mês inteiro (`fimMeta`). A gestão vê a meta da empresa, a cobertura da empresa e a barra empilhada; o vendedor vê só as próprias linhas.
 
 ---
 

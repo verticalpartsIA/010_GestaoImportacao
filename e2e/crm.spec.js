@@ -1,5 +1,5 @@
 'use strict';
-/* CRM (Leads, Kanban, Detalhe, Canais, Conversão, Automação, Análise).
+/* CRM (Leads, Kanban, Detalhe, Canais, Conversão com a aba Lead → Cliente, Análise, Metas e Vendas).
 
    Diferente da fumaça, aqui o Supabase é simulado COM dados: a tabela `leads`
    devolve uma lista montada pelo teste (paginada por Range/offset), e PATCH,
@@ -75,6 +75,8 @@ async function preparar(page, state) {
         return json(200, l ? [l] : []);
       }
     }
+    if (tabela === 'rpc/crm_acesso') return json(200, state.acesso || null);
+    if (state.crm && m === 'GET' && state.crm[tabela]) return json(200, state.crm[tabela], { 'content-range': '*/' + state.crm[tabela].length });
     if (tabela === 'dossier_obra' && m === 'GET') {
       if (state.dossieErro) return json(500, { message: 'falha simulada dossie' });
       return json(200, state.dossies);
@@ -223,7 +225,7 @@ test.describe('CRM', () => {
     expect(st.paginasLidas.length).toBeGreaterThanOrEqual(2);
     await expect(page.locator('body')).toContainText('1005');
 
-    await page.goto('/crm/crm-automacao');
+    await page.goto('/crm/crm-conversao/lead-cliente');
     await page.waitForSelector('text=Regra ativa', { timeout: 60_000 });
     await expect(page.locator('text=Sem vínculo')).toHaveCount(1);
     await page.evaluate(() => {
@@ -248,7 +250,7 @@ test.describe('CRM', () => {
     expect(await urlAberta(page)).toMatch(/wa\.me\/55\d{10,11}\?text=/);
   });
 
-  for (const [rota, nome] of [['crm-canais', 'Canais'], ['crm-conversao', 'Conversão'], ['crm-automacao', 'Automação'], ['crm-analise', 'Análise']]) {
+  for (const [rota, nome] of [['crm-canais', 'Canais'], ['crm-conversao', 'Conversão'], ['crm-conversao/lead-cliente', 'Lead → Cliente'], ['crm-analise', 'Análise']]) {
     test(`${nome}: falha de leitura mostra cartão de erro e "Tentar de novo" recupera`, async ({ page }) => {
       const erros = coletarErros(page);
       const st = novoEstado();
@@ -263,4 +265,45 @@ test.describe('CRM', () => {
       expect(erros, erros.join('\n')).toEqual([]);
     });
   }
+
+  /* Metas (/crm/crm-automacao): só a gestão. Números do teste são inventados e ficam só no Supabase simulado. */
+  test('Metas: vendedor vê o aviso de acesso restrito e o item some do menu', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.acesso = 'vendedor';
+    await preparar(page, st);
+    await page.goto('/crm/crm-automacao');
+    await page.waitForSelector('[data-testid="mp-restrito"]', { timeout: 60_000 });
+    await expect(page.locator('nav >> text=Metas')).toHaveCount(0);
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
+  test('Metas: gestão abre Executivo, Vendedores e Cadastro; Vendas mostra a contribuição', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.acesso = 'gestao';
+    const ano = new Date().getFullYear();
+    const mes = new Date().getMonth() + 1;
+    const dia = ano + '-' + String(mes).padStart(2, '0') + '-01';
+    st.crm = {
+      crm_vendas: [{ codigo_pedido: 1, numero_pedido: 'T1', etapa: '50', cancelado: false, devolvido: false, pendente: false, data_venda: dia, codigo_cliente: 9, vendedor_codigo: 7, valor_total: 100 }],
+      crm_metas: [{ ano, mes, tipo: 'total', chave: '', valor: 200 }, { ano, mes, tipo: 'vendedor', chave: '7', valor: 150 }],
+      crm_vendedores: [{ codigo: 7, nome: 'Vendedor Teste', email: 'v@exemplo.com' }],
+    };
+    await preparar(page, st);
+    await page.goto('/crm/crm-automacao');
+    await page.waitForSelector('text=Ritmo do mês', { timeout: 60_000 });
+    await expect(page.locator('.mp-card').first()).toContainText('Vendas');
+    await page.locator('.seg button:has-text("Vendedores")').click();
+    await expect(page).toHaveURL(/crm-automacao\/vendedores/);
+    await expect(page.locator('[data-testid="mp-vendedores"]')).toContainText('Vendedor Teste');
+    await page.locator('.seg button:has-text("Cadastro")').click();
+    await expect(page.locator('[data-testid="mp-cadastro"]')).toBeVisible();
+    await expect(page.locator('button:has-text("Gravar")').first()).toBeDisabled();
+    await page.goto('/crm/crm-metas');
+    await page.waitForSelector('[data-testid="cm-forecast"]', { timeout: 60_000 });
+    await expect(page.locator('[data-testid="cm-forecast"]')).toContainText('Vendedor Teste');
+    await expect(page.locator('button:has-text("Metas")')).toHaveCount(0);
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
 });

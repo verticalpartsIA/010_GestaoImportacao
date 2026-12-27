@@ -1,0 +1,235 @@
+/* CRM › Metas (/crm/crm-automacao) e bloco de forecast de Vendas — cálculos puros (window.CrmMetasPainelCalc).
+   Especificação: docs/modulos/02_crm.md, seção 2.7. Datas em "AAAA-MM-DD". Dias úteis = segunda a sexta,
+   sem feriados (mesma regra de crm-metas-calc.js). Nada aqui lê banco nem tela. */
+(function (root) {
+  const d = (iso) => new Date(iso + 'T12:00:00Z');
+  const iso = (dt) => dt.toISOString().slice(0, 10);
+  const mais = (s, n) => iso(new Date(d(s).getTime() + n * 86400000));
+  const util = (s) => { const w = d(s).getUTCDay(); return w !== 0 && w !== 6; };
+  const pad = (n) => String(n).padStart(2, '0');
+  const inicioMes = (ano, mes) => ano + '-' + pad(mes) + '-01';
+  const fimMes = (ano, mes) => iso(new Date(Date.UTC(ano, mes, 0, 12)));
+
+  function diasUteis(de, ate) {
+    let n = 0;
+    for (let x = de; x <= ate; x = mais(x, 1)) if (util(x)) n++;
+    return n;
+  }
+
+  /* Escala de cinco faixas (proposta, 2.7.10 pergunta 5). `razao` = realizado ÷ esperado. */
+  const FAIXAS = [
+    { k: 'crit', nome: 'Crítico', min: -Infinity, texto: 'abaixo de 70%' },
+    { k: 'abx', nome: 'Abaixo', min: 0.7, texto: '70% a 90%' },
+    { k: 'aten', nome: 'Atenção', min: 0.9, texto: '90% a 100%' },
+    { k: 'ating', nome: 'Atingida', min: 1.0, texto: '100% a 110%' },
+    { k: 'exc', nome: 'Excelente', min: 1.1, texto: '110% ou mais' },
+  ];
+  const ANDAMENTO = { crit: 'Crítico', abx: 'Abaixo do ritmo', aten: 'Atenção', ating: 'No ritmo', exc: 'Acima do ritmo' };
+
+  function faixa(razao) {
+    if (razao == null || Number.isNaN(razao)) return null;
+    let f = FAIXAS[0];
+    FAIXAS.forEach((g) => { if (razao >= g.min) f = g; });
+    return f;
+  }
+  const nomeFaixa = (k, andamento) => (andamento ? ANDAMENTO[k] : (FAIXAS.find((f) => f.k === k) || {}).nome) || '';
+
+  /* Situação de um indicador. `fracEsperada` < 1 = período em andamento (compara com o esperado até hoje);
+     só vale para o que se acumula no mês (vendas). Indicador em % (margem) passa fracEsperada 1.
+     "Menor é melhor" (devoluções, inadimplência, despesas): razão = alvo ÷ realizado, mesma escala. */
+  function situacao({ realizado, alvo, fracEsperada = 1, menorMelhor = false }) {
+    if (realizado == null) return { k: 'n', nome: 'Não apurado', razao: null };
+    if (alvo == null || !(alvo > 0)) return { k: 'n', nome: 'Sem alvo', razao: null };
+    if (menorMelhor) {
+      const razao = realizado <= 0 ? Infinity : alvo / realizado;
+      const f = faixa(razao);
+      const nome = f.k === 'exc' ? 'Excelente' : f.k === 'ating' ? 'Dentro do limite' : f.k === 'aten' ? 'Atenção' : 'Acima do limite';
+      return { k: f.k, nome, razao };
+    }
+    if (!(fracEsperada > 0)) return { k: 'n', nome: 'Mês futuro', razao: null };
+    const razao = realizado / (alvo * fracEsperada);
+    const f = faixa(razao);
+    return { k: f.k, nome: nomeFaixa(f.k, fracEsperada < 1), razao };
+  }
+
+  /* % atingido mostrado no cartão: realizado ÷ alvo (para "menor é melhor", 100% quando dentro do limite). */
+  function pctAtingido(realizado, alvo, menorMelhor) {
+    if (realizado == null || !(alvo > 0)) return null;
+    if (menorMelhor) return realizado <= alvo ? 1 : alvo / realizado;
+    return realizado / alvo;
+  }
+
+  /* Quanto do mês já passou em dias úteis. Mês passado = inteiro; mês futuro = 0. */
+  function fracaoMes(ano, mes, hoje) {
+    const ini = inicioMes(ano, mes), fim = fimMes(ano, mes);
+    const du = diasUteis(ini, fim);
+    const passados = hoje < ini ? 0 : hoje > fim ? du : diasUteis(ini, hoje);
+    return { du, passados, restantes: du - passados, frac: du ? passados / du : 0, emAndamento: hoje >= ini && hoje <= fim };
+  }
+
+  /* Projeção até dezembro pelo ritmo do ano: realizado ÷ dias úteis passados × dias úteis do ano. */
+  function projecaoAno(realizadoAno, ano, hoje) {
+    const ini = ano + '-01-01', fim = ano + '-12-31';
+    const total = diasUteis(ini, fim);
+    const passados = hoje < ini ? 0 : hoje > fim ? total : diasUteis(ini, hoje);
+    if (!passados) return null;
+    return realizadoAno / passados * total;
+  }
+
+  /* Projeção do mês pelo ritmo (vendido ÷ dias úteis passados × dias úteis do mês). */
+  function projecaoMes(realizado, fr) {
+    if (!fr.passados) return null;
+    return realizado / fr.passados * fr.du;
+  }
+
+  /* Ritmo do mês (alvo diário). */
+  function ritmoMes(meta, realizado, fr) {
+    const alvoDia = fr.du && meta > 0 ? meta / fr.du : null;
+    const esperado = alvoDia == null ? null : alvoDia * fr.passados;
+    const falta = meta > 0 ? Math.max(0, meta - (realizado || 0)) : null;
+    const precisaDia = falta == null || !fr.restantes ? null : falta / fr.restantes;
+    return { alvoDia, esperado, desvio: esperado == null ? null : (realizado || 0) - esperado, falta, precisaDia };
+  }
+
+  /* Cobertura do que falta = propostas abertas ÷ (meta − realizado). Não é probabilidade. */
+  const FAIXAS_COB = [
+    { k: 'crit', nome: 'Não cobre', min: -Infinity },
+    { k: 'abx', nome: 'Apertada', min: 1 },
+    { k: 'aten', nome: 'Justa', min: 1.5 },
+    { k: 'ating', nome: 'Boa', min: 2 },
+    { k: 'exc', nome: 'Folgada', min: 3 },
+  ];
+  function cobertura(propostasAbertas, meta, realizado) {
+    if (!(meta > 0)) return { x: null, k: 'n', nome: 'Sem meta', falta: null };
+    const falta = Math.max(0, meta - (realizado || 0));
+    if (falta <= 0) return { x: null, k: 'exc', nome: 'Meta batida', falta: 0 };
+    const x = (propostasAbertas || 0) / falta;
+    let f = FAIXAS_COB[0];
+    FAIXAS_COB.forEach((g) => { if (x >= g.min) f = g; });
+    return { x, k: f.k, nome: f.nome, falta };
+  }
+
+  /* Rampa do vendedor novo: percentual da meta cheia pelo trimestre de casa (1º, 2º, 3º, 4º+).
+     Sem data de início: null (a tela diz "sem data de início"). */
+  function rampaPct(inicio, ano, mes, rampa) {
+    if (!inicio) return null;
+    const [ai, mi] = inicio.split('-').map(Number);
+    const meses = (ano - ai) * 12 + (mes - mi); // 0 = mês de entrada
+    if (meses < 0) return 0;
+    const tri = Math.floor(meses / 3);
+    const r = Array.isArray(rampa) && rampa.length === 4 ? rampa : [30, 50, 75, 100];
+    return tri >= 3 ? Number(r[3]) : Number(r[tri]);
+  }
+  const mesDeCasa = (inicio, ano, mes) => {
+    if (!inicio) return null;
+    const [ai, mi] = inicio.split('-').map(Number);
+    return (ano - ai) * 12 + (mes - mi) + 1;
+  };
+
+  /* Soma das partes × meta do todo: sugestão de 5% a 10% acima. Só aviso, não bloqueia. */
+  function avisoSoma(metaTodo, soma) {
+    if (!(metaTodo > 0) || !(soma > 0)) return { k: 'n', nome: 'Sem meta', dif: null };
+    const dif = soma / metaTodo - 1;
+    if (dif < -0.0005) return { k: 'r', nome: 'Somam menos que o total', dif };
+    if (dif < 0.05) return { k: 'a', nome: 'Abaixo da faixa sugerida', dif };
+    if (dif > 0.10) return { k: 'a', nome: 'Acima da faixa sugerida', dif };
+    return { k: 'v', nome: 'Dentro da faixa sugerida', dif };
+  }
+
+  /* Venda que conta: fora da etapa Proposta (00), não cancelada, não devolvida, não pendente. */
+  const valida = (v) => v.etapa !== '00' && !v.cancelado && !v.devolvido && !v.pendente;
+  const num = (x) => Number(x) || 0;
+  const r2 = (x) => Math.round(x * 100) / 100;
+
+  /* Realizado por mês (1–12) de um ano, só vendas válidas. */
+  function porMes(vendas, ano) {
+    const out = new Array(12).fill(0);
+    vendas.forEach((v) => {
+      if (!valida(v) || Number(String(v.data_venda).slice(0, 4)) !== ano) return;
+      out[Number(String(v.data_venda).slice(5, 7)) - 1] += num(v.valor_total);
+    });
+    return out.map(r2);
+  }
+
+  /* Agregados de um período: total (valor da venda), por vendedor (valor da venda), por família e por
+     vendedor × família (soma dos ITENS — a família é do produto). Vendedor nulo vira 'sem'. */
+  function agregar(vendas, itens, grupoDoItem) {
+    const ok = vendas.filter(valida);
+    const ids = new Map(ok.map((v) => [Number(v.codigo_pedido), v]));
+    const porVendedor = new Map(), porFamilia = new Map(), porVendFam = new Map();
+    let total = 0;
+    ok.forEach((v) => {
+      const k = v.vendedor_codigo == null ? 'sem' : String(v.vendedor_codigo);
+      porVendedor.set(k, num(porVendedor.get(k)) + num(v.valor_total));
+      total += num(v.valor_total);
+    });
+    (itens || []).forEach((i) => {
+      const v = ids.get(Number(i.codigo_pedido));
+      if (!v) return;
+      const fam = grupoDoItem(i);
+      const k = v.vendedor_codigo == null ? 'sem' : String(v.vendedor_codigo);
+      porFamilia.set(fam, num(porFamilia.get(fam)) + num(i.valor_total));
+      porVendFam.set(k + '|' + fam, num(porVendFam.get(k + '|' + fam)) + num(i.valor_total));
+    });
+    const arred = (m) => new Map([...m.entries()].map(([a, b]) => [a, r2(b)]));
+    return { total: r2(total), porVendedor: arred(porVendedor), porFamilia: arred(porFamilia), porVendFam: arred(porVendFam), qtd: ok.length };
+  }
+
+  /* Participação do 1º, dos 3 primeiros e dos demais no total (inclui "sem vendedor" entre os demais). */
+  function concentracao(porVendedor, total) {
+    if (!(total > 0)) return null;
+    const nomeados = [...porVendedor.entries()].filter(([k]) => k !== 'sem').map(([, v]) => v).sort((a, b) => b - a);
+    const p1 = (nomeados[0] || 0) / total;
+    const p3 = nomeados.slice(0, 3).reduce((s, x) => s + x, 0) / total;
+    return { primeiro: p1, tres: p3, demais: Math.max(0, 1 - p3) };
+  }
+
+  /* Clientes novos do mês: primeira venda válida do cliente no histórico do hub cai no mês. Antes de
+     `desde` (ano-mês) não calcula (histórico do hub começa em 2025 e incharia o primeiro ano). */
+  function clientesNovos(vendas, ano, mes, desde) {
+    if (desde && ano + '-' + pad(mes) < desde) return null;
+    const primeira = new Map();
+    vendas.forEach((v) => {
+      if (!valida(v) || v.codigo_cliente == null) return;
+      const k = String(v.codigo_cliente);
+      if (!primeira.has(k) || v.data_venda < primeira.get(k)) primeira.set(k, v.data_venda);
+    });
+    const ini = inicioMes(ano, mes), fim = fimMes(ano, mes);
+    return [...primeira.entries()].filter(([, dt]) => dt >= ini && dt <= fim).map(([k]) => k);
+  }
+
+  /* Valor digitado ("1.234,56", "1234.56", "") → número ou null. */
+  function lerValor(s) {
+    const t = String(s == null ? '' : s).replace(/[R$\s]/g, '');
+    if (!t) return null;
+    let x = t;
+    if (x.includes(',') && x.includes('.')) x = x.lastIndexOf(',') > x.lastIndexOf('.') ? x.replace(/\./g, '').replace(',', '.') : x.replace(/,/g, '');
+    else if (x.includes(',')) x = x.replace(/\./g, '').replace(',', '.');
+    else if ((x.match(/\./g) || []).length > 1 || /\.\d{3}$/.test(x)) x = x.replace(/\./g, '');
+    const n = Number(x);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  }
+
+  /* Mudanças entre o que está no banco e o que foi digitado, por (ano, mes, tipo, chave). */
+  function mudancas(atuais, digitados) {
+    const out = [];
+    Object.keys(digitados).forEach((k) => {
+      const novo = lerValor(digitados[k]);
+      const antes = atuais[k] == null ? null : Number(atuais[k]);
+      if (novo == null && (antes == null || antes === 0)) return;
+      const n = novo == null ? 0 : novo;
+      if (antes != null && Math.abs(antes - n) < 0.005) return;
+      const [ano, mes, tipo, chave] = k.split('|');
+      out.push({ ano: Number(ano), mes: Number(mes), tipo, chave: chave || '', antes, depois: n });
+    });
+    return out;
+  }
+
+  const api = {
+    FAIXAS, FAIXAS_COB, faixa, nomeFaixa, situacao, pctAtingido, diasUteis, fracaoMes, projecaoAno, projecaoMes,
+    ritmoMes, cobertura, rampaPct, mesDeCasa, avisoSoma, valida, porMes, agregar, concentracao, clientesNovos,
+    lerValor, mudancas, inicioMes, fimMes,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.CrmMetasPainelCalc = api;
+})(typeof window !== 'undefined' ? window : globalThis);
