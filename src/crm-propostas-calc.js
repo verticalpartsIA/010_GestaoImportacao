@@ -230,7 +230,7 @@
   function resumoConversao(propostas) {
     const lista = propostas || [];
     let abertas = 0, convertidas = 0, perdidas = 0, canceladas = 0;
-    let valorAberto = 0, slaFollowupSoma = 0, slaFollowupN = 0, slaEmissaoSoma = 0, slaEmissaoN = 0, slaEstourado = 0;
+    let valorAberto = 0, valorConvertido = 0, slaFollowupSoma = 0, slaFollowupN = 0, slaEmissaoSoma = 0, slaEmissaoN = 0, slaEstourado = 0;
     const motivosPerda = {};
     const estagiosAbertos = {};
     const porVendedor = new Map();
@@ -243,6 +243,8 @@
         valorAberto = round2(valorAberto + (p.valorTotal || 0));
         const e = p.estagio || 'aberta';
         estagiosAbertos[e] = (estagiosAbertos[e] || 0) + 1;
+      } else if (p.statusFunil === 'convertida') {
+        valorConvertido = round2(valorConvertido + (p.valorTotal || 0));
       }
       if (p.slaFollowup) {
         slaFollowupSoma += p.slaFollowup.diasUteis; slaFollowupN++;
@@ -252,9 +254,12 @@
       if (p.statusFunil === 'perdida' && p.motivoPerda) motivosPerda[p.motivoPerda] = (motivosPerda[p.motivoPerda] || 0) + 1;
 
       const chave = p.vendedorChave || 'sem_vendedor';
-      const r = porVendedor.get(chave) || { chave, nome: p.vendedorNome || 'Sem vendedor', emitidas: 0, convertidas: 0, perdidas: 0, abertas: 0, slaEstourado: 0, valorAberto: 0 };
+      const r = porVendedor.get(chave) || { chave, nome: p.vendedorNome || 'Sem vendedor', emitidas: 0, convertidas: 0, perdidas: 0, abertas: 0, slaEstourado: 0, valorAberto: 0, valorConvertido: 0 };
       r.emitidas++;
-      if (p.statusFunil === 'convertida') r.convertidas++;
+      if (p.statusFunil === 'convertida') {
+        r.convertidas++;
+        r.valorConvertido = round2(r.valorConvertido + (p.valorTotal || 0));
+      }
       else if (p.statusFunil === 'perdida') r.perdidas++;
       else if (p.statusFunil === 'aberta') {
         r.abertas++;
@@ -272,6 +277,7 @@
       taxaConversaoEmitidas: emitidas ? convertidas / emitidas : 0,
       taxaConversaoDecididas: (convertidas + perdidas) ? convertidas / (convertidas + perdidas) : 0,
       valorAberto,
+      valorConvertido,
       slaFollowupMedioDiasUteis: slaFollowupN ? round2(slaFollowupSoma / slaFollowupN) : null,
       slaEmissaoMedioDiasUteis: slaEmissaoN ? round2(slaEmissaoSoma / slaEmissaoN) : null,
       slaEstourado,
