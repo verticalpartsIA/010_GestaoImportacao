@@ -102,6 +102,52 @@ test('proposta do Omie sem dInc/dAlt/vendedor/cliente: usa hoje e deixa nulo o q
   assert.strictEqual(p.valor_total, 0);
 });
 
+test('propostasOmieFaltantes: cria o espelho de quem virou venda sem nunca ter passado pela etapa "00" neste sync (issue #1559, achado 5a)', async () => {
+  const { propostasOmieFaltantes } = await carregar();
+  const pedido100 = {
+    cabecalho: { codigo_pedido: 1, numero_pedido: '100', etapa: '70', codigo_cliente: 9 },
+    infoCadastro: { dInc: '01/12/2026', cancelado: 'N' },
+    informacoes_adicionais: { codVend: 7 },
+    det: [{ produto: { quantidade: 2, valor_total: 50 } }],
+  };
+  const pedido200 = {
+    cabecalho: { codigo_pedido: 2, numero_pedido: '200', etapa: '70', codigo_cliente: 3 },
+    infoCadastro: { dInc: '02/12/2026', cancelado: 'N' },
+    informacoes_adicionais: { codVend: 8 },
+    det: [{ produto: { quantidade: 1, valor_total: 30 } }],
+  };
+  const vendidas = [
+    { numero_pedido: '100', data_venda: '2026-12-05' },
+    { numero_pedido: '200', data_venda: '2026-12-06' },
+    { numero_pedido: '300', data_venda: '2026-12-07' }, // sem pedido correspondente nesta página: ignorado
+  ];
+  // '200' já existe em crm_propostas_omie (leitura anterior) — não entra no backfill.
+  const faltantes = propostasOmieFaltantes([pedido100, pedido200], vendidas, ['200'], '2026-12-24');
+  assert.strictEqual(faltantes.length, 1);
+  assert.strictEqual(faltantes[0].numero_pedido, '100');
+  assert.strictEqual(faltantes[0].codigo_pedido, 1);
+  assert.strictEqual(faltantes[0].convertida, true);
+  assert.strictEqual(faltantes[0].data_conversao, '2026-12-05');
+  assert.strictEqual(faltantes[0].valor_total, 50);
+});
+
+test('propostasOmieFaltantes: 2 parciais do mesmo número geram só 1 linha de backfill, não 2', async () => {
+  const { propostasOmieFaltantes } = await carregar();
+  const pedido = {
+    cabecalho: { codigo_pedido: 1, numero_pedido: '100', etapa: '70', codigo_cliente: 9 },
+    infoCadastro: { dInc: '01/12/2026', cancelado: 'N' },
+    informacoes_adicionais: { codVend: 7 },
+    det: [{ produto: { quantidade: 2, valor_total: 50 } }],
+  };
+  const vendidas = [
+    { numero_pedido: '100', data_venda: '2026-12-05' },
+    { numero_pedido: '100', data_venda: '2026-12-09' }, // 2ª parcial da mesma proposta
+  ];
+  const faltantes = propostasOmieFaltantes([pedido], vendidas, [], '2026-12-24');
+  assert.strictEqual(faltantes.length, 1);
+  assert.strictEqual(faltantes[0].data_conversao, '2026-12-05'); // a primeira venda vista, não a última
+});
+
 test('liberação digitada errada: zero a mais no mês, ano seguinte, depois da nota ou no futuro', async () => {
   const { montarVenda } = await import('../supabase/functions/sync-vendas-omie/regras.mjs');
   const venda = (dInc, dFat, obs) => montarVenda({ cabecalho: { codigo_pedido: 1 }, infoCadastro: { dInc, dFat }, observacoes: { obs_venda: obs } }, '2026-12-25').venda.data_venda;

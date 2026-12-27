@@ -102,6 +102,31 @@ export function montarPropostaOmie(pedido, hojeIso) {
   };
 }
 
+/* Backfill de propostas que nunca ganharam o espelho em crm_propostas_omie antes de virar venda (issue
+   #1559, achado 5a: pedido entregue de uma vez só, sem parcial, que pulou direto da etapa "00" para uma
+   posterior entre duas leituras do sync — nunca foi lido como etapa "00" por este sync, então sua conversão
+   nunca aparecia no funil de Propostas & Conversão, mesmo a venda estando certa em crm_vendas). Dado o
+   conjunto de pedidos já lidos nesta página (sem chamada nova ao Omie), as vendas confirmadas (não
+   canceladas) e os números já existentes em crm_propostas_omie, devolve 1 linha pronta para inserir por
+   número que ainda falta, já com convertida=true e a data de conversão da venda. */
+export function propostasOmieFaltantes(pedidos, vendidas, numerosExistentes, hojeIso) {
+  const existentes = new Set(numerosExistentes);
+  const porNumero = new Map();
+  for (const p of pedidos) {
+    const n = String(p.cabecalho?.numero_pedido || "");
+    if (n && !porNumero.has(n)) porNumero.set(n, p);
+  }
+  const vendaPorNumero = new Map();
+  for (const v of vendidas || []) if (!vendaPorNumero.has(v.numero_pedido)) vendaPorNumero.set(v.numero_pedido, v);
+  return [...vendaPorNumero.keys()]
+    .filter((n) => !existentes.has(n) && porNumero.has(n))
+    .map((n) => ({
+      ...montarPropostaOmie(porNumero.get(n), hojeIso),
+      convertida: true,
+      data_conversao: vendaPorNumero.get(n).data_venda,
+    }));
+}
+
 /* Uma venda conta uma vez, na data da venda, mesmo entregue em partes (como o Comercial lança).
    Todos os registros do mesmo numero_pedido recebem a melhor data do grupo: a liberação escrita; sem ela, a
    inclusão do primeiro envio parcial (criado na venda); sem os dois, a inclusão. Entre iguais, a mais antiga.

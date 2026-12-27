@@ -225,12 +225,48 @@
     return [...propostasOmie, ...propostasHub];
   }
 
+  /* Valor REAL vendido por numero_pedido (issue #1559, achado 27/12/2026, confirmado ao vivo no Omie e no
+     banco: produtos/pedido ConsultarPedido dos pedidos 31305/31277 mostrou os itens com quantidade 0, e
+     crm_propostas_omie.valor_total soma só itens com quantidade > 0 — então o campo reflete o SALDO AINDA
+     NÃO ENVIADO de uma proposta com entrega parcial, não o que foi vendido de verdade. O valor real está em
+     crm_vendas, 1 linha por entrega (codigo_pedido), somadas por numero_pedido (a mesma proposta pode ter
+     2+ entregas parciais, cada uma com seu próprio valor). Devolução soma à parte — nunca abate do bruto
+     aqui, quem lê decide o que mostrar (ver resumoConversao). */
+  function valorVendidoPorNumero(vendas) {
+    const m = new Map();
+    (vendas || []).forEach((v) => {
+      if (v.cancelado) return;
+      const n = String(v.numero_pedido);
+      const r = m.get(n) || { bruto: 0, devolvido: 0 };
+      const valor = Number(v.valor_total) || 0;
+      r.bruto = round2(r.bruto + valor);
+      if (v.devolvido) r.devolvido = round2(r.devolvido + valor);
+      m.set(n, r);
+    });
+    return m;
+  }
+
+  /* Valor de exibição de UMA proposta convertida — usado por resumoConversao (agregados) e pelo
+     "Exportar CSV" (linha a linha), pra nunca ter 2 contas divergentes do mesmo valor (Art. 44). Omie
+     convertida com venda real conhecida usa o valor de crm_vendas (bruto + devolvido); senão (Hub, ou Omie
+     sem venda casada ainda — ver 2.3.10 "achado 5a") cai no valorTotal da proposta, nunca inventa um valor
+     maior. `vendasPorNumero`: Map de valorVendidoPorNumero. */
+  function valorRealConvertido(p, vendasPorNumero) {
+    const real = p.origem === 'omie' ? (vendasPorNumero || new Map()).get(String(p.numeroDocumento)) : null;
+    return real ? { bruto: real.bruto, devolvido: real.devolvido } : { bruto: p.valorTotal || 0, devolvido: 0 };
+  }
+
   /* Totais, taxa de conversão (2 fórmulas), SLA médio, motivos de perda agregados e ranking por vendedor
-     (chave unificada, ver vendedorInfoOmie/vendedorInfoHub). */
-  function resumoConversao(propostas) {
+     (chave unificada, ver vendedorInfoOmie/vendedorInfoHub). `vendasPorNumero` (Map de valorVendidoPorNumero,
+     opcional): quando uma proposta Omie convertida tem entrada lá, o valor vendido de verdade substitui
+     `p.valorTotal` (que seria só o saldo não enviado) — ver nota acima. Proposta do Hub não tem equivalente
+     (não passa pelo Omie), continua usando `p.valorTotal` normalmente. */
+  function resumoConversao(propostas, opts) {
+    const vendasPorNumero = (opts && opts.vendasPorNumero) || new Map();
     const lista = propostas || [];
     let abertas = 0, convertidas = 0, perdidas = 0, canceladas = 0;
-    let valorAberto = 0, valorConvertido = 0, slaFollowupSoma = 0, slaFollowupN = 0, slaEmissaoSoma = 0, slaEmissaoN = 0, slaEstourado = 0;
+    let valorAberto = 0, valorConvertido = 0, valorConvertidoDevolvido = 0;
+    let slaFollowupSoma = 0, slaFollowupN = 0, slaEmissaoSoma = 0, slaEmissaoN = 0, slaEstourado = 0;
     const motivosPerda = {};
     const estagiosAbertos = {};
     const porVendedor = new Map();
@@ -244,7 +280,9 @@
         const e = p.estagio || 'aberta';
         estagiosAbertos[e] = (estagiosAbertos[e] || 0) + 1;
       } else if (p.statusFunil === 'convertida') {
-        valorConvertido = round2(valorConvertido + (p.valorTotal || 0));
+        const vr = valorRealConvertido(p, vendasPorNumero);
+        valorConvertido = round2(valorConvertido + vr.bruto);
+        valorConvertidoDevolvido = round2(valorConvertidoDevolvido + vr.devolvido);
       }
       if (p.slaFollowup) {
         slaFollowupSoma += p.slaFollowup.diasUteis; slaFollowupN++;
@@ -254,11 +292,13 @@
       if (p.statusFunil === 'perdida' && p.motivoPerda) motivosPerda[p.motivoPerda] = (motivosPerda[p.motivoPerda] || 0) + 1;
 
       const chave = p.vendedorChave || 'sem_vendedor';
-      const r = porVendedor.get(chave) || { chave, nome: p.vendedorNome || 'Sem vendedor', emitidas: 0, convertidas: 0, perdidas: 0, abertas: 0, slaEstourado: 0, valorAberto: 0, valorConvertido: 0 };
+      const r = porVendedor.get(chave) || { chave, nome: p.vendedorNome || 'Sem vendedor', emitidas: 0, convertidas: 0, perdidas: 0, abertas: 0, slaEstourado: 0, valorAberto: 0, valorConvertido: 0, valorConvertidoDevolvido: 0 };
       r.emitidas++;
       if (p.statusFunil === 'convertida') {
         r.convertidas++;
-        r.valorConvertido = round2(r.valorConvertido + (p.valorTotal || 0));
+        const vr = valorRealConvertido(p, vendasPorNumero);
+        r.valorConvertido = round2(r.valorConvertido + vr.bruto);
+        r.valorConvertidoDevolvido = round2(r.valorConvertidoDevolvido + vr.devolvido);
       }
       else if (p.statusFunil === 'perdida') r.perdidas++;
       else if (p.statusFunil === 'aberta') {
@@ -278,6 +318,8 @@
       taxaConversaoDecididas: (convertidas + perdidas) ? convertidas / (convertidas + perdidas) : 0,
       valorAberto,
       valorConvertido,
+      valorConvertidoDevolvido,
+      valorConvertidoLiquido: round2(valorConvertido - valorConvertidoDevolvido),
       slaFollowupMedioDiasUteis: slaFollowupN ? round2(slaFollowupSoma / slaFollowupN) : null,
       slaEmissaoMedioDiasUteis: slaEmissaoN ? round2(slaEmissaoSoma / slaEmissaoN) : null,
       slaEstourado,
@@ -351,7 +393,7 @@
   const api = {
     diasUteisEntre, STATUS_TRATATIVA, MOTIVOS_PERDA,
     agruparPropostasOmie, normalizarPropostas, resumoConversao, filaTratamento, filtrarPropostas, fotoDoVendedor,
-    clienteNomeHub, pareceTeste,
+    clienteNomeHub, pareceTeste, valorVendidoPorNumero, valorRealConvertido,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmPropostasCalc = api;

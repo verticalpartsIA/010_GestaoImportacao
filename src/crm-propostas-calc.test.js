@@ -408,3 +408,75 @@ test('normalizarPropostas: clienteNome do Hub usa clienteNomeHub (data_json.clie
   });
   assert.strictEqual(out[0].clienteNome, 'AKAI KB MAGAZINE E COSMETICOS LTDA');
 });
+
+test('valorVendidoPorNumero: soma bruto por numero_pedido ignorando canceladas, e devolvido à parte (issue #1559, caso real 31305/31277)', () => {
+  // mesmos valores conferidos ao vivo no Omie/banco em 27/12/2026: 31305 = 2 parciais (R$ 8.086,96 + R$ 5.162,50)
+  const vendas = [
+    { numero_pedido: '31305', valor_total: 8086.96, cancelado: false, devolvido: false },
+    { numero_pedido: '31305', valor_total: 5162.50, cancelado: false, devolvido: false },
+    { numero_pedido: '31277', valor_total: 4477.80, cancelado: false, devolvido: false },
+    { numero_pedido: '31277', valor_total: 758.89, cancelado: false, devolvido: false },
+    { numero_pedido: '99999', valor_total: 999.99, cancelado: true, devolvido: false }, // cancelada: fora
+  ];
+  const m = C.valorVendidoPorNumero(vendas);
+  assert.strictEqual(m.get('31305').bruto, 13249.46);
+  assert.strictEqual(m.get('31305').devolvido, 0);
+  assert.strictEqual(m.get('31277').bruto, 5236.69);
+  assert.strictEqual(m.has('99999'), false);
+});
+
+test('valorVendidoPorNumero: valor devolvido soma à parte do bruto (nunca abate sozinho)', () => {
+  const vendas = [
+    { numero_pedido: '1', valor_total: 1000, cancelado: false, devolvido: false },
+    { numero_pedido: '1', valor_total: 300, cancelado: false, devolvido: true },
+  ];
+  const m = C.valorVendidoPorNumero(vendas);
+  assert.strictEqual(m.get('1').bruto, 1300); // devolvida continua somada ao bruto
+  assert.strictEqual(m.get('1').devolvido, 300);
+});
+
+test('valorRealConvertido: Omie com venda casada usa o valor real; Omie sem venda e Hub caem no valorTotal da proposta', () => {
+  const vendasPorNumero = new Map([['31305', { bruto: 13249.46, devolvido: 0 }]]);
+  assert.deepStrictEqual(C.valorRealConvertido({ origem: 'omie', numeroDocumento: '31305', valorTotal: 0 }, vendasPorNumero), { bruto: 13249.46, devolvido: 0 });
+  // Omie convertida mas ainda sem venda casada no mapa: nunca inventa, cai no valorTotal (0 = honesto)
+  assert.deepStrictEqual(C.valorRealConvertido({ origem: 'omie', numeroDocumento: '99999', valorTotal: 0 }, vendasPorNumero), { bruto: 0, devolvido: 0 });
+  // Hub não tem crm_vendas: sempre valorTotal, mesmo tendo uma entrada "por acaso" com o mesmo numeroDocumento
+  assert.deepStrictEqual(C.valorRealConvertido({ origem: 'hub', numeroDocumento: '31305', valorTotal: 5000 }, vendasPorNumero), { bruto: 5000, devolvido: 0 });
+});
+
+test('resumoConversao: reproduz o caso real da issue #1559 — proposta Omie convertida com valorTotal=0 (saldo) mostra o valor REAL vendido via vendasPorNumero', () => {
+  const propostas = C.normalizarPropostas({
+    omie: [
+      // igual ao pedido 31305 de verdade: itens com quantidade 0 na proposta original (valor_total soma 0)
+      { codigo_pedido: 1, numero_pedido: '31305', data_emissao: '2026-12-04', valor_total: 0, cancelado: false, convertida: true, vendedor_codigo: 7 },
+    ],
+    vendedores: { omie: [{ codigo: 7, nome: 'Guilherme', email: 'guilherme@vp.com' }], hub: [] },
+    hoje: '2026-12-27',
+  });
+  const vendasPorNumero = C.valorVendidoPorNumero([
+    { numero_pedido: '31305', valor_total: 8086.96, cancelado: false, devolvido: false },
+    { numero_pedido: '31305', valor_total: 5162.50, cancelado: false, devolvido: false },
+  ]);
+  // Sem a correção (sem opts), valorConvertido seria 0 — o bug real reportado pelo Gelson.
+  assert.strictEqual(C.resumoConversao(propostas).valorConvertido, 0);
+  const r = C.resumoConversao(propostas, { vendasPorNumero });
+  assert.strictEqual(r.valorConvertido, 13249.46);
+  assert.strictEqual(r.valorConvertidoDevolvido, 0);
+  assert.strictEqual(r.valorConvertidoLiquido, 13249.46);
+  assert.strictEqual(r.ranking[0].valorConvertido, 13249.46); // o mesmo valor real também no ranking por vendedor
+});
+
+test('resumoConversao: valorConvertidoLiquido abate o devolvido do bruto', () => {
+  const propostas = C.normalizarPropostas({
+    omie: [{ codigo_pedido: 1, numero_pedido: '100', data_emissao: '2026-12-01', valor_total: 0, cancelado: false, convertida: true, vendedor_codigo: null }],
+    hoje: '2026-12-27',
+  });
+  const vendasPorNumero = C.valorVendidoPorNumero([
+    { numero_pedido: '100', valor_total: 1000, cancelado: false, devolvido: false },
+    { numero_pedido: '100', valor_total: 300, cancelado: false, devolvido: true },
+  ]);
+  const r = C.resumoConversao(propostas, { vendasPorNumero });
+  assert.strictEqual(r.valorConvertido, 1300);
+  assert.strictEqual(r.valorConvertidoDevolvido, 300);
+  assert.strictEqual(r.valorConvertidoLiquido, 1000);
+});

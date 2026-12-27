@@ -6,7 +6,7 @@
    Responde `proximaPagina` quando o tempo acaba antes do fim: chame de novo com ela.
    Sem `de` (leitura agendada), a própria função chama a página seguinte: o cron não lê a resposta.
    Sem supabase-js (import remoto já derrubou produção): PostgREST via fetch. */
-import { datasDaVenda, montarVenda, montarPropostaOmie, hojeBrasilia, diasAntes } from "./regras.mjs";
+import { datasDaVenda, montarVenda, montarPropostaOmie, propostasOmieFaltantes, hojeBrasilia, diasAntes } from "./regras.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = (() => {
@@ -209,7 +209,20 @@ Deno.serve(async (req) => {
       // correspondente (mesmo numero_pedido) em crm_propostas_omie, quando ela ainda estava aberta — o funil
       // de conversão enxerga na hora, sem esperar o próximo sync varrer a etapa "00" de novo.
       const vendidas = datas.slice(0, montadas.length).filter((d) => !d.cancelado);
-      for (const numero of [...new Set(vendidas.map((d) => d.numero_pedido))]) {
+      const numerosVendidos = [...new Set(vendidas.map((d) => d.numero_pedido))];
+      if (numerosVendidos.length) {
+        // Achado real (27/12/2026, issue #1559, achado 5a): pedido entregue de uma vez só (sem parcial) que
+        // pulou direto da etapa "00" pra uma posterior entre duas leituras deste sync nunca ganhava linha em
+        // crm_propostas_omie — a venda ficava certa em crm_vendas, mas sumia do funil de Propostas &
+        // Conversão (nenhuma proposta pra marcar convertida). Antes do PATCH abaixo, garante que a proposta
+        // existe, usando o PRÓPRIO pedido já lido nesta página (sem chamada nova ao Omie).
+        const existentesNumeros = (
+          await pgTodas<{ numero_pedido: string }>(`crm_propostas_omie?select=numero_pedido&numero_pedido=in.(${numerosVendidos.join(",")})`)
+        ).map((l) => l.numero_pedido);
+        const faltantes = propostasOmieFaltantes(pedidos, vendidas, existentesNumeros, hoje);
+        if (faltantes.length) await pgUpsert("crm_propostas_omie", faltantes, "codigo_pedido");
+      }
+      for (const numero of numerosVendidos) {
         const dataConversao = vendidas.find((d) => d.numero_pedido === numero)!.data_venda;
         await pg(`crm_propostas_omie?numero_pedido=eq.${encodeURIComponent(String(numero))}&convertida=eq.false`, {
           method: "PATCH", headers: pgH({ Prefer: "return=minimal" }),
