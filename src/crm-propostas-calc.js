@@ -127,6 +127,28 @@
     return origem;
   }
 
+  /* Nome do cliente de uma proposta do Hub (issue #1559, achado real da auditoria: só 161 de 313 propostas
+     têm `cliente_id` preenchido — `titulo` sozinho é ruim de fonte, já saiu com nome duplicado
+     "X · X" ou descrevendo a obra, não o cliente). Ordem: `data_json.cliente.nome` (sempre presente nas
+     propostas reais do editor, inclusive quando `cliente_id` é nulo — ex. proposta 955/AKAI) →
+     `clientes.razao_social` via `cliente_id` → `titulo` como último recurso. */
+  function clienteNomeHub(p, clientesHubMap) {
+    const doJson = p.cliente && String(p.cliente.nome || '').trim();
+    if (doJson) return doJson;
+    const c = p.cliente_id && clientesHubMap.get(p.cliente_id);
+    if (c && c.razao_social) return c.razao_social;
+    return p.titulo || null;
+  }
+
+  /* Registro de teste identificável no Hub (issue #1559, achado real da auditoria: 3 propostas legadas
+     da carga inicial — "teste", "Teste Gelson Simões", "Cliente - Elevador_Teste (editado via teste)" —
+     com status "enviada", sem nenhum selo de teste no banco). Checagem por texto (não por prefixo de
+     numero_documento: "LEGADO-" é formato antigo LEGÍTIMO — docs/modulos/04_comercial_pre_venda.md tema
+     15 — não é indício de teste). */
+  function pareceTeste(titulo) {
+    return semAcento(titulo).includes('teste');
+  }
+
   /* Chave única de vendedor entre Omie (crm_vendedores, código numérico) e Hub (perfis, uuid): o e-mail em
      minúsculas quando existe dos dois lados (é a mesma pessoa em dois sistemas diferentes); sem e-mail, uma
      chave sintética (nunca mistura gente por coincidência de nome). */
@@ -150,10 +172,11 @@
      `vendedores`: { omie: [crm_vendedores], hub: [perfis (id,nome,email)] }.
      `formularios`: linhas de formularios_elevador (id,numero_cotacao,created_at,lead_id).
      `leads`: linhas de leads (id,date,created_at). */
-  function normalizarPropostas({ omie, hub, tratativas, clientes, vendedores, formularios, leads, config, hoje } = {}) {
+  function normalizarPropostas({ omie, hub, tratativas, clientes, clientesHub, vendedores, formularios, leads, config, hoje } = {}) {
     const cfg = config || CONFIG_PADRAO;
     const tratativaMap = new Map((tratativas || []).map((t) => [t.origem + '|' + t.chave_proposta, t]));
     const clientesMap = new Map((clientes || []).map((c) => [Number(c.codigo), c]));
+    const clientesHubMap = new Map((clientesHub || []).map((c) => [c.id, c]));
     const vendedoresOmie = (vendedores && vendedores.omie) || [];
     const perfisHub = (vendedores && vendedores.hub) || [];
     const formulariosPorCotacao = new Map((formularios || []).filter((f) => f.numero_cotacao != null).map((f) => [Number(f.numero_cotacao), f]));
@@ -178,7 +201,9 @@
       };
     });
 
-    const propostasHub = (hub || []).filter((p) => p.status !== 'rascunho').map((p) => {
+    const propostasHub = (hub || [])
+      .filter((p) => p.status !== 'rascunho' && !pareceTeste(p.titulo))
+      .map((p) => {
       const chave = String(p.id);
       const tratativa = tratativaMap.get('hub|' + chave);
       const statusFunil = statusFunilHub(p, tratativa);
@@ -187,7 +212,7 @@
       const dataOrigem = dataOrigemHub(p, formulariosPorCotacao, leadsPorId);
       return {
         origem: 'hub', chaveProposta: chave, numeroDocumento: p.numero_documento || null,
-        clienteNome: p.titulo || null,
+        clienteNome: clienteNomeHub(p, clientesHubMap),
         vendedorChave: vinfo.chave, vendedorNome: vinfo.nome,
         dataEmissao, valorTotal: Number(p.valor_total) || 0,
         statusFunil, motivoPerda: (tratativa && tratativa.motivo_perda) || null,
@@ -290,12 +315,19 @@
     return (col && col.avatar_url) || null;
   }
 
-  /* Filtro único da Fila de Ação & Lista de Propostas (Fase 6B): origem (tudo/omie/hub), vendedor
-     (cross-filter do Ranking), busca por texto e a pílula de status. A pílula "tratamento" usa a
-     MESMA ordenação de `filaTratamento` (SLA estourado mais antigo primeiro); as demais só filtram
-     por `statusFunil` e ordenam pela emissão mais recente primeiro. */
-  function filtrarPropostas(propostas, { origem, vendedorChave, busca, pill } = {}) {
+  /* Filtro único da Fila de Ação & Lista de Propostas (Fase 6B/6B.2 — issue #1559): período [de, ate]
+     (estrito, por `dataEmissao` — achado real da auditoria: `crm-propostas-store.js` busca também
+     propostas "abertas" fora do período, pra não esconder follow-up pendente de quem já saiu do
+     calendário, mas isso inflava Hero/KPIs/Ranking com ~300 propostas legadas de meses passados só por
+     ainda estarem "enviada". Daqui pra frente NENHUMA métrica mistura proposta fora do período
+     escolhido — só alargando o calendário De/Até mesmo), origem (tudo/omie/hub), vendedor (cross-filter
+     do Ranking), busca por texto e a pílula de status. A pílula "tratamento" usa a MESMA ordenação de
+     `filaTratamento` (SLA estourado mais antigo primeiro); as demais só filtram por `statusFunil` e
+     ordenam pela emissão mais recente primeiro. */
+  function filtrarPropostas(propostas, { de, ate, origem, vendedorChave, busca, pill } = {}) {
     let lista = propostas || [];
+    if (de) lista = lista.filter((p) => p.dataEmissao && p.dataEmissao >= de);
+    if (ate) lista = lista.filter((p) => p.dataEmissao && p.dataEmissao <= ate);
     if (origem && origem !== 'tudo') lista = lista.filter((p) => p.origem === origem);
     if (vendedorChave) lista = lista.filter((p) => p.vendedorChave === vendedorChave);
     if (busca) {
@@ -313,6 +345,7 @@
   const api = {
     diasUteisEntre, STATUS_TRATATIVA, MOTIVOS_PERDA,
     agruparPropostasOmie, normalizarPropostas, resumoConversao, filaTratamento, filtrarPropostas, fotoDoVendedor,
+    clienteNomeHub, pareceTeste,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmPropostasCalc = api;
