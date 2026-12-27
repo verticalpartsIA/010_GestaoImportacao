@@ -530,10 +530,11 @@ Uma tela **só de metas**, para a gestão: define, distribui, acompanha e explic
 **Barra superior (fixa nas três abas):** seletor de **ano** e **mês**; alternância **Executivo | Vendedores | Cadastro**; carimbo "dados de vendas lidos em DD/MM HH:MM" (de `crm_sync`).
 
 **Executivo**
-1. **Linha de cartões principais** — Vendas · Margem bruta de peças · Devoluções reais · Inadimplência de terceiros. Cada cartão traz: **alvo**, **realizado**, **% atingido**, **situação** (verde/amarelo/vermelho **sempre com o texto junto**: "No ritmo", "Atenção", "Abaixo"), **fonte** ("Omie · crm_vendas" ou "Lançamento manual") e **data do dado**. Indicador em que **menor é melhor** (devoluções, inadimplência) inverte a régua (2.7.8).
-2. **Gráfico largo:** meta × realizado mês a mês do ano escolhido (barras), linha do **acumulado** contra a meta acumulada e **projeção até dezembro** (tracejada, a partir do ritmo do ano — 2.7.8).
-3. **Dois painéis lado a lado:** **meta por família** (barra realizado × meta por família) e **concentração das vendas** (participação do 1º vendedor, dos 3 primeiros e dos demais no total do período).
-4. **Faixa de acompanhamento, menor:** margem de contribuição, lucro líquido, despesas fixas, refaturamentos e clientes novos — só realizado × alvo (quando houver alvo), fonte e data; sem destaque de cor quando não há alvo.
+1. **Linha de cartões principais** — Vendas · Margem bruta de peças · Devoluções reais · Inadimplência de terceiros. Cada cartão traz: **alvo**, **realizado**, **% atingido**, **situação** numa escala de cinco cores, do ruim ao excelente, **sempre com o texto junto** (Crítico, Abaixo, Atenção, Atingida ou No ritmo, Excelente ou Acima do ritmo — 2.7.8); a faixa colorida no topo do cartão e a barra mudam de cor com o resultado, **fonte** ("Omie · crm_vendas" ou "Lançamento manual") e **data do dado**. Indicador em que **menor é melhor** (devoluções, inadimplência) inverte a régua (2.7.8).
+2. **Gráfico largo:** meta × realizado mês a mês do ano escolhido (barras), linha do **acumulado** contra a meta acumulada e **projeção até dezembro** (tracejada, a partir do ritmo do ano — 2.7.8). A barra de cada mês tem a cor da faixa do mês; ao passar o mouse, os outros meses esmaecem e aparece um balão com meta, realizado, % e situação.
+3. **Ritmo do mês (alvo diário):** alvo por dia útil (meta do mês ÷ dias úteis), quanto deveria ter até hoje, quanto tem (com o desvio), quanto precisa vender por dia nos dias que faltam e a **cobertura do que falta** (2.7.8). Gráfico de uma barra por dia útil, colorida contra o alvo diário, com a linha do alvo; dias que não chegaram aparecem tracejados. Mês futuro: só o alvo diário.
+4. **Dois painéis lado a lado:** **meta por família** (barra realizado × meta por família) e **concentração das vendas** (participação do 1º vendedor, dos 3 primeiros e dos demais no total do período).
+5. **Faixa de acompanhamento, menor:** margem de contribuição, lucro líquido, despesas fixas, refaturamentos e clientes novos — só realizado × alvo (quando houver alvo), fonte e data; sem destaque de cor quando não há alvo.
 
 **Vendedores:** árvore **empresa → família → vendedor** (expandir/recolher). Tabela com meta, realizado, % atingido, **contribuição** (realizado do vendedor ÷ meta da empresa), projeção e **rampa** (mês de casa e % da meta cheia que vale no mês). Clicar num vendedor abre o detalhe: por mês (meta × realizado) e por cliente (realizado no período).
 
@@ -564,7 +565,10 @@ Ano/mês · Executivo/Vendedores/Cadastro · expandir/recolher a árvore · clic
 
 ### 2.7.8 Regras e armadilhas
 - **% atingido** = realizado ÷ alvo. Para "menor é melhor" (devoluções, inadimplência): atingido quando realizado ≤ alvo; a régua de cor se inverte.
-- **Situação (proposta, a confirmar — 2.7.10, pergunta 5):** verde ≥ 100% do esperado até a data; amarelo entre 90% e 100%; vermelho < 90%. "Esperado até a data" = alvo do período × dias úteis passados ÷ dias úteis do período (mesmo ritmo da 2.6).
+- **Situação (proposta, a confirmar — 2.7.10, pergunta 5):** cinco faixas sobre o realizado ÷ esperado: **Crítico** abaixo de 70%; **Abaixo** de 70% a 90%; **Atenção** de 90% a 100%; **Atingida** de 100% a 110% (no mês em andamento, "No ritmo"); **Excelente** a partir de 110% (no mês em andamento, "Acima do ritmo"). Cor sempre acompanhada do texto. "Esperado até a data" = alvo do período × dias úteis passados ÷ dias úteis do período (mesmo ritmo da 2.6); vale só para o que se acumula no mês (vendas). Indicador em porcentagem (margem) compara direto com o alvo. "Menor é melhor" usa alvo ÷ realizado na mesma escala.
+- **Alvo diário** = meta do mês ÷ dias úteis do mês. "Para bater a meta" = (meta − realizado) ÷ dias úteis que faltam.
+- **Cobertura do que falta** = valor das propostas abertas ÷ (meta − realizado). **Não é probabilidade e não entra na projeção**: diz quanto há em proposta para cada real que falta. Faixas propostas: abaixo de 1x "Não cobre"; 1x a 1,5x "Apertada"; 1,5x a 2x "Justa"; 2x a 3x "Boa"; 3x ou mais "Folgada". Com a meta batida, "meta batida".
+- **Movimento:** cartões sobem levemente ao passar o mouse, barras crescem ao abrir e mudam de cor com transição ao trocar o mês, a linha do acumulado se desenha, o selo "Excelente" pulsa de leve. Tudo desligado quando o sistema pede menos movimento (`prefers-reduced-motion`). Só CSS e o que o hub já tem; nenhuma biblioteca nova.
 - **Projeção até dezembro:** realizado do ano ÷ dias úteis passados no ano × dias úteis do ano. É **ritmo, não funil** — a tela escreve isso.
 - **Contribuição** = realizado do vendedor ÷ meta da empresa no período; **participação** = realizado do vendedor ÷ total vendido.
 - **Rampa:** meta do mês do vendedor novo = meta cheia × percentual do trimestre de casa. Sem data de início cadastrada, a rampa não se aplica e a tela diz "sem data de início" (não inventa a primeira venda como início sem decisão do Gelson — 2.7.10, pergunta 4).
@@ -593,16 +597,17 @@ Ano/mês · Executivo/Vendedores/Cadastro · expandir/recolher a árvore · clic
 2. **Margem bruta de peças:** lançamento manual mensal na 1ª versão, ou já tentar calcular pelo custo dos itens? (O comentário pede manual; confirmar.)
 3. **Quem fecha o mês?** (a) botão "Fechar mês" da gestão; (b) automático no dia N do mês seguinte; (c) os dois.
 4. **Data de início do vendedor (rampa):** o Omie não traz. (a) digitar na tela Cadastro; (b) usar a 1ª venda como aproximação (erra para quem entrou e demorou a vender, e para quem veio antes de 2025, início do histórico do hub).
-5. **Faixas de cor:** verde ≥ 100% do esperado, amarelo 90–100%, vermelho < 90% — serve?
+5. **Faixas de cor:** cinco faixas (abaixo de 70%, 70–90%, 90–100%, 100–110%, 110% ou mais) e as faixas da cobertura (1x, 1,5x, 2x, 3x) — servem? (Gelson pediu cores do ruim ao excelente em 27/12/2026; os cortes são proposta.)
 6. **"Clientes novos":** dá para calcular pelo hub (cliente cuja 1ª venda desde 01/01/2025 cai no mês), mas 2025 sai inflado por falta de histórico anterior. Calcular a partir de 2026 e lançar 2025 à mão?
 7. **Venda medida por faturamento e sem as empresas do grupo** (pendente do Gelson, comentário): continua pendente; o ponto de troca fica isolado (2.7.6).
 
 ### 2.7.11 Histórico
 - **27/12/2026:** especificação escrita (passo 1 do comentário da discussão #1563). Próximo passo: protótipo navegável com números fictícios para aprovação do layout.
+- **27/12/2026:** a pedido do Gelson, depois de ver as referências da discussão (Salesforce Revenue Insights e Klipfolio), entraram no protótipo e nesta especificação: escala de cinco cores, ritmo do mês com alvo diário, cobertura do que falta e movimento ao passar o mouse.
 
 ### 2.7.12 Forecast em Vendas (`/crm/crm-metas`) — mudança na tela 2.6
 - A tela 2.6 passa a se chamar **"Vendas"** no menu e na busca (id `crm-metas` e rota mantidos). O botão **"Metas"** (modal de cadastro, `CMMetas`) sai de lá e vai para a aba Cadastro da tela Metas; o **"% da meta"** continua em Vendas.
-- **Bloco novo "Contribuição para a meta"**, por vendedor, no período escolhido: vendido · meta própria · % da meta própria · **contribuição** (vendido ÷ meta da empresa) e participação no total vendido · **projeção** (vendido ÷ dias úteis passados × dias úteis do período — a tela diz "ritmo, não funil") · quanto falta por dia útil.
+- **Bloco novo "Contribuição para a meta"**, por vendedor, no período escolhido: vendido · meta própria · % da meta própria · **contribuição** (vendido ÷ meta da empresa) e participação no total vendido · **projeção** (vendido ÷ dias úteis passados × dias úteis do período — a tela diz "ritmo, não funil") · quanto falta por dia útil · **cobertura** (propostas abertas do vendedor ÷ o que falta da meta própria). No topo do bloco, a cobertura da empresa.
 - **Barra empilhada:** a parte de cada vendedor até a meta da empresa, e o que falta.
 - **Propostas abertas** aparecem à parte (contagem e valor do funil, da 2.3), **sem somar** no forecast — não há probabilidade cadastrada.
 - **Vendedor logado** vê só a própria linha, sem ranking e sem a meta da empresa — a RLS já faz isso hoje (Conferido 27/12/2026, migration `20261225120000`).
