@@ -21,6 +21,7 @@ function InstaladoresPlanilha({ recarregar, onEditarPessoa, onAbrirEmpresa }) {
   if (erro) return <div className="ip-aviso ip-aviso--erro">Não foi possível carregar a planilha: {erro}</div>;
   if (!dados) return <div className="ip-vazio">Carregando planilha…</div>;
 
+  const verValor = window.VpValores.eu();
   const { linhas, semDestino } = C.montarLinhas(dados);
   const temContato = dados.temContato;
   const filtradas = ord.aplicar(C.filtrar(linhas, f, temContato), {
@@ -32,7 +33,6 @@ function InstaladoresPlanilha({ recarregar, onEditarPessoa, onAbrirEmpresa }) {
   const atual = Math.min(pagina, paginas - 1);
   const daPagina = filtradas.slice(atual * porPagina, (atual + 1) * porPagina);
   const empresas = [...dados.empresas].sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
-  const verValor = window.VpValores.eu();
   const fmt = (v) => (verValor ? Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : window.VpValores.PLACEHOLDER_TXT);
 
   const exportar = () => {

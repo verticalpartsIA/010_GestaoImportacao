@@ -118,3 +118,15 @@ test.describe('Empresas Instaladoras › Cartões e valores', () => {
     await expect(page.locator('.page')).not.toContainText(/1\.500,00/);
   });
 });
+
+test.describe('Empresas Instaladoras › Planilha › ordenação', () => {
+  test('quem vê valores consegue ordenar por Total recebido', async ({ page }) => {
+    const st = { temContato: true };
+    await preparar(page, st);
+    await page.goto('/cadastros/cadastro-instaladores/planilha');
+    const primeira = page.locator('table.ip tbody tr').first();
+    await expect(primeira).toContainText('Alfa Teste', { timeout: 90_000 });
+    await page.locator('table.ip th.ip-valor').click(); // crescente: Gama (200) antes de Alfa (1.500)
+    await expect(primeira).toContainText('Gama Teste');
+  });
+});
