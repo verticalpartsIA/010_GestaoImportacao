@@ -4,7 +4,7 @@
    Compartilhado entre app (vpprd) e assinar.html (público).
    ============================================================ */
 
-function CV_DocItem({ item }) {
+function CV_DocItem({ item, marcar }) {
   /* tabela de parcelas */
   if (item.table) {
     const tab = item.table || [];
@@ -71,7 +71,7 @@ function CV_DocItem({ item }) {
   if (item.center) cls.push('cv-doc-center');
   if (item.sign) cls.push('cv-doc-sign-line');
   if (item.injected) cls.push('cv-doc-injected');
-  if (item.alterado) cls.push('cv-doc-alterado');
+  if (marcar && item.alterado) cls.push('cv-doc-alterado');
   if (item.html) {
     return (
       <p className={cls.join(' ')}>
@@ -136,7 +136,7 @@ function CV_Foot() {
   return <img className="cv-doc-foot-img" src="/assets/contrato-venda-rodape.png" alt="VerticalParts — Rua Armandina Braga de Almeida, 383 · Jardim Santa Emilia · Guarulhos/SP · CEP 07141-003"/>;
 }
 
-function CVContractPreview({ doc, highlightInjected }) {
+function CVContractPreview({ doc, highlightInjected, marcar }) {
   if (!doc) return null;
   return (
     <div className="cv-doc-sheet" id="cv-contract-doc">
@@ -144,7 +144,7 @@ function CVContractPreview({ doc, highlightInjected }) {
       <div className="cv-doc-body">
       <h1 className="cv-doc-title">{doc.titulo || 'CONTRATO DE COMPRA E VENDA DE EQUIPAMENTO'}</h1>
       <div className="cv-doc-numero">Nº do Contrato: {doc.numero}</div>
-      {doc.temAlteracoes && <p className="cv-doc-p cv-doc-alterado">Os trechos em vermelho sublinhado divergem da minuta padrão VerticalParts.</p>}
+      {marcar && doc.temAlteracoes && <p className="cv-doc-p cv-doc-alterado">Os trechos em vermelho sublinhado são alterações deste contrato. Quem assina e o PDF recebem o texto sem destaque.</p>}
 
       {doc.sections.map((sec) => (
         <section key={sec.id} className={'cv-doc-section' + (sec.kind === 'preamble' ? ' cv-doc-preamble' : '')}>
@@ -153,7 +153,7 @@ function CVContractPreview({ doc, highlightInjected }) {
               {sec.num} – {sec.title}
             </h2>
           )}
-          {sec.body.map((it, j) => <CV_DocItem key={j} item={it}/>)}
+          {sec.body.map((it, j) => <CV_DocItem key={j} item={it} marcar={marcar}/>)}
         </section>
       ))}
 
