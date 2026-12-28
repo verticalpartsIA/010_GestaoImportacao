@@ -17,12 +17,17 @@ window.ContratoPadraoStore = (() => {
     return v ? { versao: v.id, publicado_em: v.publicado_em, alteracoes: v.alteracoes || [] } : { versao: 0, alteracoes: [] };
   }
 
-  /* `versaoBase` = a versão em que a tela foi aberta: se outra pessoa publicou depois, não sobrescreve. */
+  const OUTRA = 'Outra publicação foi feita enquanto você editava. Recarregue a página antes de publicar.';
+
+  /* `versaoBase` = a versão em que a tela foi aberta. O índice único (documento, versao_base) do banco recusa a segunda
+     publicação feita sobre a mesma base, mesmo que as duas cheguem juntas. */
   async function publicar(documento, alteracoes, versaoBase) {
     const c = sb(); if (!c) throw new Error('Supabase indisponível.');
     const [atual] = await historico(documento, 1);
-    if (((atual && atual.id) || 0) !== (versaoBase || 0)) throw new Error('Outra publicação foi feita enquanto você editava. Recarregue a página antes de publicar.');
-    const { data, error } = await c.from('contrato_padrao_versoes').insert({ documento, alteracoes }).select('id,publicado_por,publicado_em').single();
+    if (((atual && atual.id) || 0) !== (versaoBase || 0)) throw new Error(OUTRA);
+    const { data, error } = await c.from('contrato_padrao_versoes').insert({ documento, alteracoes, versao_base: versaoBase || 0 })
+      .select('id,publicado_por,publicado_em').single();
+    if (error && error.code === '23505') throw new Error(OUTRA);
     if (error) throw new Error('O contrato padrão NÃO foi publicado: ' + error.message);
     window.VPLog?.registrar({ modulo: 'Contratos & Jurídico', acao: 'Publicou o contrato padrão', alvo: documento, alvo_id: String(data.id), detalhe: { alteracoes: alteracoes.length } });
     return data;

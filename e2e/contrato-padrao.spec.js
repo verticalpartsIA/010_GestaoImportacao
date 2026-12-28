@@ -39,6 +39,7 @@ test('o padrão publicado aparece no contrato novo do instalador, sem destaque',
   await tela.getByRole('button', { name: 'Publicar contrato padrão' }).click();
   await expect(tela.getByText('Publicações anteriores (1)')).toBeVisible();
   expect(versoes[0].alteracoes).toHaveLength(2);
+  expect(versoes[0].versao_base).toBe(0);
 
   await page.getByRole('button', { name: '+ Novo contrato' }).click();
   const doc = page.locator('#ci-contract-doc');
