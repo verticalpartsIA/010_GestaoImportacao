@@ -90,6 +90,7 @@
     return {
       lead, feitos, grupo, valor, cotacao, viaCliente, ambiguo,
       proposta: atual, versoes: vivas.length,
+      rascunhos: vivas.filter((p) => p.status === 'rascunho'),
       precificacaoId: precoAberto ? precoAberto.id : null,
       formularioId: formAtual ? formAtual.id : null,
       diasParado: ultimo && hoje && feitos < 8 ? diasEntre(ultimo, dia(hoje)) : null,

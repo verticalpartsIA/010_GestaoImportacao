@@ -2,10 +2,60 @@
    Cálculo em crm-leads-trilha-calc.js, leitura em crm-leads-trilha-store.js, estilo em styles/crm-leads-fila.css. */
 
 /* Valor de proposta só para a gestão, até o lead ter dono identificado (leads.owner é texto livre). */
+function CLRegistrarEnvio({ linha, hoje, onFechar, onFeito }) {
+  const [propostaId, setPropostaId] = React.useState(linha.proposta.id);
+  const [canal, setCanal] = React.useState("");
+  const [data, setData] = React.useState(hoje);
+  const [gravando, setGravando] = React.useState(false);
+  const [erro, setErro] = React.useState(null);
+
+  const gravar = async () => {
+    setGravando(true); setErro(null);
+    try {
+      await window.CrmLeadsEnvio.registrar({ propostaId, canal, data, hoje });
+      window.toast("Envio registrado.", "success");
+      onFeito();
+    } catch (e) {
+      setErro(e.message || String(e));
+      setGravando(false);
+    }
+  };
+
+  return (
+    <Modal title="Registrar envio" width={480} onClose={gravando ? undefined : onFechar}
+      footer={<>
+        <Button variant="ghost" onClick={onFechar} disabled={gravando}>Cancelar</Button>
+        <Button variant="primary" onClick={gravar} disabled={gravando}>{gravando ? "Registrando…" : "Registrar envio"}</Button>
+      </>}>
+      <div className="clf-form">
+        <p>{linha.lead.building}. Nada é enviado ao cliente: isto só registra um envio que <b>você já fez</b>. A proposta passa a "Enviada" e fica travada para edição.</p>
+        {linha.rascunhos.length > 1 && (
+          <label>Qual versão foi enviada?
+            <select className="input" value={propostaId} onChange={(e) => setPropostaId(e.target.value)}>
+              {linha.rascunhos.map((p) => <option key={p.id} value={p.id}>Proposta {p.numero} · {fmtBRL(Number(p.valor_total))}</option>)}
+            </select>
+          </label>
+        )}
+        <label>Por onde foi enviada?
+          <select className="input" value={canal} onChange={(e) => setCanal(e.target.value)}>
+            <option value="">Escolha…</option>
+            {window.CrmLeadsEnvio.CANAIS.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+          </select>
+        </label>
+        <label>Data do envio
+          <input className="input" type="date" max={hoje} value={data} onChange={(e) => setData(e.target.value)}/>
+        </label>
+        {erro && <p role="alert" className="clf-alerta">{erro}</p>}
+      </div>
+    </Modal>
+  );
+}
+
 function CLFila({ leads, todosOsLeads, setRoute, setSubsel }) {
   const [dados, setDados] = React.useState(null);
   const [erro, setErro] = React.useState(null);
   const [grupo, setGrupo] = React.useState("todos");
+  const [registrar, setRegistrar] = React.useState(null);
 
   const carregar = () => {
     setErro(null);
@@ -52,6 +102,10 @@ function CLFila({ leads, todosOsLeads, setRoute, setSubsel }) {
 
   return (
     <div className="clf">
+      {registrar && (
+        <CLRegistrarEnvio linha={registrar} hoje={hoje} onFechar={() => setRegistrar(null)}
+          onFeito={() => { setRegistrar(null); carregar(); }}/>
+      )}
       <div className="clf-topo">
         <div className="clf-topo__linha">
           <div>
@@ -105,7 +159,12 @@ function CLFila({ leads, todosOsLeads, setRoute, setSubsel }) {
               {t.diasParado != null && <span className={t.diasParado > 60 ? "clf-alerta" : ""}>parado há {t.diasParado} {t.diasParado === 1 ? "dia" : "dias"}</span>}
               {t.grupo === "fechado" && <span className="clf-ok">fechado</span>}
             </div>
-            <button type="button" className={"clf-acao" + (t.grupo === "enviar" ? " clf-acao--forte" : "")} onClick={() => agir(t)} disabled={semDestino}>{g.acao}</button>
+            <div className="clf-acoes">
+              <button type="button" className={"clf-acao" + (t.grupo === "enviar" ? " clf-acao--forte" : "")} onClick={() => agir(t)} disabled={semDestino}>{g.acao}</button>
+              {verValor && t.grupo === "enviar" && t.rascunhos.length > 0 && (
+                <button type="button" className="clf-acao" onClick={() => setRegistrar(t)}>Registrar envio</button>
+              )}
+            </div>
           </article>
         );
       })}
