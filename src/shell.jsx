@@ -226,12 +226,23 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
     window.addEventListener('vpprd:user', checar);
     return () => { vivo = false; window.removeEventListener('vpprd:user', checar); };
   }, [emailLogado]);
+  /* Análise (financeira): só quem o banco libera (analise_pode()); ignora alocação de módulo e perfil. */
+  const [podeAnalise, setPodeAnalise] = React.useState(false);
+  React.useEffect(() => {
+    let vivo = true;
+    const checar = () => { if (window.AnaliseAcesso) window.AnaliseAcesso.pode().then((ok) => { if (vivo) setPodeAnalise(ok); }); };
+    checar();
+    window.addEventListener('vpprd:user', checar);
+    return () => { vivo = false; window.removeEventListener('vpprd:user', checar); };
+  }, [emailLogado]);
   const filterVisible = (item) => item.id === "boletos-avisos"
     ? (item.emails.includes(emailLogado) || podeBoletos)
     : item.id === "crm-metas"
     ? podeCrmMetas
     : item.id === "crm-automacao"
     ? crmModo === "gestao"
+    : item.id === "crm-analise"
+    ? podeAnalise
     : ((!item.restrict || item.restrict.includes(role)) && (!item.emails || item.emails.includes(emailLogado)));
   /* Badge de decisões pendentes — o dado já existia em DecisoesStore
      (listarPendentesParaMim, usado por decisoes.jsx), só nunca tinha sido
@@ -288,6 +299,8 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
     ? podeCrmMetas
     : item.id === "crm-automacao"
     ? crmModo === "gestao"
+    : item.id === "crm-analise"
+    ? podeAnalise
     : grupoAlocadoInteiro(group) || (item.gruposExtras || []).some((g) => gruposAlocados.includes(g));
   const grupoVisivel = (group) => grupoAlocadoInteiro(group) || group.items.some((i) => itemPorAlocacao(group, i));
   /* Módulos recolhidos individualmente (clique no título) — persiste por navegador. */

@@ -75,6 +75,7 @@ async function preparar(page, state) {
         return json(200, l ? [l] : []);
       }
     }
+    if (tabela === 'rpc/analise_pode') return json(200, state.analise === true);
     if (tabela === 'rpc/crm_acesso') return json(200, state.acesso || null);
     if (tabela === 'rpc/crm_leads_vendedores') return json(200, state.vendedores || []);
     if (state.crm && m === 'GET' && state.crm[tabela]) return json(200, state.crm[tabela], { 'content-range': '*/' + state.crm[tabela].length });
@@ -272,18 +273,33 @@ test.describe('CRM', () => {
     await expect(page.locator('text=/Lead editado/').first()).toBeVisible();
   });
 
-  test('Análise e Automação: leitura paginada, "Outros" no funil, vincular sem recarregar', async ({ page }) => {
+  test('Análise: quem não tem acesso vê o aviso e o item some do menu', async ({ page }) => {
     const erros = coletarErros(page);
-    const st = novoEstado(1005);
-    st.leads[0].status = 'Qualificado (antigo)';
-    st.leads[1].status = 'Convertido';
+    const st = novoEstado(1);
     await preparar(page, st);
     await page.goto('/crm/crm-analise');
-    await page.waitForSelector('text=Funil por status', { timeout: 60_000 });
-    await expect(page.locator('text=Outros (status antigo)')).toHaveCount(1);
-    expect(st.paginasLidas.length).toBeGreaterThanOrEqual(2);
-    await expect(page.locator('body')).toContainText('1005');
+    await page.waitForSelector('[data-testid="analise-restrito"]', { timeout: 60_000 });
+    await expect(page.locator('.sidebar').getByText('Análise', { exact: true })).toHaveCount(0);
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
 
+  test('Análise: com acesso, abre no Borderô e cada aba tem endereço', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.analise = true;
+    await preparar(page, st);
+    await page.goto('/crm/crm-analise');
+    await page.waitForSelector('button.tab:has-text("Borderô")', { timeout: 60_000 });
+    await page.locator('button.tab:has-text("DRE")').click();
+    await expect(page).toHaveURL(/\/crm\/crm-analise\/dre$/);
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
+  test('Automação: leitura paginada, vincular sem recarregar', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1005);
+    st.leads[1].status = 'Convertido';
+    await preparar(page, st);
     await page.goto('/crm/crm-conversao/lead-cliente');
     await page.waitForSelector('text=Regra ativa', { timeout: 60_000 });
     await expect(page.locator('text=Sem vínculo')).toHaveCount(1);
@@ -309,7 +325,7 @@ test.describe('CRM', () => {
     expect(await urlAberta(page)).toMatch(/wa\.me\/55\d{10,11}\?text=/);
   });
 
-  for (const [rota, nome] of [['crm-canais', 'Canais'], ['crm-conversao', 'Conversão'], ['crm-conversao/lead-cliente', 'Lead → Cliente'], ['crm-analise', 'Análise']]) {
+  for (const [rota, nome] of [['crm-canais', 'Canais'], ['crm-conversao', 'Conversão'], ['crm-conversao/lead-cliente', 'Lead → Cliente']]) {
     test(`${nome}: falha de leitura mostra cartão de erro e "Tentar de novo" recupera`, async ({ page }) => {
       const erros = coletarErros(page);
       const st = novoEstado();

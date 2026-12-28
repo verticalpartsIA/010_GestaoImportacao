@@ -20,7 +20,7 @@
    2.4 Automação (desde 27/12/2026 é a aba "Lead → Cliente" da 2.3; a rota virou a tela Metas, 2.7)
    &nbsp;&nbsp;&nbsp;2.4.1 O que é · 2.4.2 Rota e arquivos · 2.4.3 Perfil e acesso · 2.4.4 O que a tela mostra · 2.4.5 Botões e controles · 2.4.6 Comportamento · 2.4.7 Dados (lê/grava) · 2.4.8 Regras e armadilhas · 2.4.9 Testes · 2.4.10 Pendências e decisões · 2.4.11 Histórico
    2.5 Análise
-   &nbsp;&nbsp;&nbsp;2.5.1 O que é · 2.5.2 Rota e arquivos · 2.5.3 Perfil e acesso · 2.5.4 O que a tela mostra · 2.5.5 Botões e controles · 2.5.6 Comportamento · 2.5.7 Dados (lê/grava) · 2.5.8 Regras e armadilhas · 2.5.9 Testes · 2.5.10 Pendências e decisões · 2.5.11 Histórico
+   &nbsp;&nbsp;&nbsp;2.5.1 O que é · 2.5.2 Rota e arquivos · 2.5.3 Perfil e acesso · 2.5.4 O que a tela mostra · 2.5.5 Botões e controles · 2.5.6 Comportamento · 2.5.7 Dados (lê/grava) · 2.5.8 Regras e armadilhas · 2.5.9 Testes · 2.5.10 Pendências e decisões · 2.5.11 Histórico · 2.5.12 Reformulação: DRE e Borderô (especificada, não implementada)
    2.6 Vendas (antes "Vendas e Metas"; tela e banco no ar)
    2.7 Metas (layout aprovado e código na branch `claude/metas-tela-spec`, PR em rascunho; banco novo ainda não aplicado) — inclui 2.7.12 Forecast em Vendas
    &nbsp;&nbsp;&nbsp;2.7.1 O que é · 2.7.2 Rota e arquivos · 2.7.3 Perfil e acesso · 2.7.4 O que a tela mostra · 2.7.5 Botões e controles · 2.7.6 Comportamento · 2.7.7 Dados (lê/grava) · 2.7.8 Regras e armadilhas · 2.7.9 Testes (aceitação) · 2.7.10 Pendências e decisões (Clarify) · 2.7.11 Histórico · 2.7.12 Forecast em Vendas
@@ -443,6 +443,75 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 ### 2.5.11 Histórico (só o que ainda ensina)
 - **26/09/2026:** tela criada (funil próprio, sem relatórios de marketing digital).
 - **31/10/2026 (#1203):** linha "Outros (status antigo)" no funil, leitura paginada e cartão de erro.
+
+### 2.5.12 Reformulação: DRE e Borderô diário (especificado em 28/12/2026; **tela restrita pronta, ainda sem dados**)
+Os temas 2.5.1 a 2.5.11 descrevem a tela **que está no ar** (funil de leads) até esta reformulação entrar.
+
+**Specify — o que o sistema faz**
+A Análise vira uma tela financeira, só de consulta, vista **somente por Gelson e Diego** (nem outro Administrador). Abas, cada uma com endereço próprio (`/crm/crm-analise/<aba>`):
+- FR01 **Borderô** (padrão): do dia escolhido, com Emitido, Recebido, Pago e "entrou menos saiu" no dia, semana, mês e ano; entradas do dia (nota, parcela, cliente, categoria, banco, conciliado); o que o Omie prevê para o próximo dia útil; pagamentos da semana; notas emitidas; compras e adiantamentos; gráfico mensal do ano; de onde veio e para onde foi; títulos vencidos.
+- FR02 **DRE**: competência, mês a mês, ano atual x anterior, com variação e análise vertical; margens.
+- FR03 **Margem e equilíbrio**: margem por linha de negócio e ponto de equilíbrio.
+- FR04 **Caixa**: ponte do lucro para os títulos e para o saldo dos bancos.
+- FR05 **Auditoria HUB × Omie**: montadores previstos sem obra concluída, clientes com obra e vencidos, embarques com datas que não batem, entrega sem marcação; mais os pontos de cálculo do Omie.
+- FR06 **Metas 2027**: ranking, concentração, rampa, sazonalidade e simulação de distribuição.
+- FR07 **Premissas**: alíquotas, percentuais de custo estimado e a ligação categoria do Omie → linha da DRE.
+
+**Regras de negócio**
+- R01 **Emitido (decisão do Gelson, 28/12/2026):** notas de venda autorizadas, **sem** entrega futura (CFOP 5.116, 6.116, 5.117 e 6.117), sem notas inutilizadas ou canceladas e sem brinde.
+- R02 **Receita da DRE:** reconhecida na **entrega** (5/6.116 e 5/6.117); o simples faturamento (5/6.922) vai para a ponte. É um critério diferente do Emitido de propósito, e a tela diz isso nas duas abas.
+- R03 **CMV:** custo médio do Omie no item vendido, menos o das devoluções; item com custo zerado usa o percentual da linha (Premissas) e fica marcado como estimado.
+- R04 **IRPJ e CSLL:** estimados pelo Lucro Presumido, trimestrais, com as alíquotas editáveis. O regime **não está confirmado** pela contabilidade, e a tela mostra isso.
+- R05 **Fora do resultado:** compra de estoque, numerário de importação, principal de empréstimo, distribuição de lucros, transferência entre contas e filial, compra de ativo.
+- R06 **Pessoal e distribuição de lucros só em valor agregado**, sem nome de pessoa. O filtro é pela **categoria**, nunca pelo tipo de documento (há vale de salário lançado como adiantamento).
+- R07 Todo número estimado, suposto ou não apurado aparece marcado; falha de leitura do Omie aparece na tela com a data da última leitura boa, nunca como zero.
+- R08 Depreciação não é apurada (o financeiro do Omie não a registra).
+
+**Fora do escopo:** escrever no Omie; lançar ou corrigir título; envio automático do Borderô por WhatsApp ou e-mail; consolidar filial ou outras empresas do grupo; substituir a DRE da contabilidade.
+
+**Clarify (respostas do Gelson, 28/12/2026):** 1) dados **automáticos do Omie**; 2) Emitido **corrigido** (R01); 3) o funil de leads **sai** da Análise (a tela 2.1 segue mostrando os leads); 4) entram também Auditoria, Margem/equilíbrio/caixa e Metas 2027.
+
+**Cenários de aceitação**
+- Dado um usuário que não é Gelson nem Diego (inclusive Administrador), quando abrir o menu ou o endereço, então não vê o item nem os dados, e o **banco** recusa a leitura.
+- Dado o dia 24/12/2026, quando abrir o Borderô, então os totais batem com o borderô de referência (entregue fora do repositório), com o Emitido corrigido da auditoria dele.
+- Dada a mesma base, quando abrir a DRE, então cada linha bate com a planilha de referência ou a diferença é explicada.
+
+**Plan**
+- **Acesso:** tabela `analise_acessos` (e-mails) e função `analise_pode()`; toda tabela nova nasce fechada e só essa função libera leitura; gravação só pelo servidor. No menu, o item segue a mesma função (como `podeCrmMetas`). Limite: quem tem acesso ao painel do Supabase ou ao Omie continua vendo os dados por lá.
+- **Leitura do Omie (só leitura):** função nova `sync-analise-omie` (fetch puro, sem `supabase-js`), com cursor, carga inicial desde 01/01/2025 em etapas e atualização diária de madrugada: notas com itens e custo, contas a pagar, contas a receber, extrato das contas e categorias. Usa só listagens (Art. 30). Os nomes das chamadas e dos campos **não foram verificados**: é a primeira tarefa.
+- **Cálculo:** arquivos puros `analise-bordero-calc.js` e `analise-dre-calc.js`, com teste (Arts. 20 e 33). Tela em arquivos novos (`analise*.jsx`); `crm.jsx` perde a `CRMAnalisePage`.
+- **Reaproveitamento:** `crm_vendas` (vendas por vendedor, para Metas) e as tabelas de obras, parcelas de montador e embarques (Auditoria).
+
+**Tasks**
+- T001 Conferir na documentação e com uma leitura real as chamadas do Omie (nota, custo do item, pagar, receber, extrato) e o volume de cada uma.
+- T002 Migration do acesso (`analise_acessos`, `analise_pode()`) — **Confirmo**.
+- T003 Tela com as abas, restrita, e retirada do funil.
+- T004 Migration das tabelas de dados — **Confirmo**.
+- T005 `sync-analise-omie`, carga inicial e cron — **Confirmo** para o deploy e para o cron.
+- T006 Borderô (cálculo, teste, tela) e conferência contra o borderô de referência.
+- T007 Premissas e DRE, conferida contra a planilha de referência.
+- T008 Margem, equilíbrio e Caixa.
+- T009 Auditoria HUB × Omie.
+- T010 Metas 2027.
+
+**Andamento (28/12/2026; na branch, fora de produção)**
+- **T001 — Conferido por leitura real no Omie em 28/12/2026** (só leitura, uma chamada de cada):
+  - `financas/extrato` `ListarExtrato` (por conta e período): categoria, cliente, nota, parcela, natureza (R/P), origem, situação (Conciliado/Previsto) e data de conciliação. É a fonte do caixa do Borderô. Transferências entre contas (categoria `0.01.*`) e linhas "Previsto" e de saldo ficam fora do realizado.
+  - `produtos/nfconsultar` `ListarNF`: CFOP, custo médio por item (`nCMCUnitario`), inutilização (`dInut`), cancelamento (`dCan`), categoria e títulos com vendedor.
+  - `financas/contapagar` `ListarContasPagar`: categoria, datas e status; o histórico começa em 2017 e é grande, então a leitura precisa de filtro por data. O filtro por data **não foi verificado** (uma tentativa voltou vazia).
+  - `geral/contacorrente` `ListarContasCorrentes`: contas, tipo e se entram no fluxo.
+  - **Achado:** o Omie recebe lançamentos com data retroativa (dias depois). Um borderô já lido muda; a tela precisa reler os últimos dias e mostrar a hora da leitura.
+  - Contas a receber e categorias: **não conferidas** nesta rodada.
+- **T002 — migration escrita e não aplicada** (`20261229120000_analise_acesso.sql`); exige "Confirmo".
+- **T003 — feito:** `src/analise.jsx` (7 abas) e `src/analise-acesso.js`; o funil saiu de `crm.jsx`; o item do menu segue `analise_pode()` e falha fechado. **Enquanto a migration não for aplicada, ninguém vê a tela, nem Gelson e Diego**: aplicar antes de publicar. Testes em `e2e/crm.spec.js` (banco simulado).
+- O texto do "?" desta tela ainda descreve o funil (Art. 46, ajuda descontinuada): achado, sem correção.
+
+**Analyze (riscos antes do código)**
+1. **Volume e bloqueio do Omie:** dois anos de notas com itens é a maior leitura que o hub fará; cerca de 10 erros seguidos bloqueiam a API para todas as integrações por 30 minutos. A carga vai em etapas, fora do horário comercial.
+2. **A DRE da planilha tem suposições** (regime, empresas do grupo, custo estimado, lançamentos só no extrato não lidos). A tela as herda e as mostra; não as resolve.
+3. **Metas 2027 é a parte menos definida:** as respostas de 27/12 são uma leitura pontual com premissas (crescimento, rampa, quem é do grupo). Antes de T010, confirmar quais são fixas e quais ficam editáveis.
+4. **Categorias do Omie mal ligadas** (compra como dedução, empréstimo e distribuição de lucros como despesa): a DRE usa a ligação própria de R05/FR07, não a do Omie.
+5. **Dados sensíveis:** nada dos arquivos de referência (valores, nomes) entra no repositório; os testes usam dados inventados.
 
 ---
 
