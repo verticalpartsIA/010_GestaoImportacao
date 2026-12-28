@@ -1948,6 +1948,7 @@ function EmailInbox({ setRoute, setSubsel, subsel }) {
       if (!atual()) return;
       if (error) { setErro(error.message || String(error)); setEmails([]); return; }
       if (data && data.error) { setErro(data.error); setEmails([]); return; }
+      if (data && data.semSessao) { setErro('Sua sessão expirou. Saia e entre de novo pelo portal.'); setEmails([]); return; }
       setEmails((data && data.messages) || []);
     }).catch((e) => { if (atual()) setErro(e.message || String(e)); }).finally(() => { if (atual()) setLoading(false); });
   }, []);
