@@ -99,3 +99,36 @@ test('gravar: uma troca por item, várias inclusões; validar exige motivo', () 
   assert.strictEqual(lista.length, 3);
   assert.match(P.validar({ tipo: 'incluida', texto: 'x', motivo: 'curto' }), /motivo/);
 });
+
+test('distrato: o padrão vale no distrato e não mexe no que veio do contrato', () => {
+  const { c, it } = achar(P.itensDaVariacao('distrato', { transferencia: 'nao' }), (i) => i.textoPadrao.startsWith('Este distrato não gera'));
+  const padrao = { alteracoes: [alt(c, it, 'alterada', { texto: 'Nada mais é devido entre as partes.' }), alt(c, null, 'titulo', { texto: 'DO ENCERRAMENTO' })] };
+  const s = CI.defaultState();
+  const doc = CI.buildDistratoContract(s, { motivo: 'troca de obra', padrao }, 'VPNI-1-DISTRATO');
+  const ult = doc.clauses[doc.clauses.length - 1];
+  assert.strictEqual(ult.titulo, 'DO ENCERRAMENTO');
+  assert.strictEqual(ult.items[0].text, 'Nada mais é devido entre as partes.');
+  assert.ok(!doc.temAlteracoes);
+  /* o padrão do CONTRATO (form_state) não entra no distrato */
+  assert.deepStrictEqual(CI.buildDistratoContract({ ...s, padrao }, { motivo: 'x' }, 'V'), CI.buildDistratoContract(s, { motivo: 'x' }, 'V'));
+});
+
+test('rescisão: texto com marcador, parágrafo novo e cláusula nova entram na notificação', () => {
+  const R = require('./contrato-instalador-rescisao-calc.js');
+  const cls = P.itensDaVariacao('rescisao', {});
+  const res = achar(cls, (i) => i.textoPadrao.startsWith('Pelo presente instrumento'));
+  const prov = achar(cls, (i) => i.textoPadrao.startsWith('A NOTIFICADA deverá'));
+  assert.ok(!res.it.dinamico);
+  assert.ok(achar(cls, (i) => i.textoPadrao === '{valores}').it.dinamico);
+  const padrao = { alteracoes: [
+    alt(res.c, res.it, 'alterada', { texto: 'O contrato fica rescindido em {data}.' }),
+    alt(prov.c, prov.it, 'incluida', { texto: 'Entregar também o diário de obra.' }),
+    alt(prov.c, null, 'clausula', { titulo: 'DO FORO', itens: ['Foro de Guarulhos.'] }),
+  ] };
+  const t = R.minuta({ contrato: {}, descricao: 'valor de {data} dito pela pessoa', motivoId: 'abandono', refs: [], opcoes: [], data: '2026-12-28', padrao });
+  assert.match(t, /3\. DA RESCISÃO\nO contrato fica rescindido em 28\/12\/2026\./);
+  assert.match(t, /Entregar também o diário de obra\./);
+  assert.match(t, /5-A\. DO FORO\nForo de Guarulhos\./);
+  assert.match(t, /valor de \{data\} dito pela pessoa/);
+  assert.deepStrictEqual(P.semCorrespondencia('rescisao', padrao.alteracoes), []);
+});

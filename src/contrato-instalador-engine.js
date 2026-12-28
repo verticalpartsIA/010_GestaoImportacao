@@ -877,7 +877,7 @@
 
     clauses.forEach((c, i) => { c.ord = ORDINAIS[i] || ('#' + (i + 1)); renumClauseItems(c, i + 1); });
 
-    return {
+    return aplicarAlteracoes({
       titulo: 'TERMO DE DISTRATO DE CONTRATO DE PRESTAÇÃO DE SERVIÇOS',
       numero,
       /* CIContractPreview usa isto pra trocar o texto fixo de abertura/fecho — o
@@ -902,7 +902,7 @@
       dataDia: vBlank(s.dataDia, 'XX'),
       dataMes: vBlank(s.dataMes, '(mês)'),
       dataAno: vBlank(s.dataAno, '2026'),
-    };
+    }, [], ctx.padrao);
   }
 
   /* Alterações de cláusula feitas pelo Jurídico neste contrato. Sem o arquivo de regras, falha alto: nunca gerar o texto padrão calado. */

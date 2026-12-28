@@ -94,7 +94,7 @@
     editavel: () => true,
     padraoDe: (it) => padraoDe(it),
     numero: (it) => String(it.n || ''),
-    numeroDoGrupo: (c) => String((c.items[0] && c.items[0].n) || '').split('.')[0],
+    numeroDoGrupo: (c) => c.num || String((c.items[0] && c.items[0].n) || '').split('.')[0],
     trocar: (it, n, texto, a) => (a.tipo === 'suprimida' ? { n: it.n, text: texto } : { ...it, text: texto, list: it.list ? (a.lista || []) : undefined }),
     incluir: (_, n, texto) => ({ n, text: texto }),
     grupo: (c, items, titulo) => ({ ...c, items, titulo: titulo || c.titulo }),

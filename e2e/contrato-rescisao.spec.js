@@ -62,6 +62,18 @@ test('emite a rescisão unilateral com motivo, cláusulas e minuta', async ({ pa
   expect(erros).toEqual([]);
 });
 
+test('a minuta da rescisão sai com o padrão publicado pelo Jurídico', async ({ page }) => {
+  await simular(page, contrato);
+  await page.route('**/rest/v1/contrato_padrao_versoes**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([
+    { id: 1, documento: 'rescisao', alteracoes: [{ id: 'a', tipo: 'clausula', clausula: 'providencias', titulo: 'DO FORO', itens: ['Foro do padrão publicado.'] }] },
+  ]) }));
+  await abrirPainel(page);
+  await page.getByRole('button', { name: 'Gerar Rescisão Unilateral' }).click();
+  const modal = page.locator('.ci-modal');
+  await modal.locator('select').selectOption('abandono');
+  await expect(modal.locator('textarea').nth(1)).toHaveValue(/5-A\. DO FORO\nForo do padrão publicado\./);
+});
+
 test('contrato rescindido baixa a notificação e registra o envio', async ({ page }) => {
   let envio = null;
   const linha = { ...contrato, status: 'rescindido' };

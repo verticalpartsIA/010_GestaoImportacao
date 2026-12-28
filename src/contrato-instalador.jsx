@@ -1988,6 +1988,8 @@ function ModalGerarDistrato({ rec, onClose, onGerado }) {
       const transferencia = (transferir && destino)
         ? { contrato_destino_id: destino.id, contrato_destino_numero: destino.numero_documento, valor: window.CI.moedaParaNumero(valorTransfer) }
         : null;
+      /* Lido ANTES de criar o registro: se falhar, não sobra distrato pela metade. */
+      const padrao = await window.ContratoPadraoStore.copiaParaContratoNovo('distrato');
       const { id: distratoId, numero_documento: numeroDoc } = await window.CIDistratoStore.gerar(rec.id, motivo.trim(), transferencia);
       // a lista do painel não carrega form_state — busca o registro completo se precisar (mesmo cuidado de ciBaixarPdf)
       let contratoCompleto = rec;
@@ -1999,7 +2001,7 @@ function ModalGerarDistrato({ rec, onClose, onGerado }) {
       const sDistrato = { ...(contratoCompleto.form_state || {}),
         dataDia: window.CI.pad2(hoje.getDate()), dataMes: window.CI.MESES[hoje.getMonth()], dataAno: String(hoje.getFullYear()) };
       const doc = window.CI.buildDistratoContract(sDistrato, {
-        motivo: motivo.trim(), transferencia,
+        motivo: motivo.trim(), transferencia, padrao,
         valorTotal: rec.valor_total, numeroContrato: rec.numero_documento, objetoResumo: rec.objeto_resumo,
       }, numeroDoc);
       await window.CIDistratoStore.enviar(distratoId, doc);
@@ -2474,7 +2476,7 @@ function ContratoInstaladorPage() {
         </div>
       }
     >
-      {tab === 'padrao' ? (podePadrao ? <window.ContratoPadraoEditor documento="instalador" /> : podePadrao === false ? <p>Sem permissão para mudar o contrato padrão.</p> : null)
+      {tab === 'padrao' ? (podePadrao ? <window.ContratoPadraoInstalador /> : podePadrao === false ? <p>Sem permissão para mudar o contrato padrão.</p> : null)
         : tab === 'painel' ? <CIDashboard key={versao} /> : <CIWizard onCreated={() => setTab('painel')} />}
     </EnterprisePageBase>
   );
