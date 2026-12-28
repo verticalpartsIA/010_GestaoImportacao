@@ -129,7 +129,8 @@
   }
 
   /* CSV para o Excel em português: separador ";" e texto que começa com = + - @ não vira fórmula. */
-  function csv(linhas) {
+  function csv(linhas, opcoes) {
+    const semValores = !!(opcoes && opcoes.semValores);
     const cel = (v) => {
       let s = String(v == null ? '' : v);
       if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
@@ -139,7 +140,7 @@
     const corpo = linhas.map((l) => [
       l.id, l.semDono ? 'sem proprietário cadastrado' : l.nome, l.doc, l.email, l.whatsapp, l.endereco, l.empresaNome,
       ...FUNCOES.map((f) => (l.funcao === f ? 'X' : '')),
-      l.obras.length, l.valor == null ? '' : l.valor.toFixed(2).replace('.', ','),
+      l.obras.length, l.valor == null ? '' : (semValores ? 'restrito' : l.valor.toFixed(2).replace('.', ',')),
       l.somadoEm ? 'somado em ' + l.somadoEm : '',
     ]);
     return [cab, ...corpo].map((r) => r.map(cel).join(';')).join('\r\n');

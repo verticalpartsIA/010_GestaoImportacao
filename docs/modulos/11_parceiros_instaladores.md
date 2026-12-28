@@ -56,6 +56,8 @@ Rota `cadastro-instaladores`; URL `/cadastros/cadastro-instaladores[/<id da empr
 ### 11.1.3 Perfil e acesso
 O módulo de alçada `cadastro-instaladores` existe (ver 12, criar 3, editar 3, excluir 2 pessoas, 01/11/2026), mas **a tela não lê nenhuma alçada**: quem abre vê e usa todos os botões, inclusive **Excluir**. O item de menu não tem `restrict`. **Conferido** (arquivo lido por inteiro). **Achado, sem correção.**
 
+**Valores em R$ (28/12/2026, pedido do Gelson):** Cartões, Planilha e CSV mostram valores só para quem está em `VpValores.PODEM` (`valores-restritos.js`), a mesma lista de Clientes, Leads, Vendas e Metas. É trava de tela: o dado continua legível no banco pela chave pública (PC-6).
+
 ### 11.1.4 O que a tela mostra
 "Cadastros · Empresas Instaladoras" com busca por nome ou CNPJ e três colunas:
 - **Empresas:** um cartão por empresa (nome, id, CNPJ, e-mail ou telefone), com **👥 Funcionários**, **🛗 Elevadores** (conta Dossiês distintos, unindo os três vínculos possíveis), **⚠ N doc(s) vencido(s)** (link para a Homologação) e **💰 Pagamentos** (pago e previsto, só de títulos do Omie já ligados a uma obra).
@@ -99,7 +101,7 @@ Nenhum teste de unidade dedicado; a rota entra no **teste de fumaça** (`KNOWN_R
 
 **Planilha (28/12/2026):** `src/instaladores-planilha-calc.test.js` (7) e `e2e/instaladores-planilha.spec.js` (2: abrir, F5, salvar na própria empresa; gravar Função e contato). **Não testado** com dados reais nem com as colunas novas do banco de produção (só simulado).
 
-**Achados de 28/12/2026, sem correção:** (a) nos Cartões, a resposta atrasada de uma empresa pode aparecer sob outra, e salvar a pessoa nesse estado muda o vínculo dela (reproduzido com banco simulado); (b) "Atualizar pagamentos" trata falha parcial como erro e não recarrega os valores (a rotina diária de 23 a 28/12 falhou para 15 pessoas).
+**Corrigido em 28/12/2026 (Conferido por teste de navegador com banco simulado):** (a) resposta atrasada de uma empresa é descartada, não aparece sob outra; (b) "Atualizar pagamentos" com falha parcial avisa quantos falharam e recarrega os valores. **Em aberto:** a rotina diária de 23 a 28/12 falhou para 15 pessoas e o motivo não é gravado.
 
 ### 11.1.10 Pendências e decisões
 **Decisão do Gelson:** (a) a tela deve ler a alçada `cadastro-instaladores` (editar/excluir)? (b) trocar a exclusão física por "inativar" quando houver Contrato, acordo ou recibo (extensão do Art. 16)? (c) validar o CNPJ por dígito e impedir repetido? (d) fechar `parceiros_*` à chave pública é assunto da #571 (PC-6). Tratar o erro do "Desvincular" e das leituras.
