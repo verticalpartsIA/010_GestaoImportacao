@@ -280,6 +280,10 @@ function CRMMetasPage() {
   const metaTotal = metaIndisponivel ? 0
     : !gestao ? (fUf || fFam ? 0 : meus.reduce((s, c) => s + metaDoVendedor(c), 0))
     : fUf || (fVend && fFam) ? 0 : fVend ? metaDoVendedor(String(fVend)) : fFam ? metaFamilia(fFam) : (modoMesAtual ? meta('total', '') : somaMetaMeses('total', ''));
+  /* Desafio (meta esticada): mesma dimensão da meta oficial; família e estado não têm. */
+  const desafioNoPeriodo = (chave) => (metaIndisponivel ? 0 : modoMesAtual ? meta('desafio', chave) : somaMetaMeses('desafio', chave));
+  const desafio = fFam || fUf ? null : C.desafioDe(vMeta, !gestao ? meus.reduce((s, c) => s + desafioNoPeriodo(c), 0) : desafioNoPeriodo(fVend ? String(fVend) : ''), metaTotal);
+  const textoMeta = 'meta ' + fmtBRL(metaTotal) + (desafio ? ' · desafio ' + fmtBRL(desafio.valor) : '');
   const restantes = C.diasUteisRestantes(hoje);
   const falta = Math.max(0, metaTotal - vMeta);
   const pct = metaTotal > 0 ? Math.round((vMeta / metaTotal) * 100) : null;
@@ -448,7 +452,7 @@ function CRMMetasPage() {
             <div><b><CMConta valor={C.compras(doPeriodoTotal)} formato={(v) => Math.round(v)}/></b><span>vendas</span></div>
             <div><b><CMConta valor={new Set(doPeriodoTotal.map((v) => v.codigo_cliente)).size} formato={(v) => Math.round(v)}/></b><span>clientes</span></div>
             <div><b><CMConta valor={doPeriodoTotal.length ? vPeriodo / C.compras(doPeriodoTotal) : 0} formato={(v) => fmtBRL(v)}/></b><span>venda média</span></div>
-            {window.CMHeroiMeta ? <CMHeroiMeta meta={metaTotal} vendido={vMeta} periodo={rotuloPeriodoTexto} propria={!!foco} topo={topoVendedores} onEscolher={escolher}
+            {window.CMHeroiMeta ? <CMHeroiMeta meta={metaTotal} desafio={desafio} vendido={vMeta} periodo={rotuloPeriodoTexto} propria={!!foco} topo={topoVendedores} onEscolher={escolher}
               ritmo={modoMesAtual ? C.diasUteis(hoje) : null} semMeta={textoProxima || (metaIndisponivel ? 'sem meta para recorte parcial' : 'sem meta cadastrada ' + rotuloPeriodoTexto)}/> : null}
           </div>
         </div>
@@ -465,7 +469,7 @@ function CRMMetasPage() {
           <React.Fragment>
             <CMKpi rotulo="Vendido hoje" valor={vHoje} formato={(v) => fmtBRL(v)} delta={C.variacao(vHoje, ontem)} texto={C.compras(deHoje) + ' proposta(s)'}/>
             <CMKpi rotulo="Vendido no mês" valor={vPeriodo} formato={(v) => fmtBRL(v)} delta={C.variacao(vPeriodo, vAnterior)} texto="contra o mesmo trecho do mês anterior"/>
-            <CMKpi rotulo="Meta atingida" valor={pct} formato={(v) => Math.round(v) + '%'} texto={metaTotal > 0 ? 'meta ' + fmtBRL(metaTotal) : textoProxima || 'sem meta para este filtro'}/>
+            <CMKpi rotulo="Meta atingida" valor={pct} formato={(v) => Math.round(v) + '%'} texto={metaTotal > 0 ? textoMeta : textoProxima || 'sem meta para este filtro'}/>
             <CMKpi rotulo="Falta vender" valor={metaTotal > 0 ? falta : null} formato={(v) => fmtBRL(v)} texto={metaTotal > 0 ? fmtBRL(falta / restantes) + ' por dia útil' : proxima ? 'sem meta neste mês' : (gestao ? 'cadastre na tela Metas' : 'sem meta lançada')}/>
           </React.Fragment>
         ) : (
@@ -474,7 +478,7 @@ function CRMMetasPage() {
               texto={diasUteisNoPeriodo + ' dia(s) útil(eis) · ' + C.compras(doPeriodoTotal) + ' venda(s)'}/>
             <CMKpi rotulo="Vendido no período" valor={vPeriodo} formato={(v) => fmtBRL(v)} delta={C.variacao(vPeriodo, vAnterior)} texto={'contra ' + cmBR(compIni) + ' a ' + cmBR(compFim)}/>
             <CMKpi rotulo="Meta atingida" valor={pct} formato={(v) => Math.round(v) + '%'}
-              texto={metaIndisponivel ? 'sem meta para recorte parcial' : metaTotal > 0 ? 'meta ' + fmtBRL(metaTotal) : 'sem meta para este período'}/>
+              texto={metaIndisponivel ? 'sem meta para recorte parcial' : metaTotal > 0 ? textoMeta : 'sem meta para este período'}/>
             <CMKpi rotulo="Resultado da meta" valor={metaIndisponivel || metaTotal <= 0 ? null : Math.abs(vMeta - metaTotal)}
               formato={(v) => (vMeta - metaTotal >= 0 ? 'Superou em ' : 'Faltou ') + fmtBRL(v)}
               texto={metaIndisponivel ? 'sem meta para recorte parcial' : metaTotal > 0 ? 'meta ' + fmtBRL(metaTotal) : (gestao ? 'cadastre na tela Metas' : 'sem meta lançada')}/>
@@ -484,6 +488,7 @@ function CRMMetasPage() {
       {window.CMForecast ? (
         <CMForecast validas={validas} de={de} ate={ate} fimMeta={modoMesAtual && window.CrmMetasPainelCalc ? window.CrmMetasPainelCalc.fimMes(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7))) : ate} hoje={hoje} gestao={gestao} meus={meus}
           metaEmpresa={metaIndisponivel ? 0 : (modoMesAtual ? meta('total', '') : somaMetaMeses('total', ''))}
+          desafioEmpresa={gestao ? desafioNoPeriodo('') : 0} desafioDoVendedor={desafioNoPeriodo} proximaDe={modoMesAtual ? (cod) => C.proximaMeta(metasFuturas, anoHoje, mesHoje, 'vendedor', String(cod)) : null}
           metaDoVendedor={metaDoVendedor} metaIndisponivel={metaIndisponivel} proxima={fVend || fFam || fUf ? '' : textoProxima} nomeVend={nomeVend} fotoDe={fotoDe} vendedores={vendedores}/>
       ) : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 16, marginBottom: 16 }}>

@@ -338,7 +338,8 @@ test.describe('CRM', () => {
         { codigo_pedido: 11, numero_pedido: 'P1', data_emissao: dia, vendedor_codigo: 7, codigo_cliente: 9, valor_total: 50, cancelado: false, convertida: false },
         { codigo_pedido: 12, numero_pedido: 'P2', data_emissao: (ano - 2) + '-01-05', vendedor_codigo: 7, codigo_cliente: 9, valor_total: 999, cancelado: false, convertida: false },
       ],
-      crm_metas: [{ ano, mes, tipo: 'total', chave: '', valor: 200 }, { ano, mes, tipo: 'vendedor', chave: '7', valor: 150 }],
+      crm_metas: [{ ano, mes, tipo: 'total', chave: '', valor: 200 }, { ano, mes, tipo: 'vendedor', chave: '7', valor: 150 },
+        { ano, mes, tipo: 'desafio', chave: '', valor: 240 }, { ano, mes, tipo: 'desafio', chave: '7', valor: 180 }],
       crm_vendedores: [{ codigo: 7, nome: 'Vendedor Teste', email: 'v@exemplo.com' }],
     };
     await preparar(page, st);
@@ -349,6 +350,7 @@ test.describe('CRM', () => {
     await page.locator('.seg button:has-text("Vendedores")').click();
     await expect(page).toHaveURL(/crm-automacao\/vendedores/);
     await expect(page.locator('[data-testid="mp-vendedores"]')).toContainText('Vendedor Teste');
+    await expect(page.locator('[data-testid="mp-vendedores"]')).toContainText('do desafio');
     await page.locator('.seg button:has-text("Cadastro")').click();
     await expect(page.locator('[data-testid="mp-cadastro"]')).toBeVisible();
     await expect(page.locator('button:has-text("Gravar")').first()).toBeDisabled();
@@ -363,6 +365,9 @@ test.describe('CRM', () => {
     /* Quadro preto: meta e vendedores no lugar do produto que mais vendeu; o grupo é venda, mas fora da meta. */
     await expect(page.locator('[data-testid="cm-heroi-meta"]')).toContainText('50% de');
     await expect(page.locator('[data-testid="cm-heroi-meta"]')).toContainText('Vendedor Teste');
+    /* O desafio aparece ao lado da meta, com o próprio nome; o % principal continua sendo o da meta. */
+    await expect(page.locator('[data-testid="cm-heroi-desafio"]')).toContainText('desafio: 42% de');
+    await expect(page.locator('[data-testid="cm-forecast"] table')).toContainText('do desafio');
     await expect(page.locator('[data-testid="cm-forecast-grupo"]')).toContainText('fora da meta');
     /* Propostas antigas ficam fora da cobertura até a pessoa trocar o prazo, que fica no endereço. */
     await expect(page.locator('[data-testid="cm-propostas-abertas"]')).toContainText('mais antigas');
