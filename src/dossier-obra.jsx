@@ -501,7 +501,7 @@ function DossierObraPage({ dossierId, setRoute, setSubsel }) {
         {activeTab === 'acompanhamento-obra' && <TabAcompanhamentoObra dossier={dossier} />}
         {activeTab === 'pendencias' && <TabPendencias dossier={dossier} setModalOpen={setModalOpen} reload={carregarDossier} />}
         {activeTab === 'responsaveis' && <TabResponsaveis dossier={dossier} reload={carregarDossier} />}
-        {activeTab === 'historico' && <TabHistorico dossier={dossier} />}
+        {activeTab === 'historico' && <window.ObraHistoricoAba dossier={dossier} />}
       </div>
 
       {/* ---- MODAIS ---- */}
@@ -2167,55 +2167,6 @@ function ModalAtribuirResponsavel({ dossierId, etapa, respAtual, onClose, onSave
         <textarea className="input" rows={2} value={notas} onChange={e => setNotas(e.target.value)} placeholder="Opcional"/>
       </div>
     </Modal>
-  );
-}
-
-function TabHistorico({ dossier }) {
-  const historico = dossier.historico || [];
-
-  return (
-    <div style={{ maxWidth: 600 }}>
-      {historico.length > 0 ? (
-        <div style={{ position: 'relative', paddingLeft: 32 }}>
-          {historico.map((h, i) => (
-            <div key={h.id} style={{
-              position: 'relative',
-              paddingBottom: 24,
-              borderLeft: i === historico.length - 1 ? 'none' : '2px solid var(--border)'
-            }}>
-              <div style={{
-                position: 'absolute',
-                left: -38,
-                top: 2,
-                width: 12,
-                height: 12,
-                background: 'var(--vp-info)',
-                borderRadius: '50%',
-                border: '3px solid white'
-              }} />
-              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
-                {h.status_from} → {h.status_to}
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--fg2)', marginBottom: 4 }}>
-                Por: <b>{h.actor}</b>
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--fg3)' }}>
-                {new Date(h.created_at).toLocaleDateString('pt-BR')} · {new Date(h.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-              </div>
-              {h.notes && (
-                <div style={{ fontSize: 12, marginTop: 8, padding: 8, background: 'var(--vp-gray-100)', borderRadius: 4 }}>
-                  {h.notes}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div style={{ color: 'var(--fg3)', textAlign: 'center', padding: 32 }}>
-          Sem histórico de transições
-        </div>
-      )}
-    </div>
   );
 }
 
