@@ -62,6 +62,35 @@
 
   async function listarTodos() { return (await listarTodosDetalhado()).itens; }
 
+  /* Tela de Clientes: vendas do Omie, leads, cotações e obras. Lê em páginas; qualquer falha lança (não devolve
+     número parcial). As vendas já vêm filtradas pelo banco: gestão vê todas, vendedor só as dele. */
+  async function lerTudo(tabela, colunas, ordem) {
+    const c = sb(); if (!c) throw new Error('Banco de dados indisponível.');
+    const PAGE = 1000;
+    let todos = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await c.from(tabela).select(colunas).order(ordem).range(from, from + PAGE - 1);
+      if (error) throw new Error(error.message || 'falha ao ler ' + tabela);
+      todos = todos.concat(data || []);
+      if (!data || data.length < PAGE) return todos;
+    }
+  }
+
+  async function negocios() {
+    const c = sb(); if (!c) throw new Error('Banco de dados indisponível.');
+    const { data: acesso, error } = await c.rpc('crm_acesso');
+    if (error) throw new Error(error.message);
+    const [leads, formularios, dossies] = await Promise.all([
+      lerTudo('leads', 'id,cliente_id,status,excluido_em', 'id'),
+      lerTudo('formularios_elevador', 'id,cliente_id,numero_cotacao', 'id'),
+      lerTudo('dossier_obra', 'id,cliente_id', 'id'),
+    ]);
+    const temValores = acesso === 'gestao' || acesso === 'vendedor';
+    const vendas = temValores ? await lerTudo('crm_vendas', 'codigo_pedido,codigo_cliente,valor_total,data_venda,cancelado,devolvido', 'codigo_pedido') : [];
+    const compradores = acesso === 'gestao' ? await lerTudo('crm_clientes', 'codigo,nome,uf', 'codigo') : [];
+    return { acesso: temValores ? acesso : null, leads, formularios, dossies, vendas, compradores };
+  }
+
   async function obter(id) {
     const c = sb(); if (!c) return null;
     const { data } = await c.from('clientes').select('*').eq('id', id).maybeSingle();
@@ -315,5 +344,5 @@
     return cliente.id;
   }
 
-  window.CadastrosClientesStore = { gerarCodigo, listarTodos, listarTodosDetalhado, obter, criar, atualizar, remover, vinculos, inativar, criarOuVincularDeLead, vincularQuadrosDoLead, historicoCliente };
+  window.CadastrosClientesStore = { negocios, gerarCodigo, listarTodos, listarTodosDetalhado, obter, criar, atualizar, remover, vinculos, inativar, criarOuVincularDeLead, vincularQuadrosDoLead, historicoCliente };
 }());
