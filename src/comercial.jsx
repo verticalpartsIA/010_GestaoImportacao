@@ -649,15 +649,13 @@ function ModalExcluirLead({ lead, onClose, onExcluido }) {
 /* ---------- LEADS ---------- */
 function LeadsPage({ setRoute, setSubsel }) {
   const [leads, setLeads] = React.useState(null);
-  const [status, setStatus] = React.useState("Todos");
   const [search, setSearch] = React.useState("");
   const [owner, setOwner] = React.useState("Todos");
   const [showLead, setShowLead] = React.useState(false);
   const [leadExcluir, setLeadExcluir] = React.useState(null);
-  const [page, setPage] = React.useState(0);
-  const [pageSize, setPageSize] = React.useState(15);
-  const PAGE_SIZE = pageSize;
-  const [view, setView] = React.useState("fila");
+  // Visão na URL: /crm/leads (fila), /crm/leads/lista, /crm/leads/kanban.
+  const [view, setView] = window.useRouteTab("leads", "fila", ["fila", "lista", "kanban"]);
+  const naTela = React.useRef({ linhas: [], verValor: false });
 
   // Não reseta `leads` pra null aqui: fazer isso re-renderiza LeadsPage no
   // branch de "carregando" (que não inclui o modal na árvore) e desmonta
@@ -724,101 +722,22 @@ function LeadsPage({ setRoute, setSubsel }) {
   };
   React.useEffect(() => { reloadLeads(); }, []);
 
-  /* Kanban: arrasta o card pra outra coluna = muda o status do lead.
-     Atualização otimista (move na hora) + rollback se o update falhar;
-     mesmo padrão de log do resto do arquivo (window.VPLog.registrar). */
-  const moverLeadStatus = async (lead, novoStatus) => {
-    if (!lead || lead.status === novoStatus) return;
-    const anterior = lead.status;
-    setLeads((prev) => (prev || []).map((l) => (l.id === lead.id ? { ...l, status: novoStatus } : l)));
-    const sb = comercialSb();
-    if (!sb) {
-      window.toast("Banco de dados indisponível — recarregue a página.", "error");
-      setLeads((prev) => (prev || []).map((l) => (l.id === lead.id ? { ...l, status: anterior } : l)));
-      return;
-    }
-    // .select('id') confirma que a linha foi mesmo alterada: update barrado por RLS volta sem erro e sem linhas.
-    let falha = null;
-    try {
-      const { data, error } = await sb.from("leads").update({ status: novoStatus }).eq("id", lead.id).select("id");
-      if (error) falha = error.message || String(error);
-      else if (!data || !data.length) falha = "nenhum registro foi alterado";
-    } catch (e) {
-      falha = (e && e.message) || String(e);
-    }
-    if (falha) {
-      setLeads((prev) => (prev || []).map((l) => (l.id === lead.id ? { ...l, status: anterior } : l)));
-      window.toast("Erro ao mover lead: " + falha, "error");
-      return;
-    }
-    window.VPLog && window.VPLog.registrar({
-      modulo: "Comercial", acao: 'Lead movido de "' + anterior + '" para "' + novoStatus + '"',
-      alvo: lead.building, alvo_id: lead.id, detalhe: { de: anterior, para: novoStatus },
-    });
-
-    /* Lead convertido tem que virar cliente de verdade (pedido do usuário,
-       26/09) — criarOuVincularDeLead() é idempotente (não duplica se o
-       lead já tem cliente_id) e é a mesma função que proposta-store.js já
-       usa quando uma Proposta é assinada. */
-    if (novoStatus === "Convertido" && window.CadastrosClientesStore) {
-      try {
-        const clienteId = await window.CadastrosClientesStore.criarOuVincularDeLead(lead);
-        if (clienteId) {
-          setLeads((prev) => (prev || []).map((l) => (l.id === lead.id ? { ...l, cliente_id: l.cliente_id || clienteId } : l)));
-          window.toast("Lead convertido — agora ele está em Cadastros › Clientes.", "success");
-        } else {
-          window.toast("Lead convertido, mas o cliente não foi criado (sem nome). Ele só aparece no filtro Convertido de Leads.", "warning");
-        }
-      } catch (e) {
-        console.warn("[comercial] Erro ao converter lead em cliente (Kanban):", e);
-        window.toast("Lead convertido, mas não foi possível criar o cliente: " + (e.message || e) + ". Ele só aparece no filtro Convertido de Leads.", "warning");
-      }
-    }
-  };
-
-  const statuses = ["Todos", ...LEAD_STATUSES];
   const allLeads = leads || [];
   const owners = ["Todos", ...Array.from(new Set(allLeads.filter(l => l.owner).map(l => l.owner))).sort()];
 
-  /* Lead convertido deixa de morar em Leads e passa a morar em Cadastros › Clientes (pedido do usuário, 14/10/2026).
-     "Todos" = só os em aberto; o filtro "Convertido" continua existindo para consultar o histórico, e os
-     indicadores (stats, Dashboard, CRM) seguem contando os convertidos. */
-  const rows = allLeads.filter(l => {
-    if (status === "Todos" && l.status === "Convertido") return false;
-    if (status !== "Todos" && l.status !== status) return false;
+  /* Convertido aparece nas três visões como "Fechados" (os passos saem do que o sistema registrou). */
+  const filtrados = allLeads.filter(l => {
     if (owner !== "Todos" && l.owner !== owner) return false;
     if (search && !((l.building || "") + (l.contact || "")).toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
-  // Kanban ignora o filtro de status (as colunas SÃO os status) mas
-  // respeita responsável/busca, iguais à lista.
-  const kanbanRows = allLeads.filter(l => {
-    if (l.status === "Convertido") return false; // convertido já está em Clientes
-    if (owner !== "Todos" && l.owner !== owner) return false;
-    if (search && !((l.building || "") + (l.contact || "")).toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  });
-  // Fila: inclui os convertidos (são os "Fechados"); respeita responsável e busca.
-  const filaRows = allLeads.filter(l => {
-    if (owner !== "Todos" && l.owner !== owner) return false;
-    if (search && !((l.building || "") + (l.contact || "")).toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  });
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  // Excluir o último lead da última página (ou filtrar) não pode deixar a
-  // tela numa página que não existe mais.
-  React.useEffect(() => { if (page > totalPages - 1) setPage(totalPages - 1); }, [page, totalPages]);
-  const pageRows = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-
-  const stats = {
-    total: allLeads.length,
-    // "Leads ativos" = em aberto: os convertidos já moram em Cadastros › Clientes e a lista "Em aberto" os esconde (issue #1202).
-    abertos: allLeads.filter(l => l.status !== "Convertido").length,
-    qualif: allLeads.filter(l => l.status === "Em qualificação").length,
-    proposta: allLeads.filter(l => l.status === "Proposta enviada").length,
-    // pipeline = só o que ainda está em aberto (Convertido e Sem retorno já saíram do funil — issue #663)
-    valor: allLeads.filter(l => l.status !== "Convertido" && l.status !== "Sem retorno").reduce((a, l) => a + (l.value || 0), 0),
-    convertidos: allLeads.filter(l => l.status === "Convertido").length,
+  const exportar = () => {
+    const { linhas, verValor } = naTela.current;
+    const nome = (id) => window.CrmLeadsTrilhaCalc.GRUPOS.find((g) => g.id === id).nome;
+    window.csvDownload(linhas.map((t) => {
+      const l = t.lead;
+      return { id:l.id, predio:l.building, contato:l.contact, cargo:l.role, telefone:l.phone, email:l.email, equipamento:l.equip, origem:l.origin, status:l.status, responsavel:l.owner, valor:l.value, prioridade:l.priority, proxima_acao:l.next_action || l.next, data:l.date, no_omie_desde:isoParaDataBR(l.cliente_omie && l.cliente_omie.omie_cadastrado_desde), proximo_passo:nome(t.grupo), passos_feitos:t.feitos, valor_proposta:verValor ? t.valor : "", parado_dias:t.diasParado };
+    }), 'leads.csv');
   };
 
   if (leads === null) {
@@ -841,7 +760,6 @@ function LeadsPage({ setRoute, setSubsel }) {
         <div className="page-head__l">
           <div className="page-head__eyebrow"><span className="vp-rule"/>CRM · Leads</div>
           <h1 className="page-head__title">Pipeline de Leads</h1>
-          {view !== "fila" && <p className="page-head__sub">{stats.abertos} leads em aberto · pipeline {fmtBRL(stats.valor)} · {stats.convertidos} convertido{stats.convertidos === 1 ? "" : "s"} ({stats.total ? Math.round((stats.convertidos / stats.total) * 100) : 0}%)</p>}
         </div>
         <div className="page-head__r">
           <div className="seg" role="group" aria-label="Modo de visualização">
@@ -849,7 +767,7 @@ function LeadsPage({ setRoute, setSubsel }) {
             <button className={view === "lista" ? "is-active" : ""} onClick={() => setView("lista")} title="Lista" aria-label="Ver como lista"><Icon.list size={14}/></button>
             <button className={view === "kanban" ? "is-active" : ""} onClick={() => setView("kanban")} title="Kanban" aria-label="Ver como quadro Kanban"><Icon.grid size={14}/></button>
           </div>
-          <Button variant="outline" icon="download" onClick={() => window.csvDownload(rows.map(l => ({ id:l.id, predio:l.building, contato:l.contact, cargo:l.role, telefone:l.phone, email:l.email, equipamento:l.equip, origem:l.origin, status:l.status, responsavel:l.owner, valor:l.value, prioridade:l.priority, proxima_acao:l.next_action || l.next, data:l.date, no_omie_desde:isoParaDataBR(l.cliente_omie && l.cliente_omie.omie_cadastrado_desde) })), 'leads.csv')}>Exportar</Button>
+          <Button variant="outline" icon="download" onClick={exportar}>Exportar</Button>
           {/* Removido o botão "Filtros" (era só um toast ecoando o estado dos
               filtros de status/responsável que já existem, visíveis e
               funcionais, logo abaixo — CTA redundante, achado #47). */}
@@ -857,129 +775,19 @@ function LeadsPage({ setRoute, setSubsel }) {
         </div>
       </div>
 
-      {view !== "fila" && <div className="grid-4" style={{ marginBottom: 20 }}>
-        {/* Sem "variação" inventada: não há comparação com mês anterior nesta tela (issue #663). */}
-        <KPI label="Leads ativos" value={stats.abertos} sub="em aberto" icon="flag"/>
-        <KPI label="Em qualificação" value={stats.qualif} sub="em avaliação" icon="zap"/>
-        <KPI label="Propostas no ar" value={stats.proposta} sub="aguardando o cliente" icon="fileText"/>
-        <KPI label="Valor pipeline" value={fmtBRL(stats.valor)} sub="em aberto" icon="dollar"/>
-      </div>}
-
       <div className="tbar">
-        {view === "lista" && (
-          <>
-            <div className="seg">
-              {statuses.map(s => (
-                <button key={s} className={status === s ? "is-active" : ""} onClick={() => { setStatus(s); setPage(0); }}
-                  title={s === "Todos" ? "Leads em aberto — os convertidos já estão em Cadastros › Clientes (use o filtro Convertido para ver o histórico)" : undefined}>{s === "Todos" ? "Em aberto" : s}</button>
-              ))}
-            </div>
-            <div className="divider-v"/>
-          </>
-        )}
-        <select className="input" style={{ width: 160, height: 28, fontSize: 12 }} value={owner} onChange={(e) => { setOwner(e.target.value); setPage(0); }}>
+        <select className="input" style={{ width: 160, height: 28, fontSize: 12 }} value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Responsável">
           {owners.map(o => <option key={o}>{o}</option>)}
         </select>
-        {view === "lista" && (
-          <select className="input" style={{ width: 130, height: 28, fontSize: 12 }} value={pageSize}
-            onChange={(e) => { setPageSize(Number(e.target.value)); setPage(0); }} aria-label="Leads por página">
-            {[10, 15, 25, 50].map(n => <option key={n} value={n}>{n} por página</option>)}
-          </select>
-        )}
         <div className="spacer"/>
         <div className="search">
           <Icon.search size={12} color="var(--fg3)"/>
-          <input placeholder="Buscar prédio, contato…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }}/>
+          <input placeholder="Buscar prédio, contato…" value={search} onChange={(e) => setSearch(e.target.value)}/>
         </div>
       </div>
 
-      {view === "lista" && (
-      <>
-      <div className="table-wrap">
-        <table className="t">
-          <thead><tr>
-            <th>ID</th>
-            <th>Lead / Prédio</th>
-            <th>Contato</th>
-            <th>Origem</th>
-            <th>Status</th>
-            <th>Resp.</th>
-            <th className="text-right">Valor</th>
-            <th>Próx. Ação</th>
-            <th title="Data de cadastro do cliente (CNPJ/CPF) no ERP Omie. Em branco: não está no Omie ou o lead ainda não tem CNPJ/CPF.">Está no Omie desde</th>
-            <th></th>
-          </tr></thead>
-          <tbody>
-            {pageRows.length === 0 ? (
-              <tr>
-                <td colSpan={10} style={{ textAlign: "center", padding: "48px 0", color: "var(--fg3)", fontSize: 13 }}>
-                  {search || status !== "Todos" || owner !== "Todos"
-                    ? "Nenhum lead encontrado com os filtros aplicados."
-                    : "Nenhum lead cadastrado. Clique em \"Novo Lead\" para começar."}
-                </td>
-              </tr>
-            ) : pageRows.map(l => (
-              <tr key={l.id} onClick={() => { setSubsel(l); setRoute("lead-detail"); }}>
-                <td><span className="mono" style={{ fontSize: 11, color: "var(--fg3)" }}>{l.id}</span></td>
-                <td>
-                  <div className="cell-main">{l.building}</div>
-                  <div className="cell-sub">{fmtDate(l.date)}</div>
-                </td>
-                <td>
-                  <div className="cell-main">{l.contact}</div>
-                  <div className="cell-sub">{l.role} · {l.phone}</div>
-                </td>
-                <td><Badge variant="outline">{l.origin}</Badge></td>
-                <td><StatusBadge status={l.status}/></td>
-                <td>
-                  <div className="row gap-2">
-                    <div className="avatar sm">{(l.owner || "?").split(" ").map(w => w[0]).join("").slice(0,2)}</div>
-                    <span style={{ fontSize: 12 }}>{l.owner || "—"}</span>
-                  </div>
-                </td>
-                <td className="cell-money">{fmtBRL(l.value)}</td>
-                <td>
-                  <div style={{ fontSize: 12, color: "var(--fg1)", fontWeight: 500 }}>{l.next_action || l.next || "—"}</div>
-                  <Badge variant={PRIORITY_VARIANT[priorityKey(l.priority)] || "neutral"} style={{ marginTop: 4 }}>
-                    {PRIORITY_LABEL[priorityKey(l.priority)] || l.priority || "—"}
-                  </Badge>
-                </td>
-                {/* Em branco (pedido do usuário) quando não está no Omie, sem
-                    CNPJ/CPF ou ainda não verificado. */}
-                <td><span className="mono" style={{ fontSize: 12 }}>
-                  {isoParaDataBR(l.cliente_omie && l.cliente_omie.omie_cadastrado_desde)}
-                </span></td>
-                <td>
-                  <div className="row gap-2" style={{ justifyContent: "flex-end" }}>
-                    <Button variant="ghost" size="sm" icon="chevRight" title="Abrir" aria-label="Abrir">Abrir</Button>
-                    <Button variant="ghost" size="sm" icon="trash" title="Excluir lead" aria-label="Excluir lead"
-                      onClick={(ev) => { ev.stopPropagation(); setLeadExcluir(l); }}/>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="row sb" style={{ marginTop: 14, fontSize: 12, color: "var(--fg3)" }}>
-        <span>Exibindo <b>{pageRows.length}</b> de <b>{rows.length}</b> leads</span>
-        <div className="row gap-2">
-          <Button variant="ghost" size="sm" icon="chevLeft" onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}/>
-          <span className="mono">Pág. {page + 1} / {totalPages}</span>
-          <Button variant="ghost" size="sm" icon="chevRight" onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}/>
-        </div>
-      </div>
-      </>
-      )}
-
-      {view === "fila" && (
-        <window.CRMLeadsFila leads={filaRows} todosOsLeads={allLeads} setRoute={setRoute} setSubsel={setSubsel}/>
-      )}
-
-      {view === "kanban" && (
-        <LeadsKanban rows={kanbanRows} convertidos={stats.convertidos} onOpen={(l) => { setSubsel(l); setRoute("lead-detail"); }} onMove={moverLeadStatus}/>
-      )}
+      <window.CRMLeadsPainel visao={view} leads={filtrados} todosOsLeads={allLeads} filtro={owner + "|" + search}
+        setRoute={setRoute} setSubsel={setSubsel} onExcluir={setLeadExcluir} onLinhas={(x) => { naTela.current = x; }}/>
 
       {leadExcluir && (
         <ModalExcluirLead
@@ -1011,86 +819,6 @@ function LeadsPage({ setRoute, setSubsel }) {
   );
 }
 
-/* ---------- LEADS KANBAN ---------- */
-/* Quadro por status (LEAD_STATUSES) - arrastar um card muda o status via
-   onMove (mesma escrita que o modal de edicao usa). Ignora paginacao (a
-   base de leads real e pequena hoje; sem isso um card "sumiria" ao trocar
-   de pagina no meio do drag). Leads com status legado fora de
-   LEAD_STATUSES (dado antigo, pre-26/09) caem numa coluna "Outros" so de
-   leitura - nao da pra arrastar PARA la (nao e um status valido) mas o
-   lead continua visivel em vez de desaparecer do quadro. */
-function LeadsKanban({ rows, convertidos, onOpen, onMove }) {
-  const [dragId, setDragId] = React.useState(null);
-  const [overCol, setOverCol] = React.useState(null);
-
-  const conhecidos = new Set(LEAD_STATUSES);
-  /* "Convertido" é só o destino do arrastar: o lead convertido vira cliente e sai do quadro (rows já vem sem
-     eles), então a coluna não lista cards — mostra só quantos já foram convertidos. */
-  const colunas = LEAD_STATUSES.map((s) => ({ status: s, label: s, destino: s === "Convertido", leads: rows.filter((l) => l.status === s) }));
-  const outros = rows.filter((l) => !conhecidos.has(l.status));
-  if (outros.length) colunas.push({ status: null, label: "Outros", leads: outros });
-
-  return (
-    <div className="row" style={{ gap: 12, overflowX: "auto", paddingBottom: 8, alignItems: "flex-start" }}>
-      {colunas.map((col) => {
-        const valorTotal = col.leads.reduce((a, l) => a + (l.value || 0), 0);
-        return (
-          <div key={col.label}
-            onDragOver={(e) => { if (col.status) { e.preventDefault(); setOverCol(col.label); } }}
-            onDragLeave={() => setOverCol((c) => (c === col.label ? null : c))}
-            onDrop={(e) => {
-              e.preventDefault();
-              setOverCol(null);
-              const id = e.dataTransfer.getData("text/lead-id");
-              const lead = rows.find((l) => l.id === id);
-              if (lead && col.status) onMove(lead, col.status);
-            }}
-            style={{
-              flex: "0 0 260px", background: overCol === col.label ? "var(--bg2)" : "var(--bg1)",
-              border: "1px solid var(--border)", borderRadius: 8, padding: 10, minHeight: 160,
-            }}>
-            <div className="row sb" style={{ marginBottom: 4 }}>
-              <div style={{ fontSize: 12, fontWeight: 600 }}>{col.label}</div>
-              <Badge variant="neutral">{col.destino ? (convertidos || 0) : col.leads.length}</Badge>
-            </div>
-            <div style={{ fontSize: 11, color: "var(--fg3)", marginBottom: 10 }}>{col.destino ? "já viraram cliente" : fmtBRL(valorTotal)}</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {col.destino ? (
-                <div style={{ fontSize: 11, color: "var(--fg3)", textAlign: "center", padding: "16px 0" }}>Arraste para cá para converter — o lead vira cliente e sai do quadro.</div>
-              ) : col.leads.length === 0 ? (
-                <div style={{ fontSize: 11, color: "var(--fg3)", textAlign: "center", padding: "16px 0" }}>Sem leads</div>
-              ) : col.leads.map((l) => (
-                <div key={l.id}
-                  draggable={!!col.status}
-                  onDragStart={(e) => { e.dataTransfer.setData("text/lead-id", l.id); setDragId(l.id); }}
-                  onDragEnd={() => setDragId(null)}
-                  onClick={() => onOpen(l)}
-                  className="card sharp"
-                  style={{ padding: 10, cursor: col.status ? "grab" : "default", opacity: dragId === l.id ? 0.4 : 1 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600 }}>{l.building}</div>
-                  <div style={{ fontSize: 11, color: "var(--fg3)", marginBottom: 6 }}>{l.contact}</div>
-                  <div className="row sb">
-                    <Badge variant={PRIORITY_VARIANT[priorityKey(l.priority)] || "neutral"}>
-                      {PRIORITY_LABEL[priorityKey(l.priority)] || l.priority || "-"}
-                    </Badge>
-                    <span style={{ fontSize: 11, fontWeight: 600 }}>{fmtBRL(l.value)}</span>
-                  </div>
-                  {l.owner ? <div style={{ fontSize: 10, color: "var(--fg3)", marginTop: 6 }}>{l.owner}</div> : null}
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ---------- LEAD DETAIL ---------- */
-/* E11 (26/09): o `if (!lead) return` ficava ANTES de vários hooks — se a
-   mesma instância alternasse entre sem lead e com lead, o React quebrava
-   ("Rendered more hooks than during the previous render"). O estado vazio
-   fica aqui fora e os hooks todos em LeadDetailView, sempre na mesma ordem. */
 function LeadDetail({ lead, setRoute, setSubsel }) {
   if (!lead) {
     return <EmptyStateRedirect

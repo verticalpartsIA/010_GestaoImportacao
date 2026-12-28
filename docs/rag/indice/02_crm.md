@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/02_crm.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `5d62c56`)
-- **Palavras:** 27096 · **blocos:** 491 · **seções com selo próprio:** 33 de 95
-- **Origem do selo dos blocos:** próprio 63 · da seção 233 · da seção-pai 74 · do cabeçalho 83 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 38
-- **Selo efetivo dos blocos:** Conferido 330 · Herdado 13 · Não verificado 110
+- **Palavras:** 27263 · **blocos:** 492 · **seções com selo próprio:** 33 de 95
+- **Origem do selo dos blocos:** próprio 64 · da seção 233 · da seção-pai 74 · do cabeçalho 83 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 38
+- **Selo efetivo dos blocos:** Conferido 331 · Herdado 13 · Não verificado 110
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -20,7 +20,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 2.1.1 O que é | `docs/modulos/02_crm.md#211-o-que-é` | 3 | Conferido (uniforme) | 1 | b1 |
 | 2.1.2 Rota e arquivos | `docs/modulos/02_crm.md#212-rota-e-arquivos` | 3 | Conferido (selo explícito da seção) | 5 | b1 s4 |
 | 2.1.3 Perfil e acesso | `docs/modulos/02_crm.md#213-perfil-e-acesso` | 3 | Não verificado (misto (vale o mais fraco)) | 3 | b1 s2 |
-| 2.1.4 O que a tela mostra | `docs/modulos/02_crm.md#214-o-que-a-tela-mostra` | 3 | Conferido (selo explícito da seção) | 15 | b1 s14 |
+| 2.1.4 O que a tela mostra | `docs/modulos/02_crm.md#214-o-que-a-tela-mostra` | 3 | Conferido (selo explícito da seção) | 16 | b2 s14 |
 | 2.1.5 Botões e controles (conferidos no código em 31/10/2026) | `docs/modulos/02_crm.md#215-botões-e-controles-conferidos-no-código-em-31102026` | 3 | Não verificado (uniforme) | 17 | b1 s16 |
 | 2.1.6 Comportamento | `docs/modulos/02_crm.md#216-comportamento` | 3 | Conferido (uniforme) | 10 | b1 s9 |
 | 2.1.7 Dados — o que lê e o que grava | `docs/modulos/02_crm.md#217-dados--o-que-lê-e-o-que-grava` | 3 | Conferido (uniforme) | 5 | b1 s4 |

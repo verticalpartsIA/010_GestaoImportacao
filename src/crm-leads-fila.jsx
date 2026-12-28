@@ -1,4 +1,4 @@
-/* CRM › Leads — visão "Fila": cada lead com a trilha até o contrato e o próximo passo.
+/* CRM › Leads — topo e filtros comuns às três visões, e a visão "Fila". Lista e Kanban: crm-leads-visoes.jsx.
    Cálculo em crm-leads-trilha-calc.js, leitura em crm-leads-trilha-store.js, estilo em styles/crm-leads-fila.css. */
 
 /* Valor de proposta só para a gestão, até o lead ter dono identificado (leads.owner é texto livre). */
@@ -51,7 +51,43 @@ function CLRegistrarEnvio({ linha, hoje, onFechar, onFeito }) {
   );
 }
 
-function CLFila({ leads, todosOsLeads, setRoute, setSubsel }) {
+function CLTrilha({ t, curta }) {
+  const C = window.CrmLeadsTrilhaCalc;
+  return (
+    <ol className={"clf-trilha" + (curta ? " clf-trilha--curta" : "") + " clf-trilha--" + t.grupo} aria-label={t.feitos + " de 8 passos feitos"}>
+      {C.PASSOS.map((p, i) => (
+        <li key={p} title={curta ? p : undefined} className={i < t.feitos ? "feito" : i === t.feitos && t.grupo !== "revisar" && t.grupo !== "encerrado" ? "prox" : ""}><span>{p}</span></li>
+      ))}
+    </ol>
+  );
+}
+
+function CLValor({ t, verValor }) {
+  return <b className="clf-preco">{!t.valor ? "sem preço" : verValor ? fmtBRL(t.valor) : "valor restrito"}</b>;
+}
+
+function CLParado({ t }) {
+  if (t.grupo === "fechado") return <span className="clf-ok">fechado</span>;
+  if (t.diasParado == null) return null;
+  return <span className={t.diasParado > 60 ? "clf-alerta" : "clf-parado"}>parado há {t.diasParado} {t.diasParado === 1 ? "dia" : "dias"}</span>;
+}
+
+/* O botão do próximo passo e, em "Enviar proposta", o "Registrar envio". */
+function CLAcoes({ t, ctx }) {
+  const g = window.CrmLeadsTrilhaCalc.GRUPOS.find((x) => x.id === t.grupo);
+  const semDestino = (t.grupo === "fornecedor" && !t.formularioId) || ((t.grupo === "preco" || t.grupo === "proposta") && !t.precificacaoId && !t.cotacao);
+  return (
+    <div className="clf-acoes">
+      <button type="button" className={"clf-acao" + (t.grupo === "enviar" ? " clf-acao--forte" : "")} disabled={semDestino}
+        onClick={(e) => { e.stopPropagation(); ctx.agir(t); }}>{g.acao}</button>
+      {ctx.verValor && t.grupo === "enviar" && t.rascunhos.length > 0 && (
+        <button type="button" className="clf-acao" onClick={(e) => { e.stopPropagation(); ctx.registrar(t); }}>Registrar envio</button>
+      )}
+    </div>
+  );
+}
+
+function CLPainel({ visao, leads, todosOsLeads, filtro, setRoute, setSubsel, onExcluir, onLinhas }) {
   const [dados, setDados] = React.useState(null);
   const [erro, setErro] = React.useState(null);
   const [grupo, setGrupo] = React.useState("todos");
@@ -62,16 +98,19 @@ function CLFila({ leads, todosOsLeads, setRoute, setSubsel }) {
     window.CrmLeadsTrilhaStore.carregar().then(setDados).catch((e) => setErro(e.message || String(e)));
   };
   React.useEffect(() => { carregar(); }, []);
+  /* Entrega à página o que está na tela, para o Exportar. */
+  const paraExportar = React.useRef({ linhas: [], verValor: false });
+  React.useEffect(() => { if (onLinhas) onLinhas(paraExportar.current); });
 
   if (erro) {
     return (
       <div className="card" role="alert">
-        <p style={{ marginTop: 0 }}>Não foi possível montar a fila: {erro}</p>
+        <p style={{ marginTop: 0 }}>Não foi possível montar os leads: {erro}</p>
         <Button variant="outline" onClick={carregar}>Tentar de novo</Button>
       </div>
     );
   }
-  if (!dados) return <div className="clf-vazio">Montando a fila…</div>;
+  if (!dados) return <div className="clf-vazio">Montando os leads…</div>;
 
   const C = window.CrmLeadsTrilhaCalc;
   const verValor = dados.acesso === "gestao";
@@ -79,6 +118,7 @@ function CLFila({ leads, todosOsLeads, setRoute, setSubsel }) {
   const linhas = C.montar(leads, dados, hoje, todosOsLeads);
   const visiveis = grupo === "todos" ? linhas : linhas.filter((t) => t.grupo === grupo);
   const reais = (v) => fmtBRL(v);
+  paraExportar.current = { linhas: visiveis, verValor };
 
   const aEnviar = linhas.filter((t) => t.grupo === "enviar");
   const soma = (l) => l.reduce((a, t) => a + (t.valor || 0), 0);
@@ -87,7 +127,7 @@ function CLFila({ leads, todosOsLeads, setRoute, setSubsel }) {
   const manchete = aEnviar.length === 0
     ? "Nenhuma proposta esperando envio"
     : (verValor ? reais(soma(aEnviar)) : aEnviar.length + (aEnviar.length === 1 ? " proposta" : " propostas"));
-  const legenda = aEnviar.length === 0 ? "A fila abaixo mostra o próximo passo de cada lead."
+  const legenda = aEnviar.length === 0 ? "Abaixo, o próximo passo de cada lead."
     : (verValor ? "em " + aEnviar.length + (aEnviar.length === 1 ? " proposta montada" : " propostas montadas") + " sem registro de envio ao cliente."
       : "sem registro de envio ao cliente.");
 
@@ -99,6 +139,8 @@ function CLFila({ leads, todosOsLeads, setRoute, setSubsel }) {
     if (t.grupo === "contrato" || t.grupo === "fechado") return ir("contrato-venda-equipamentos", null);
     return ir("proposta-editor", { __editId: t.proposta.id });
   };
+
+  const ctx = { verValor, agir, registrar: setRegistrar, abrir: (l) => ir("lead-detail", l), onExcluir };
 
   return (
     <div className="clf">
@@ -114,7 +156,7 @@ function CLFila({ leads, todosOsLeads, setRoute, setSubsel }) {
           </div>
           <div className="clf-numeros">
             <div><b>{verValor ? reais(soma(fechados)) : fechados.length}</b><span>{verValor ? "fechado · " + fechados.length + (fechados.length === 1 ? " lead" : " leads") : "fechados"}</span></div>
-            <div><b>{linhas.length}</b><span>na fila</span></div>
+            <div><b>{linhas.length}</b><span>{linhas.length === 1 ? "lead" : "leads"}</span></div>
             <div><b>{semDono}</b><span>sem responsável</span></div>
           </div>
         </div>
@@ -132,39 +174,23 @@ function CLFila({ leads, todosOsLeads, setRoute, setSubsel }) {
       </div>
 
       {visiveis.length === 0 && <div className="clf-vazio">Nenhum lead encontrado.</div>}
-      {visiveis.map((t) => {
+      {visao === "lista" && visiveis.length > 0 && <window.CRMLeadsLista linhas={visiveis} ctx={ctx} chave={grupo + "|" + filtro}/>}
+      {visao === "kanban" && visiveis.length > 0 && <window.CRMLeadsKanban linhas={visiveis} ctx={ctx}/>}
+      {visao === "fila" && visiveis.map((t) => {
         const l = t.lead;
-        const g = C.GRUPOS.find((x) => x.id === t.grupo);
-        const semDestino = (t.grupo === "fornecedor" && !t.formularioId) || ((t.grupo === "preco" || t.grupo === "proposta") && !t.precificacaoId && !t.cotacao);
         return (
           <article key={l.id} className={"clf-cartao clf-cartao--" + t.grupo}>
             <div className="clf-nome">
-              <button type="button" className="clf-titulo" onClick={() => ir("lead-detail", l)}>{l.building || l.contact || l.id}</button>
+              <button type="button" className="clf-titulo" onClick={() => ctx.abrir(l)}>{l.building || l.contact || l.id}</button>
               <div className="clf-sub">
                 {t.cotacao ? "Cotação " + t.cotacao : "Lead de " + fmtDate(l.date)} · {l.origin || "sem origem"} · {l.owner || <b className="clf-alerta">sem responsável</b>}
               </div>
-              {t.viaCliente && <div className="clf-nota">Cotação ligada pelo cliente, não pelo lead.</div>}
-              {t.ambiguo && <div className="clf-nota">Há cotação do cliente sem lead definido (cliente com mais de um lead).</div>}
-              {t.versoes > 1 && <div className="clf-nota">{t.versoes} versões de proposta.</div>}
-              {t.divergeStatus && <div className="clf-nota">Contrato assinado, mas o status ainda é "{l.status}".</div>}
+              <CLNotas t={t}/>
             </div>
-            <ol className="clf-trilha" aria-label={t.feitos + " de 8 passos feitos"}>
-              {C.PASSOS.map((p, i) => (
-                <li key={p} className={i < t.feitos ? "feito" : i === t.feitos && t.grupo !== "revisar" && t.grupo !== "encerrado" ? "prox" : ""}><span>{p}</span></li>
-              ))}
-            </ol>
+            <CLTrilha t={t}/>
             <div className="clf-passo">{t.feitos === 8 ? "Os 8 passos concluídos" : "Próximo: " + C.PASSOS[t.feitos] + " · " + t.feitos + " de 8 feitos"}</div>
-            <div className="clf-valor">
-              <b>{!t.valor ? "sem preço" : verValor ? reais(t.valor) : "valor restrito"}</b>
-              {t.diasParado != null && <span className={t.diasParado > 60 ? "clf-alerta" : ""}>parado há {t.diasParado} {t.diasParado === 1 ? "dia" : "dias"}</span>}
-              {t.grupo === "fechado" && <span className="clf-ok">fechado</span>}
-            </div>
-            <div className="clf-acoes">
-              <button type="button" className={"clf-acao" + (t.grupo === "enviar" ? " clf-acao--forte" : "")} onClick={() => agir(t)} disabled={semDestino}>{g.acao}</button>
-              {verValor && t.grupo === "enviar" && t.rascunhos.length > 0 && (
-                <button type="button" className="clf-acao" onClick={() => setRegistrar(t)}>Registrar envio</button>
-              )}
-            </div>
+            <div className="clf-valor"><CLValor t={t} verValor={verValor}/><CLParado t={t}/></div>
+            <CLAcoes t={t} ctx={ctx}/>
           </article>
         );
       })}
@@ -172,4 +198,15 @@ function CLFila({ leads, todosOsLeads, setRoute, setSubsel }) {
   );
 }
 
-window.CRMLeadsFila = CLFila;
+function CLNotas({ t }) {
+  return (
+    <>
+      {t.viaCliente && <div className="clf-nota">Cotação ligada pelo cliente, não pelo lead.</div>}
+      {t.ambiguo && <div className="clf-nota">Há cotação do cliente sem lead definido (cliente com mais de um lead).</div>}
+      {t.versoes > 1 && <div className="clf-nota">{t.versoes} versões de proposta.</div>}
+      {t.divergeStatus && <div className="clf-nota">Contrato assinado, mas o status ainda é "{t.lead.status}".</div>}
+    </>
+  );
+}
+
+Object.assign(window, { CRMLeadsPainel: CLPainel, CLTrilha, CLValor, CLParado, CLAcoes, CLNotas });
