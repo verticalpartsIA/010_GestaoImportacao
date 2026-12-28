@@ -185,7 +185,7 @@ Nenhuma decisão do Gelson registrada ainda para esta tela. Achados da 2.1.8 agu
 6. **O `id` do lead é gerado no navegador com 6 dígitos do relógio** (`'LD-' + Date.now().toString().slice(-6)`, no salvar lead de `comercial.jsx`): esses 6 dígitos se repetem a cada cerca de 16,7 minutos, e a chave primária de `leads` é `id`, então um lead novo que caia nos mesmos 6 dígitos de um antigo (ou dois leads no mesmo instante) é **recusado pelo banco por chave repetida**. Hoje há 23 leads (banco, 31/10/2026): a chance é pequena e cresce com a base. O que a tela mostra nessa recusa **Não verificado**. Achado, sem correção; a regra doada por Cadastros (código pela sequência do banco, `01_geral.md` PC-9) é a saída natural. **Conferido** no código e na chave primária do banco, 31/10/2026.
 7. **Nenhum gatilho de identidade em `leads`:** só há gatilhos de evento e de vínculo de quadros; o `id` não é protegido contra troca no banco (o Formulário tem `fn_formularios_elevador_protege` para isso, doado por Comercial | Pré-venda, `01_geral.md` PC-9). **Conferido** (lista de gatilhos, 31/10/2026; não testei um UPDATE). Achado, sem correção.
 
-#### Proposta de melhorias da tela de Leads (28/12/2026) — aguardando o Gelson, nada implementado
+#### Proposta de melhorias da tela de Leads (28/12/2026) — respostas registradas, nada implementado
 **Specify.** A tela passa a responder, por lead: foi feita proposta? foi enviada? o cliente respondeu? fechou? qual o valor? há quanto tempo está parado? qual o próximo passo?
 - **FR01** Trilha de 8 passos por lead: Lead, Cotação (Formulário), Fornecedor respondeu, Preço (precificação finalizada), Proposta montada, Enviada, Cliente respondeu, Fechou. Calculada do que já existe (`formularios_elevador`, `cotacoes_elevador_fornecedor`, `precificacoes_elevador`, `propostas`, `contratos_venda_equipamentos`), nunca digitada.
 - **FR02** Lista organizada pelo próximo passo (Enviar proposta, Precificar, Pedir preço, Fazer contato, Revisar, Fechados), com botão que leva à tela do passo.
@@ -193,11 +193,14 @@ Nenhuma decisão do Gelson registrada ainda para esta tela. Achados da 2.1.8 agu
 - **FR04** "Parado há N dias" desde o último passo registrado.
 - **FR05** Contrato assinado marca o lead como fechado, mesmo que o `status` guardado diga outra coisa; a divergência aparece.
 - **FR06** Cadastro novo sem Prioridade e Origem pré-escolhidas; Responsável obrigatório.
-- **FR07** (pedido do Gelson, 28/12/2026) Layout novo, mais bonito e intuitivo, a partir do protótipo desenhado em 28/12/2026, e responsivo: usável no celular (390 px) sem rolagem lateral. O protótipo ainda não foi testado em largura de celular.
+- **FR07** (pedido do Gelson, 28/12/2026) Layout novo, mais bonito e intuitivo, a partir do protótipo desenhado em 28/12/2026, e responsivo: usável no celular (390 px) sem rolagem lateral.
 **Fora do escopo:** mudar Propostas & Conversão (2.3), que continua dona do acompanhamento e do SLA de proposta; enviar qualquer coisa sozinho.
 **Achados que sustentam a proposta (Conferido, banco, 28/12/2026):** dos 13 leads reais, há lead com contrato assinado ainda "Em qualificação"; há propostas em rascunho, sem registro de envio; há vínculo lead e cotação que só existe pelo cliente (sem `formularios_elevador.lead_id`).
-**Clarify (perguntas):** (1) Proposta enviada por fora (WhatsApp, e-mail pessoal) deve ser registrada com um botão? (2) Lead sem `lead_id` no formulário pode ser ligado pelo cliente, ou só à mão? (3) Vendedor vê os valores de todos os leads? (4) Os leads parados há mais de 60 dias geram aviso? Para quem?
-**Plan (rascunho).** Cálculo puro em arquivo novo (`src/crm-leads-trilha-calc.js`, com teste), leitura no padrão do `crm-propostas-store.js`, tela em `comercial.jsx`. Sem migration na primeira entrega. **Tasks e Analyze:** depois das respostas.
+**Clarify (respondido pelo Gelson em 28/12/2026):** (1) proposta enviada por fora do sistema ganha o botão "Registrar envio": **sim**; (2) lead e cotação podem ser ligados pelo cliente quando não há vínculo direto: **sim**; (3) o vendedor vê **apenas os valores dos leads dele**; (4) lead parado há mais de 60 dias avisa **o vendedor dono e a Jéssica**.
+- **FR08** "Registrar envio" grava o envio feito por fora (canal e data). **FR09** Ligação pelo cliente é mostrada como tal; com mais de um lead no mesmo cliente, não escolhe sozinho. **FR10** Vendedor vê valor só dos próprios leads (enquanto a #571 não fechar, é trava de tela, não segurança). **FR11** Aviso de lead parado há mais de 60 dias ao dono e à Jéssica.
+- **A confirmar:** quem, além do dono, vê todos os valores (gestão, Jéssica)? Lead sem responsável avisa só a Jéssica?
+- O protótipo tem versão de celular (390 px), conferida em 28/12/2026 no desenho, não no sistema.
+**Plan (rascunho).** Cálculo puro em arquivo novo (`src/crm-leads-trilha-calc.js`, com teste), leitura no padrão do `crm-propostas-store.js`, tela em `comercial.jsx`. Sem migration na primeira entrega. **Tasks e Analyze:** depois das duas confirmações; o aviso (FR11) exige cron, que só se cria com "Confirmo".
 
 ### 2.1.11 Histórico (só o que ainda ensina)
 - **15/08/2026:** o lead deixou de coletar equipamento; só o Formulário aloca equipamento.
