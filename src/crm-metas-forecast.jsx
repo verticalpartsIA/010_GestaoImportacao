@@ -3,10 +3,11 @@
    O vendedor logado vê só a própria linha, sem ranking e sem a meta da empresa (a RLS já não entrega a meta total). */
 const CMF_COR = { 0: '#F5C400', 1: '#1F6FEB', 2: '#2E9E4F', 3: '#E8590C', 4: '#8E44AD', 5: '#00838F', 6: '#6D4C41', 7: '#C2185B' };
 
-function CMForecast({ validas, de, ate, fimMeta, hoje, gestao, meus, metaEmpresa, metaDoVendedor, metaIndisponivel, nomeVend, fotoDe, vendedores }) {
+function CMForecast({ validas, de, ate, fimMeta, hoje, gestao, meus, metaEmpresa, metaDoVendedor, metaIndisponivel, proxima, nomeVend, fotoDe, vendedores }) {
   const P = window.CrmMetasPainelCalc;
   const C = window.CrmMetasCalc;
-  const [prop, setProp] = React.useState({ carregando: true, lista: null });
+  const [lidas, setProp] = React.useState({ carregando: true, lista: null });
+  const [janela, setJanela] = window.useQueryParam('propostas', P ? P.JANELA_PADRAO : '90');
   React.useEffect(() => {
     let vivo = true;
     window.CrmMetasPainelStore.propostasAbertas()
@@ -16,7 +17,12 @@ function CMForecast({ validas, de, ate, fimMeta, hoje, gestao, meus, metaEmpresa
   }, []);
   if (!P || !C) return null;
 
-  const noPeriodo = validas.filter((v) => v.data_venda >= de && v.data_venda <= ate);
+  /* A meta não conta a venda a empresa do grupo: o bloco inteiro é sem ela, e a linha do topo diz quanto ficou de fora. */
+  const todasPeriodo = validas.filter((v) => v.data_venda >= de && v.data_venda <= ate);
+  const noPeriodo = todasPeriodo.filter((v) => !v.grupo);
+  const doGrupo = C.soma(todasPeriodo.filter((v) => v.grupo));
+  const abertas = lidas.lista ? P.propostasNaJanela(lidas.lista, hoje, janela) : null;
+  const prop = { carregando: lidas.carregando, lista: abertas ? abertas.dentro : null };
   const total = noPeriodo.reduce((s, v) => s + (Number(v.valor_total) || 0), 0);
   const porVend = new Map();
   noPeriodo.forEach((v) => {
@@ -66,9 +72,8 @@ function CMForecast({ validas, de, ate, fimMeta, hoje, gestao, meus, metaEmpresa
         {gestao ? (
           <div style={{ marginBottom: 12 }}>
             <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', fontSize: 13 }}>
-              <div><span style={{ color: 'var(--fg2)' }}>Meta da empresa:</span> <b>{metaEmpresa > 0 ? fmtBRL(metaEmpresa) : semMeta}</b></div>
-              <div><span style={{ color: 'var(--fg2)' }}>Vendido:</span> <b>{fmtBRL(total)}</b></div>
-              <div><span style={{ color: 'var(--fg2)' }}>Propostas abertas (à parte, sem somar):</span> <b>{prop.lista ? (prop.lista.length + ' · ' + fmtBRL(totalAbertas)) : prop.carregando ? 'carregando…' : 'não apurado'}</b></div>
+              <div><span style={{ color: 'var(--fg2)' }}>Meta da empresa:</span> <b>{metaEmpresa > 0 ? fmtBRL(metaEmpresa) : semMeta}</b>{metaEmpresa > 0 || !proxima ? null : <span style={{ color: 'var(--fg2)' }}> ({proxima})</span>}</div>
+              <div><span style={{ color: 'var(--fg2)' }}>Vendido{doGrupo > 0 ? ' que conta para a meta' : ''}:</span> <b>{fmtBRL(total)}</b>{doGrupo > 0 ? <span style={{ color: 'var(--fg2)' }} data-testid="cm-forecast-grupo"> (+ {fmtBRL(doGrupo)} de empresas do grupo, fora da meta)</span> : null}</div>
               {cobEmpresa ? <div><span style={{ color: 'var(--fg2)' }}>Cobertura do que falta:</span> <span className={'mp-selo mp-f-' + cobEmpresa.k}>{cobEmpresa.x == null ? cobEmpresa.nome : cobEmpresa.x.toFixed(1).replace('.', ',') + 'x · ' + cobEmpresa.nome}</span></div> : null}
             </div>
             {metaEmpresa > 0 ? (
@@ -82,6 +87,11 @@ function CMForecast({ validas, de, ate, fimMeta, hoje, gestao, meus, metaEmpresa
             ) : null}
           </div>
         ) : null}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13, marginBottom: 10 }} data-testid="cm-propostas-abertas">
+          <label style={{ color: 'var(--fg2)' }}>Propostas abertas, emitidas em <CMJanelaPropostas valor={janela} onChange={setJanela}/></label>
+          <b>{prop.lista ? (prop.lista.length + ' · ' + fmtBRL(totalAbertas)) : prop.carregando ? 'carregando…' : 'não apurado'}</b>
+          <span style={{ color: 'var(--fg2)' }}>à parte, sem somar{abertas && abertas.fora.length ? ' · mais antigas, fora da cobertura: ' + abertas.fora.length + ' · ' + fmtBRL(abertas.valorFora) : ''}</span>
+        </div>
         <div className="table-wrap">
           <table className="mp-tabela">
             <thead><tr>
@@ -110,9 +120,55 @@ function CMForecast({ validas, de, ate, fimMeta, hoje, gestao, meus, metaEmpresa
             </tbody>
           </table>
         </div>
-        <div style={{ fontSize: 11, color: 'var(--fg3)', marginTop: 8 }}>Cobertura = propostas abertas do Omie ÷ o que falta da meta. Não é probabilidade e não entra na projeção. Propostas feitas só no hub ficam de fora (não têm o código de vendedor do Omie).</div>
+        <div style={{ fontSize: 11, color: 'var(--fg3)', marginTop: 8 }}>Cobertura = propostas abertas do Omie, no prazo escolhido acima, ÷ o que falta da meta. Não é probabilidade e não entra na projeção. Propostas feitas só no hub ficam de fora (não têm o código de vendedor do Omie).</div>
       </div>
     </Card>
   );
 }
-window.CMForecast = CMForecast;
+/* Prazo de emissão das propostas abertas que entram na cobertura (Vendas e Metas usam o mesmo, em ?propostas=). */
+function CMJanelaPropostas({ valor, onChange }) {
+  const P = window.CrmMetasPainelCalc;
+  const atual = P.JANELAS.some(([k]) => k === String(valor)) ? String(valor) : P.JANELA_PADRAO;
+  return (
+    <select value={atual} onChange={(e) => onChange(e.target.value)} aria-label="Prazo das propostas abertas" style={{ padding: '3px 6px', font: 'inherit' }}>
+      {P.JANELAS.map(([k, nome]) => <option key={k} value={k}>{k === '0' ? 'qualquer data' : 'até ' + nome}</option>)}
+    </select>
+  );
+}
+
+/* Destaque do topo de Vendas: a meta do período e quem mais vendeu (no lugar do produto que mais vendeu, que
+   continua no ranking de produtos). Sem meta, mostra as vendas por vendedor e quando a meta começa. `ritmo`: dias
+   úteis do mês ({ total, passados }), para a marca de "deveria estar aqui". */
+function CMHeroiMeta({ meta, vendido, periodo, propria, topo, onEscolher, ritmo, semMeta }) {
+  const pct = meta > 0 ? vendido / meta : null;
+  const p100 = (x) => Math.round(x * 100) + '%';
+  const marca = pct != null && ritmo && ritmo.total ? Math.min(1, ritmo.passados / ritmo.total) : null;
+  return (
+    <div className="cm-hmeta" data-testid="cm-heroi-meta">
+      <div className="cm-hmeta__rot">{propria ? 'Meta própria ' : 'Meta '}{periodo}</div>
+      {pct != null ? (
+        <React.Fragment>
+          <div className="cm-hmeta__num">{p100(pct)} <small>de {fmtBRL(meta)}</small></div>
+          <div className="cm-hmeta__barra">
+            <div style={{ width: Math.min(100, pct * 100) + '%' }}/>
+            {marca != null ? <i style={{ left: marca * 100 + '%' }} title={'ritmo: ' + p100(marca) + ' dos dias úteis já passaram'}/> : null}
+          </div>
+          <div className="cm-hmeta__sub">{vendido >= meta ? 'meta batida, ' + fmtBRL(vendido - meta) + ' acima' : 'faltam ' + fmtBRL(meta - vendido)}</div>
+        </React.Fragment>
+      ) : <div className="cm-hmeta__sub">{semMeta}</div>}
+      {topo.length ? (
+        <div className="cm-hmeta__lista">
+          {topo.map((v) => (
+            <button key={v.cod} type="button" onClick={() => onEscolher(v.cod)} title={'Ver só ' + v.nome}>
+              <span className="cm-hmeta__nome">{v.nome}</span>
+              <span className="cm-hmeta__val">{fmtBRL(v.valor)}</span>
+              <span className="cm-hmeta__pct">{p100(v.fracao)} {v.meta > 0 ? 'da meta' : 'do total'}</span>
+              <span className="cm-hmeta__mini"><i style={{ width: Math.min(100, v.fracao * 100) + '%' }}/></span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+Object.assign(window, { CMForecast, CMHeroiMeta, CMJanelaPropostas });

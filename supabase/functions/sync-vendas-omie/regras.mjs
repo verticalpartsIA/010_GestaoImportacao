@@ -54,8 +54,10 @@ const textosDoPedido = (pedido) => String(pedido.observacoes?.obs_venda || "") +
 const PERMUTA = /\bpermutas?(?![a-zà-ú])/i;
 
 /* Como a venda é paga, só pelo que o próprio pedido diz:
-   - "permuta": o texto fala em permuta e nada é cobrado (ou a permuta cobre o valor todo);
-   - "parte_permuta": fala em permuta e também há cobrança; `permuta_valor` vem do "Permuta: R$ ..." escrito;
+   - "permuta": o texto fala em permuta e nada é cobrado;
+   - "parte_permuta": fala em permuta e também há cobrança; `permuta_valor` vem do "Permuta: R$ ..." escrito, sem cortar.
+     Esse valor é da proposta inteira, e aqui se vê um envio só: quem decide se cobre tudo é a tela, com a soma dos
+     envios (`seloPagamento` e `permuta`, em src/crm-metas-calc.js);
    - "sem_cobranca": todos os itens em "não gerar financeiro" e nenhuma palavra sobre o motivo;
    - nulo: cobrança normal. */
 export function pagamentoDoPedido(pedido, valorTotal) {
@@ -65,7 +67,6 @@ export function pagamentoDoPedido(pedido, valorTotal) {
   if (semCobranca) return { pagamento: "permuta", permuta_valor: valorTotal };
   const m = t.match(/\bpermutas?(?![a-zà-ú])[^|\d]{0,20}R\$\s*([\d.]+(?:,\d{1,2})?)/i);
   const valor = m ? Number(m[1].replace(/\./g, "").replace(",", ".")) || null : null;
-  if (valor && valor >= valorTotal) return { pagamento: "permuta", permuta_valor: valorTotal };
   return { pagamento: "parte_permuta", permuta_valor: valor };
 }
 

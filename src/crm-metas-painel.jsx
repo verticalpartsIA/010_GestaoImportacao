@@ -5,7 +5,7 @@
 const MP_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const MP_IND = [
   { k: 'margem_pecas', nome: 'Margem bruta de peças', un: '%', principal: true },
-  { k: 'devolucoes', nome: 'Devoluções reais', un: 'R$', menor: true, principal: true },
+  { k: 'devolucoes', nome: 'Devoluções reais', un: '%', menor: true, principal: true },
   { k: 'inadimplencia', nome: 'Inadimplência de terceiros', un: '%', menor: true, principal: true },
   { k: 'margem_contribuicao', nome: 'Margem de contribuição', un: '%' },
   { k: 'lucro_liquido', nome: 'Lucro líquido', un: 'R$' },
@@ -214,6 +214,7 @@ function CRMMetasPainelPage() {
   const [dica, setDica] = React.useState(null);
   const [abertos, setAbertos] = React.useState({});
   const [tentativa, setTentativa] = React.useState(0);
+  const [janela, setJanela] = window.useQueryParam('propostas', P.JANELA_PADRAO);
 
   React.useEffect(() => {
     let vivo = true;
@@ -264,7 +265,10 @@ function CRMMetasPainelPage() {
     </div></Card></div>
   );
 
-  const { vendas, metas, vendedores, revisoes, fechamento, indicadores, rampa, propostas } = dados;
+  const { vendas, metas, vendedores, revisoes, fechamento, indicadores, rampa } = dados;
+  /* Propostas abertas: só as do prazo escolhido entram na cobertura; as mais antigas aparecem contadas na origem do número. */
+  const abertas = dados.propostas ? P.propostasNaJanela(dados.propostas, hoje, janela) : null;
+  const propostas = abertas ? abertas.dentro : null;
   const metaDe = (a, m, tipo, chave) => {
     const r = metas.find((x) => x.ano === a && x.mes === m && x.tipo === tipo && x.chave === (chave || ''));
     return r ? Number(r.valor) || 0 : 0;
@@ -285,6 +289,9 @@ function CRMMetasPainelPage() {
   const brl2 = (v) => fmtBRL(v, { decimals: 2 });
   const permutaMes = C.textoPermuta(vendasMes.filter(P.valida), brl2);
   const permutaAno = C.textoPermuta(vendas.filter((v) => P.valida(v) && v.data_venda.slice(0, 4) === String(ano)), brl2);
+  /* Venda a empresa do grupo não conta para a meta: a tela diz quanto ficou de fora. */
+  const grupoMes = C.soma(vendasMes.filter((v) => C.valida(v) && v.grupo));
+  const totalProposta = C.totalPorProposta(vendas);
   const agreg = P.agregar(vendasMes, itens || [], (i) => i.grupo);
   const fechado = (m) => !!(fechamento || []).find((f) => f.mes === m);
   const indDe = (m, k) => (indicadores || []).find((x) => x.mes === m && x.indicador === k) || null;
@@ -293,16 +300,17 @@ function CRMMetasPainelPage() {
   const cob = propostas ? P.cobertura(abertasTotal, metaMes, realMes) : null;
   const nomeMes = MP_MESES[mes - 1] + '/' + ano;
   const listaVendas = (lista) => lista.filter(P.valida).sort((a, b) => (a.data_venda < b.data_venda ? -1 : 1))
-    .map((v) => [mpData(v.data_venda), (v.numero_pedido || v.codigo_pedido) + (C.seloPagamento(v) ? ' · ' + C.seloPagamento(v) : ''), nomeVend(v.vendedor_codigo == null ? 'sem' : v.vendedor_codigo), fmtBRL(Number(v.valor_total) || 0)]);
+    .map((v) => [mpData(v.data_venda), (v.numero_pedido || v.codigo_pedido) + (C.seloPagamento(v, totalProposta.get(v.numero_pedido)) ? ' · ' + C.seloPagamento(v, totalProposta.get(v.numero_pedido)) : ''), nomeVend(v.vendedor_codigo == null ? 'sem' : v.vendedor_codigo), fmtBRL(Number(v.valor_total) || 0)]);
 
   const abrirVendasMes = () => setGaveta({
     titulo: 'Vendas de ' + nomeMes,
     formula: ['Realizado = soma das vendas válidas do mês = ' + fmtBRL(realMes),
       permutaMes ? 'Neste total: ' + permutaMes + '.' : '',
+      grupoMes ? 'Fora da meta: ' + brl2(grupoMes) + ' vendidos a empresas do grupo.' : '',
       'Alvo = meta da empresa no mês = ' + (metaMes ? fmtBRL(metaMes) : 'sem meta'),
       metaMes ? '% atingido = Realizado ÷ Alvo = ' + mpPct(realMes / metaMes) : '',
       fr.emAndamento && metaMes ? 'Esperado até hoje = Alvo × ' + fr.passados + ' ÷ ' + fr.du + ' dias úteis = ' + fmtBRL(metaMes * fr.frac) : '',
-      'Venda válida: fora das etapas de proposta (00 e 10), não cancelada, não devolvida, não pendente e contada uma vez só (o pedido que apenas entrega uma venda não soma).'].filter(Boolean),
+      'Venda válida: fora das etapas de proposta (00 e 10), não cancelada, não devolvida, não pendente, fora das empresas do grupo e contada uma vez só (o pedido que apenas entrega uma venda não soma).'].filter(Boolean),
     colunas: ['Data', 'Pedido', 'Vendedor', 'Valor'], linhas: listaVendas(vendasMes),
   });
   const abrirIndicador = (ind, m) => {
@@ -337,6 +345,7 @@ function CRMMetasPainelPage() {
       <label style={{ fontSize: 13 }}>Mês <select value={mes} onChange={(e) => setMesQ(e.target.value)} aria-label="Mês">
         {MP_MESES.map((n, i) => <option key={n} value={i + 1}>{n}{fechado(i + 1) ? ' (fechado)' : ''}</option>)}
       </select></label>
+      <label style={{ fontSize: 13 }}>Propostas abertas <CMJanelaPropostas valor={janela} onChange={setJanela}/></label>
       {fr.emAndamento ? <span style={{ fontSize: 12, color: 'var(--fg2)' }}>mês em andamento: {fr.passados} de {fr.du} dias úteis</span> : null}
     </div>
   );
@@ -361,7 +370,7 @@ function CRMMetasPainelPage() {
         <div className="mp-cards">
           <MPCartao rotulo={'Vendas · ' + nomeMes} valor={realMes} un="R$" alvo={metaMes || null} sit={sitVendas}
             pct={P.pctAtingido(realMes, metaMes)} fonte={'Omie · crm_vendas' + (dados.atualizadoEm ? ' · ' + new Date(dados.atualizadoEm).toLocaleDateString('pt-BR') : '')}
-            sub={[fr.emAndamento && metaMes ? 'esperado até hoje: ' + fmtBRL(metaMes * fr.frac) : '', permutaMes].filter(Boolean).join(' · ') || null} onClick={abrirVendasMes}/>
+            sub={[fr.emAndamento && metaMes ? 'esperado até hoje: ' + fmtBRL(metaMes * fr.frac) : '', permutaMes, grupoMes ? 'fora da meta: ' + fmtBRL(grupoMes) + ' a empresas do grupo' : ''].filter(Boolean).join(' · ') || null} onClick={abrirVendasMes}/>
           {principais.map((ind) => {
             const r = indicadores ? indDe(mes, ind.k) : null;
             const real = r ? r.realizado : null;
@@ -384,7 +393,7 @@ function CRMMetasPainelPage() {
             <div className={'mp-mini mp-f-' + (cob ? cob.k : 'n')} style={{ cursor: 'pointer' }} onClick={() => setGaveta({
               titulo: 'Cobertura do que falta · ' + nomeMes,
               formula: ['Cobertura = propostas abertas ÷ (meta − realizado)', 'Não é probabilidade e não entra na projeção.', 'Faixas: abaixo de 1x Não cobre · 1x a 1,5x Apertada · 1,5x a 2x Justa · 2x a 3x Boa · 3x ou mais Folgada.'],
-              aviso: propostas == null ? 'As propostas abertas não puderam ser lidas.' : 'Propostas abertas do Omie (etapa 00) já lidas pelo hub, agrupadas por número. Proposta antiga que não mudou desde que a leitura começou pode não estar aqui. Propostas feitas só no hub ficam de fora.',
+              aviso: propostas == null ? 'As propostas abertas não puderam ser lidas.' : 'Propostas abertas do Omie (etapa 00) já lidas pelo hub, agrupadas por número' + (abertas.dias ? ', emitidas nos últimos ' + abertas.dias + ' dias. Mais antigas, fora da cobertura: ' + abertas.fora.length + ' · ' + fmtBRL(abertas.valorFora) + ' (troque o prazo no topo da tela)' : ', de qualquer data') + '. Propostas feitas só no hub e as de empresas do grupo ficam de fora.',
               colunas: ['Emissão', 'Proposta', 'Vendedor', 'Valor'],
               linhas: (propostas || []).map((o) => [mpData(o.data_emissao), o.numero_pedido, nomeVend(o.vendedor_codigo == null ? 'sem' : o.vendedor_codigo), fmtBRL(Number(o.valor_total) || 0)]),
             })}><span>Cobertura do que falta</span><b>{cob ? (cob.x == null ? cob.nome : cob.x.toFixed(1).replace('.', ',') + 'x') : 'não apurado'}</b><small>{cob && cob.x != null ? <MPSelo sit={cob}/> : (propostas ? fmtBRL(abertasTotal) + ' em propostas abertas' : '')}</small></div>
@@ -599,18 +608,40 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
   const mud = P.mudancas(atuais, dig).filter((x) => !fechado(x.mes));
   const valor = (m, tipo, chave) => P.lerValor(dig[mpChave(ano, m, tipo, chave)]) || 0;
 
+  const metasFechadas = MP_MESES.map((_, i) => (fechado(i + 1) ? metaDe(ano, i + 1, 'total', '') : null));
+  /* Meta da empresa e dos vendedores de uma vez, na grade (nada grava): mês pelo peso dos dois anos anteriores, vendedor
+     pela proporção das bases. Vendedor que ficou de fora volta a zero nos meses abertos. */
+  const preencher = (total, bases) => {
+    const { pesos } = P.pesosMes(vendas, ano);
+    const meses = P.distribuirAno(total, pesos, metasFechadas);
+    if (!meses) { window.toast?.('Os meses já fechados somam mais que essa meta anual, ou não há mês aberto.', 'error'); return; }
+    const partes = P.dividirMeta(meses, bases);
+    const novo = { ...dig };
+    const txt = (v) => v.toFixed(2).replace('.', ',');
+    meses.forEach((v, i) => {
+      if (v == null) return;
+      novo[mpChave(ano, i + 1, 'total', '')] = txt(v);
+      ativos.concat(outros).forEach((x) => {
+        const cod = String(x.codigo), k = mpChave(ano, i + 1, 'vendedor', cod);
+        if (partes.has(cod)) novo[k] = txt(partes.get(cod)[i]);
+        else if (novo[k] || atuais[k]) novo[k] = '';
+      });
+    });
+    setAnual(txt(total));
+    setDig(novo);
+    window.toast?.('Meta dividida na grade abaixo. Confira e clique em Gravar.', 'info');
+  };
+
   const distribuir = () => {
     const total = P.lerValor(anual);
     if (!total) { window.toast?.('Digite a meta anual da empresa.', 'error'); return; }
-    const base = P.porMes(vendas, ano - 1);
-    const soma = base.reduce((s, x) => s + x, 0);
-    const pesos = soma > 0 ? base.map((x) => x / soma) : MP_MESES.map((_, i) => P.fracaoMes(ano, i + 1, '9999-12-31').du / P.diasUteis(ano + '-01-01', ano + '-12-31'));
-    const valores = P.distribuirAno(total, pesos, MP_MESES.map((_, i) => (fechado(i + 1) ? metaDe(ano, i + 1, 'total', '') : null)));
+    const { historico, pesos } = P.pesosMes(vendas, ano);
+    const valores = P.distribuirAno(total, pesos, metasFechadas);
     if (!valores) { window.toast?.('Os meses já fechados somam mais que essa meta anual, ou não há mês aberto.', 'error'); return; }
     const novo = { ...dig };
     valores.forEach((v, i) => { if (v != null) novo[mpChave(ano, i + 1, 'total', '')] = v.toFixed(2).replace('.', ','); });
     setDig(novo);
-    window.toast?.(soma > 0 ? 'Distribuído pelo peso de cada mês em ' + (ano - 1) + '. Confira e clique em Gravar.' : 'Sem vendas em ' + (ano - 1) + ': distribuído pelos dias úteis. Confira e clique em Gravar.', 'info');
+    window.toast?.(historico ? 'Distribuído pelo peso de cada mês em ' + (ano - 2) + ' e ' + (ano - 1) + '. Confira e clique em Gravar.' : 'Sem vendas nos dois anos anteriores: distribuído pelos dias úteis. Confira e clique em Gravar.', 'info');
   };
 
   const gravar = async (motivo) => {
@@ -631,6 +662,7 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
 
   return (
     <React.Fragment>
+      <MPDividir ano={ano} hoje={hoje} vendas={vendas} nomeVend={nomeVend} onPreencher={preencher}/>
       <Card title={'Metas de ' + ano + ' por mês'} sub="digite os valores em reais; nada grava sem clicar em Gravar e informar o motivo" style={{ marginBottom: 16 }}>
         <div className="mp-barra-topo">
           <label style={{ fontSize: 13 }}>Meta anual da empresa <input inputMode="decimal" value={anual} onChange={(e) => setAnual(e.target.value)} placeholder="R$" style={{ width: 150, textAlign: 'right' }}/></label>
@@ -665,7 +697,7 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
                   const soma = chaves.reduce((s, c) => s + valor(i + 1, tipo, c), 0);
                   const a = P.avisoSoma(valor(i + 1, 'total', ''), soma);
                   const cls = a.k === 'r' ? 'crit' : a.k === 'a' ? 'aten' : a.k === 'v' ? 'ating' : 'n';
-                  return <td key={n} className="num" title={a.nome}>{a.dif == null ? '—' : <span className={'mp-selo mp-f-' + cls}>{(a.dif >= 0 ? '+' : '') + mpPct(a.dif, 0)}</span>}</td>;
+                  return <td key={n} className="num" title={a.nome}>{a.dif == null ? '—' : <span className={'mp-selo mp-f-' + cls}>{a.nome === 'Fecha com a meta' ? '100%' : (a.dif >= 0 ? '+' : '') + mpPct(a.dif, 0)}</span>}</td>;
                 })}
                 <td/>
               </tr>
@@ -729,6 +761,61 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
           </div>}/>
       ) : null}
     </React.Fragment>
+  );
+}
+
+/* Dividir a meta do ano entre os vendedores, na proporção de quem vende mais. A base de cada um é o que vendeu no ano
+   anterior (P.basesVendedores); a tela deixa trocar a base e quem entra. Só preenche a grade: quem grava é o botão Gravar. */
+function MPDividir({ ano, hoje, vendas, nomeVend, onPreencher }) {
+  const P = window.CrmMetasPainelCalc;
+  const [cresce, setCresce] = React.useState('10');
+  const [troca, setTroca] = React.useState({});
+  React.useEffect(() => { setTroca({}); }, [ano]);
+  const anoBase = ano - 1;
+  const bases = React.useMemo(() => P.basesVendedores(vendas, anoBase, hoje), [vendas, anoBase, hoje]);
+  const vendido = P.porMes(vendas, anoBase).reduce((s, x) => s + x, 0);
+  const linhas = bases.map((b) => {
+    const t = troca[b.cod] || {};
+    const base = t.base != null ? P.lerValor(t.base) || 0 : b.base;
+    return { ...b, base, entra: b.cod !== 'sem' && (t.entra != null ? t.entra : b.entra) };
+  });
+  const dentro = linhas.filter((l) => l.entra && l.base > 0);
+  const soma = dentro.reduce((s, l) => s + l.base, 0);
+  const pct = P.lerValor(cresce);
+  const total = pct == null ? 0 : Math.round(vendido * (100 + pct)) / 100;
+  const fora = linhas.filter((l) => !l.entra).reduce((s, l) => s + l.vendido, 0);
+  const muda = (cod, campo, v) => setTroca({ ...troca, [cod]: { ...(troca[cod] || {}), [campo]: v } });
+  if (!bases.length) return null;
+  return (
+    <Card title={'Dividir a meta de ' + ano + ' entre os vendedores'} sub="na proporção de quem vende mais, sem as empresas do grupo; só preenche a grade abaixo, nada grava sozinho" style={{ marginBottom: 16 }}>
+      <div data-testid="mp-dividir">
+        <div className="mp-barra-topo" style={{ fontSize: 13 }}>
+          <span>Vendido em {anoBase}{hoje < anoBase + '-12-31' ? ' até ' + mpData(hoje) : ''}: <b>{fmtBRL(vendido)}</b></span>
+          <label>Crescer <input inputMode="decimal" value={cresce} onChange={(e) => setCresce(e.target.value)} aria-label="Crescimento em %" style={{ width: 60, textAlign: 'right' }}/> %</label>
+          <span>Meta de {ano}: <b>{fmtBRL(total)}</b></span>
+          <span style={{ flex: 1 }}/>
+          <Button variant="primary" disabled={!(total > 0) || !dentro.length} onClick={() => onPreencher(total, dentro)}>Preencher a grade</Button>
+        </div>
+        <div className="table-wrap"><table className="mp-tabela">
+          <thead><tr><th>Entra</th><th>Vendedor</th><th className="num">Vendido em {anoBase}</th><th className="num">Base da divisão</th><th className="num">Parte</th><th className="num">Meta de {ano}</th><th>Observação</th></tr></thead>
+          <tbody>
+            {linhas.map((l) => (
+              <tr key={l.cod}>
+                <td>{l.cod === 'sem' ? null : <input type="checkbox" checked={l.entra} onChange={(e) => muda(l.cod, 'entra', e.target.checked)} aria-label={nomeVend(l.cod) + ' entra na divisão'}/>}</td>
+                <td>{nomeVend(l.cod)}</td>
+                <td className="num">{fmtBRL(l.vendido)}</td>
+                <td className="num">{l.cod === 'sem' ? '—' : <input inputMode="decimal" value={troca[l.cod] && troca[l.cod].base != null ? troca[l.cod].base : l.base.toFixed(2).replace('.', ',')} disabled={!l.entra}
+                  onChange={(e) => muda(l.cod, 'base', e.target.value)} aria-label={'Base de ' + nomeVend(l.cod)} style={{ width: 130, textAlign: 'right' }}/>}</td>
+                <td className="num">{l.entra && soma > 0 ? mpPct(l.base / soma) : '—'}</td>
+                <td className="num">{l.entra && soma > 0 ? fmtBRL(total * l.base / soma) : '—'}</td>
+                <td style={{ fontSize: 12, color: 'var(--fg2)' }}>{[l.novo ? 'novo: ritmo desde ' + mpData(l.primeira) + ' levado ao ano inteiro' : '', l.parado ? 'sem venda desde ' + mpData(l.ultima) : ''].filter(Boolean).join(' · ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+        <div style={{ fontSize: 12, color: 'var(--fg2)', marginTop: 8 }}>{fora > 0 ? fmtBRL(fora) + ' de quem não entra (e das vendas sem vendedor) continuam na meta da empresa e se repartem entre os demais, na mesma proporção. ' : ''}O mês segue o peso de cada mês em {ano - 2} e {anoBase}.</div>
+      </div>
+    </Card>
   );
 }
 

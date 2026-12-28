@@ -80,6 +80,7 @@ test('rampa do vendedor novo pelo trimestre de casa', () => {
 
 test('soma das partes contra a meta do todo', () => {
   assert.strictEqual(P.avisoSoma(100, 90).k, 'r');
+  assert.strictEqual(P.avisoSoma(100, 100).nome, 'Fecha com a meta');
   assert.strictEqual(P.avisoSoma(100, 102).k, 'a');
   assert.strictEqual(P.avisoSoma(100, 107).k, 'v');
   assert.strictEqual(P.avisoSoma(100, 120).k, 'a');
@@ -142,7 +143,7 @@ test('leitura do valor digitado e lista de mudanças', () => {
 
 test('venda que conta é a mesma regra da tela Vendas: entrega, repetida e etapa 10 ficam fora', () => {
   const C = require('./crm-metas-calc.js');
-  assert.strictEqual(P.valida, C.valida);
+  assert.strictEqual(P.valida, C.contaNaMeta);
   const base = { data_venda: '2026-06-02', vendedor_codigo: 7, codigo_cliente: 1, valor_total: 100 };
   const vendas = [
     { ...base, codigo_pedido: 1, etapa: '60' },
@@ -170,4 +171,52 @@ test('distribuirAno: a soma do ano é a pedida, com ou sem mês fechado', () => 
   assert.strictEqual(P.distribuirAno(90, doze(1 / 12), doze(1)), null);
   /* Meses abertos sem peso (sem venda no ano anterior): divide por igual. */
   assert.strictEqual(P.distribuirAno(120, doze(0), doze(null))[3], 10);
+});
+
+/* Dividir a meta pela proporção de quem vende mais (números inventados). */
+const vd = (vendedor_codigo, data_venda, valor_total, extra) => ({ codigo_pedido: 1, etapa: '60', vendedor_codigo, data_venda, valor_total, ...extra });
+
+test('bases dos vendedores: quem saiu fica fora, quem entrou no meio do ano vira ritmo de ano inteiro, grupo não conta', () => {
+  const vendas = [
+    vd(1, '2030-01-10', 600), vd(1, '2031-12-01', 900),
+    vd(2, '2030-03-10', 50), vd(2, '2031-03-10', 300),
+    vd(3, '2031-07-01', 100), vd(3, '2031-12-10', 100),
+    vd(1, '2031-12-02', 5000, { grupo: true }), vd(null, '2031-12-02', 40),
+  ];
+  const b = new Map(P.basesVendedores(vendas, 2031, '2032-01-15').map((x) => [x.cod, x]));
+  assert.deepStrictEqual([b.get('1').vendido, b.get('1').base, b.get('1').entra], [900, 900, true]);
+  assert.deepStrictEqual([b.get('2').parado, b.get('2').entra, b.get('2').novo], [true, false, false]);
+  const esperado = 200 / P.diasUteis('2031-07-01', '2031-12-31') * P.diasUteis('2031-01-01', '2031-12-31');
+  assert.strictEqual(b.get('3').novo, true);
+  assert.ok(Math.abs(b.get('3').base - esperado) < 0.01);
+  assert.strictEqual(b.get('sem').entra, false);
+});
+
+test('dividir a meta: proporcional, e a soma fecha no centavo com a empresa em todo mês aberto', () => {
+  const meses = P.distribuirAno(100000.01, new Array(12).fill(1), [1000, ...new Array(11).fill(null)]);
+  const partes = P.dividirMeta(meses, [{ cod: 'a', base: 1 }, { cod: 'b', base: 3 }, { cod: 'c', base: 3 }, { cod: 'd', base: 0 }]);
+  assert.deepStrictEqual([...partes.keys()].sort(), ['a', 'b', 'c']);
+  assert.strictEqual(partes.get('a')[0], null); // mês fechado não se mexe
+  for (let i = 1; i < 12; i++) {
+    const soma = [...partes.values()].reduce((s, x) => s + Math.round(x[i] * 100), 0);
+    assert.strictEqual(soma, Math.round(meses[i] * 100));
+    assert.ok(Math.abs(partes.get('a')[i] - meses[i] / 7) < 0.02);
+  }
+});
+
+test('peso dos meses: os dois anos anteriores somados; sem histórico, dias úteis', () => {
+  const { historico, pesos } = P.pesosMes([vd(1, '2030-02-10', 10), vd(1, '2031-02-10', 30), vd(1, '2031-05-10', 60), vd(1, '2032-05-10', 999)], 2032);
+  assert.strictEqual(historico, true);
+  assert.deepStrictEqual([pesos[1], pesos[4], pesos[0]], [40, 60, 0]);
+  const vazio = P.pesosMes([], 2032);
+  assert.strictEqual(vazio.historico, false);
+  assert.strictEqual(vazio.pesos.reduce((s, x) => s + x, 0), P.diasUteis('2032-01-01', '2032-12-31'));
+});
+
+test('propostas abertas: só as do prazo contam, as antigas ficam contadas à parte; prazo inválido vira 90 dias', () => {
+  const l = [{ data_emissao: '2031-06-30', valor_total: 10 }, { data_emissao: '2031-04-01', valor_total: 20 }, { data_emissao: null, valor_total: 5 }, { data_emissao: '2025-01-01', valor_total: 900 }];
+  const r = P.propostasNaJanela(l, '2031-06-30', '90');
+  assert.deepStrictEqual([r.dentro.length, r.valor, r.fora.length, r.valorFora], [2, 30, 2, 905]);
+  assert.strictEqual(P.propostasNaJanela(l, '2031-06-30', '0').dentro.length, 4);
+  assert.strictEqual(P.propostasNaJanela(l, '2031-06-30', 'x').dias, 90);
 });

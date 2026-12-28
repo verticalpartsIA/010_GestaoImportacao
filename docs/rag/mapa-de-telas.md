@@ -19,7 +19,7 @@
 | `02_crm.md` | 2.4 Automação | `crm-automacao` | `/crm/crm-automacao` | sim | `docs/modulos/02_crm.md#24-automação` |
 | `02_crm.md` | 2.5 Análise | `crm-analise` | `/crm/crm-analise` | sim | `docs/modulos/02_crm.md#25-análise` |
 | `02_crm.md` | 2.6 Vendas e Metas (tela, banco e sincronizadores no ar em 24/12/2026) |  |  | — | `docs/modulos/02_crm.md#26-vendas-e-metas-tela-banco-e-sincronizadores-no-ar-em-24122026` |
-| `02_crm.md` | 2.7 Metas (layout aprovado em 27/12/2026; código na branch claude/metas-tela-spec, PR em rascunho) | `crm-automacao` | `/crm/crm-automacao` | sim | `docs/modulos/02_crm.md#27-metas-layout-aprovado-em-27122026-código-na-branch-claudemetas-tela-spec-pr-em-rascunho` |
+| `02_crm.md` | 2.7 Metas (no ar desde 27/12/2026, PRs #1564 e #1565) | `crm-automacao` | `/crm/crm-automacao` | sim | `docs/modulos/02_crm.md#27-metas-no-ar-desde-27122026-prs-1564-e-1565` |
 | `03_cadastros_mestres.md` | 3.1 Clientes | `cadastro-clientes` | `/cadastros/cadastro-clientes` | sim | `docs/modulos/03_cadastros_mestres.md#31-clientes` |
 | `03_cadastros_mestres.md` | 3.2 Fornecedores | `cadastro-fornecedores` | `/cadastros/cadastro-fornecedores` | sim | `docs/modulos/03_cadastros_mestres.md#32-fornecedores` |
 | `04_comercial_pre_venda.md` | 4.1 Formulários | `formularios` | `/comercial/formularios` | sim | `docs/modulos/04_comercial_pre_venda.md#41-formulários` |

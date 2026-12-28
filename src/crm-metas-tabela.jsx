@@ -57,7 +57,7 @@ function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
               <tr key={l.id} style={l.pendente || l.fora ? { opacity: 0.55 } : null}>
                 <td className="mono">{l.data}</td>
                 <td className="mono">{l.proposta}{parciais.has(l.proposta) ? <span style={{ marginLeft: 6, fontSize: 10, color: 'var(--fg3)' }} title="Proposta com mais de um envio (entrega parcial) no período">· parcial</span> : null}</td>
-                <td>{l.cliente || '—'}{l.pendente ? <div><Badge variant="warning">Pendente · fora da conta</Badge></div> : null}{l.fora ? <div><Badge variant="neutral">{l.fora}</Badge></div> : null}{l.pagamento ? <div><Badge variant="info">{l.pagamento}</Badge></div> : null}</td>
+                <td>{l.cliente || '—'}{l.pendente ? <div><Badge variant="warning">Pendente · fora da conta</Badge></div> : null}{l.fora ? <div><Badge variant="neutral">{l.fora}</Badge></div> : null}{l.pagamento ? <div><Badge variant="info">{l.pagamento}</Badge></div> : null}{l.grupo && !l.fora ? <div><Badge variant="neutral">Empresa do grupo · fora da meta</Badge></div> : null}</td>
                 <td><span className="row gap-2" style={{ alignItems: 'center' }}>{l.rosto}{l.vendedor}</span></td>
                 <td>{l.familia}</td>
                 <td style={{ textAlign: 'right' }}><b>{fmtBRL(l.valor, { decimals: 2 })}</b></td>
