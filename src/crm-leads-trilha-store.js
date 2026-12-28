@@ -27,5 +27,13 @@
     return { formularios, cotacoes, precificacoes, propostas, contratos, acesso };
   }
 
-  window.CrmLeadsTrilhaStore = { carregar };
+  async function vendedores() {
+    const c = sb();
+    if (!c) throw new Error('Banco de dados indisponível.');
+    const r = await c.rpc('crm_leads_vendedores');
+    if (r.error) throw new Error(r.error.message);
+    return Array.isArray(r.data) ? r.data : [];
+  }
+
+  window.CrmLeadsTrilhaStore = { carregar, vendedores };
 })();

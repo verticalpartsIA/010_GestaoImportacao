@@ -92,3 +92,19 @@ test('a fila segue a ordem dos grupos', () => {
   const fila = C.montar([lead(), lead({ id: 'LD-2' })], d, HOJE);
   assert.deepEqual(fila.map((t) => t.grupo), ['enviar', 'contato']);
 });
+
+test('acha o vendedor pelo e-mail ou pelo nome inteiro, nunca pela metade', () => {
+  const lista = [{ nome: 'Rafael Nunes', email: 'rafael.nunes@x.com' }, { nome: 'Paulo T', email: 'paulo@x.com' }];
+  assert.equal(C.acharVendedor(lista, { owner: 'PAulo T ' }).email, 'paulo@x.com');
+  assert.equal(C.acharVendedor(lista, { owner: 'outro', owner_email: 'rafael.nunes@x.com' }).nome, 'Rafael Nunes');
+  assert.equal(C.acharVendedor(lista, { owner: 'Rafael' }), null);
+  assert.equal(C.acharVendedor(lista, { owner: '' }), null);
+});
+
+test('valor do lead: gestão sempre; vendedor só no próprio', () => {
+  const l = { owner_email: 'ana@x.com' };
+  assert.equal(C.podeVerValor('gestao', {}, 'z@x.com'), true);
+  assert.equal(C.podeVerValor('vendedor', l, 'Ana@x.com'), true);
+  assert.equal(C.podeVerValor('vendedor', l, 'bia@x.com'), false);
+  assert.equal(C.podeVerValor(null, {}, ''), false);
+});

@@ -108,7 +108,18 @@
       || (b.diasParado || 0) - (a.diasParado || 0));
   }
 
-  const api = { PASSOS, GRUPOS, montar, trilha, formulariosDoLead };
+  const igual = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+
+  /* Vendedor do lead: pelo e-mail gravado; sem ele, só pelo nome inteiro. */
+  function acharVendedor(lista, lead) {
+    if (lead.owner_email) return lista.find((v) => igual(v.email, lead.owner_email)) || null;
+    return lead.owner ? lista.find((v) => igual(v.nome, lead.owner)) || null : null;
+  }
+
+  /* Trava de tela, não de segurança (#571). */
+  const podeVerValor = (acesso, lead, meuEmail) => acesso === 'gestao' || (!!lead.owner_email && igual(lead.owner_email, meuEmail));
+
+  const api = { PASSOS, GRUPOS, montar, trilha, formulariosDoLead, acharVendedor, podeVerValor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmLeadsTrilhaCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

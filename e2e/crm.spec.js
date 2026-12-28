@@ -76,6 +76,7 @@ async function preparar(page, state) {
       }
     }
     if (tabela === 'rpc/crm_acesso') return json(200, state.acesso || null);
+    if (tabela === 'rpc/crm_leads_vendedores') return json(200, state.vendedores || []);
     if (state.crm && m === 'GET' && state.crm[tabela]) return json(200, state.crm[tabela], { 'content-range': '*/' + state.crm[tabela].length });
     if (tabela === 'dossier_obra' && m === 'GET') {
       if (state.dossieErro) return json(500, { message: 'falha simulada dossie' });
@@ -180,6 +181,25 @@ test.describe('CRM', () => {
     await page.locator('.modal__foot button:has-text("Registrar envio")').click();
     await expect(janela).toHaveCount(0);
     expect(gravados[0]).toMatchObject({ propostaId: 'P1', canal: 'externo_whatsapp' });
+  });
+
+  test('Leads: o responsável é escolhido na lista e grava o e-mail', async ({ page }) => {
+    const st = novoEstado(1);
+    st.leads[0].owner = 'Nome Antigo';
+    st.vendedores = [{ nome: 'Ana Vendas', email: 'ana@exemplo.com' }];
+    await preparar(page, st);
+    await page.goto('/crm/lead-detail/' + st.leads[0].id);
+    await page.waitForSelector('text=' + st.leads[0].building, { timeout: 60_000 });
+    await page.locator('button:has-text("Editar Lead")').first().click();
+    const campo = page.locator('select[aria-label="Responsável (Comercial)"]');
+    await expect(page.locator('text=que não está na lista')).toBeVisible();
+    await page.locator('select.input').filter({ hasText: 'contribuinte' }).selectOption('true');
+    await page.locator('button:has-text("Salvar")').first().click();
+    await expect(page.locator('text=/Escolha o responsável na lista/')).toBeVisible();
+    await campo.selectOption('ana@exemplo.com');
+    await page.locator('button:has-text("Salvar")').first().click();
+    await expect.poll(() => st.leads[0].owner_email, { timeout: 8000 }).toBe('ana@exemplo.com');
+    expect(st.leads[0].owner).toBe('Ana Vendas');
   });
 
   test('Detalhe: URL direta, WhatsApp (55 só no BR) e dossiê sem duplicar', async ({ page }) => {

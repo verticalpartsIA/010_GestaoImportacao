@@ -41,7 +41,7 @@ function CLLista({ linhas, ctx, chave }) {
                     <window.CLTrilha t={t} curta/>
                     {(l.next_action || l.next) && <div className="clf-nota">Anotado: {l.next_action || l.next}</div>}
                   </td>
-                  <td data-rotulo="Valor"><div className="clf-valor"><window.CLValor t={t} verValor={ctx.verValor}/><window.CLParado t={t}/></div></td>
+                  <td data-rotulo="Valor"><div className="clf-valor"><window.CLValor t={t} verValor={ctx.verValorDe(t)}/><window.CLParado t={t}/></div></td>
                   <td>
                     <div className="clf-linha-acoes">
                       <window.CLAcoes t={t} ctx={ctx}/>
@@ -90,7 +90,7 @@ function CLKanban({ linhas, ctx }) {
                 <button type="button" className="clf-titulo" onClick={() => ctx.abrir(l)}>{l.building || l.contact || l.id}</button>
                 <div className="clf-sub">{t.cotacao ? "Cotação " + t.cotacao + " · " : ""}{l.owner || <b className="clf-alerta">sem responsável</b>}</div>
                 <window.CLTrilha t={t} curta/>
-                <div className="clf-valor"><window.CLValor t={t} verValor={ctx.verValor}/><window.CLParado t={t}/></div>
+                <div className="clf-valor"><window.CLValor t={t} verValor={ctx.verValorDe(t)}/><window.CLParado t={t}/></div>
                 <window.CLAcoes t={t} ctx={ctx}/>
               </article>
             );
