@@ -5,7 +5,7 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/03_cadastros_mestres.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `980586c`)
-- **Palavras:** 11039 · **blocos:** 250 · **seções com selo próprio:** 26 de 45
+- **Palavras:** 11080 · **blocos:** 250 · **seções com selo próprio:** 26 de 45
 - **Origem do selo dos blocos:** próprio 56 · da seção 131 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
 - **Selo efetivo dos blocos:** Conferido 186 · Herdado 24 · Não verificado 16
 

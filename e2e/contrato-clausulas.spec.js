@@ -30,7 +30,7 @@ test('o Jurídico altera, inclui e suprime itens e eles saem destacados na pré-
   await modal.getByRole('button', { name: 'Fechar' }).click();
 
   const doc = page.locator('#ci-contract-doc');
-  await expect(doc).toContainText('divergem da minuta padrão');
+  await expect(doc).toContainText('são alterações deste contrato');
   await expect(doc.locator('.ci-doc-item.ci-doc-alterado')).toHaveCount(3);
   await expect(doc).toContainText('Texto combinado com o montador.');
   await expect(doc).toContainText('Item acrescentado pelo Jurídico.');
@@ -42,7 +42,7 @@ test('o Jurídico altera, inclui e suprime itens e eles saem destacados na pré-
   expect(erros).toEqual([]);
 });
 
-/* Documento já gravado com alterações: o destaque vale na página de assinatura e no PDF baixado pelo painel. */
+/* Documento já gravado com alterações: quem assina e o PDF baixado recebem o texto sem destaque. */
 function contratoAlterado() {
   global.window = global.window || {};
   require('../src/contrato-instalador-engine.js');
@@ -56,14 +56,16 @@ function contratoAlterado() {
 }
 const json = (body) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 
-test('a página de assinatura mostra o item alterado em vermelho', async ({ page }) => {
+test('a página de assinatura mostra o item alterado sem destaque', async ({ page }) => {
   const c = contratoAlterado();
   await page.route('**/rest/v1/rpc/public_ci_obter', (r) => r.fulfill(json(c)));
   await page.route('**/rest/v1/rpc/public_ci_visualizado', (r) => r.fulfill(json(c)));
   await page.goto('/assinar/tok-clausulas');
-  const alterado = page.locator('.ci-doc-item.ci-doc-alterado:visible').first();
-  await expect(alterado).toContainText('Texto combinado com o montador.', { timeout: 45_000 });
-  await expect(alterado).toHaveCSS('color', 'rgb(192, 0, 0)');
+  const alterado = page.locator('.ci-doc-item:visible').filter({ hasText: 'Texto combinado com o montador.' }).first();
+  await expect(alterado).toBeVisible({ timeout: 45_000 });
+  await expect(alterado).not.toHaveCSS('color', 'rgb(192, 0, 0)');
+  await expect(page.locator('.ci-doc-alterado')).toHaveCount(0);
+  await expect(page.getByText('trechos em vermelho')).toHaveCount(0);
 });
 
 test('o PDF baixado pelo painel é gerado com o item alterado', async ({ page }) => {
@@ -75,7 +77,7 @@ test('o PDF baixado pelo painel é gerado com o item alterado', async ({ page })
   await download.saveAs(process.env.PDF_CLAUSULAS || 'test-results/clausulas.pdf');
 });
 
-test('no Contrato de Venda o Jurídico altera e suprime itens, com destaque na tela e no PDF', async ({ page }) => {
+test('no Contrato de Venda o Jurídico altera e suprime itens, com destaque só na conferência', async ({ page }) => {
   const erros = [];
   page.on('pageerror', (e) => erros.push(e.message));
   await page.goto('/juridico/contrato-venda-equipamentos/novo?dev=admin');
@@ -116,8 +118,10 @@ test('a página de assinatura do Contrato de Venda exibe o texto gravado com o i
   await page.route('**/rest/v1/rpc/public_cv_obter', (r) => r.fulfill(json(c)));
   await page.route('**/rest/v1/rpc/public_cv_visualizado', (r) => r.fulfill(json({ ok: true, rec: c, mudou: false })));
   await page.goto('/assinar/tok-venda-clausulas');
-  const alterado = page.locator('.cv-doc-p.cv-doc-alterado:visible').last();
-  await expect(alterado).toContainText('Serviços combinados com o comprador.', { timeout: 45_000 });
-  await expect(alterado).toHaveCSS('color', 'rgb(192, 0, 0)');
+  const alterado = page.locator('.cv-doc-p:visible').filter({ hasText: 'Serviços combinados com o comprador.' }).first();
+  await expect(alterado).toBeVisible({ timeout: 45_000 });
+  await expect(alterado).not.toHaveCSS('color', 'rgb(192, 0, 0)');
+  await expect(page.locator('.cv-doc-alterado')).toHaveCount(0);
+  await expect(page.getByText('trechos em vermelho')).toHaveCount(0);
   await expect(page.locator('.cv-doc-title:visible').first()).toHaveText('TÍTULO GRAVADO NO CONTRATO');
 });

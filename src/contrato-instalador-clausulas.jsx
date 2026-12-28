@@ -67,7 +67,7 @@ function CIClausulasEditor({ clausulas, avisos, alteracoes, onChange, onClose })
     <div className="ci-modal-backdrop">
       <div className="ci-modal ci-cl-modal" role="dialog" aria-label="Cláusulas do contrato">
         <div className="ci-modal-head">
-          <div><h2>Cláusulas deste contrato</h2><p>A mudança vale só aqui e sai em vermelho. Não altera valores nem parcelas.</p></div>
+          <div><h2>Cláusulas deste contrato</h2><p>A mudança vale só neste contrato. O vermelho é só para conferência: quem assina e o PDF não veem destaque. Não altera valores nem parcelas.</p></div>
           <button type="button" className="ci-btn ci-btn--ghost" onClick={onClose}>Fechar</button>
         </div>
         <div className="ci-modal-body ci-cl-body">

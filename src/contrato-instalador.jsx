@@ -1603,7 +1603,7 @@ function CIWizard({ onCreated, initial, editando, onSaved, onCancelEdit }) {
             </div>
           </div>
           <div className="ci-preview-scroll">
-            <window.CIContractPreview doc={docPreview} highlightConditional={true} />
+            <window.CIContractPreview doc={docPreview} highlightConditional={true} marcar={true} />
           </div>
         </div>
       </div>
