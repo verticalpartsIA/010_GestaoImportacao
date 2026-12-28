@@ -31,7 +31,7 @@ function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
   return (
     <Card title={titulo} sub="clique no título para ordenar e use os campos abaixo dele para filtrar">
       <div className="row sb" style={{ marginBottom: 8, fontSize: 13 }}>
-        <span data-testid="cm-total">{vendasVistas} de {vendasTotal} venda(s){contadas.length > vendasVistas ? ` (${contadas.length} envios)` : ''} · {fmtBRL(window.CrmMetasCalc.soma(contadas.filter((l) => !l.pendente), (l) => l.valor), { decimals: 2 })}</span>
+        <span data-testid="cm-total">{vendasVistas} de {vendasTotal} venda(s){contadas.length > vendasVistas ? ` (${contadas.length} envios)` : ''} · {window.VpValores.fmt(window.CrmMetasCalc.soma(contadas.filter((l) => !l.pendente), (l) => l.valor), { decimals: 2 })}</span>
         {filtrando ? <Button size="sm" onClick={() => setF({})}>Limpar filtros</Button> : null}
       </div>
       <div className="table-wrap">
@@ -60,7 +60,7 @@ function CMTabela({ titulo, linhas, comRecebimento, onPendente, refVisiveis }) {
                 <td>{l.cliente || '—'}{l.pendente ? <div><Badge variant="warning">Pendente · fora da conta</Badge></div> : null}{l.fora ? <div><Badge variant="neutral">{l.fora}</Badge></div> : null}{l.pagamento ? <div><Badge variant="info">{l.pagamento}</Badge></div> : null}{l.grupo && !l.fora ? <div><Badge variant="neutral">Empresa do grupo · fora da meta</Badge></div> : null}</td>
                 <td><span className="row gap-2" style={{ alignItems: 'center' }}>{l.rosto}{l.vendedor}</span></td>
                 <td>{l.familia}</td>
-                <td style={{ textAlign: 'right' }}><b>{fmtBRL(l.valor, { decimals: 2 })}</b></td>
+                <td style={{ textAlign: 'right' }}><b>{window.VpValores.fmt(l.valor, { decimals: 2 })}</b></td>
                 {comRecebimento ? <td><Badge variant={l.tom}>{l.recebimento}</Badge></td> : null}
                 {onPendente ? <td>{l.fora ? null : <Button size="sm" title="Venda à vista sem pagamento ou crédito em análise: tira da conta até liberar" onClick={() => onPendente(l.id)}>{l.pendente ? 'Voltar a contar' : 'Marcar pendente'}</Button>}</td> : null}
               </tr>

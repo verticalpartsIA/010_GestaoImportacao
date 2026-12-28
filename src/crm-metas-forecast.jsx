@@ -63,7 +63,9 @@ function CMForecast({ validas, de, ate, fimMeta, hoje, gestao, meus, metaEmpresa
     };
   }).sort((a, b) => (gestao ? b.vendido - a.vendido : 0));
   const pct = (x) => (x == null ? '—' : (x * 100).toFixed(1).replace('.', ',') + '%');
-  const brl = (x) => (x == null ? '—' : fmtBRL(x));
+  /* window.VpValores.fmt() já decide sozinho se borra (decisão do Gelson, 28/12/2026) — isto vale para
+     toda a tabela de vendedores abaixo, que só usa brl(). */
+  const brl = (x) => (x == null ? '—' : window.VpValores.fmt(x));
   const cobEmpresa = gestao && prop.lista ? P.cobertura(totalAbertas, metaEmpresa, total) : null;
   const semMeta = metaIndisponivel ? 'sem meta para recorte parcial' : 'sem meta';
   const corDe = (i) => CMF_COR[i % 8];
@@ -75,8 +77,8 @@ function CMForecast({ validas, de, ate, fimMeta, hoje, gestao, meus, metaEmpresa
         {gestao ? (
           <div style={{ marginBottom: 12 }}>
             <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', fontSize: 13 }}>
-              <div><span style={{ color: 'var(--fg2)' }}>Meta da empresa:</span> <b>{metaEmpresa > 0 ? fmtBRL(metaEmpresa) : semMeta}</b>{desafioEmp ? <span style={{ color: 'var(--fg2)' }} data-testid="cm-forecast-desafio"> · desafio {fmtBRL(desafioEmp.valor)} ({pct(desafioEmp.pct)})</span> : null}{metaEmpresa > 0 || !proxima ? null : <span style={{ color: 'var(--fg2)' }}> ({proxima})</span>}</div>
-              <div><span style={{ color: 'var(--fg2)' }}>Vendido{doGrupo > 0 ? ' que conta para a meta' : ''}:</span> <b>{fmtBRL(total)}</b>{doGrupo > 0 ? <span style={{ color: 'var(--fg2)' }} data-testid="cm-forecast-grupo"> (+ {fmtBRL(doGrupo)} de empresas do grupo, fora da meta)</span> : null}</div>
+              <div><span style={{ color: 'var(--fg2)' }}>Meta da empresa:</span> <b>{metaEmpresa > 0 ? window.VpValores.fmt(metaEmpresa) : semMeta}</b>{desafioEmp ? <span style={{ color: 'var(--fg2)' }} data-testid="cm-forecast-desafio"> · desafio {window.VpValores.fmt(desafioEmp.valor)} ({pct(desafioEmp.pct)})</span> : null}{metaEmpresa > 0 || !proxima ? null : <span style={{ color: 'var(--fg2)' }}> ({proxima})</span>}</div>
+              <div><span style={{ color: 'var(--fg2)' }}>Vendido{doGrupo > 0 ? ' que conta para a meta' : ''}:</span> <b>{window.VpValores.fmt(total)}</b>{doGrupo > 0 ? <span style={{ color: 'var(--fg2)' }} data-testid="cm-forecast-grupo"> (+ {window.VpValores.fmt(doGrupo)} de empresas do grupo, fora da meta)</span> : null}</div>
               {cobEmpresa ? <div><span style={{ color: 'var(--fg2)' }}>Cobertura do que falta:</span> <span className={'mp-selo mp-f-' + cobEmpresa.k}>{cobEmpresa.x == null ? cobEmpresa.nome : cobEmpresa.x.toFixed(1).replace('.', ',') + 'x · ' + cobEmpresa.nome}</span></div> : null}
             </div>
             {metaEmpresa > 0 ? (
@@ -85,15 +87,15 @@ function CMForecast({ validas, de, ate, fimMeta, hoje, gestao, meus, metaEmpresa
                   {nomeados.map((l, i) => <div key={l.cod} style={{ width: Math.min(100, l.contrib * 100) + '%', background: corDe(i) }} title={l.nome + ': ' + pct(l.contrib)}/>)}
                   {porVend.get('sem') ? <div style={{ width: Math.min(100, porVend.get('sem') / metaEmpresa * 100) + '%', background: '#9E9E9E' }} title={'Sem vendedor: ' + pct(porVend.get('sem') / metaEmpresa)}/> : null}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--fg2)' }}>Falta para a meta da empresa: <b>{fmtBRL(Math.max(0, metaEmpresa - total))}</b></div>
+                <div style={{ fontSize: 11, color: 'var(--fg2)' }}>Falta para a meta da empresa: <b>{window.VpValores.fmt(Math.max(0, metaEmpresa - total))}</b></div>
               </div>
             ) : null}
           </div>
         ) : null}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13, marginBottom: 10 }} data-testid="cm-propostas-abertas">
           <label style={{ color: 'var(--fg2)' }}>Propostas abertas, emitidas em <CMJanelaPropostas valor={janela} onChange={setJanela}/></label>
-          <b>{prop.lista ? (prop.lista.length + ' · ' + fmtBRL(totalAbertas)) : prop.carregando ? 'carregando…' : 'não apurado'}</b>
-          <span style={{ color: 'var(--fg2)' }}>à parte, sem somar{abertas && abertas.fora.length ? ' · mais antigas, fora da cobertura: ' + abertas.fora.length + ' · ' + fmtBRL(abertas.valorFora) : ''}</span>
+          <b>{prop.lista ? (prop.lista.length + ' · ' + window.VpValores.fmt(totalAbertas)) : prop.carregando ? 'carregando…' : 'não apurado'}</b>
+          <span style={{ color: 'var(--fg2)' }}>à parte, sem somar{abertas && abertas.fora.length ? ' · mais antigas, fora da cobertura: ' + abertas.fora.length + ' · ' + window.VpValores.fmt(abertas.valorFora) : ''}</span>
         </div>
         <div className="table-wrap">
           <table className="mp-tabela">
@@ -153,13 +155,13 @@ function CMHeroiMeta({ meta, desafio, vendido, periodo, propria, topo, onEscolhe
       <div className="cm-hmeta__rot">{propria ? 'Meta própria ' : 'Meta '}{periodo}</div>
       {pct != null ? (
         <React.Fragment>
-          <div className="cm-hmeta__num">{p100(pct)} <small>de {fmtBRL(meta)}</small></div>
+          <div className="cm-hmeta__num">{p100(pct)} <small>de {window.VpValores.fmt(meta)}</small></div>
           <div className="cm-hmeta__barra">
             <div style={{ width: Math.min(100, pct * 100) + '%' }}/>
             {marca != null ? <i style={{ left: marca * 100 + '%' }} title={'ritmo: ' + p100(marca) + ' dos dias úteis já passaram'}/> : null}
           </div>
-          <div className="cm-hmeta__sub">{vendido >= meta ? 'meta batida, ' + fmtBRL(vendido - meta) + ' acima' : 'faltam ' + fmtBRL(meta - vendido)}</div>
-          {desafio ? <div className="cm-hmeta__desafio" data-testid="cm-heroi-desafio">desafio: {p100(desafio.pct)} de {fmtBRL(desafio.valor)}{desafio.falta > 0 ? ' · faltam ' + fmtBRL(desafio.falta) : ' · batido'}</div> : null}
+          <div className="cm-hmeta__sub">{vendido >= meta ? 'meta batida, ' + window.VpValores.fmt(vendido - meta) + ' acima' : 'faltam ' + window.VpValores.fmt(meta - vendido)}</div>
+          {desafio ? <div className="cm-hmeta__desafio" data-testid="cm-heroi-desafio">desafio: {p100(desafio.pct)} de {window.VpValores.fmt(desafio.valor)}{desafio.falta > 0 ? ' · faltam ' + window.VpValores.fmt(desafio.falta) : ' · batido'}</div> : null}
         </React.Fragment>
       ) : <div className="cm-hmeta__sub">{semMeta}</div>}
       {topo.length ? (
@@ -167,7 +169,7 @@ function CMHeroiMeta({ meta, desafio, vendido, periodo, propria, topo, onEscolhe
           {topo.map((v) => (
             <button key={v.cod} type="button" onClick={() => onEscolher(v.cod)} title={'Ver só ' + v.nome}>
               <span className="cm-hmeta__nome">{v.nome}</span>
-              <span className="cm-hmeta__val">{fmtBRL(v.valor)}</span>
+              <span className="cm-hmeta__val">{window.VpValores.fmt(v.valor)}</span>
               <span className="cm-hmeta__pct">{p100(v.fracao)} {v.meta > 0 ? 'da meta' : 'do total'}</span>
               <span className="cm-hmeta__mini"><i style={{ width: Math.min(100, v.fracao * 100) + '%' }}/></span>
             </button>
