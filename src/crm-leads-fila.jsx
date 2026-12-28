@@ -99,7 +99,7 @@ function CLPainel({ visao, leads, todosOsLeads, filtro, setRoute, setSubsel, onE
   };
   React.useEffect(() => { carregar(); }, []);
   /* Entrega à página o que está na tela, para o Exportar. */
-  const paraExportar = React.useRef({ linhas: [], verValor: false });
+  const paraExportar = React.useRef({ linhas: [], verValorDe: () => false });
   React.useEffect(() => { if (onLinhas) onLinhas(paraExportar.current); });
 
   if (erro) {
@@ -118,7 +118,8 @@ function CLPainel({ visao, leads, todosOsLeads, filtro, setRoute, setSubsel, onE
   const linhas = C.montar(leads, dados, hoje, todosOsLeads);
   const visiveis = grupo === "todos" ? linhas : linhas.filter((t) => t.grupo === grupo);
   const reais = (v) => fmtBRL(v);
-  paraExportar.current = { linhas: visiveis, verValor };
+  const verValorDe = (t) => C.podeVerValor(dados.acesso, t.lead, (window.__VP_USER || {}).email);
+  paraExportar.current = { linhas: visiveis, verValorDe };
 
   const aEnviar = linhas.filter((t) => t.grupo === "enviar");
   const soma = (l) => l.reduce((a, t) => a + (t.valor || 0), 0);
@@ -140,7 +141,7 @@ function CLPainel({ visao, leads, todosOsLeads, filtro, setRoute, setSubsel, onE
     return ir("proposta-editor", { __editId: t.proposta.id });
   };
 
-  const ctx = { verValor, agir, registrar: setRegistrar, abrir: (l) => ir("lead-detail", l), onExcluir };
+  const ctx = { verValor, verValorDe, agir, registrar: setRegistrar, abrir: (l) => ir("lead-detail", l), onExcluir };
 
   return (
     <div className="clf">
@@ -189,7 +190,7 @@ function CLPainel({ visao, leads, todosOsLeads, filtro, setRoute, setSubsel, onE
             </div>
             <CLTrilha t={t}/>
             <div className="clf-passo">{t.feitos === 8 ? "Os 8 passos concluídos" : "Próximo: " + C.PASSOS[t.feitos] + " · " + t.feitos + " de 8 feitos"}</div>
-            <div className="clf-valor"><CLValor t={t} verValor={verValor}/><CLParado t={t}/></div>
+            <div className="clf-valor"><CLValor t={t} verValor={ctx.verValorDe(t)}/><CLParado t={t}/></div>
             <CLAcoes t={t} ctx={ctx}/>
           </article>
         );

@@ -145,7 +145,7 @@ function ModalNovoLead({ onClose, onSaved, onOpenFormulario, lead }) {
     phone: lead.phone || '', email: lead.email || '',
     tipoPessoa: 'PJ', cnpj: '', cpf: '', documentoPendente: !!lead.documento_pendente, razaoSocial: '',
     origin: lead.origin || 'Site', status: lead.status || 'Em qualificação',
-    owner: lead.owner || '', value: lead.value != null ? String(lead.value) : '',
+    owner: lead.owner || '', ownerEmail: lead.owner_email || '', value: lead.value != null ? String(lead.value) : '',
     comissaoPct: lead.comissao_pct != null ? String(lead.comissao_pct) : '',
     contribuinteIcms: typeof lead.contribuinte_icms === 'boolean' ? String(lead.contribuinte_icms) : '',
     priority: ({ alta: 'Alta', media: 'Média', baixa: 'Baixa' }[String(lead.priority || '').toLowerCase()] || lead.priority || 'Alta'),
@@ -154,7 +154,7 @@ function ModalNovoLead({ onClose, onSaved, onOpenFormulario, lead }) {
     building:'', contact:'', role:'', phone:'', email:'',
     tipoPessoa:'PJ', cnpj:'', cpf:'', documentoPendente:false, razaoSocial:'',
     origin:'Site', status:'Em qualificação',
-    owner:'', value:'', comissaoPct:'', contribuinteIcms:'', priority:'Alta', next:'',
+    owner:'', ownerEmail:'', value:'', comissaoPct:'', contribuinteIcms:'', priority:'Alta', next:'',
   });
   const [buscandoCnpj, setBuscandoCnpj] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -167,6 +167,7 @@ function ModalNovoLead({ onClose, onSaved, onOpenFormulario, lead }) {
   onCloseRef.current = onClose;
 
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+  const vendedores = window.useCLVendedores();
 
   /* Edição: o CNPJ/CPF/Razão Social não vivem no Lead — só no `clientes`
      vinculado (lead.cliente_id). Busca depois do mount (não trava a
@@ -254,6 +255,10 @@ function ModalNovoLead({ onClose, onSaved, onOpenFormulario, lead }) {
     // `value` é bigint no banco: centavos seriam recusados com uma mensagem técnica; avisa antes, no campo certo.
     const valorNum = f.value === '' || f.value == null ? null : Number(f.value);
     if (valorNum !== null && (!Number.isInteger(valorNum) || valorNum < 0)) return window.toast('Valor estimado deve ser um número inteiro em reais, sem centavos (ex.: 150000).', 'warning');
+    // Responsável: escolhido na lista. Sem a lista (indisponível), vale o texto digitado, como antes.
+    if (vendedores === null) return window.toast('Aguarde a lista de vendedores carregar.', 'warning');
+    const vendedor = vendedores.length ? window.CrmLeadsTrilhaCalc.acharVendedor(vendedores, { owner: f.owner, owner_email: f.ownerEmail }) : null;
+    if (vendedores.length && !vendedor) return window.toast('Escolha o responsável na lista.', 'warning');
     const sb = comercialSb();
     if (!sb) return window.toast('Banco de dados indisponível — recarregue a página.', 'error');
     setSaving(true);
@@ -261,7 +266,8 @@ function ModalNovoLead({ onClose, onSaved, onOpenFormulario, lead }) {
     const payload = {
       building: f.building, contact: f.contact, role: f.role || null,
       phone: f.phone || null, email: f.email || null,
-      origin: f.origin, status: f.status, owner: f.owner || null,
+      origin: f.origin, status: f.status,
+      ...(vendedor ? { owner: vendedor.nome, owner_email: vendedor.email } : { owner: f.owner || null }),
       value: valorNum,
       priority: ({ 'Alta': 'alta', 'Média': 'media', 'Baixa': 'baixa' }[f.priority] || 'media'),
       next_action: f.next || null,
@@ -537,7 +543,8 @@ function ModalNovoLead({ onClose, onSaved, onOpenFormulario, lead }) {
           {fld('Prioridade', 'priority', 'text', '', ['Alta','Média','Baixa'])}
         </div>
         <div className="grid-2" style={{ gap:12 }}>
-          {fld('Responsável (Comercial)', 'owner', 'text', 'Nome do vendedor')}
+          <window.CRMLeadResponsavel lista={vendedores} nome={f.owner} email={f.ownerEmail}
+            onChange={(nome, email) => setF((p) => ({ ...p, owner: nome, ownerEmail: email }))}/>
           {fld('Valor estimado (R$)', 'value', 'number', '0')}
         </div>
         <div className="grid-2" style={{ gap:12 }}>
@@ -655,7 +662,7 @@ function LeadsPage({ setRoute, setSubsel }) {
   const [leadExcluir, setLeadExcluir] = React.useState(null);
   // Visão na URL: /crm/leads (fila), /crm/leads/lista, /crm/leads/kanban.
   const [view, setView] = window.useRouteTab("leads", "fila", ["fila", "lista", "kanban"]);
-  const naTela = React.useRef({ linhas: [], verValor: false });
+  const naTela = React.useRef({ linhas: [], verValorDe: () => false });
 
   // Não reseta `leads` pra null aqui: fazer isso re-renderiza LeadsPage no
   // branch de "carregando" (que não inclui o modal na árvore) e desmonta
@@ -732,11 +739,11 @@ function LeadsPage({ setRoute, setSubsel }) {
     return true;
   });
   const exportar = () => {
-    const { linhas, verValor } = naTela.current;
+    const { linhas, verValorDe } = naTela.current;
     const nome = (id) => window.CrmLeadsTrilhaCalc.GRUPOS.find((g) => g.id === id).nome;
     window.csvDownload(linhas.map((t) => {
       const l = t.lead;
-      return { id:l.id, predio:l.building, contato:l.contact, cargo:l.role, telefone:l.phone, email:l.email, equipamento:l.equip, origem:l.origin, status:l.status, responsavel:l.owner, valor:l.value, prioridade:l.priority, proxima_acao:l.next_action || l.next, data:l.date, no_omie_desde:isoParaDataBR(l.cliente_omie && l.cliente_omie.omie_cadastrado_desde), proximo_passo:nome(t.grupo), passos_feitos:t.feitos, valor_proposta:verValor ? t.valor : "", parado_dias:t.diasParado };
+      return { id:l.id, predio:l.building, contato:l.contact, cargo:l.role, telefone:l.phone, email:l.email, equipamento:l.equip, origem:l.origin, status:l.status, responsavel:l.owner, valor:l.value, prioridade:l.priority, proxima_acao:l.next_action || l.next, data:l.date, no_omie_desde:isoParaDataBR(l.cliente_omie && l.cliente_omie.omie_cadastrado_desde), proximo_passo:nome(t.grupo), passos_feitos:t.feitos, valor_proposta:verValorDe(t) ? t.valor : "", parado_dias:t.diasParado };
     }), 'leads.csv');
   };
 
