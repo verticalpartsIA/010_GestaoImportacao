@@ -187,6 +187,33 @@ test.describe('CRM', () => {
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
+  test('Leads: "Registrar envio" grava canal e data, e a gravação recusada aparece na janela', async ({ page }) => {
+    const st = novoEstado(1);
+    st.acesso = 'gestao';
+    st.crm = {
+      formularios_elevador: [{ id: 'F1', lead_id: st.leads[0].id, cliente_id: null, numero_cotacao: 990, created_at: '2026-10-02' }],
+      propostas: [{ id: 'P1', numero: 454, numero_cotacao: 990, status: 'rascunho', valor_total: 1000, criado_em: '2026-10-10' }],
+    };
+    await preparar(page, st);
+    await page.goto('/crm/leads');
+    await page.waitForSelector('.clf-cartao', { timeout: 60_000 });
+    const gravados = [];
+    await page.exposeFunction('anotar', (x) => gravados.push(x));
+    await page.evaluate(() => {
+      window.__falha = true;
+      window.CrmLeadsEnvio.registrar = async (p) => { if (window.__falha) throw new Error('Aguardando aprovação'); await window.anotar(p); };
+    });
+    await page.locator('button:has-text("Registrar envio")').click();
+    const janela = page.locator('.clf-form');
+    await janela.locator('select').last().selectOption('externo_whatsapp');
+    await page.locator('.modal__foot button:has-text("Registrar envio")').click();
+    await expect(janela).toContainText('Aguardando aprovação');
+    await page.evaluate(() => { window.__falha = false; });
+    await page.locator('.modal__foot button:has-text("Registrar envio")').click();
+    await expect(janela).toHaveCount(0);
+    expect(gravados[0]).toMatchObject({ propostaId: 'P1', canal: 'externo_whatsapp' });
+  });
+
   test('Detalhe: URL direta, WhatsApp (55 só no BR) e dossiê sem duplicar', async ({ page }) => {
     const erros = coletarErros(page);
     const st = novoEstado();

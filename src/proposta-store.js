@@ -302,7 +302,8 @@
      uma proposta JÁ publicada não republicam sozinhos: se o vendedor editou
      depois de publicar, republicar é ação explícita ("Republicar"), pra não
      trocar silenciosamente o que o cliente vai ler. */
-  async function markSent(id, channel, recipient) {
+  /* `opts.quando` (ISO): data do envio feito por fora do sistema (CRM › Leads, "Registrar envio"). */
+  async function markSent(id, channel, recipient, opts) {
     const c = sb();
     const cur = await getById(id);
     if (!cur) return null;
@@ -319,14 +320,15 @@
     const foiRevisaoAceita = cur.status === 'revisao_solicitada' && cur.revisao_decisao === 'aceita';
     const now = new Date();
     const expires = new Date(now.getTime() + 7*24*3600*1000);
+    const enviadoEm = (opts && opts.quando) || now.toISOString();
     const log = (cur.log || []).slice();
-    log.push({ status:'enviada', at: now.toISOString(), meta:{ channel, apos_revisao: foiRevisaoAceita || undefined } });
+    log.push({ status:'enviada', at: now.toISOString(), meta:{ channel, enviado_em: (opts && opts.quando) || undefined, apos_revisao: foiRevisaoAceita || undefined } });
     const primeiraPublicacao = !cur.publicado_em;
     if (primeiraPublicacao) log.push({ status:'publicada', at: now.toISOString(), meta:{ versao: Number(cur.version) || 1, automatica: true } });
     const patch = {
       status: 'enviada', channel, recipient: recipient || cur.recipient || {},
-      sent_at: now.toISOString(), expires_at: expires.toISOString(),
-      enviada_em: cur.enviada_em || now.toISOString(),
+      sent_at: enviadoEm, expires_at: expires.toISOString(),
+      enviada_em: cur.enviada_em || enviadoEm,
       ...(primeiraPublicacao ? {
         versao_publicada: cur.data_json,
         publicado_em: now.toISOString(),
