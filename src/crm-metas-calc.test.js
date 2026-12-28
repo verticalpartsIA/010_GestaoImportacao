@@ -331,3 +331,11 @@ test('próxima meta: a primeira depois do mês, atravessando o ano', () => {
   assert.strictEqual(C.proximaMeta(m, 2032, 2, 'total', ''), null);
   assert.strictEqual(C.proximaMeta(m, 2031, 12, 'vendedor', '7'), null);
 });
+
+test('desafio: aparece ao lado da meta, nunca no lugar dela', () => {
+  assert.deepStrictEqual(C.desafioDe(60, 120, 100), { valor: 120, pct: 0.5, falta: 60 });
+  assert.strictEqual(C.desafioDe(130, 120, 100).falta, 0);
+  assert.strictEqual(C.desafioDe(60, 120, 0), null, 'sem meta não há desafio');
+  assert.strictEqual(C.desafioDe(60, 0, 100), null);
+  assert.strictEqual(C.desafioDe(60, 90, 100), null, 'abaixo da meta (ex.: período com mês sem desafio) não aparece');
+});

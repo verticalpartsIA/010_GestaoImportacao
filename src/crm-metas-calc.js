@@ -70,6 +70,12 @@
     return (metas || []).filter((m) => m.tipo === tipo && m.chave === chave && Number(m.valor) > 0 && (m.ano > ano || (m.ano === ano && m.mes > mes)))
       .sort((x, y) => x.ano - y.ano || x.mes - y.mes)[0] || null;
   }
+  /* Desafio: a meta esticada (crm_metas, tipo 'desafio'). A meta oficial é uma só; o desafio aparece ao lado dela, sempre
+     com esse nome, e nunca entra em % da meta, contribuição, ritmo ou cobertura. Sem meta, ou abaixo dela, não aparece. */
+  function desafioDe(vendido, desafio, meta) {
+    if (!(meta > 0) || !(desafio > meta)) return null;
+    return { valor: desafio, pct: vendido / desafio, falta: Math.max(0, desafio - vendido) };
+  }
   /* Selo da lista para o registro que aparece mas não soma. */
   const seloFora = (v) => (!v.fora_motivo ? ''
     : (v.fora_motivo === 'entrega' ? 'Entrega' : 'Repetida') + (v.numero_origem ? ' da ' + v.numero_origem : '') + ' · fora da conta');
@@ -449,7 +455,7 @@
 
   const api = {
     filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, seloFora, seloPagamento, permuta, textoPermuta, soma,
-    doGrupo, contaNaMeta, textoGrupo, proximaMeta, totalPorProposta, permutaDoEnvio,
+    doGrupo, contaNaMeta, textoGrupo, proximaMeta, desafioDe, totalPorProposta, permutaDoEnvio,
     periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking,
     compras, contarVendas, csv, aplicarPendente, diasEntre, limitarData, diasUteisPeriodo, mesesCompletosPeriodo,
     mesesTocadosPeriodo, periodoAnterior, ritmoMeta, acumuladoPeriodo, agruparGranularidade, agruparSerie,
