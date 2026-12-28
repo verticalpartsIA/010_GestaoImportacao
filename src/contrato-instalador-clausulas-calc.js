@@ -34,6 +34,74 @@
 
   const letra = (i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : '');
 
+  /* Próximo número livre "base-A", "base-B"... (o padrão pode já ter incluído um). */
+  function proximoNumero(base, usados) {
+    let i = 0;
+    while (usados.has(base + '-' + letra(i))) i++;
+    const n = base + '-' + letra(i);
+    usados.add(n);
+    return n;
+  }
+
+  /* CONTRATO PADRÃO (28/12/2026): alterações publicadas pelo Jurídico, aplicadas ANTES das do contrato. Os itens saem sem marca.
+     Item de texto fixo é achado pelo TEXTO (o número muda entre variações); item com dado do contrato, pela posição (`chave:'ref'`).
+     Além de alterar/incluir/suprimir: 'titulo' (renomeia a cláusula) e 'clausula' (cláusula nova depois de outra, numerada "5-A").
+     `ad` adapta o formato do documento (Instalador: clauses/items; Venda: sections/body). */
+  /* 'texto' (padrão): o mesmo texto. 'molde': item com dado do contrato, achado pelo começo e pelo fim fixos; se sobrar pouco texto
+     fixo, exige também a posição. */
+  const casa = (a, padrao, ref) => {
+    if (a.chave !== 'molde') return a.textoPadrao === padrao;
+    const [ini, fim] = a.molde || ['', ''];
+    if (!(padrao.startsWith(ini) && padrao.endsWith(fim))) return false;
+    return (ini.length + fim.length >= 20) || a.ref === ref;
+  };
+
+  function aplicarPadrao(doc, alteracoes, ad) {
+    const lista = (alteracoes || []).filter(Boolean);
+    if (!lista.length) return doc;
+    const grupos = [];
+    const numerosDeClausula = new Set(ad.grupos(doc).map((g) => String(ad.numeroDoGrupo(g) || '')));
+    ad.grupos(doc).forEach((g) => {
+      const refs = ad.refs(g);
+      const usados = new Set(ad.itens(g).map((it) => ad.numero(it)).filter(Boolean));
+      const doGrupo = lista.filter((a) => a.clausula === g.id);
+      const itens = [];
+      ad.itens(g).forEach((it, i) => {
+        if (!ad.editavel(it)) { itens.push(it); return; }
+        const padrao = ad.padraoDe(it);
+        const n = ad.numero(it);
+        const doItem = doGrupo.filter((a) => (a.tipo === 'alterada' || a.tipo === 'incluida' || a.tipo === 'suprimida') && casa(a, padrao, refs[i]));
+        const troca = doItem.find((a) => a.tipo !== 'incluida');
+        itens.push(troca ? ad.trocar(it, n, troca.tipo === 'suprimida' ? SUPRIMIDO : troca.texto, troca) : it);
+        doItem.filter((a) => a.tipo === 'incluida').forEach((a) => {
+          itens.push(ad.incluir(it, proximoNumero(String(n || '').replace(/[.)]$/, '') || String(ad.numeroDoGrupo(g) || g.id), usados), a.texto));
+        });
+      });
+      const titulo = doGrupo.find((a) => a.tipo === 'titulo');
+      grupos.push(ad.grupo(g, itens, titulo ? titulo.texto : null));
+      doGrupo.filter((a) => a.tipo === 'clausula').forEach((a) => {
+        const num = proximoNumero(String(ad.numeroDoGrupo(g) || g.id), numerosDeClausula);
+        grupos.push(ad.novoGrupo(g, a, num, (a.itens || []).map((texto, k) => ({ n: num + '.' + (k + 1), texto }))));
+      });
+    });
+    return ad.doc(doc, grupos);
+  }
+
+  const ADAPTADOR = {
+    grupos: (doc) => doc.clauses,
+    itens: (c) => c.items,
+    refs: (c) => chaves(c),
+    editavel: () => true,
+    padraoDe: (it) => padraoDe(it),
+    numero: (it) => String(it.n || ''),
+    numeroDoGrupo: (c) => String((c.items[0] && c.items[0].n) || '').split('.')[0],
+    trocar: (it, n, texto, a) => (a.tipo === 'suprimida' ? { n: it.n, text: texto } : { ...it, text: texto, list: it.list ? (a.lista || []) : undefined }),
+    incluir: (_, n, texto) => ({ n, text: texto }),
+    grupo: (c, items, titulo) => ({ ...c, items, titulo: titulo || c.titulo }),
+    novoGrupo: (c, a, num, itens) => ({ id: 'nova-' + a.id, ord: c.ord + '-' + num.split('-').pop(), titulo: a.titulo, items: itens.map((x) => ({ n: x.n, text: x.texto })) }),
+    doc: (doc, clauses) => ({ ...doc, clauses }),
+  };
+
   function aplicar(doc, alteracoes) {
     const lista = (alteracoes || []).filter(Boolean);
     if (!lista.length) return doc;
@@ -41,11 +109,11 @@
     const avisos = [];
     const clauses = doc.clauses.map((c) => {
       const k = chaves(c);
+      const usados = new Set(c.items.map((it) => String(it.n || '')));
       const items = [];
       c.items.forEach((it, i) => {
         const padrao = padraoDe(it);
         let item = it;
-        let incluidas = 0;
         const doItem = lista.filter((a) => a.ref === k[i]);
         const vale = (a) => {
           usadas.add(a);
@@ -62,7 +130,7 @@
         items.push(item);
         doItem.filter((a) => a.tipo === 'incluida').forEach((a) => {
           if (!vale(a)) return;
-          const n = (String(it.n || '').replace(/\.$/, '') || c.id) + '-' + letra(incluidas++);
+          const n = proximoNumero(String(it.n || '').replace(/\.$/, '') || c.id, usados);
           items.push({ n, text: a.texto, alterado: 'incluida' });
         });
       });
@@ -96,7 +164,9 @@
     return alteracoes.flatMap((a, k) => (k === i ? [nova] : mesma(a) ? [] : [a]));
   }
 
-  const api = { SUPRIMIDO, MOTIVO_MIN, padraoDe, chaves, itensEditaveis, aplicar, bloqueio, validar, gravar };
+  const aplicarPadraoInstalador = (doc, alteracoes) => aplicarPadrao(doc, alteracoes, ADAPTADOR);
+
+  const api = { SUPRIMIDO, MOTIVO_MIN, padraoDe, casa, chaves, itensEditaveis, aplicar, aplicarPadrao, aplicarPadraoInstalador, proximoNumero, bloqueio, validar, gravar };
   if (typeof window !== 'undefined') window.CIClausulasCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 }());

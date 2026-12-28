@@ -1494,6 +1494,7 @@ function CIWizard({ onCreated, initial, editando, onSaved, onCancelEdit }) {
 
   const set = (k, v) => setS(prev => ({ ...prev, [k]: v }));
   const setMany = (patch) => setS(prev => ({ ...prev, ...patch }));
+  window.useContratoPadraoNovo?.('instalador', s, !editando, (copia) => set('padrao', copia));
 
   const docPreview = _ciUM(() => window.CI.buildContract(s, s.numeroContrato || 'VPNI________'), [s]);
   const conds = window.CI.activeConditionals(s);
@@ -2455,7 +2456,8 @@ function CIDashboard() {
 function ContratoInstaladorPage() {
   // Aba (Painel/Novo) na URL — /contrato-instalador/novo, mesmo padrão de
   // useRouteTab já usado no PCP/Almoxarifado/Contrato de Venda.
-  const [tab, setTab] = window.useRouteTab('contrato-instalador', 'painel', ['painel', 'novo']);
+  const [tab, setTab] = window.useRouteTab('contrato-instalador', 'painel', ['painel', 'novo', 'padrao']);
+  const podePadrao = window.useContratoPadraoAlcada?.();
   const [versao, setVersao] = _ciUS(0);   // recarrega o painel depois de subir um contrato externo
   return (
     <EnterprisePageBase
@@ -2467,11 +2469,13 @@ function ContratoInstaladorPage() {
         <div className="ci-page-actions">
           <button className={'ci-tab' + (tab === 'painel' ? ' on' : '')} onClick={() => setTab('painel')}>▦ Painel</button>
           <button className={'ci-tab' + (tab === 'novo' ? ' on' : '')} onClick={() => setTab('novo')}>+ Novo contrato</button>
+          {podePadrao && <button className={'ci-tab' + (tab === 'padrao' ? ' on' : '')} onClick={() => setTab('padrao')}>§ Contrato padrão</button>}
           {window.CIExternoBotao && <window.CIExternoBotao onFeito={() => { setTab('painel'); setVersao((v) => v + 1); }} />}
         </div>
       }
     >
-      {tab === 'painel' ? <CIDashboard key={versao} /> : <CIWizard onCreated={() => setTab('painel')} />}
+      {tab === 'padrao' ? (podePadrao ? <window.ContratoPadraoEditor documento="instalador" /> : podePadrao === false ? <p>Sem permissão para mudar o contrato padrão.</p> : null)
+        : tab === 'painel' ? <CIDashboard key={versao} /> : <CIWizard onCreated={() => setTab('painel')} />}
     </EnterprisePageBase>
   );
 }

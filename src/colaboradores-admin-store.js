@@ -223,6 +223,7 @@
       { modulo: 'juridico', label: 'Contratos & Minutas', capacidades: [
         ...ACOES_PADRAO,
         { chave: 'importar_contrato', label: 'Importa (e cancela) contrato assinado fora do sistema' },
+        { chave: 'editar_padrao', label: 'Muda o contrato padrão (vale para os contratos novos)' },
       ]},
     ]},
     { grupo: 'Importação | Suprimentos', itens: [

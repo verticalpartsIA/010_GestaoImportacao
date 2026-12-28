@@ -731,6 +731,7 @@ function CVWizard({ onCreated, initial, prefillProposta, rascunho }) {
   _cvUE(() => { if (formScrollRef.current) formScrollRef.current.scrollTop = 0; }, [step]);
 
   const set = (patch) => setForm(prev => ({ ...prev, ...patch }));
+  window.useContratoPadraoNovo?.('venda', form, !rascunho, (copia) => set({ padrao: copia }));
   const setComp = (patch) => setForm(prev => ({ ...prev, comprador: { ...prev.comprador, ...patch } }));
 
   /* Master ID (Fase 2) — herda cliente + valor da Proposta selecionada,
@@ -1799,7 +1800,8 @@ function CVDashboard({ onCriarDeProposta, onContinuarRascunho }) {
 function ContratoVendaEquipamentosPage() {
   // Aba (Painel/Novo) na URL — /contrato-venda-equipamentos/novo, mesmo padrão
   // de useRouteTab já usado no PCP/Almoxarifado (router.js).
-  const [tab, setTab] = window.useRouteTab('contrato-venda-equipamentos', 'painel', ['painel', 'novo']);
+  const [tab, setTab] = window.useRouteTab('contrato-venda-equipamentos', 'painel', ['painel', 'novo', 'padrao']);
+  const podePadrao = window.useContratoPadraoAlcada?.();
   // Qual proposta/rascunho originou o assistente "Novo contrato" — vai no 3º
   // segmento da URL (prop-<id> / rasc-<id>) pra reload/link direto reabrir o
   // mesmo assistente em vez de um formulário em branco.
@@ -1847,11 +1849,14 @@ function ContratoVendaEquipamentosPage() {
           <div className="ci-page-actions">
             <button className={'ci-tab' + (tab === 'painel' ? ' on' : '')} onClick={() => setTab('painel')}>▦ Painel</button>
             <button className={'ci-tab' + (tab === 'novo' ? ' on' : '')} onClick={() => { setPrefillProposta(null); setRascunhoEdit(null); setNovoItem(null); setTab('novo'); }}>+ Novo contrato</button>
+            {podePadrao && <button className={'ci-tab' + (tab === 'padrao' ? ' on' : '')} onClick={() => setTab('padrao')}>§ Contrato padrão</button>}
           </div>
         </div>
       </div>
       <div className="ci-page-body">
-        {tab === 'painel'
+        {tab === 'padrao'
+          ? (podePadrao ? <window.ContratoPadraoEditor documento="venda"/> : podePadrao === false ? <p>Sem permissão para mudar o contrato padrão.</p> : null)
+          : tab === 'painel'
           ? <CVDashboard onCriarDeProposta={criarDeProposta} onContinuarRascunho={continuarRascunho}/>
           : <CVWizard key={rascunhoEdit ? rascunhoEdit.id : 'novo'} rascunho={rascunhoEdit} prefillProposta={prefillProposta} onCreated={() => { setPrefillProposta(null); setRascunhoEdit(null); setNovoItem(null); setTab('painel'); }}/>}
       </div>

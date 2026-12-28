@@ -295,6 +295,8 @@
     if (!c) throw new Error('Supabase indisponível');
 
     formState = { ...formState };
+    /* Contrato padrão: registro novo guarda a cópia vigente. */
+    if (formState.padrao === undefined && window.ContratoPadraoStore) formState.padrao = await window.ContratoPadraoStore.copiaParaContratoNovo('instalador');
     const { data: numRows, error: numErr } = await c.rpc('next_doc_number', { p_prefixo: 'VPNI' });
     if (numErr) throw numErr;
     const num = (Array.isArray(numRows) ? numRows[0] : numRows) || {};
