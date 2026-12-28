@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/03_cadastros_mestres.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `980586c`)
-- **Palavras:** 10425 · **blocos:** 232 · **seções com selo próprio:** 26 de 45
-- **Origem do selo dos blocos:** próprio 52 · da seção 117 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 168 · Herdado 24 · Não verificado 16
+- **Palavras:** 10912 · **blocos:** 249 · **seções com selo próprio:** 26 de 45
+- **Origem do selo dos blocos:** próprio 55 · da seção 131 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Selo efetivo dos blocos:** Conferido 185 · Herdado 24 · Não verificado 16
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -20,7 +20,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 3.1.1 O que é | `docs/modulos/03_cadastros_mestres.md#311-o-que-é` | 3 | Herdado (misto (vale o mais fraco)) | 2 | b2 |
 | 3.1.2 Rota e arquivos | `docs/modulos/03_cadastros_mestres.md#312-rota-e-arquivos` | 3 | Conferido (uniforme) | 3 | b2 s1 |
 | 3.1.3 Perfil e acesso | `docs/modulos/03_cadastros_mestres.md#313-perfil-e-acesso` | 3 | Conferido (uniforme) | 3 | b2 s1 |
-| 3.1.4 O que a tela mostra | `docs/modulos/03_cadastros_mestres.md#314-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 8 | b1 s7 |
+| 3.1.4 O que a tela mostra | `docs/modulos/03_cadastros_mestres.md#314-o-que-a-tela-mostra` | 3 | Conferido (selo explícito da seção) | 25 | b4 s21 |
 | 3.1.5 Botões e controles | `docs/modulos/03_cadastros_mestres.md#315-botões-e-controles` | 3 | Conferido (uniforme) | 6 | b1 s5 |
 | 3.1.6 Comportamento | `docs/modulos/03_cadastros_mestres.md#316-comportamento` | 3 | Conferido (uniforme) | 7 | b1 s6 |
 | 3.1.7 Dados — o que lê e o que grava | `docs/modulos/03_cadastros_mestres.md#317-dados--o-que-lê-e-o-que-grava` | 3 | — | 4 | c4 |

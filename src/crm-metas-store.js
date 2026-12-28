@@ -47,14 +47,17 @@
        filtro por pares (ano, mes) exatos, nunca por "ano IN (...) e mes IN (...)" solto (misturaria
        pares que não existem de verdade quando o range cruza o fim de um ano). */
     const filtroMetas = meses.map((m) => `and(ano.eq.${m.ano},mes.eq.${m.mes})`).join(',');
-    const [clientes, produtos, vendedores, metas, colaboradores, sync] = await Promise.all([
+    const [clientes, produtos, vendedores, metas, colaboradores, sync, metasFuturas] = await Promise.all([
       emLotes(idsClientes, (ids) => todas(() => c.from('crm_clientes').select('*').in('codigo', ids).order('codigo'))),
       emLotes(idsProdutos, (ids) => todas(() => c.from('crm_produtos').select('*').in('codigo_produto', ids).order('codigo_produto'))),
       todas(() => c.from('crm_vendedores').select('*').order('codigo')),
       todas(() => c.from('crm_metas').select('ano,mes,tipo,chave,valor').or(filtroMetas).order('ano').order('mes').order('tipo').order('chave')),
       todas(() => c.from('colaboradores_vpsistema').select('nome,email,avatar_url').order('nome')),
       todas(() => c.from('crm_sync').select('atualizado_em').order('id')),
+      /* Mês sem meta: a tela diz quando começa a próxima (C.proximaMeta). */
+      todas(() => c.from('crm_metas').select('ano,mes,tipo,chave,valor').gte('ano', Number(hoje.slice(0, 4))).order('ano').order('mes').order('tipo').order('chave')),
     ]);
+    const grupo = new Set(clientes.filter((x) => C.doGrupo(x.nome)).map((x) => Number(x.codigo)));
     /* Contas a receber: se a tabela ainda não existe no banco, a tela segue sem a coluna.
        `parcela` (ex. "001/003") entra pra pegar recebimento incompleto (issue #1550): a sincronização só
        tem histórico desde 01/11/2026, então uma proposta antiga pode ter menos títulos no hub do que o
@@ -62,10 +65,10 @@
     let recebimentos = null;
     try {
       recebimentos = await emLotes([...new Set(vendas.map((v) => v.numero_pedido))], (ids) =>
-        todas(() => c.from('crm_recebimentos').select('numero_pedido,parcela,situacao,valor,vencimento').in('numero_pedido', ids).order('codigo_titulo')));
+        todas(() => c.from('crm_recebimentos').select('numero_pedido,parcela,situacao,valor,vencimento,adiantamento').in('numero_pedido', ids).order('codigo_titulo')));
     } catch (e) { console.warn('[crm-metas] recebimentos indisponíveis:', e.message); }
     const limpar = (l) => l.map((x) => ({ ...x, nome: window.CrmMetasCalc.nomeLimpo(x.nome) }));
-    return { recebimentos, vendas, itens, clientes: limpar(clientes), produtos, vendedores: limpar(vendedores), metas, colaboradores, atualizadoEm: sync[0] ? sync[0].atualizado_em : null };
+    return { recebimentos, vendas: vendas.map((v) => ({ ...v, grupo: grupo.has(Number(v.codigo_cliente)) })), metasFuturas, itens, clientes: limpar(clientes), produtos, vendedores: limpar(vendedores), metas, colaboradores, atualizadoEm: sync[0] ? sync[0].atualizado_em : null };
   }
 
   /* Metas de UM mês específico, sob demanda — usado pelo modal Metas (issue #1550) pra cadastrar/consultar

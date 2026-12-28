@@ -279,3 +279,12 @@ test('bucket privado de contratos leva a sessão; outros arquivos não', async (
   const com = chamadas.fetch.map((c) => (c.opts.headers && c.opts.headers.get ? c.opts.headers.get('Authorization') : null));
   assert.deepEqual(com, ['Bearer tok', 'Bearer tok', 'Bearer tok', null, null]);
 });
+
+test('só as funções do Inbox levam a sessão nas chamadas de função', async () => {
+  const { V, chamadas } = ambiente({ modo: 'on', sessao: { access_token: 'tok', user: { email: 'a@exemplo.com' } } });
+  await V.init({});
+  await V.fetchDados('https://x.supabase.co/functions/v1/read-inbox', { method: 'POST' });
+  await V.fetchDados('https://x.supabase.co/functions/v1/send-email', { method: 'POST' });
+  assert.equal(chamadas.fetch[0].opts.headers.get('Authorization'), 'Bearer tok');
+  assert.equal(chamadas.fetch[1].opts.headers, undefined);
+});

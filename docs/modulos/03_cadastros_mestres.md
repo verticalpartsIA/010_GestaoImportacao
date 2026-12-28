@@ -68,6 +68,26 @@ O cadastro central de clientes da empresa. Lista todos os clientes (digitados aq
 - Tabela com as colunas **Código · Razão social** (com o nome fantasia embaixo) **· CNPJ/CPF** (formatado; selo amarelo "Doc. pendente" quando marcado) **· Cidade/UF · Contato** (o contato, senão o telefone) **· Status** (Ativo ou selo "Inativo") e a coluna de ações. Todas as colunas, menos a de ações, ordenam ao clicar no título (▲, ▼, ordem original).
 - Estado vazio: "Nenhum cliente encontrado."
 
+**Tela nova (28/12/2026; substitui, acima, a tabela, o contador antigo e a ordenação por título de coluna).** `src/cadastro-clientes-painel.jsx` (tela), `src/cadastro-clientes-calc.js` (cálculo, com testes), `negocios()` no store, `styles/cadastro-clientes.css`.
+- **Topo:** total vendido a clientes do cadastro desde 2020, vendido no ano, cadastrados e (só gestão) vendido fora do cadastro.
+- **Filtros, cada um com endereço:** Todos (`/cadastros/cadastro-clientes`), Negócio aberto (`/abertos`: tem lead não excluído, não convertido e não perdido), Já compraram (`/compraram`), Fora do cadastro (`/fora`, só gestão: compradores do Omie sem cadastro com o mesmo código), Sem contato (`/sem-contato`), Sem documento (`/sem-documento`). Fechar o formulário volta ao filtro.
+- **Cartão:** nome, código, CNPJ/CPF, cidade, contato; selos (lead, cotação, obra, pedidos, pendências); total comprado e última compra; **Abrir cliente**, **Histórico** e **Excluir** (mesma trava de sempre). 25 por página. Ordenar por: negócio aberto e valor (padrão), nome, última compra ou código.
+- **Quem vê valores:** o banco decide (`crm_vendas`): gestão vê tudo; vendedor, só as próprias vendas; quem não é do CRM não vê valores.
+- **Selo:** Conferido 28/12/2026 (testes e navegador com os dados reais, 1440 px e 390 px; não visto em produção).
+
+**Regra do Gelson (28/12/2026): quem é cliente e quem vê valores. Substitui o que a seção diz sobre "Novo cliente", o subtítulo e os valores por perfil.**
+- Cliente nasce só de **cadastro no Omie** ou de **lead que fechou negócio**. A tela mostra só quem tem código do Omie, lead convertido ou proposta aprovada (`CadClientesCalc.soClientes`); o botão **Novo cliente** saiu. Os demais cadastros continuam no banco (lead e formulário seguem funcionando), e o link direto abre.
+- **Ainda fora da regra (achado, sem correção):** salvar lead com CNPJ e salvar o Formulário de Elevador ainda gravam em `clientes` (não aparecem na tela até fechar negócio). **Não há rotina diária** do Omie.
+- **Valores em R$: só Gelson e Diego** (`src/valores-restritos.js`; liberar outra pessoa é acrescentar o e-mail). Os demais veem borrado, e o valor de vendas e propostas não é nem lido. É trava de tela, não do banco (#571).
+- **Selo:** Conferido 28/12/2026 (testes com banco simulado).
+
+**Carga única de clientes do Omie (28/12/2026, "Confirmo 594" e "Confirmo carga").**
+- **Regra do Gelson para quem entra:** só ativos no Omie; incluídos no Omie de 01/01/2024 em diante, ou mais antigos que ainda compram. Na carga, "ainda compram" = compra nos últimos 12 meses, e **entrou só quem tem ao menos uma venda**.
+- **Feito:** 47 cadastros receberam o código do Omie pelo CNPJ; 594 clientes criados (`VPCLI-1201` a `VPCLI-1794`) a partir do espelho `bd_Omie`; o cadastro passou de 1.270 para 1.864. O evento "Cliente cadastrado" ficou desligado só durante a carga (os 594 não o têm no histórico). "Contribuinte de ICMS" ficou em branco.
+- **Não há rotina:** cliente novo no Omie não entra sozinho.
+- **Corrigido em 28/12/2026:** 44 cadastros tinham `&amp;` ou `&apos;` no nome (2 deles da carga); trocados por `&` e apóstrofo.
+- **Selo:** Conferido 28/12/2026 (banco).
+
 ### 3.1.5 Botões e controles
 **Conferido** no código, 31/10/2026. Rótulos exatamente como aparecem.
 

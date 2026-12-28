@@ -28,10 +28,12 @@ const NAV_GROUPS = [
     { id: "leads", label: "Leads", icon: "flag" },
     /* Visibilidade não depende de `gruposExtras`/alocação de módulo desde 25/12/2026 (issue #1539):
        ver `podeCrmMetas` em `Sidebar`, que segue o acesso real do banco (`crm_acesso()`). */
-    { id: "crm-metas", label: "Vendas e Metas", icon: "trending" },
+    { id: "crm-metas", label: "Vendas", icon: "trending" },
     { id: "crm-canais", label: "Canais", icon: "mail" },
-    { id: "crm-conversao", label: "Conversão", icon: "arrowRight" },
-    { id: "crm-automacao", label: "Automação", icon: "bolt" },
+    { id: "crm-conversao", label: "Propostas & Conversão", icon: "arrowRight" },
+    /* "Metas" (27/12/2026, docs/modulos/02_crm.md 2.7): só a gestão vê, pelo `crmModo` em `Sidebar` (ignora a alocação).
+       O id continua "crm-automacao" para não quebrar link; a Automação virou a aba "Lead → Cliente" de Propostas & Conversão. */
+    { id: "crm-automacao", label: "Metas", icon: "check" },
     { id: "crm-analise", label: "Análise", icon: "trending" },
   ]},
   /* Só os cadastros mestres de verdade (usados por múltiplos domínios) ficam
@@ -215,10 +217,11 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
      de módulo "CRM"/"Comercial | Pré-venda". Mesmo padrão de `podeBoletos` acima: sem isso, quem tem a
      alocação mas não é gestor/vendedor clicava e caía numa tela de bloqueio, e um gestor sem a alocação
      manual não via o item no menu. */
-  const [podeCrmMetas, setPodeCrmMetas] = React.useState(false);
+  const [crmModo, setCrmModo] = React.useState(null);
+  const podeCrmMetas = Boolean(crmModo);
   React.useEffect(() => {
     let vivo = true;
-    const checar = () => { try { const p = window.CrmMetasStore && window.CrmMetasStore.acesso(); if (p && p.then) p.then(modo => { if (vivo) setPodeCrmMetas(Boolean(modo)); }).catch(() => {}); } catch (e) { /* menu segue sem o item */ } };
+    const checar = () => { try { const p = window.CrmMetasStore && window.CrmMetasStore.acesso(); if (p && p.then) p.then(modo => { if (vivo) setCrmModo(modo || null); }).catch(() => {}); } catch (e) { /* menu segue sem o item */ } };
     checar();
     window.addEventListener('vpprd:user', checar);
     return () => { vivo = false; window.removeEventListener('vpprd:user', checar); };
@@ -227,6 +230,8 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
     ? (item.emails.includes(emailLogado) || podeBoletos)
     : item.id === "crm-metas"
     ? podeCrmMetas
+    : item.id === "crm-automacao"
+    ? crmModo === "gestao"
     : ((!item.restrict || item.restrict.includes(role)) && (!item.emails || item.emails.includes(emailLogado)));
   /* Badge de decisões pendentes — o dado já existia em DecisoesStore
      (listarPendentesParaMim, usado por decisoes.jsx), só nunca tinha sido
@@ -281,6 +286,8 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
      "crm-metas" (25/12/2026, issue #1539) é a exceção: a alocação de módulo não importa, só o acesso real do banco (`podeCrmMetas`). */
   const itemPorAlocacao = (group, item) => item.id === "crm-metas"
     ? podeCrmMetas
+    : item.id === "crm-automacao"
+    ? crmModo === "gestao"
     : grupoAlocadoInteiro(group) || (item.gruposExtras || []).some((g) => gruposAlocados.includes(g));
   const grupoVisivel = (group) => grupoAlocadoInteiro(group) || group.items.some((i) => itemPorAlocacao(group, i));
   /* Módulos recolhidos individualmente (clique no título) — persiste por navegador. */
@@ -451,9 +458,9 @@ const BREADCRUMB_MAP = {
   leads:         { module: "CRM", page: "Leads", icon: "flag" },
   "lead-detail": { module: "CRM", page: "Detalhe de Lead", icon: "flag" },
   "crm-canais":     { module: "CRM", page: "Canais", icon: "mail" },
-  "crm-conversao":  { module: "CRM", page: "Conversão", icon: "arrowRight" },
-  "crm-automacao":  { module: "CRM", page: "Automação", icon: "bolt" },
-  "crm-metas":      { module: "CRM", page: "Vendas e Metas", icon: "trending" },
+  "crm-conversao":  { module: "CRM", page: "Propostas & Conversão", icon: "arrowRight" },
+  "crm-automacao":  { module: "CRM", page: "Metas", icon: "check" },
+  "crm-metas":      { module: "CRM", page: "Vendas", icon: "trending" },
   "crm-analise":    { module: "CRM", page: "Análise", icon: "trending" },
   formularios:   { module: "Comercial", page: "Formulários", icon: "layers" },
   "formulario-elevador": { module: "Comercial", page: "Formulário — Elevador", icon: "layers" },
@@ -577,9 +584,9 @@ const HELP_TOPICS = {
   decisoes: "Pedidos de aprovação que vêm de outras telas (envio de proposta, desconto, compra, montador). Em Pendentes está o que espera por você: leia o cartão, use Ver documento para conferir e depois Aprovar ou Reprovar (a reprovação pede o motivo). Em Decididas fica o histórico. “Bloqueada” quer dizer que depende de outra decisão ser aprovada antes.",
   leads: "O pipeline de possíveis clientes, na lista ou no quadro Kanban. O lead guarda só a identificação do cliente (prédio, contato, telefone, e-mail, CNPJ/CPF); o equipamento é escolhido depois, no Formulário, que o lead abre com os dados já preenchidos. Ao digitar o CNPJ, o sistema consulta o Omie (só leitura) e mostra se o cliente já existe. Use Qualificar → Dossier para criar o Dossiê da obra (um só por lead). O lead vira Convertido quando a proposta é assinada (ou quando você muda o status) e passa a entrar nos indicadores.",
   "crm-canais": "As formas de falar com um lead: aqui o CRM oferece o WhatsApp, com um clique e mensagem de apresentação pronta. A lista traz os leads ativos que têm telefone ou e-mail, do mais novo para o mais antigo; clicar na linha abre o detalhe do lead. Esta tela só consulta e chama: ela não cadastra nem edita leads (use Leads) e não envia e-mails (o e-mail é feito pelo Inbox).",
-  "crm-conversao": "De onde vêm os seus leads: a tela conta quantos leads ativos foram capturados e mostra, com uma barra para comparar, quantos vieram de cada origem (indicação, site, evento, LinkedIn…). Lead sem origem entra em \"Não informado\"; os excluídos não contam; o formulário do site verticalparts.com.br cria o lead sozinho e ele passa a contar aqui. É uma tela só de consulta: a origem é escolhida por quem cadastra o lead, na tela Leads.",
-  "crm-automacao": "Confira se o lead que fechou virou cliente: quando um lead passa a Convertido (a proposta foi assinada, por exemplo), o sistema o cadastra como cliente sozinho. Esta tela mostra essa regra, lista os leads convertidos e se cada um já tem cliente vinculado; nos que ficaram sem vínculo, use o botão Vincular agora. Ela não envia e-mails nem mensagens em massa.",
-  "crm-metas": "Vendas lidas do Omie contra as metas do mês. A gestão vê tudo; o vendedor vê só as próprias vendas e a própria meta. A pílula no topo abre um calendário \"De/Até\" com atalhos (Mês atual, Mês anterior, Últimos 7/30 dias, Trimestre atual, Ano atual, 2025 inteiro) — escolha qualquer período e os indicadores, a curva (com o ritmo da meta em dias úteis), os rankings, o mapa e a lista se ajustam a ele; fora de um mês fechado, \"Meta atingida\" mostra que não há meta para somar num recorte parcial. Em Metas a gestão escolhe o mês/ano e digita os valores; o botão Marcar pendente tira da conta a venda com pagamento ou crédito pendente; a coluna Recebimento marca \"Incompleto\" quando falta título no hub.",
+  "crm-conversao": "De onde vêm os seus leads: a tela conta quantos leads ativos foram capturados e mostra, com uma barra para comparar, quantos vieram de cada origem (indicação, site, evento, LinkedIn…). Lead sem origem entra em \"Não informado\"; os excluídos não contam; o formulário do site verticalparts.com.br cria o lead sozinho e ele passa a contar aqui. É uma tela só de consulta: a origem é escolhida por quem cadastra o lead, na tela Leads. Na aba Lead → Cliente fica a regra que cadastra como cliente o lead convertido, com a lista dos convertidos e o botão Vincular agora para os que ficaram sem vínculo.",
+  "crm-automacao": "Só para a gestão: as metas do ano (empresa, famílias e vendedores) contra o que foi vendido. Executivo mostra os cartões com a situação em cinco cores (do Crítico ao Excelente, sempre com o texto), o gráfico do ano, o ritmo do mês com o alvo por dia útil e a cobertura das propostas abertas; Vendedores mostra a árvore empresa → família → vendedor e a contribuição de cada um; Cadastro é onde se digitam as metas (sempre com motivo), a rampa do vendedor novo e os indicadores lançados à mão. Clique em qualquer número para ver de onde ele vem. O vínculo Lead → Cliente que ficava aqui está em Propostas & Conversão.",
+  "crm-metas": "Vendas lidas do Omie contra as metas do mês. A gestão vê tudo; o vendedor vê só as próprias vendas e a própria meta. A pílula no topo abre um calendário \"De/Até\" com atalhos (Mês atual, Mês anterior, Últimos 7/30 dias, Trimestre atual, Ano atual, 2025 inteiro) — escolha qualquer período e os indicadores, a curva (com o ritmo da meta em dias úteis), os rankings, o mapa e a lista se ajustam a ele; fora de um mês fechado, \"Meta atingida\" mostra que não há meta para somar num recorte parcial. A gestão digita as metas na tela Metas (Cadastro); aqui o bloco Contribuição para a meta mostra quanto cada vendedor já fez da meta, a projeção pelo ritmo e a cobertura das propostas abertas; o botão Marcar pendente tira da conta a venda com pagamento ou crédito pendente; a coluna Recebimento marca \"Incompleto\" quando falta título no hub.",
   "crm-analise": "Como está o funil de leads: a tela mostra quatro indicadores (total de leads, convertidos, taxa de conversão e sem retorno), quantos leads estão em cada status do funil e quantos cada responsável tem. Conta apenas os leads cadastrados no sistema (não é análise de site nem de anúncios) e é só de consulta: para mudar um número, atualize o lead na tela Leads.",
   "cadastro-clientes": "O cadastro dos clientes da empresa: pesquise na lista, cadastre um cliente novo, edite e abra o histórico dele (leads, obras e score de relacionamento). O CNPJ/CPF é conferido ao salvar e precisa combinar com o tipo escolhido (CPF para Pessoa Física, CNPJ para Pessoa Jurídica). Exclua com cuidado.",
   "cadastro-fornecedores": "O cadastro dos fornecedores: pesquise e filtre por categoria, veja a avaliação em estrelas, cadastre um fornecedor novo (escolhendo as categorias), edite e avalie com nota e comentário. O CNPJ/CPF é conferido ao salvar.",

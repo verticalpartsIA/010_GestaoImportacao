@@ -1,0 +1,17 @@
+/* Cadastros › Clientes — complementos do visual "fila" (styles/crm-leads-fila.css). */
+.ccp-nome { font-size: 16px; overflow-wrap: anywhere; }
+.ccp-selos { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.ccp-selo { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 4px; background: #efede7; color: #141414; }
+.ccp-selo--aberto { background: #fdf0b8; }
+.ccp-selo--alerta { background: #fbe9e7; color: #b42318; }
+.ccp-acoes { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.ccp-acoes .clf-acao { flex: 1; min-height: 38px; }
+.ccp-barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.ccp-ordem { display: flex; align-items: center; gap: 8px; }
+.ccp-ordem select { width: auto; }
+.ccp-erro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--vp-danger); }
+@container (max-width: 560px) {
+  .ccp-acoes .clf-acao { min-height: 48px; }
+  .ccp .clf-manchete { font-size: 32px; }
+}
+.vp-borrado { filter: blur(6px); user-select: none; }

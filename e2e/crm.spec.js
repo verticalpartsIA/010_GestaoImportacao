@@ -1,5 +1,5 @@
 'use strict';
-/* CRM (Leads, Kanban, Detalhe, Canais, Conversão, Automação, Análise).
+/* CRM (Leads, Kanban, Detalhe, Canais, Conversão com a aba Lead → Cliente, Análise, Metas e Vendas).
 
    Diferente da fumaça, aqui o Supabase é simulado COM dados: a tabela `leads`
    devolve uma lista montada pelo teste (paginada por Range/offset), e PATCH,
@@ -75,6 +75,9 @@ async function preparar(page, state) {
         return json(200, l ? [l] : []);
       }
     }
+    if (tabela === 'rpc/crm_acesso') return json(200, state.acesso || null);
+    if (tabela === 'rpc/crm_leads_vendedores') return json(200, state.vendedores || []);
+    if (state.crm && m === 'GET' && state.crm[tabela]) return json(200, state.crm[tabela], { 'content-range': '*/' + state.crm[tabela].length });
     if (tabela === 'dossier_obra' && m === 'GET') {
       if (state.dossieErro) return json(500, { message: 'falha simulada dossie' });
       return json(200, state.dossies);
@@ -94,66 +97,124 @@ async function capturarOpen(page) {
 const urlAberta = (page) => page.evaluate(() => (window.__abertos || [])[0] || '');
 
 test.describe('CRM', () => {
-  test('Leads: KPI só de leads em aberto; filtro e busca voltam à página 1', async ({ page }) => {
+  test('Leads: cada visão tem seu endereço, e filtro e busca voltam à página 1', async ({ page }) => {
     const erros = coletarErros(page);
     const st = novoEstado();
-    st.leads[0].status = 'Convertido';
-    st.leads[1].status = 'Convertido';
     await preparar(page, st);
-    await page.goto('/crm/leads');
-    await page.waitForSelector('text=Pipeline de Leads', { timeout: 60_000 });
-    await page.waitForSelector('table.t tbody tr');
+    await page.goto('/crm/leads/lista');
+    await page.waitForSelector('.clf-lista tbody tr', { timeout: 60_000 });
 
-    const kpi = await page.locator('.kpi, [class*="kpi"]').filter({ hasText: 'Leads ativos' }).first().innerText();
-    expect(kpi).toMatch(/38/);
-    await expect(page.locator('.page-head__sub').first()).toContainText('38 leads em aberto');
-
-    await page.locator('.row.sb button').last().click();
+    await page.locator('button[aria-label="Próxima página"]').click();
     await expect(page.locator('text=/Pág\\. 2 \\//')).toBeVisible();
-    await page.locator('.seg button', { hasText: 'Negociação' }).click();
-    await expect(page.locator('text=/Pág\\. 1 \\//')).toHaveCount(1);
+    await page.locator('input[placeholder^="Buscar prédio"]').fill('Prédio Teste');
+    await expect(page.locator('text=/Pág\\. 1 \\//')).toBeVisible();
 
-    await page.locator('.seg button', { hasText: 'Em aberto' }).click();
-    await page.locator('.row.sb button').last().click();
-    await expect(page.locator('text=/Pág\\. 2 \\//')).toBeVisible();
-    await page.fill('.search input', 'Prédio Teste');
-    await expect(page.locator('text=/Pág\\. 1 \\//')).toHaveCount(1);
+    await page.locator('button[aria-label="Ver como quadro Kanban"]').click();
+    await expect(page).toHaveURL(/\/crm\/leads\/kanban$/);
+    await expect(page.locator('.clf-coluna')).toHaveCount(2); // Fazer contato e Sem retorno
+    await expect(page.locator('.clf-ficha')).toHaveCount(40);
+    await page.locator('button[aria-label="Ver como fila de trabalho"]').click();
+    await expect(page).toHaveURL(/\/crm\/leads$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/crm\/leads\/kanban$/);
+    await expect(page.locator('.clf-ficha').first()).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [rota, item] of [['lista', '.clf-lista tbody tr'], ['kanban', '.clf-ficha']]) {
+      await page.goto('/crm/leads/' + rota);
+      await page.waitForSelector(item, { timeout: 60_000 });
+      const sobra = await page.locator('.clf').evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(sobra, rota).toBeLessThanOrEqual(0);
+    }
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
-  test('Kanban: falha de gravação reverte o card; sucesso muda de coluna e loga', async ({ page }) => {
+  test('Leads: a fila abre por padrão, filtra pelo próximo passo e não mostra valor a vendedor', async ({ page }) => {
     const erros = coletarErros(page);
-    const st = novoEstado(6);
-    st.leads.forEach((l) => { l.status = 'Em qualificação'; });
+    const st = novoEstado(2);
+    st.acesso = 'vendedor';
+    st.leads[1].cliente_id = null;
+    st.crm = {
+      formularios_elevador: [{ id: 'F1', lead_id: st.leads[1].id, cliente_id: null, numero_cotacao: 990, created_at: '2026-10-02' }],
+      propostas: [{ id: 'P1', numero_cotacao: 990, status: 'rascunho', valor_total: 987654, criado_em: '2026-10-10' }],
+    };
+    await preparar(page, st);
+    await page.addInitScript(() => sessionStorage.setItem('vpprd_user', JSON.stringify({ nome: 'Vendedor', email: 'vendedor@exemplo.com', iniciais: 'VE', id: 't' })));
+    await page.goto('/crm/leads');
+    await page.waitForSelector('.clf-cartao', { timeout: 60_000 });
+    await expect(page.locator('.clf-cartao')).toHaveCount(2);
+    await expect(page.locator('.clf-cartao .vp-borrado')).toHaveCount(2);
+    await expect(page.locator('.clf')).not.toContainText('987.654');
+    await page.locator('.clf-filtros button', { hasText: 'Enviar proposta' }).click();
+    await expect(page.locator('.clf-cartao')).toHaveCount(1);
+
+    // Abre já na largura de celular: o menu lateral só se recolhe na carga.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await page.waitForSelector('.clf-cartao', { timeout: 60_000 });
+    const sobra = await page.locator('.clf').evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(sobra).toBeLessThanOrEqual(0);
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
+  test('Leads: "Registrar envio" grava canal e data, e a gravação recusada aparece na janela', async ({ page }) => {
+    const st = novoEstado(1);
+    st.acesso = 'gestao';
+    st.crm = {
+      formularios_elevador: [{ id: 'F1', lead_id: st.leads[0].id, cliente_id: null, numero_cotacao: 990, created_at: '2026-10-02' }],
+      propostas: [{ id: 'P1', numero: 454, numero_cotacao: 990, status: 'rascunho', valor_total: 1000, criado_em: '2026-10-10' }],
+    };
     await preparar(page, st);
     await page.goto('/crm/leads');
-    await page.waitForSelector('text=Pipeline de Leads', { timeout: 60_000 });
-    await page.waitForSelector('table.t tbody tr');
-    await page.locator('.seg[aria-label="Modo de visualização"] button').nth(1).click();
-    await page.waitForSelector('text=Arraste para cá');
+    await page.waitForSelector('.clf-cartao', { timeout: 60_000 });
+    const gravados = [];
+    await page.exposeFunction('anotar', (x) => gravados.push(x));
+    await page.evaluate(() => {
+      window.__falha = true;
+      window.CrmLeadsEnvio.registrar = async (p) => { if (window.__falha) throw new Error('Aguardando aprovação'); await window.anotar(p); };
+    });
+    await page.locator('button:has-text("Registrar envio")').click();
+    const janela = page.locator('.clf-form');
+    await janela.locator('select').last().selectOption('externo_whatsapp');
+    await page.locator('.modal__foot button:has-text("Registrar envio")').click();
+    await expect(janela).toContainText('Aguardando aprovação');
+    await page.evaluate(() => { window.__falha = false; });
+    await page.locator('.modal__foot button:has-text("Registrar envio")').click();
+    await expect(janela).toHaveCount(0);
+    expect(gravados[0]).toMatchObject({ propostaId: 'P1', canal: 'externo_whatsapp' });
+  });
 
-    const coluna = (i) => page.locator('div[style*="flex: 0 0 260px"]').nth(i);
-    const cards = (i) => coluna(i).locator('div[draggable="true"]');
-    const arrastar = async () => {
-      await page.locator('div[draggable="true"]').first().dragTo(coluna(3));
-      await page.waitForTimeout(800);
-    };
+  test('Leads: o responsável é escolhido na lista e grava o e-mail', async ({ page }) => {
+    const st = novoEstado(1);
+    st.leads[0].owner = 'Nome Antigo';
+    st.vendedores = [{ nome: 'Ana Vendas', email: 'ana@exemplo.com' }];
+    await preparar(page, st);
+    await page.goto('/crm/lead-detail/' + st.leads[0].id);
+    await page.waitForSelector('text=' + st.leads[0].building, { timeout: 60_000 });
+    await page.locator('button:has-text("Editar Lead")').first().click();
+    const campo = page.locator('select[aria-label="Responsável (Comercial)"]');
+    await expect(page.locator('text=que não está na lista')).toBeVisible();
+    await page.locator('select.input').filter({ hasText: 'contribuinte' }).selectOption('true');
+    await page.locator('button:has-text("Salvar")').first().click();
+    await expect(page.locator('text=/Escolha o responsável na lista/')).toBeVisible();
+    await campo.selectOption('ana@exemplo.com');
+    await page.locator('button:has-text("Salvar")').first().click();
+    await expect.poll(() => st.leads[0].owner_email, { timeout: 8000 }).toBe('ana@exemplo.com');
+    expect(st.leads[0].owner).toBe('Ana Vendas');
+  });
 
-    st.patch = 'zero';
-    await arrastar();
-    await expect(page.locator('text=/Erro ao mover lead/').first()).toBeVisible();
-    await expect(cards(0)).toHaveCount(6);
-
-    st.patch = 'erro';
-    await arrastar();
-    await expect(cards(0)).toHaveCount(6);
-
-    st.patch = 'ok';
-    await arrastar();
-    await expect(cards(0)).toHaveCount(5);
-    await expect(cards(3)).toHaveCount(1);
-    expect(st.logs.some((x) => /Lead movido/.test(x.acao || ''))).toBe(true);
-    expect(erros, erros.join('\n')).toEqual([]);
+  test('Leads: só Gelson e Diego veem valores', async ({ page }) => {
+    const st = novoEstado(1);
+    st.leads[0].value = 98765;
+    await preparar(page, st);
+    await page.addInitScript(() => sessionStorage.setItem('vpprd_user', JSON.stringify({ nome: 'Outra', email: 'outra@exemplo.com', iniciais: 'OU', id: 't' })));
+    await page.goto('/crm/leads');
+    await expect(page.locator('article .vp-borrado')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByText('98.765')).toHaveCount(0);
+    await page.goto('/crm/lead-detail/' + st.leads[0].id);
+    await page.waitForSelector('text=' + st.leads[0].building, { timeout: 60_000 });
+    await expect(page.locator('.vp-borrado').first()).toBeVisible();
+    await expect(page.getByText('98.765')).toHaveCount(0);
   });
 
   test('Detalhe: URL direta, WhatsApp (55 só no BR) e dossiê sem duplicar', async ({ page }) => {
@@ -223,7 +284,7 @@ test.describe('CRM', () => {
     expect(st.paginasLidas.length).toBeGreaterThanOrEqual(2);
     await expect(page.locator('body')).toContainText('1005');
 
-    await page.goto('/crm/crm-automacao');
+    await page.goto('/crm/crm-conversao/lead-cliente');
     await page.waitForSelector('text=Regra ativa', { timeout: 60_000 });
     await expect(page.locator('text=Sem vínculo')).toHaveCount(1);
     await page.evaluate(() => {
@@ -248,7 +309,7 @@ test.describe('CRM', () => {
     expect(await urlAberta(page)).toMatch(/wa\.me\/55\d{10,11}\?text=/);
   });
 
-  for (const [rota, nome] of [['crm-canais', 'Canais'], ['crm-conversao', 'Conversão'], ['crm-automacao', 'Automação'], ['crm-analise', 'Análise']]) {
+  for (const [rota, nome] of [['crm-canais', 'Canais'], ['crm-conversao', 'Conversão'], ['crm-conversao/lead-cliente', 'Lead → Cliente'], ['crm-analise', 'Análise']]) {
     test(`${nome}: falha de leitura mostra cartão de erro e "Tentar de novo" recupera`, async ({ page }) => {
       const erros = coletarErros(page);
       const st = novoEstado();
@@ -263,4 +324,75 @@ test.describe('CRM', () => {
       expect(erros, erros.join('\n')).toEqual([]);
     });
   }
+
+  /* Metas (/crm/crm-automacao): só a gestão. Números do teste são inventados e ficam só no Supabase simulado. */
+  test('Metas: vendedor vê o aviso de acesso restrito e o item some do menu', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.acesso = 'vendedor';
+    await preparar(page, st);
+    await page.goto('/crm/crm-automacao');
+    await page.waitForSelector('[data-testid="mp-restrito"]', { timeout: 60_000 });
+    await expect(page.locator('.sidebar').getByText('Metas', { exact: true })).toHaveCount(0);
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
+  test('Metas: gestão abre Executivo, Vendedores e Cadastro; Vendas mostra a contribuição', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.acesso = 'gestao';
+    const ano = new Date().getFullYear();
+    const mes = new Date().getMonth() + 1;
+    const dia = ano + '-' + String(mes).padStart(2, '0') + '-01';
+    st.crm = {
+      crm_vendas: [{ codigo_pedido: 1, numero_pedido: 'T1', etapa: '50', cancelado: false, devolvido: false, pendente: false, data_venda: dia, codigo_cliente: 9, vendedor_codigo: 7, valor_total: 100, pagamento: 'permuta', permuta_valor: 100 },
+      { codigo_pedido: 2, numero_pedido: 'T2', etapa: '50', cancelado: false, devolvido: false, pendente: false, data_venda: dia, codigo_cliente: 10, vendedor_codigo: 7, valor_total: 40 }],
+      /* O simulador não filtra: só a empresa do grupo tem cadastro aqui; o cliente 9 fica sem nome. */
+      crm_clientes: [{ codigo: 10, nome: 'ESCAMAX TESTE' }],
+      crm_propostas_omie: [
+        { codigo_pedido: 11, numero_pedido: 'P1', data_emissao: dia, vendedor_codigo: 7, codigo_cliente: 9, valor_total: 50, cancelado: false, convertida: false },
+        { codigo_pedido: 12, numero_pedido: 'P2', data_emissao: (ano - 2) + '-01-05', vendedor_codigo: 7, codigo_cliente: 9, valor_total: 999, cancelado: false, convertida: false },
+      ],
+      crm_metas: [{ ano, mes, tipo: 'total', chave: '', valor: 200 }, { ano, mes, tipo: 'vendedor', chave: '7', valor: 150 },
+        { ano, mes, tipo: 'desafio', chave: '', valor: 240 }, { ano, mes, tipo: 'desafio', chave: '7', valor: 180 }],
+      crm_vendedores: [{ codigo: 7, nome: 'Vendedor Teste', email: 'v@exemplo.com' }],
+    };
+    await preparar(page, st);
+    await page.goto('/crm/crm-automacao');
+    await page.waitForSelector('text=Ritmo do mês', { timeout: 60_000 });
+    await expect(page.locator('.mp-card').first()).toContainText('Vendas');
+    await expect(page.locator('.mp-card').first()).toContainText('em permuta');
+    await page.locator('.seg button:has-text("Vendedores")').click();
+    await expect(page).toHaveURL(/crm-automacao\/vendedores/);
+    await expect(page.locator('[data-testid="mp-vendedores"]')).toContainText('Vendedor Teste');
+    await expect(page.locator('[data-testid="mp-vendedores"]')).toContainText('do desafio');
+    await page.locator('.seg button:has-text("Cadastro")').click();
+    await expect(page.locator('[data-testid="mp-cadastro"]')).toBeVisible();
+    await expect(page.locator('button:has-text("Gravar")').first()).toBeDisabled();
+    /* A divisão da meta usa o vendido no ano anterior: aparece ao abrir o ano seguinte. */
+    await page.goto('/crm/crm-automacao/cadastro?ano=' + (ano + 1));
+    await expect(page.locator('[data-testid="mp-dividir"]')).toContainText('Preencher a grade', { timeout: 60_000 });
+    await expect(page.locator('[data-testid="mp-dividir"]')).toContainText('Vendedor Teste');
+    await page.goto('/crm/crm-metas');
+    await page.waitForSelector('[data-testid="cm-forecast"]', { timeout: 60_000 });
+    await expect(page.locator('[data-testid="cm-forecast"]')).toContainText('Vendedor Teste');
+    await expect(page.locator('[data-testid="cm-permuta"]')).toContainText('em permuta');
+    /* Quadro preto: meta e vendedores no lugar do produto que mais vendeu; o grupo é venda, mas fora da meta. */
+    await expect(page.locator('[data-testid="cm-heroi-meta"]')).toContainText('50% de');
+    await expect(page.locator('[data-testid="cm-heroi-meta"]')).toContainText('Vendedor Teste');
+    /* O desafio aparece ao lado da meta, com o próprio nome; o % principal continua sendo o da meta. */
+    await expect(page.locator('[data-testid="cm-heroi-desafio"]')).toContainText('desafio: 42% de');
+    await expect(page.locator('[data-testid="cm-forecast"] table')).toContainText('do desafio');
+    await expect(page.locator('[data-testid="cm-forecast-grupo"]')).toContainText('fora da meta');
+    /* Propostas antigas ficam fora da cobertura até a pessoa trocar o prazo, que fica no endereço. */
+    await expect(page.locator('[data-testid="cm-propostas-abertas"]')).toContainText('mais antigas');
+    await page.locator('[data-testid="cm-propostas-abertas"] select').selectOption({ label: 'qualquer data' });
+    await expect(page).toHaveURL(/propostas=/);
+    await expect(page.locator('[data-testid="cm-propostas-abertas"]')).not.toContainText('mais antigas');
+    await expect(page.locator('.badge', { hasText: /^Permuta$/ })).toHaveCount(1);
+    /* O botão "Metas" saiu do cabeçalho de Vendas; o item "Metas" do menu lateral continua (gestão). */
+    await expect(page.locator('main.main button:has-text("Metas")')).toHaveCount(0);
+    await expect(page.locator('.sidebar').getByText('Metas', { exact: true })).toHaveCount(1);
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
 });

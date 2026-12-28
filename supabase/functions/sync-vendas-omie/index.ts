@@ -1,10 +1,12 @@
 /* sync-vendas-omie — SÓ LÊ do Omie e grava em crm_vendas / crm_venda_itens e nos caches de cliente, produto e vendedor.
-   Tela CRM › Vendas e Metas. Nada é escrito no Omie.
+   Tela CRM › Vendas e Metas. Também grava, no mesmo laço de páginas e sem nenhuma chamada extra ao Omie, o
+   espelho de propostas comerciais (etapa "00") em crm_propostas_omie — CRM › Fase 6A, issue #1554.
+   Nada é escrito no Omie.
    Body: { de?: "AAAA-MM-DD" (padrão: 3 dias atrás), pagina?: número }. Lê os pedidos ALTERADOS desde `de`.
    Responde `proximaPagina` quando o tempo acaba antes do fim: chame de novo com ela.
    Sem `de` (leitura agendada), a própria função chama a página seguinte: o cron não lê a resposta.
    Sem supabase-js (import remoto já derrubou produção): PostgREST via fetch. */
-import { datasDaVenda, montarVenda, hojeBrasilia, diasAntes } from "./regras.mjs";
+import { aplicarVinculo, datasDaVenda, montarVenda, montarPropostaOmie, vinculoDoPedido, propostasOmieFaltantes, hojeBrasilia, diasAntes } from "./regras.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = (() => {
@@ -157,15 +159,57 @@ Deno.serve(async (req) => {
           falhasNumero = 0;
         } catch (e) { falhasNumero++; erros.push(`pedido ${n}: ${(e as Error).message}`); }
       }
+      // Dedupe por codigo_pedido ANTES de montar qualquer upsert desta página — achado real (26/12/2026,
+      // issue #1559, carga retroativa de 60 dias): com uma janela de `filtrar_por_data_de` bem mais larga
+      // que o cron normal (3 dias), o próprio `ListarPedidos` do Omie devolveu o mesmo `codigo_pedido` duas
+      // vezes na mesma página, e um upsert em lote com a chave repetida no payload dá erro do Postgres
+      // ("ON CONFLICT DO UPDATE command cannot affect row a second time") — igual ao já corrigido em
+      // sync-importacao-varejo-fornecedor/index.ts. Mantém só a última ocorrência (mesmo codigo_pedido =
+      // mesmo pedido; não há "mais recente" real para decidir entre as duas, qualquer uma serve).
+      {
+        const porCodigo = new Map<number, any>();
+        for (const p of pedidos) porCodigo.set(Number(p.cabecalho?.codigo_pedido), p);
+        pedidos.length = 0;
+        pedidos.push(...porCodigo.values());
+      }
       const numeros = [...new Set(pedidos.map((p) => String(p.cabecalho?.numero_pedido || "").replace(/\D/g, "")).filter(Boolean))];
       const gravadas: any[] = numeros.length
         ? await pgTodas<any>(`crm_vendas?select=codigo_pedido,numero_pedido,cancelado,data_venda,data_origem&numero_pedido=in.(${numeros.join(",")})&order=codigo_pedido`)
         : [];
       const atuais = new Set(gravadas.map((l) => Number(l.codigo_pedido)));
+      // CRM › Fase 6A (issue #1554): propostas comerciais do Omie (etapa "00"), do MESMO lote de pedidos já
+      // lido acima — zero chamadas novas ao Omie. Não interfere no filtro de `montadas` logo abaixo.
+      const propostasEtapa00 = pedidos.filter((p) => String(p.cabecalho?.etapa) === "00").map((p) => montarPropostaOmie(p, hoje));
+      if (propostasEtapa00.length) await pgUpsert("crm_propostas_omie", propostasEtapa00, "codigo_pedido");
       // Proposta (etapa 00) não é venda; só atualiza se o pedido já tinha sido gravado e voltou para ela.
       const montadas = pedidos
         .filter((p) => String(p.cabecalho?.etapa) !== "00" || atuais.has(Number(p.cabecalho?.codigo_pedido)))
-        .map((p) => montarVenda(p, hoje));
+        .map((p) => ({ ...montarVenda(p, hoje), vinculo: vinculoDoPedido(p) }));
+      // Pedido que entrega, repete ou refaz outra proposta: a venda conta uma vez, no mês da original. As originais
+      // vêm do banco; as que estão nesta mesma página valem como lidas agora.
+      const citadas = [...new Set(montadas.flatMap((m) => m.vinculo.citadas))];
+      const originais = new Map<number, any>();
+      if (citadas.length) {
+        const buscar = async (nums: string[]) => {
+          for (const l of await pgTodas<any>(`crm_vendas?select=codigo_pedido,numero_pedido,etapa,cancelado,devolvido,data_venda,codigo_cliente,valor_total,numero_origem,fora_motivo&numero_pedido=in.(${nums.join(",")})&order=codigo_pedido`)) {
+            originais.set(Number(l.codigo_pedido), l);
+          }
+          for (const m of montadas) {
+            if (!nums.includes(m.venda.numero_pedido)) continue;
+            // A marca de "só entrega" sai do próprio pedido, porque a venda desta página ainda não passou pelo vínculo.
+            originais.set(m.venda.codigo_pedido, m.vinculo.soEntrega
+              ? { ...m.venda, fora_motivo: "entrega", numero_origem: m.vinculo.citadas[0] || null } : m.venda);
+          }
+        };
+        await buscar(citadas);
+        // A citada pode ser só a entrega de uma terceira: busca também essa venda.
+        const segundas = [...new Set([...originais.values()].filter((l) => l.fora_motivo && l.numero_origem).map((l) => String(l.numero_origem)))]
+          .filter((n) => !citadas.includes(n));
+        if (segundas.length) await buscar(segundas);
+      }
+      const porNumero = new Map<string, any[]>();
+      for (const l of originais.values()) porNumero.set(l.numero_pedido, (porNumero.get(l.numero_pedido) || []).concat(l));
+      for (const m of montadas) m.venda = aplicarVinculo(m.venda, m.vinculo, porNumero);
       // Todos os registros do mesmo número ficam na data da venda (os lidos agora e os já gravados).
       const lidas = new Set(montadas.map((m) => m.venda.codigo_pedido));
       const antigas = gravadas.filter((g) => !lidas.has(Number(g.codigo_pedido)));
@@ -184,6 +228,30 @@ Deno.serve(async (req) => {
         await pg("rpc/crm_substituir_venda_itens", {
           method: "POST", headers: pgH({ Prefer: "return=minimal" }),
           body: JSON.stringify({ p_codigos: montadas.map((m) => m.venda.codigo_pedido), p_itens: montadas.flatMap((m) => m.itens) }),
+        });
+      }
+      // CRM › Fase 6A (issue #1554): pedido que virou venda válida (não cancelada) fecha a proposta Omie
+      // correspondente (mesmo numero_pedido) em crm_propostas_omie, quando ela ainda estava aberta — o funil
+      // de conversão enxerga na hora, sem esperar o próximo sync varrer a etapa "00" de novo.
+      const vendidas = datas.slice(0, montadas.length).filter((d) => !d.cancelado);
+      const numerosVendidos = [...new Set(vendidas.map((d) => d.numero_pedido))];
+      if (numerosVendidos.length) {
+        // Achado real (27/12/2026, issue #1559, achado 5a): pedido entregue de uma vez só (sem parcial) que
+        // pulou direto da etapa "00" pra uma posterior entre duas leituras deste sync nunca ganhava linha em
+        // crm_propostas_omie — a venda ficava certa em crm_vendas, mas sumia do funil de Propostas &
+        // Conversão (nenhuma proposta pra marcar convertida). Antes do PATCH abaixo, garante que a proposta
+        // existe, usando o PRÓPRIO pedido já lido nesta página (sem chamada nova ao Omie).
+        const existentesNumeros = (
+          await pgTodas<{ numero_pedido: string }>(`crm_propostas_omie?select=numero_pedido&numero_pedido=in.(${numerosVendidos.join(",")})`)
+        ).map((l) => l.numero_pedido);
+        const faltantes = propostasOmieFaltantes(pedidos, vendidas, existentesNumeros, hoje);
+        if (faltantes.length) await pgUpsert("crm_propostas_omie", faltantes, "codigo_pedido");
+      }
+      for (const numero of numerosVendidos) {
+        const dataConversao = vendidas.find((d) => d.numero_pedido === numero)!.data_venda;
+        await pg(`crm_propostas_omie?numero_pedido=eq.${encodeURIComponent(String(numero))}&convertida=eq.false`, {
+          method: "PATCH", headers: pgH({ Prefer: "return=minimal" }),
+          body: JSON.stringify({ convertida: true, data_conversao: dataConversao }),
         });
       }
       vendas += montadas.length;

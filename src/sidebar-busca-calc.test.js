@@ -31,6 +31,16 @@ test('nome que começa com o texto vem antes de quem só contém', () => {
   assert.equal(r[0], 'propostas');
 });
 
+test('score 0 empatado (dois nomes começam com o texto) desempata pelo mais curto', () => {
+  // Reprodução real do CI do PR #1557: "Propostas" (Comercial) e "Propostas & Conversão" (CRM)
+  // começam as duas com "propost" — sem desempate por tamanho, Enter ia para a errada.
+  const grupos = [
+    { label: 'CRM', items: [{ id: 'crm-conversao', label: 'Propostas & Conversão' }] },
+    { label: 'Comercial | Pré-venda', items: [{ id: 'propostas', label: 'Propostas' }] },
+  ];
+  assert.equal(S.buscar(grupos, 'propost')[0].id, 'propostas');
+});
+
 test('casa pelo nome do módulo quando o nome da tela não casa', () => {
   const r = S.buscar(GRUPOS, 'financeiro').map((x) => x.id);
   assert.deepEqual(r, ['precificacao', 'comissoes']);

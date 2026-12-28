@@ -268,3 +268,74 @@ test('aplicarPendente: sem numero_pedido, só mexe no próprio codigo_pedido', (
   const r = C.aplicarPendente(vendas, { codigo_pedido: 5, numero_pedido: '' }, true);
   assert.deepStrictEqual(r.map((v) => v.pendente), [true, false]);
 });
+
+test('etapa 10 e pedido que só entrega ou repete outra venda não contam', () => {
+  const base = { etapa: '70', cancelado: false, devolvido: false, pendente: false };
+  assert.strictEqual(C.valida({ ...base, etapa: '10' }), false); // "Proposta Comercial" no Omie
+  assert.strictEqual(C.valida({ ...base, fora_motivo: 'entrega' }), false);
+  assert.strictEqual(C.valida({ ...base, fora_motivo: null }), true);
+  assert.strictEqual(C.seloFora({ fora_motivo: 'entrega', numero_origem: '30100' }), 'Entrega da 30100 · fora da conta');
+  assert.strictEqual(C.seloFora({ fora_motivo: 'repetida', numero_origem: null }), 'Repetida · fora da conta');
+  assert.strictEqual(C.seloFora(base), '');
+});
+
+test('adiantamento e a parcela que ele baixou são o mesmo dinheiro', () => {
+  const t = (parcela, valor, situacao, adiantamento = false) => ({ parcela, valor, situacao, adiantamento, vencimento: '2027-01-10' });
+  const r = C.recebimento([t('001/002', 60, 'RECEBIDO', true), t('001/002', 60, 'RECEBIDO'), t('002/002', 40, 'A VENCER')], '2026-12-27');
+  assert.strictEqual(r.recebido, 60);
+  assert.strictEqual(r.rotulo, 'Parcial · 1 de 2');
+  assert.strictEqual(C.recebimento([t('001/001', 60, 'RECEBIDO', true)], '2026-12-27').recebido, 60); // nota ainda não saiu
+  assert.strictEqual(C.recebimento([t('001/001', 60, 'RECEBIDO'), t('001/001', 60, 'RECEBIDO')], '2026-12-27').recebido, 120); // dois envios iguais
+});
+
+test('permuta: selo só na venda que conta, e o total em permuta sem repetir a proposta em partes', () => {
+  assert.strictEqual(C.seloPagamento({ pagamento: 'permuta' }), 'Permuta');
+  assert.strictEqual(C.seloPagamento({ pagamento: 'parte_permuta' }), 'Permuta em parte');
+  assert.strictEqual(C.seloPagamento({ pagamento: 'sem_cobranca' }), 'Sem cobrança no Omie');
+  assert.strictEqual(C.seloPagamento({ pagamento: 'sem_cobranca', fora_motivo: 'entrega' }), '');
+  assert.strictEqual(C.seloPagamento({}), '');
+  const v = (numero_pedido, valor_total, pagamento, permuta_valor) => ({ numero_pedido, valor_total, pagamento, permuta_valor });
+  const lista = [v('1', 100, 'permuta', 100), v('2', 300, 'parte_permuta', 400), v('2', 300, 'parte_permuta', 400), v('3', 50, 'parte_permuta', 80),
+    v('4', 70, 'sem_cobranca'), v('5', 90, null)];
+  assert.deepStrictEqual(C.permuta(lista), { valor: 550, semValor: 0 });
+  assert.strictEqual(C.textoPermuta(lista, (x) => 'R$ ' + x), 'inclui R$ 550 em permuta');
+  assert.strictEqual(C.textoPermuta([v('9', 70, 'parte_permuta', null)], String), '1 venda(s) com permuta sem valor informado');
+  assert.strictEqual(C.textoPermuta([v('5', 90, null)], String), '');
+});
+
+test('permuta em proposta entregue em partes: selo e valor pela soma dos envios', () => {
+  const v = (valor_total) => ({ numero_pedido: '1', etapa: '60', valor_total, pagamento: 'parte_permuta', permuta_valor: 300 });
+  const total = C.totalPorProposta([v(200), v(400)]).get('1');
+  assert.strictEqual(total, 600);
+  assert.strictEqual(C.seloPagamento(v(200), total), 'Permuta em parte');
+  assert.deepStrictEqual([C.permutaDoEnvio(v(200), total), C.permutaDoEnvio(v(400), total)], [100, 200]);
+  assert.strictEqual(C.permuta([v(200), v(400)]).valor, 300);
+  assert.strictEqual(C.seloPagamento(v(300), 300), 'Permuta');
+  assert.strictEqual(C.permutaDoEnvio({ valor_total: 50, pagamento: null }, 50), 0);
+});
+
+test('empresa do grupo: vale como venda, não conta para a meta, e a tela diz quanto', () => {
+  assert.strictEqual(C.doGrupo('Escamax - Filial Teste'), true);
+  assert.strictEqual(C.doGrupo('Outra Escamax'), false);
+  const venda = { etapa: '60', valor_total: 10, grupo: true };
+  assert.strictEqual(C.valida(venda), true);
+  assert.strictEqual(C.contaNaMeta(venda), false);
+  assert.strictEqual(C.contaNaMeta({ ...venda, grupo: false }), true);
+  assert.strictEqual(C.textoGrupo([venda, { valor_total: 5 }], (x) => 'R$ ' + x), 'inclui R$ 10 de empresas do grupo, fora da meta');
+  assert.strictEqual(C.textoGrupo([{ valor_total: 5 }], String), '');
+});
+
+test('próxima meta: a primeira depois do mês, atravessando o ano', () => {
+  const m = [{ ano: 2032, mes: 2, tipo: 'total', chave: '', valor: 9 }, { ano: 2032, mes: 1, tipo: 'total', chave: '', valor: '8' }, { ano: 2032, mes: 1, tipo: 'vendedor', chave: '7', valor: 0 }];
+  assert.deepStrictEqual(C.proximaMeta(m, 2031, 12, 'total', ''), m[1]);
+  assert.strictEqual(C.proximaMeta(m, 2032, 2, 'total', ''), null);
+  assert.strictEqual(C.proximaMeta(m, 2031, 12, 'vendedor', '7'), null);
+});
+
+test('desafio: aparece ao lado da meta, nunca no lugar dela', () => {
+  assert.deepStrictEqual(C.desafioDe(60, 120, 100), { valor: 120, pct: 0.5, falta: 60 });
+  assert.strictEqual(C.desafioDe(130, 120, 100).falta, 0);
+  assert.strictEqual(C.desafioDe(60, 120, 0), null, 'sem meta não há desafio');
+  assert.strictEqual(C.desafioDe(60, 0, 100), null);
+  assert.strictEqual(C.desafioDe(60, 90, 100), null, 'abaixo da meta (ex.: período com mês sem desafio) não aparece');
+});
