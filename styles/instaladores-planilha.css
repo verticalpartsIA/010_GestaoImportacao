@@ -1,0 +1,42 @@
+/* Empresas Instaladoras › Planilha */
+.ip-kpis { display: flex; flex-wrap: wrap; gap: 34px; background: #111; color: #fff; padding: 18px 24px; border-radius: 8px 8px 0 0; }
+.ip-kpis b { display: block; font-family: var(--font-display); font-size: 30px; }
+.ip-kpis .ip-destaque { color: var(--vp-yellow); }
+.ip-kpis span { font-size: 12px; color: #bdbdbd; }
+.ip-aviso { background: #fff6d6; border: 1px solid #f0d787; color: #5c4700; font-size: 12px; padding: 8px 12px; }
+.ip-aviso--erro { background: #fdecec; border-color: #e7b0b0; color: #8c1f1f; }
+.ip-filtros { display: flex; flex-wrap: wrap; gap: 10px; background: #fff; border: 1px solid var(--border); padding: 10px; }
+.ip-filtros select.input { width: auto; max-width: 260px; }
+.ip-filtros .ip-busca { width: 280px; }
+.ip-wrap { overflow: auto; max-height: 68vh; background: #fff; border: 1px solid var(--border); }
+table.ip { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.ip th { background: #111; color: #fff; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; padding: 8px; text-align: left; white-space: nowrap; border-right: 1px solid #333; position: sticky; top: 0; z-index: 2; }
+.ip th.ip-grupo { text-align: center; color: var(--vp-yellow); height: 30px; box-sizing: border-box; }
+.ip th.ip-sub { top: 30px; }
+.ip td { padding: 8px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); background: #fff; vertical-align: middle; }
+.ip .ip-dono td { background: #fffbea; }
+.ip .ip-f1 { position: sticky; left: 0; width: 130px; min-width: 130px; max-width: 130px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ip .ip-f2 { position: sticky; left: 130px; min-width: 190px; }
+.ip td.ip-f1, .ip td.ip-f2 { z-index: 1; }
+.ip th.ip-f1, .ip th.ip-f2 { z-index: 3; }
+.ip .ip-c { text-align: center; }
+.ip .ip-r { text-align: right; white-space: nowrap; }
+.ip .ip-mono { font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
+.ip tfoot td { background: #111; color: #fff; font-weight: 700; border-color: #333; position: sticky; bottom: 0; }
+.ip-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--fg1); cursor: pointer; text-align: left; }
+.ip-link:hover { text-decoration: underline; }
+.ip-link.ip-leve { font-weight: 400; }
+.ip-marca { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #111; }
+.ip-falta, .ip-link.ip-falta { color: #8a5300; font-style: italic; }
+.ip-nada { color: #8a8a8a; }
+.ip-vazio { padding: 40px; text-align: center; color: var(--fg3); font-size: 13px; }
+.ip-paginas { padding: 10px 2px; font-size: 12px; }
+@media (max-width: 760px) { .ip .ip-f1, .ip .ip-f2 { position: static; } .ip th.ip-f1, .ip th.ip-f2 { position: sticky; } }
+/* Total recebido fica sempre à vista, mesmo com rolagem lateral. */
+.ip th, .ip td { padding-left: 6px; padding-right: 6px; }
+.ip th { letter-spacing: .02em; }
+.ip .ip-valor { position: sticky; right: 0; border-left: 2px solid var(--border); min-width: 110px; max-width: 130px; white-space: normal; }
+.ip td.ip-valor { z-index: 1; }
+.ip th.ip-valor { z-index: 3; }
+.ip tfoot td.ip-valor { z-index: 3; }
+.ip tfoot td { z-index: 2; }
