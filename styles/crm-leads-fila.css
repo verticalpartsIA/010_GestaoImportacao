@@ -60,3 +60,38 @@
   .clf-passo { display: block; }
   .clf-acao { min-height: 48px; }
 }
+
+/* Lista */
+.clf-lista .t td, .clf-lista .t th { vertical-align: middle; padding-left: 10px; padding-right: 10px; }
+.clf-lista td:first-child { min-width: 210px; }
+.clf-lista .clf-preco { font-size: 18px; }
+.clf-celpasso { min-width: 180px; }
+.clf-trilha--curta li { border-top-width: 6px; padding-top: 0; }
+.clf-trilha--curta li span { display: none; }
+.clf-trilha--curta { margin-top: 5px; }
+.clf-trilha--fechado li.feito { border-top-color: var(--vp-success); }
+.clf-trilha--revisar li.feito, .clf-trilha--encerrado li.feito { border-top-color: #9b9689; }
+.clf-linha-acoes { display: flex; align-items: center; gap: 6px; }
+.clf-linha-acoes .clf-acao { min-width: 140px; min-height: 34px; }
+.clf-paginas { font-size: 12px; color: var(--fg3); flex-wrap: wrap; gap: 8px; }
+
+/* Kanban */
+.clf-kanban { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; align-items: start; }
+.clf-coluna { background: #efede7; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.clf-coluna header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 4px 6px; }
+.clf-coluna header span { font-family: var(--font-display); font-size: 22px; font-weight: 700; }
+.clf-coluna header em { flex-basis: 100%; font-style: normal; font-size: 12px; color: var(--fg3); }
+.clf-ficha { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.clf-ficha .clf-titulo { font-size: 14px; }
+.clf-ficha .clf-valor { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 8px; }
+
+@container (max-width: 700px) {
+  .clf-kanban { grid-template-columns: minmax(0, 1fr); }
+  .clf-lista { border: 0; background: none; overflow: visible; }
+  .clf-lista table, .clf-lista tbody, .clf-lista tr, .clf-lista td { display: block; width: 100%; min-width: 0; }
+  .clf-lista thead { display: none; }
+  .clf-lista .t tr { background: #fff; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px; padding: 8px 0; }
+  .clf-lista .t td { border: 0; padding: 4px 14px; text-align: left; white-space: normal; }
+  .clf-lista td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: 10px; text-transform: uppercase; color: var(--fg3); }
+  .clf-lista .clf-valor { align-items: flex-start; }
+}

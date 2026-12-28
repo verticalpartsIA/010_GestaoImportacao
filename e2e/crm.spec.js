@@ -96,67 +96,35 @@ async function capturarOpen(page) {
 const urlAberta = (page) => page.evaluate(() => (window.__abertos || [])[0] || '');
 
 test.describe('CRM', () => {
-  test('Leads: KPI só de leads em aberto; filtro e busca voltam à página 1', async ({ page }) => {
+  test('Leads: cada visão tem seu endereço, e filtro e busca voltam à página 1', async ({ page }) => {
     const erros = coletarErros(page);
     const st = novoEstado();
-    st.leads[0].status = 'Convertido';
-    st.leads[1].status = 'Convertido';
     await preparar(page, st);
-    await page.goto('/crm/leads');
-    await page.waitForSelector('text=Pipeline de Leads', { timeout: 60_000 });
-    await page.locator('button[aria-label="Ver como lista"]').click();
-    await page.waitForSelector('table.t tbody tr');
+    await page.goto('/crm/leads/lista');
+    await page.waitForSelector('.clf-lista tbody tr', { timeout: 60_000 });
 
-    const kpi = await page.locator('.kpi, [class*="kpi"]').filter({ hasText: 'Leads ativos' }).first().innerText();
-    expect(kpi).toMatch(/38/);
-    await expect(page.locator('.page-head__sub').first()).toContainText('38 leads em aberto');
-
-    await page.locator('.row.sb button').last().click();
+    await page.locator('button[aria-label="Próxima página"]').click();
     await expect(page.locator('text=/Pág\\. 2 \\//')).toBeVisible();
-    await page.locator('.seg button', { hasText: 'Negociação' }).click();
-    await expect(page.locator('text=/Pág\\. 1 \\//')).toHaveCount(1);
+    await page.locator('input[placeholder^="Buscar prédio"]').fill('Prédio Teste');
+    await expect(page.locator('text=/Pág\\. 1 \\//')).toBeVisible();
 
-    await page.locator('.seg button', { hasText: 'Em aberto' }).click();
-    await page.locator('.row.sb button').last().click();
-    await expect(page.locator('text=/Pág\\. 2 \\//')).toBeVisible();
-    await page.fill('.search input', 'Prédio Teste');
-    await expect(page.locator('text=/Pág\\. 1 \\//')).toHaveCount(1);
-    expect(erros, erros.join('\n')).toEqual([]);
-  });
-
-  test('Kanban: falha de gravação reverte o card; sucesso muda de coluna e loga', async ({ page }) => {
-    const erros = coletarErros(page);
-    const st = novoEstado(6);
-    st.leads.forEach((l) => { l.status = 'Em qualificação'; });
-    await preparar(page, st);
-    await page.goto('/crm/leads');
-    await page.waitForSelector('text=Pipeline de Leads', { timeout: 60_000 });
-    await page.locator('button[aria-label="Ver como lista"]').click();
-    await page.waitForSelector('table.t tbody tr');
     await page.locator('button[aria-label="Ver como quadro Kanban"]').click();
-    await page.waitForSelector('text=Arraste para cá');
+    await expect(page).toHaveURL(/\/crm\/leads\/kanban$/);
+    await expect(page.locator('.clf-coluna')).toHaveCount(2); // Fazer contato e Sem retorno
+    await expect(page.locator('.clf-ficha')).toHaveCount(40);
+    await page.locator('button[aria-label="Ver como fila de trabalho"]').click();
+    await expect(page).toHaveURL(/\/crm\/leads$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/crm\/leads\/kanban$/);
+    await expect(page.locator('.clf-ficha').first()).toBeVisible();
 
-    const coluna = (i) => page.locator('div[style*="flex: 0 0 260px"]').nth(i);
-    const cards = (i) => coluna(i).locator('div[draggable="true"]');
-    const arrastar = async () => {
-      await page.locator('div[draggable="true"]').first().dragTo(coluna(3));
-      await page.waitForTimeout(800);
-    };
-
-    st.patch = 'zero';
-    await arrastar();
-    await expect(page.locator('text=/Erro ao mover lead/').first()).toBeVisible();
-    await expect(cards(0)).toHaveCount(6);
-
-    st.patch = 'erro';
-    await arrastar();
-    await expect(cards(0)).toHaveCount(6);
-
-    st.patch = 'ok';
-    await arrastar();
-    await expect(cards(0)).toHaveCount(5);
-    await expect(cards(3)).toHaveCount(1);
-    expect(st.logs.some((x) => /Lead movido/.test(x.acao || ''))).toBe(true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [rota, item] of [['lista', '.clf-lista tbody tr'], ['kanban', '.clf-ficha']]) {
+      await page.goto('/crm/leads/' + rota);
+      await page.waitForSelector(item, { timeout: 60_000 });
+      const sobra = await page.locator('.clf').evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(sobra, rota).toBeLessThanOrEqual(0);
+    }
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
