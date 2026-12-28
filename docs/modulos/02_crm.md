@@ -199,9 +199,28 @@ Nenhuma decisão do Gelson registrada ainda para esta tela. Achados da 2.1.8 agu
 **Clarify (respondido pelo Gelson em 28/12/2026):** (1) proposta enviada por fora do sistema ganha o botão "Registrar envio": **sim**; (2) lead e cotação podem ser ligados pelo cliente quando não há vínculo direto: **sim**; (3) o vendedor vê **apenas os valores dos leads dele**; (4) lead parado há mais de 60 dias avisa **o vendedor dono e a Jéssica**.
 - **FR08** "Registrar envio" grava o envio feito por fora (canal e data). **FR09** Ligação pelo cliente é mostrada como tal; com mais de um lead no mesmo cliente, não escolhe sozinho. **FR10** Vendedor vê valor só dos próprios leads (enquanto a #571 não fechar, é trava de tela, não segurança). **FR11** Aviso de lead parado há mais de 60 dias ao dono e à Jéssica.
 - **Valores (respondido em 28/12/2026):** além do dono do lead, a gestão e a Jéssica veem todos os valores.
-- **A confirmar:** lead sem responsável, parado há mais de 60 dias, avisa só a Jéssica?
+- **Aviso (respondido em 28/12/2026):** lead parado há mais de 60 dias avisa os 5 da gestão (`crm_gestores`; a Jéssica é um deles) e o dono; sem dono, só a gestão.
 - O protótipo tem versão de celular (390 px), conferida em 28/12/2026 no desenho, não no sistema.
-**Plan (rascunho).** Cálculo puro em arquivo novo (`src/crm-leads-trilha-calc.js`, com teste), leitura no padrão do `crm-propostas-store.js`, tela em `comercial.jsx`. Sem migration na primeira entrega. **Tasks e Analyze:** depois da confirmação que falta; o aviso (FR11) exige cron, que só se cria com "Confirmo".
+
+**Plan.**
+- **Cálculo** puro em `src/crm-leads-trilha-calc.js`: passo atual, próximo passo, valor, dias parado, fila. Leitura em `src/crm-leads-trilha-store.js`. Tela em arquivo novo (`src/crm-leads-fila.jsx`), sem crescer `comercial.jsx`; o Kanban, o Detalhe e as janelas continuam.
+- **Dono do lead:** `leads.owner` é texto livre (**Conferido**, banco, 28/12/2026: há nome com erro de digitação e nome só com o primeiro nome). Passa a ser escolhido da lista `crm_vendedores`, gravado em coluna nova `leads.owner_email` (migration, só com "Confirmo"). O texto antigo fica; o vínculo dos leads atuais é conferido um a um com o Gelson.
+- **Quem vê valor:** gestão pela função `crm_acesso()` = `gestao`; vendedor, só quando `owner_email` é o dele. Trava de tela (#571).
+- **Registrar envio:** reaproveita o acompanhamento de Propostas & Conversão (`crm-propostas-store.js`); se ele não guardar canal e data do envio, a diferença volta ao Gelson antes de criar coluna.
+- **Aviso:** um resumo por pessoa, **uma vez por semana** (segunda), não um por lead. Sem dono: só gestão. Canal `alertas` (WhatsApp pelo gi-avisos). Cron e função só com "Confirmo".
+
+**Tasks.**
+- T001 Cálculo da trilha com testes.
+- T002 Leitura (store).
+- T003 Tela nova em fila, computador e celular, conferida no navegador nas duas larguras.
+- T004 Cadastro: Prioridade e Origem em branco; Responsável obrigatório, escolhido da lista (depende de T005).
+- T005 Migration `leads.owner_email` ("Confirmo") e vínculo dos leads atuais.
+- T006 Valor visível só para dono e gestão.
+- T007 "Registrar envio".
+- T008 Aviso semanal (função, cron, "Confirmo"), com simulação antes.
+- T009 Teste E2E, documento do módulo e `npm run rag`.
+
+**Analyze.** (1) Sem `owner_email`, FR10 e FR11 não funcionam: T005 vem antes de T006 e T008. (2) Ligar lead e cotação pelo cliente pode juntar obras diferentes do mesmo cliente: a tela mostra que o vínculo é pelo cliente. (3) Não duplicar o SLA de Propostas & Conversão. (4) O primeiro aviso pegaria muitos leads de uma vez: simular e mostrar o texto antes. (5) Nada aqui fecha o acesso público ao banco (#571).
 
 ### 2.1.11 Histórico (só o que ainda ensina)
 - **15/08/2026:** o lead deixou de coletar equipamento; só o Formulário aloca equipamento.
