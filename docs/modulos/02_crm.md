@@ -100,6 +100,8 @@ O início da jornada comercial: onde o lead é captado, qualificado e encaminhad
 **Janelas**
 10. **Novo Lead / Editar Lead** (largura 600): ver campos em 2.1.5. **Lead criado** (aparece após criar; fecha sozinha em 4 s). **Excluir lead?** (mostra prédio, id, contato e data; avisa dos registros ligados).
 
+**Visão "Fila" (padrão desde a entrega de 28/12/2026; `src/crm-leads-fila.jsx`, cálculo em `src/crm-leads-trilha-calc.js`, leitura em `src/crm-leads-trilha-store.js`, `styles/crm-leads-fila.css`).** Terceiro jeito de ver a lista, ao lado de Lista e Kanban. Mostra cada lead com a trilha de 8 passos, o próximo passo, o valor, o tempo parado e um botão que leva à tela do passo; filtros por próximo passo; respeita o filtro de responsável e a busca; inclui os convertidos como "Fechados". Nela o cabeçalho não mostra os quatro indicadores. **Valor de proposta só para a gestão** (`crm_acesso()` = `gestao`); os demais veem "valor restrito" até o lead ter dono identificado (T005). Proposta é ligada pelo Nº da cotação; o Formulário sem `lead_id` entra pelo cliente, com aviso, e não entra se o cliente tem mais de um lead. Trava de tela, não de segurança (#571). Ainda não há "Registrar envio" nem aviso de lead parado. **Selo:** Conferido 28/12/2026 (testes e navegador com dados lidos do banco; não visto em produção).
+
 ### 2.1.5 Botões e controles (conferidos no código em 31/10/2026)
 **Lista — cabeçalho e barra**
 - **Lista / Kanban** (seletor, só ícone com `aria-label`) · **Exportar** (baixa `leads.csv` com as linhas **filtradas** — todas as páginas — e as colunas id, predio, contato, cargo, telefone, email, equipamento, origem, status, responsavel, valor, prioridade, proxima_acao, data, no_omie_desde; a coluna "equipamento" é o campo antigo `equip`) · **Novo Lead**.
@@ -184,6 +186,43 @@ Nenhuma decisão do Gelson registrada ainda para esta tela. Achados da 2.1.8 agu
 5. ~~Gravações de `leads` sem conferir linhas alteradas~~ — **resolvido em 31/10/2026** (regra 3 da 2.1.8).
 6. **O `id` do lead é gerado no navegador com 6 dígitos do relógio** (`'LD-' + Date.now().toString().slice(-6)`, no salvar lead de `comercial.jsx`): esses 6 dígitos se repetem a cada cerca de 16,7 minutos, e a chave primária de `leads` é `id`, então um lead novo que caia nos mesmos 6 dígitos de um antigo (ou dois leads no mesmo instante) é **recusado pelo banco por chave repetida**. Hoje há 23 leads (banco, 31/10/2026): a chance é pequena e cresce com a base. O que a tela mostra nessa recusa **Não verificado**. Achado, sem correção; a regra doada por Cadastros (código pela sequência do banco, `01_geral.md` PC-9) é a saída natural. **Conferido** no código e na chave primária do banco, 31/10/2026.
 7. **Nenhum gatilho de identidade em `leads`:** só há gatilhos de evento e de vínculo de quadros; o `id` não é protegido contra troca no banco (o Formulário tem `fn_formularios_elevador_protege` para isso, doado por Comercial | Pré-venda, `01_geral.md` PC-9). **Conferido** (lista de gatilhos, 31/10/2026; não testei um UPDATE). Achado, sem correção.
+
+#### Proposta de melhorias da tela de Leads (28/12/2026) — T001 a T003 implementadas; T004 a T008 pendentes
+**Specify.** A tela passa a responder, por lead: foi feita proposta? foi enviada? o cliente respondeu? fechou? qual o valor? há quanto tempo está parado? qual o próximo passo?
+- **FR01** Trilha de 8 passos por lead: Lead, Cotação (Formulário), Fornecedor respondeu, Preço (precificação finalizada), Proposta montada, Enviada, Cliente respondeu, Fechou. Calculada do que já existe (`formularios_elevador`, `cotacoes_elevador_fornecedor`, `precificacoes_elevador`, `propostas`, `contratos_venda_equipamentos`), nunca digitada.
+- **FR02** Lista organizada pelo próximo passo (Enviar proposta, Precificar, Pedir preço, Fazer contato, Revisar, Fechados), com botão que leva à tela do passo.
+- **FR03** Valor vem da proposta vigente; sem proposta, "sem preço" (o valor digitado no lead vira reserva).
+- **FR04** "Parado há N dias" desde o último passo registrado.
+- **FR05** Contrato assinado marca o lead como fechado, mesmo que o `status` guardado diga outra coisa; a divergência aparece.
+- **FR06** Cadastro novo sem Prioridade e Origem pré-escolhidas; Responsável obrigatório.
+- **FR07** (pedido do Gelson, 28/12/2026) Layout novo, mais bonito e intuitivo, a partir do protótipo desenhado em 28/12/2026, e responsivo: usável no celular (390 px) sem rolagem lateral.
+**Fora do escopo:** mudar Propostas & Conversão (2.3), que continua dona do acompanhamento e do SLA de proposta; enviar qualquer coisa sozinho.
+**Achados que sustentam a proposta (Conferido, banco, 28/12/2026):** dos 13 leads reais, há lead com contrato assinado ainda "Em qualificação"; há propostas em rascunho, sem registro de envio; há vínculo lead e cotação que só existe pelo cliente (sem `formularios_elevador.lead_id`).
+**Clarify (respondido pelo Gelson em 28/12/2026):** (1) proposta enviada por fora do sistema ganha o botão "Registrar envio": **sim**; (2) lead e cotação podem ser ligados pelo cliente quando não há vínculo direto: **sim**; (3) o vendedor vê **apenas os valores dos leads dele**; (4) lead parado há mais de 60 dias avisa **o vendedor dono e a Jéssica**.
+- **FR08** "Registrar envio" grava o envio feito por fora (canal e data). **FR09** Ligação pelo cliente é mostrada como tal; com mais de um lead no mesmo cliente, não escolhe sozinho. **FR10** Vendedor vê valor só dos próprios leads (enquanto a #571 não fechar, é trava de tela, não segurança). **FR11** Aviso de lead parado há mais de 60 dias ao dono e à Jéssica.
+- **Valores (respondido em 28/12/2026):** além do dono do lead, a gestão e a Jéssica veem todos os valores.
+- **Aviso (respondido em 28/12/2026):** lead parado há mais de 60 dias avisa os 5 da gestão (`crm_gestores`; a Jéssica é um deles) e o dono; sem dono, só a gestão.
+- O protótipo tem versão de celular (390 px), conferida em 28/12/2026 no desenho, não no sistema.
+
+**Plan.**
+- **Cálculo** puro em `src/crm-leads-trilha-calc.js`: passo atual, próximo passo, valor, dias parado, fila. Leitura em `src/crm-leads-trilha-store.js`. Tela em arquivo novo (`src/crm-leads-fila.jsx`), sem crescer `comercial.jsx`; o Kanban, o Detalhe e as janelas continuam.
+- **Dono do lead:** `leads.owner` é texto livre (**Conferido**, banco, 28/12/2026: há nome com erro de digitação e nome só com o primeiro nome). Passa a ser escolhido da lista `crm_vendedores`, gravado em coluna nova `leads.owner_email` (migration, só com "Confirmo"). O texto antigo fica; o vínculo dos leads atuais é conferido um a um com o Gelson.
+- **Quem vê valor:** gestão pela função `crm_acesso()` = `gestao`; vendedor, só quando `owner_email` é o dele. Trava de tela (#571).
+- **Registrar envio:** reaproveita o acompanhamento de Propostas & Conversão (`crm-propostas-store.js`); se ele não guardar canal e data do envio, a diferença volta ao Gelson antes de criar coluna.
+- **Aviso:** um resumo por pessoa, **uma vez por semana** (segunda), não um por lead. Sem dono: só gestão. Canal `alertas` (WhatsApp pelo gi-avisos). Cron e função só com "Confirmo".
+
+**Tasks.**
+- T001 Cálculo da trilha com testes.
+- T002 Leitura (store).
+- T003 Tela nova em fila, computador e celular, conferida no navegador nas duas larguras.
+- T004 Cadastro: Prioridade e Origem em branco; Responsável obrigatório, escolhido da lista (depende de T005).
+- T005 Migration `leads.owner_email` ("Confirmo") e vínculo dos leads atuais.
+- T006 Valor visível só para dono e gestão.
+- T007 "Registrar envio".
+- T008 Aviso semanal (função, cron, "Confirmo"), com simulação antes.
+- T009 Teste E2E, documento do módulo e `npm run rag`.
+
+**Analyze.** (1) Sem `owner_email`, FR10 e FR11 não funcionam: T005 vem antes de T006 e T008. (2) Ligar lead e cotação pelo cliente pode juntar obras diferentes do mesmo cliente: a tela mostra que o vínculo é pelo cliente. (3) Não duplicar o SLA de Propostas & Conversão. (4) O primeiro aviso pegaria muitos leads de uma vez: simular e mostrar o texto antes. (5) Nada aqui fecha o acesso público ao banco (#571).
 
 ### 2.1.11 Histórico (só o que ainda ensina)
 - **15/08/2026:** o lead deixou de coletar equipamento; só o Formulário aloca equipamento.

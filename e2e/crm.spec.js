@@ -104,6 +104,7 @@ test.describe('CRM', () => {
     await preparar(page, st);
     await page.goto('/crm/leads');
     await page.waitForSelector('text=Pipeline de Leads', { timeout: 60_000 });
+    await page.locator('button[aria-label="Ver como lista"]').click();
     await page.waitForSelector('table.t tbody tr');
 
     const kpi = await page.locator('.kpi, [class*="kpi"]').filter({ hasText: 'Leads ativos' }).first().innerText();
@@ -130,8 +131,9 @@ test.describe('CRM', () => {
     await preparar(page, st);
     await page.goto('/crm/leads');
     await page.waitForSelector('text=Pipeline de Leads', { timeout: 60_000 });
+    await page.locator('button[aria-label="Ver como lista"]').click();
     await page.waitForSelector('table.t tbody tr');
-    await page.locator('.seg[aria-label="Modo de visualização"] button').nth(1).click();
+    await page.locator('button[aria-label="Ver como quadro Kanban"]').click();
     await page.waitForSelector('text=Arraste para cá');
 
     const coluna = (i) => page.locator('div[style*="flex: 0 0 260px"]').nth(i);
@@ -155,6 +157,33 @@ test.describe('CRM', () => {
     await expect(cards(0)).toHaveCount(5);
     await expect(cards(3)).toHaveCount(1);
     expect(st.logs.some((x) => /Lead movido/.test(x.acao || ''))).toBe(true);
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
+  test('Leads: a fila abre por padrão, filtra pelo próximo passo e não mostra valor a vendedor', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(2);
+    st.acesso = 'vendedor';
+    st.leads[1].cliente_id = null;
+    st.crm = {
+      formularios_elevador: [{ id: 'F1', lead_id: st.leads[1].id, cliente_id: null, numero_cotacao: 990, created_at: '2026-10-02' }],
+      propostas: [{ id: 'P1', numero_cotacao: 990, status: 'rascunho', valor_total: 987654, criado_em: '2026-10-10' }],
+    };
+    await preparar(page, st);
+    await page.goto('/crm/leads');
+    await page.waitForSelector('.clf-cartao', { timeout: 60_000 });
+    await expect(page.locator('.clf-cartao')).toHaveCount(2);
+    await expect(page.locator('.clf')).toContainText('valor restrito');
+    await expect(page.locator('.clf')).not.toContainText('987.654');
+    await page.locator('.clf-filtros button', { hasText: 'Enviar proposta' }).click();
+    await expect(page.locator('.clf-cartao')).toHaveCount(1);
+
+    // Abre já na largura de celular: o menu lateral só se recolhe na carga.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await page.waitForSelector('.clf-cartao', { timeout: 60_000 });
+    const sobra = await page.locator('.clf').evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(sobra).toBeLessThanOrEqual(0);
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
