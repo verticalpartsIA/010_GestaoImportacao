@@ -220,3 +220,23 @@ test('propostas abertas: só as do prazo contam, as antigas ficam contadas à pa
   assert.strictEqual(P.propostasNaJanela(l, '2031-06-30', '0').dentro.length, 4);
   assert.strictEqual(P.propostasNaJanela(l, '2031-06-30', 'x').dias, 90);
 });
+
+test('basesVendedores: com o ano da meta em andamento, "parado" olha as vendas até hoje', () => {
+  const v = (cod, d) => ({ etapa: '60', vendedor_codigo: cod, data_venda: d, valor_total: 100 });
+  const vendas = [v(1, '2030-01-10'), v(1, '2030-06-10'), v(1, '2031-05-20'), v(2, '2030-01-10'), v(2, '2030-12-20')];
+  const b = new Map(P.basesVendedores(vendas, 2030, '2031-06-01').map((x) => [x.cod, x]));
+  assert.strictEqual(b.get('1').entra, true, 'voltou a vender no ano da meta');
+  assert.strictEqual(b.get('1').vendido, 200, 'a base continua sendo só o ano anterior');
+  assert.strictEqual(b.get('2').parado, true, 'última venda há mais de 60 dias');
+});
+
+test('basesCadastradas e mudancasDeParte: refazer a grade mantém a divisão combinada e avisa quem mudaria', () => {
+  const metas = [{ ano: 2031, mes: 1, tipo: 'vendedor', chave: '1', valor: 60 }, { ano: 2031, mes: 2, tipo: 'vendedor', chave: '1', valor: 60 },
+    { ano: 2031, mes: 1, tipo: 'vendedor', chave: '2', valor: 80 }, { ano: 2031, mes: 1, tipo: 'desafio', chave: '2', valor: 999 }, { ano: 2030, mes: 1, tipo: 'vendedor', chave: '3', valor: 50 }];
+  const vendas = [{ cod: '1', vendido: 300, base: 300, entra: true }, { cod: '2', vendido: 100, base: 100, entra: true }, { cod: '3', vendido: 5, base: 5, entra: false }];
+  const cad = P.basesCadastradas(metas, 2031, vendas);
+  assert.deepStrictEqual(cad.map((x) => [x.cod, x.base, x.entra]), [['1', 120, true], ['2', 80, true], ['3', 0, false]]);
+  assert.deepStrictEqual(P.mudancasDeParte(cad, cad), []);
+  assert.deepStrictEqual(P.mudancasDeParte(cad, vendas), [{ cod: '1', de: 0.6, para: 0.75 }, { cod: '2', de: 0.4, para: 0.25 }]);
+  assert.strictEqual(P.basesCadastradas([], 2031, vendas), null);
+});

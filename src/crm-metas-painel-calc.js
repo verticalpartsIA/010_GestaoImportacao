@@ -250,22 +250,50 @@
   function basesVendedores(vendas, anoBase, hoje) {
     const ini = anoBase + '-01-01', ultimo = anoBase + '-12-31';
     const fim = hoje < ultimo ? hoje : ultimo;
+    /* "Parado" olha as vendas até hoje, e não só as do ano-base: dividir com o ano da meta em andamento não tira quem
+       voltou a vender nele. */
+    const fimMeta = (anoBase + 1) + '-12-31', agora = hoje < fimMeta ? hoje : fimMeta;
+    const ultimas = new Map();
+    vendas.forEach((v) => {
+      if (!valida(v) || v.data_venda > agora) return;
+      const cod = v.vendedor_codigo == null ? 'sem' : String(v.vendedor_codigo);
+      if (!(ultimas.get(cod) >= v.data_venda)) ultimas.set(cod, v.data_venda);
+    });
     const m = new Map();
     vendas.forEach((v) => {
       if (!valida(v) || v.data_venda > fim) return;
       const cod = v.vendedor_codigo == null ? 'sem' : String(v.vendedor_codigo);
-      const r = m.get(cod) || { cod, vendido: 0, primeira: v.data_venda, ultima: v.data_venda };
+      const r = m.get(cod) || { cod, vendido: 0, primeira: v.data_venda, ultima: ultimas.get(cod) };
       if (v.data_venda < r.primeira) r.primeira = v.data_venda;
-      if (v.data_venda > r.ultima) r.ultima = v.data_venda;
       if (v.data_venda >= ini) r.vendido += num(v.valor_total);
       m.set(cod, r);
     });
     return [...m.values()].filter((r) => r.vendido > 0).map((r) => {
       const novo = r.cod !== 'sem' && r.primeira > anoBase + '-01-31';
-      const parado = r.ultima < mais(fim, -DIAS_PARADO);
+      const parado = r.ultima < mais(agora, -DIAS_PARADO);
       const base = novo ? r.vendido / Math.max(1, diasUteis(r.primeira, fim)) * diasUteis(ini, ultimo) : r.vendido;
       return { ...r, vendido: r2(r.vendido), base: r2(base), novo, parado, entra: r.cod !== 'sem' && !parado };
     }).sort((a, b) => b.base - a.base);
+  }
+
+  /* A divisão que já está cadastrada: a base de cada um é a própria meta do ano. Quem não tem meta fica de fora. Assim,
+     refazer a grade mantém a parte combinada de cada vendedor. */
+  function basesCadastradas(metas, ano, bases) {
+    const cad = new Map();
+    metas.forEach((x) => { if (x.ano === ano && x.tipo === 'vendedor' && num(x.valor) > 0) cad.set(x.chave, (cad.get(x.chave) || 0) + num(x.valor)); });
+    if (!cad.size) return null;
+    const por = new Map(bases.map((b) => [b.cod, b]));
+    return [...new Set([...cad.keys(), ...por.keys()])].map((cod) => ({ ...(por.get(cod) || { cod, vendido: 0 }), base: r2(cad.get(cod) || 0), entra: cad.has(cod) }))
+      .sort((a, b) => b.base - a.base || b.vendido - a.vendido);
+  }
+  /* Quem muda de parte entre duas divisões: [{ cod, de, para }], frações do total, só diferença de 0,5 ponto ou mais. */
+  function mudancasDeParte(antes, depois) {
+    const parte = (l) => {
+      const soma = l.reduce((s, b) => s + (b.entra ? num(b.base) : 0), 0);
+      return new Map(l.map((b) => [b.cod, b.entra && soma > 0 ? num(b.base) / soma : 0]));
+    };
+    const a = parte(antes || []), d = parte(depois || []);
+    return [...new Set([...a.keys(), ...d.keys()])].map((cod) => ({ cod, de: a.get(cod) || 0, para: d.get(cod) || 0 })).filter((x) => Math.abs(x.para - x.de) >= 0.005);
   }
 
   /* Meta de cada mês dividida pela proporção das bases. A sobra dos centavos fica com a maior base: a soma dos vendedores
@@ -315,7 +343,7 @@
   const api = {
     FAIXAS, FAIXAS_COB, faixa, nomeFaixa, situacao, pctAtingido, diasUteis, fracaoMes, projecaoAno, projecaoMes,
     ritmoMes, cobertura, rampaPct, mesDeCasa, avisoSoma, valida, porMes, agregar, concentracao, clientesNovos,
-    lerValor, distribuirAno, pesosMes, basesVendedores, dividirMeta, JANELAS, JANELA_PADRAO, propostasNaJanela, mudancas, inicioMes, fimMes,
+    lerValor, distribuirAno, pesosMes, basesVendedores, basesCadastradas, mudancasDeParte, dividirMeta, JANELAS, JANELA_PADRAO, propostasNaJanela, mudancas, inicioMes, fimMes,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmMetasPainelCalc = api;

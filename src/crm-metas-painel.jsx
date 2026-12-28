@@ -285,6 +285,7 @@ function CRMMetasPainelPage() {
   const metaMes = metaDe(ano, mes, 'total', '');
   const sitVendas = sitMes(mes);
   const projAno = P.projecaoAno(realAno.reduce((s, x) => s + x, 0), ano, hoje);
+  const desafioMes = C.desafioDe(realMes, metaDe(ano, mes, 'desafio', ''), metaMes);
   const metaAno = meses.reduce((s, m) => s + m.meta, 0);
   const brl2 = (v) => fmtBRL(v, { decimals: 2 });
   const permutaMes = C.textoPermuta(vendasMes.filter(P.valida), brl2);
@@ -370,7 +371,7 @@ function CRMMetasPainelPage() {
         <div className="mp-cards">
           <MPCartao rotulo={'Vendas · ' + nomeMes} valor={realMes} un="R$" alvo={metaMes || null} sit={sitVendas}
             pct={P.pctAtingido(realMes, metaMes)} fonte={'Omie · crm_vendas' + (dados.atualizadoEm ? ' · ' + new Date(dados.atualizadoEm).toLocaleDateString('pt-BR') : '')}
-            sub={[fr.emAndamento && metaMes ? 'esperado até hoje: ' + fmtBRL(metaMes * fr.frac) : '', permutaMes, grupoMes ? 'fora da meta: ' + fmtBRL(grupoMes) + ' a empresas do grupo' : ''].filter(Boolean).join(' · ') || null} onClick={abrirVendasMes}/>
+            sub={[desafioMes ? 'desafio: ' + mpPct(desafioMes.pct) + ' de ' + fmtBRL(desafioMes.valor) : '', fr.emAndamento && metaMes ? 'esperado até hoje: ' + fmtBRL(metaMes * fr.frac) : '', permutaMes, grupoMes ? 'fora da meta: ' + fmtBRL(grupoMes) + ' a empresas do grupo' : ''].filter(Boolean).join(' · ') || null} onClick={abrirVendasMes}/>
           {principais.map((ind) => {
             const r = indicadores ? indDe(mes, ind.k) : null;
             const real = r ? r.realizado : null;
@@ -464,6 +465,7 @@ function CRMMetasPainelPage() {
       const pctRampa = rp ? P.rampaPct(rp.inicio, ano, mes, [rp.pct_t1, rp.pct_t2, rp.pct_t3, rp.pct_t4]) : null;
       return {
         cod, real, meta, rp, pctRampa,
+        desafio: cod === 'sem' ? null : C.desafioDe(real, metaDe(ano, mes, 'desafio', cod), meta),
         sit: P.situacao({ realizado: real, alvo: meta, fracEsperada: fr.frac }),
         contrib: metaMes > 0 ? real / metaMes : null,
         partic: agreg.total > 0 ? real / agreg.total : null,
@@ -519,9 +521,9 @@ function CRMMetasPainelPage() {
                 <tr key={l.cod}>
                   <td>{l.cod === 'sem' ? 'Sem vendedor' : (
                     <button type="button" className="mp-num-clica" onClick={() => setVendQ(l.cod)}>{nomeVend(l.cod)}</button>)}</td>
-                  <td className="num">{l.meta ? fmtBRL(l.meta) : 'sem meta'}</td>
+                  <td className="num">{l.meta ? fmtBRL(l.meta) : 'sem meta'}{l.desafio ? <small className="cm-desafio">desafio {fmtBRL(l.desafio.valor)}</small> : null}</td>
                   <td className="num">{fmtBRL(l.real)}</td>
-                  <td className="num">{l.meta ? mpPct(l.real / l.meta) : '—'}</td>
+                  <td className="num">{l.meta ? mpPct(l.real / l.meta) : '—'}{l.desafio ? <small className="cm-desafio">{mpPct(l.desafio.pct)} do desafio</small> : null}</td>
                   <td>{l.meta ? <MPSelo sit={l.sit}/> : null}</td>
                   <td className="num">{mpPct(l.contrib)}</td>
                   <td className="num">{mpPct(l.partic)}</td>
@@ -591,8 +593,11 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
   const [verOutros, setVerOutros] = React.useState(false);
   const listados = verOutros ? ativos.concat(outros) : ativos;
   const linhasGrade = [{ tipo: 'total', chave: '', nome: 'Empresa (total)', forte: true }]
-    .concat(C.GRUPOS.map((g) => ({ tipo: 'familia', chave: g, nome: g })))
-    .concat(listados.map((v) => ({ tipo: 'vendedor', chave: String(v.codigo), nome: v.nome })));
+    .concat(C.GRUPOS.map((g, i) => ({ tipo: 'familia', chave: g, nome: g, secao: i ? '' : 'Famílias' })))
+    .concat(listados.map((v, i) => ({ tipo: 'vendedor', chave: String(v.codigo), nome: v.nome, secao: i ? '' : 'Vendedores' })))
+    .concat([{ tipo: 'desafio', chave: '', nome: 'Empresa', rotulo: 'Desafio da empresa', forte: true, secao: 'Desafio (acima da meta; não entra em % da meta nem em cobertura)' }])
+    .concat(listados.map((v) => ({ tipo: 'desafio', chave: String(v.codigo), nome: v.nome, rotulo: 'Desafio de ' + v.nome })));
+  const nomeMeta = (tipo, chave) => (tipo === 'total' ? 'Empresa' : tipo === 'familia' ? chave : tipo === 'desafio' ? 'Desafio · ' + (chave ? nomeVend(chave) : 'Empresa') : nomeVend(chave));
   const atuais = {};
   metas.filter((m) => m.ano === ano).forEach((m) => { atuais[mpChave(ano, m.mes, m.tipo, m.chave)] = Number(m.valor); });
   const inicial = () => {
@@ -608,25 +613,32 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
   const mud = P.mudancas(atuais, dig).filter((x) => !fechado(x.mes));
   const valor = (m, tipo, chave) => P.lerValor(dig[mpChave(ano, m, tipo, chave)]) || 0;
 
-  const metasFechadas = MP_MESES.map((_, i) => (fechado(i + 1) ? metaDe(ano, i + 1, 'total', '') : null));
+  const valorFechado = (tipo) => MP_MESES.map((_, i) => (fechado(i + 1) ? metaDe(ano, i + 1, tipo, '') : null));
+  const metasFechadas = valorFechado('total');
   /* Meta da empresa e dos vendedores de uma vez, na grade (nada grava): mês pelo peso dos dois anos anteriores, vendedor
      pela proporção das bases. Vendedor que ficou de fora volta a zero nos meses abertos. */
-  const preencher = (total, bases) => {
+  const preencher = (total, bases, totalDesafio) => {
     const { pesos } = P.pesosMes(vendas, ano);
     const meses = P.distribuirAno(total, pesos, metasFechadas);
     if (!meses) { window.toast?.('Os meses já fechados somam mais que essa meta anual, ou não há mês aberto.', 'error'); return; }
-    const partes = P.dividirMeta(meses, bases);
     const novo = { ...dig };
     const txt = (v) => v.toFixed(2).replace('.', ',');
-    meses.forEach((v, i) => {
-      if (v == null) return;
-      novo[mpChave(ano, i + 1, 'total', '')] = txt(v);
-      ativos.concat(outros).forEach((x) => {
-        const cod = String(x.codigo), k = mpChave(ano, i + 1, 'vendedor', cod);
-        if (partes.has(cod)) novo[k] = txt(partes.get(cod)[i]);
-        else if (novo[k] || atuais[k]) novo[k] = '';
+    const lancar = (porMes, tipoEmpresa, tipoVendedor) => {
+      const partes = P.dividirMeta(porMes, bases);
+      porMes.forEach((v, i) => {
+        if (v == null) return;
+        novo[mpChave(ano, i + 1, tipoEmpresa, '')] = txt(v);
+        ativos.concat(outros).forEach((x) => {
+          const cod = String(x.codigo), k = mpChave(ano, i + 1, tipoVendedor, cod);
+          if (partes.has(cod)) novo[k] = txt(partes.get(cod)[i]);
+          else if (novo[k] || atuais[k]) novo[k] = '';
+        });
       });
-    });
+    };
+    lancar(meses, 'total', 'vendedor');
+    /* Desafio em branco: as linhas dele ficam como estão. */
+    const mesesDesafio = totalDesafio > 0 ? P.distribuirAno(totalDesafio, pesos, valorFechado('desafio')) : null;
+    if (mesesDesafio) lancar(mesesDesafio, 'desafio', 'desafio');
     setAnual(txt(total));
     setDig(novo);
     window.toast?.('Meta dividida na grade abaixo. Confira e clique em Gravar.', 'info');
@@ -662,7 +674,7 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
 
   return (
     <React.Fragment>
-      <MPDividir ano={ano} hoje={hoje} vendas={vendas} nomeVend={nomeVend} onPreencher={preencher}/>
+      <MPDividir ano={ano} hoje={hoje} vendas={vendas} metas={metas} nomeVend={nomeVend} onPreencher={preencher}/>
       <Card title={'Metas de ' + ano + ' por mês'} sub="digite os valores em reais; nada grava sem clicar em Gravar e informar o motivo" style={{ marginBottom: 16 }}>
         <div className="mp-barra-topo">
           <label style={{ fontSize: 13 }}>Meta anual da empresa <input inputMode="decimal" value={anual} onChange={(e) => setAnual(e.target.value)} placeholder="R$" style={{ width: 150, textAlign: 'right' }}/></label>
@@ -675,14 +687,14 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
         <div className="table-wrap"><table className="mp-tabela" data-testid="mp-cadastro">
           <thead><tr><th>Meta</th>{MP_MESES.map((n, i) => <th key={n} className="num">{n}{fechado(i + 1) ? ' · fechado' : ''}</th>)}<th className="num">Ano</th></tr></thead>
           <tbody>
-            {linhasGrade.map((l, idx) => (
+            {linhasGrade.map((l) => (
               <React.Fragment key={l.tipo + l.chave}>
-                {idx === 1 || idx === 1 + C.GRUPOS.length ? <tr><td colSpan={14} style={{ fontSize: 11, color: 'var(--fg2)', textTransform: 'uppercase', letterSpacing: '.06em', paddingTop: 12 }}>{idx === 1 ? 'Famílias' : 'Vendedores'}</td></tr> : null}
+                {l.secao ? <tr><td colSpan={14} style={{ fontSize: 11, color: 'var(--fg2)', textTransform: 'uppercase', letterSpacing: '.06em', paddingTop: 12 }}>{l.secao}</td></tr> : null}
                 <tr>
                   <td style={{ fontWeight: l.forte ? 700 : 400, whiteSpace: 'nowrap' }}>{l.nome}</td>
                   {MP_MESES.map((n, i) => {
                     const k = mpChave(ano, i + 1, l.tipo, l.chave);
-                    return <td key={n} className="num"><input inputMode="decimal" aria-label={l.nome + ' ' + n} value={dig[k] || ''} disabled={fechado(i + 1)}
+                    return <td key={n} className="num"><input inputMode="decimal" aria-label={(l.rotulo || l.nome) + ' ' + n} value={dig[k] || ''} disabled={fechado(i + 1)}
                       title={fechado(i + 1) ? 'Mês fechado' : ''} onChange={(e) => setDig({ ...dig, [k]: e.target.value })}/></td>;
                   })}
                   <td className="num">{fmtBRL(MP_MESES.reduce((s, _, i) => s + valor(i + 1, l.tipo, l.chave), 0))}</td>
@@ -690,12 +702,13 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
               </React.Fragment>
             ))}
             <tr><td colSpan={14} style={{ paddingTop: 12, fontSize: 11, color: 'var(--fg2)', textTransform: 'uppercase', letterSpacing: '.06em' }}>Soma das partes contra a meta da empresa (sugestão: de 5% a 10% acima; é só aviso)</td></tr>
-            {[['familia', 'Soma das famílias', C.GRUPOS], ['vendedor', 'Soma dos vendedores', ativos.concat(outros).map((v) => String(v.codigo))]].map(([tipo, rot, chaves]) => (
+            {[['familia', 'Soma das famílias', C.GRUPOS, 'total'], ['vendedor', 'Soma dos vendedores', ativos.concat(outros).map((v) => String(v.codigo)), 'total'],
+              ['desafio', 'Desafio: soma dos vendedores', ativos.concat(outros).map((v) => String(v.codigo)), 'desafio']].map(([tipo, rot, chaves, contra]) => (
               <tr key={tipo}>
                 <td>{rot}</td>
                 {MP_MESES.map((n, i) => {
                   const soma = chaves.reduce((s, c) => s + valor(i + 1, tipo, c), 0);
-                  const a = P.avisoSoma(valor(i + 1, 'total', ''), soma);
+                  const a = P.avisoSoma(valor(i + 1, contra, ''), soma);
                   const cls = a.k === 'r' ? 'crit' : a.k === 'a' ? 'aten' : a.k === 'v' ? 'ating' : 'n';
                   return <td key={n} className="num" title={a.nome}>{a.dif == null ? '—' : <span className={'mp-selo mp-f-' + cls}>{a.nome === 'Fecha com a meta' ? '100%' : (a.dif >= 0 ? '+' : '') + mpPct(a.dif, 0)}</span>}</td>;
                 })}
@@ -739,7 +752,7 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
               {revisoes.slice(0, 100).map((r) => (
                 <tr key={r.id}>
                   <td>{new Date(r.em).toLocaleString('pt-BR')}</td><td>{r.por}</td><td>{MP_MESES[r.mes - 1]}</td>
-                  <td>{r.tipo === 'total' ? 'Empresa' : r.tipo === 'familia' ? r.chave : r.tipo === 'vendedor' ? nomeVend(r.chave) : (MP_IND.find((i) => r.chave.startsWith(i.k)) || {}).nome || r.chave}</td>
+                  <td>{r.tipo !== 'indicador' ? nomeMeta(r.tipo, r.chave) : (MP_IND.find((i) => r.chave.startsWith(i.k)) || {}).nome || r.chave}</td>
                   <td className="num">{r.antes == null ? '—' : fmtBRL(Number(r.antes))}</td><td className="num">{r.depois == null ? '—' : fmtBRL(Number(r.depois))}</td>
                   <td>{r.motivo || 'sem motivo (gravado fora da tela)'}</td>
                 </tr>
@@ -755,7 +768,7 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
           resumo={<div style={{ fontSize: 13 }}>
             <p style={{ marginTop: 0 }}>{mud.length} valor(es) vão mudar:</p>
             <div style={{ maxHeight: 220, overflow: 'auto' }}><table className="mp-tabela"><tbody>
-              {mud.map((x) => <tr key={mpChave(x.ano, x.mes, x.tipo, x.chave)}><td>{MP_MESES[x.mes - 1]}</td><td>{x.tipo === 'total' ? 'Empresa' : x.tipo === 'familia' ? x.chave : nomeVend(x.chave)}</td>
+              {mud.map((x) => <tr key={mpChave(x.ano, x.mes, x.tipo, x.chave)}><td>{MP_MESES[x.mes - 1]}</td><td>{nomeMeta(x.tipo, x.chave)}</td>
                 <td className="num">{x.antes == null ? '—' : fmtBRL(x.antes)} → {fmtBRL(x.depois)}</td></tr>)}
             </tbody></table></div>
           </div>}/>
@@ -765,16 +778,22 @@ function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechad
 }
 
 /* Dividir a meta do ano entre os vendedores, na proporção de quem vende mais. A base de cada um é o que vendeu no ano
-   anterior (P.basesVendedores); a tela deixa trocar a base e quem entra. Só preenche a grade: quem grava é o botão Gravar. */
-function MPDividir({ ano, hoje, vendas, nomeVend, onPreencher }) {
+   anterior (P.basesVendedores); a tela deixa trocar a base e quem entra. Se o ano já tem meta por vendedor, o padrão é
+   manter a parte de cada um (P.basesCadastradas), e trocar de conta avisa quem muda. Só preenche a grade: quem grava é o
+   botão Gravar. */
+function MPDividir({ ano, hoje, vendas, metas, nomeVend, onPreencher }) {
   const P = window.CrmMetasPainelCalc;
   const [cresce, setCresce] = React.useState('10');
+  const [desafio, setDesafio] = React.useState('20');
+  const [modo, setModo] = React.useState('cadastro');
   const [troca, setTroca] = React.useState({});
-  React.useEffect(() => { setTroca({}); }, [ano]);
+  React.useEffect(() => { setTroca({}); setModo('cadastro'); }, [ano]);
   const anoBase = ano - 1;
   const bases = React.useMemo(() => P.basesVendedores(vendas, anoBase, hoje), [vendas, anoBase, hoje]);
   const vendido = P.porMes(vendas, anoBase).reduce((s, x) => s + x, 0);
-  const linhas = bases.map((b) => {
+  const cadastradas = React.useMemo(() => P.basesCadastradas(metas, ano, bases), [metas, ano, bases]);
+  const manter = !!cadastradas && modo === 'cadastro';
+  const linhas = (manter ? cadastradas : bases).map((b) => {
     const t = troca[b.cod] || {};
     const base = t.base != null ? P.lerValor(t.base) || 0 : b.base;
     return { ...b, base, entra: b.cod !== 'sem' && (t.entra != null ? t.entra : b.entra) };
@@ -783,21 +802,29 @@ function MPDividir({ ano, hoje, vendas, nomeVend, onPreencher }) {
   const soma = dentro.reduce((s, l) => s + l.base, 0);
   const pct = P.lerValor(cresce);
   const total = pct == null ? 0 : Math.round(vendido * (100 + pct)) / 100;
+  const pctDesafio = P.lerValor(desafio);
+  const totalDesafio = pctDesafio == null ? 0 : Math.round(vendido * (100 + pctDesafio)) / 100;
+  const mudam = cadastradas ? P.mudancasDeParte(cadastradas, linhas) : [];
   const fora = linhas.filter((l) => !l.entra).reduce((s, l) => s + l.vendido, 0);
   const muda = (cod, campo, v) => setTroca({ ...troca, [cod]: { ...(troca[cod] || {}), [campo]: v } });
   if (!bases.length) return null;
   return (
-    <Card title={'Dividir a meta de ' + ano + ' entre os vendedores'} sub="na proporção de quem vende mais, sem as empresas do grupo; só preenche a grade abaixo, nada grava sozinho" style={{ marginBottom: 16 }}>
+    <Card title={'Dividir a meta de ' + ano + ' entre os vendedores'} sub={(manter ? 'mantendo a parte de cada um já cadastrada' : 'na proporção de quem vende mais, sem as empresas do grupo') + '; só preenche a grade abaixo, nada grava sozinho'} style={{ marginBottom: 16 }}>
       <div data-testid="mp-dividir">
         <div className="mp-barra-topo" style={{ fontSize: 13 }}>
           <span>Vendido em {anoBase}{hoje < anoBase + '-12-31' ? ' até ' + mpData(hoje) : ''}: <b>{fmtBRL(vendido)}</b></span>
           <label>Crescer <input inputMode="decimal" value={cresce} onChange={(e) => setCresce(e.target.value)} aria-label="Crescimento em %" style={{ width: 60, textAlign: 'right' }}/> %</label>
           <span>Meta de {ano}: <b>{fmtBRL(total)}</b></span>
+          <label>Desafio <input inputMode="decimal" value={desafio} onChange={(e) => setDesafio(e.target.value)} aria-label="Desafio em %" style={{ width: 60, textAlign: 'right' }}/> %{totalDesafio > 0 ? <span>: <b>{fmtBRL(totalDesafio)}</b></span> : null}</label>
+          {cadastradas ? <label>Dividir <select value={modo} onChange={(e) => { setModo(e.target.value); setTroca({}); }} aria-label="Como dividir">
+            <option value="cadastro">mantendo a parte de cada um já cadastrada</option><option value="vendas">pelo que cada um vendeu em {anoBase}</option>
+          </select></label> : null}
           <span style={{ flex: 1 }}/>
-          <Button variant="primary" disabled={!(total > 0) || !dentro.length} onClick={() => onPreencher(total, dentro)}>Preencher a grade</Button>
+          <Button variant="primary" disabled={!(total > 0) || !dentro.length} onClick={() => onPreencher(total, dentro, totalDesafio)}>Preencher a grade</Button>
         </div>
+        {mudam.length ? <div className="mp-selo mp-f-aten" style={{ display: 'block', whiteSpace: 'normal', marginBottom: 10 }} data-testid="mp-dividir-aviso">Atenção: isto troca a divisão já cadastrada. {mudam.map((x) => nomeVend(x.cod) + ' de ' + mpPct(x.de) + ' para ' + mpPct(x.para)).join(' · ')}</div> : null}
         <div className="table-wrap"><table className="mp-tabela">
-          <thead><tr><th>Entra</th><th>Vendedor</th><th className="num">Vendido em {anoBase}</th><th className="num">Base da divisão</th><th className="num">Parte</th><th className="num">Meta de {ano}</th><th>Observação</th></tr></thead>
+          <thead><tr><th>Entra</th><th>Vendedor</th><th className="num">Vendido em {anoBase}</th><th className="num">{manter ? 'Meta cadastrada' : 'Base da divisão'}</th><th className="num">Parte</th><th className="num">Meta de {ano}</th><th>Observação</th></tr></thead>
           <tbody>
             {linhas.map((l) => (
               <tr key={l.cod}>
@@ -813,7 +840,7 @@ function MPDividir({ ano, hoje, vendas, nomeVend, onPreencher }) {
             ))}
           </tbody>
         </table></div>
-        <div style={{ fontSize: 12, color: 'var(--fg2)', marginTop: 8 }}>{fora > 0 ? fmtBRL(fora) + ' de quem não entra (e das vendas sem vendedor) continuam na meta da empresa e se repartem entre os demais, na mesma proporção. ' : ''}O mês segue o peso de cada mês em {ano - 2} e {anoBase}.</div>
+        <div style={{ fontSize: 12, color: 'var(--fg2)', marginTop: 8 }}>{fora > 0 && !manter ? fmtBRL(fora) + ' de quem não entra (e das vendas sem vendedor) continuam na meta da empresa e se repartem entre os demais, na mesma proporção. ' : ''}O mês segue o peso de cada mês em {ano - 2} e {anoBase}.</div>
       </div>
     </Card>
   );
