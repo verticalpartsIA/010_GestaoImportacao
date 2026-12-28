@@ -308,7 +308,10 @@ test.describe('CRM', () => {
     await page.locator('.seg button:has-text("Cadastro")').click();
     await expect(page.locator('[data-testid="mp-cadastro"]')).toBeVisible();
     await expect(page.locator('button:has-text("Gravar")').first()).toBeDisabled();
-    await expect(page.locator('[data-testid="mp-dividir"]')).toContainText('Preencher a grade');
+    /* A divisão da meta usa o vendido no ano anterior: aparece ao abrir o ano seguinte. */
+    await page.goto('/crm/crm-automacao/cadastro?ano=' + (ano + 1));
+    await expect(page.locator('[data-testid="mp-dividir"]')).toContainText('Preencher a grade', { timeout: 60_000 });
+    await expect(page.locator('[data-testid="mp-dividir"]')).toContainText('Vendedor Teste');
     await page.goto('/crm/crm-metas');
     await page.waitForSelector('[data-testid="cm-forecast"]', { timeout: 60_000 });
     await expect(page.locator('[data-testid="cm-forecast"]')).toContainText('Vendedor Teste');

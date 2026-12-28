@@ -480,3 +480,9 @@ test('resumoConversao: valorConvertidoLiquido abate o devolvido do bruto', () =>
   assert.strictEqual(r.valorConvertidoDevolvido, 300);
   assert.strictEqual(r.valorConvertidoLiquido, 1000);
 });
+
+test('statusFunilOmie é pública: a proposta marcada como perdida sai das propostas abertas de Vendas e Metas', () => {
+  const o = { codigo_pedido: 1, numero_pedido: '100', cancelado: false, convertida: false };
+  assert.strictEqual(C.statusFunilOmie(o), 'aberta');
+  assert.strictEqual(C.statusFunilOmie(o, { status_tratativa: 'perdida' }), 'perdida');
+});

@@ -392,7 +392,7 @@
 
   const api = {
     diasUteisEntre, STATUS_TRATATIVA, MOTIVOS_PERDA,
-    agruparPropostasOmie, normalizarPropostas, resumoConversao, filaTratamento, filtrarPropostas, fotoDoVendedor,
+    agruparPropostasOmie, statusFunilOmie, normalizarPropostas, resumoConversao, filaTratamento, filtrarPropostas, fotoDoVendedor,
     clienteNomeHub, pareceTeste, valorVendidoPorNumero, valorRealConvertido,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
