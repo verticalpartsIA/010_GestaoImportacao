@@ -198,9 +198,10 @@ Nenhuma decisão do Gelson registrada ainda para esta tela. Achados da 2.1.8 agu
 **Achados que sustentam a proposta (Conferido, banco, 28/12/2026):** dos 13 leads reais, há lead com contrato assinado ainda "Em qualificação"; há propostas em rascunho, sem registro de envio; há vínculo lead e cotação que só existe pelo cliente (sem `formularios_elevador.lead_id`).
 **Clarify (respondido pelo Gelson em 28/12/2026):** (1) proposta enviada por fora do sistema ganha o botão "Registrar envio": **sim**; (2) lead e cotação podem ser ligados pelo cliente quando não há vínculo direto: **sim**; (3) o vendedor vê **apenas os valores dos leads dele**; (4) lead parado há mais de 60 dias avisa **o vendedor dono e a Jéssica**.
 - **FR08** "Registrar envio" grava o envio feito por fora (canal e data). **FR09** Ligação pelo cliente é mostrada como tal; com mais de um lead no mesmo cliente, não escolhe sozinho. **FR10** Vendedor vê valor só dos próprios leads (enquanto a #571 não fechar, é trava de tela, não segurança). **FR11** Aviso de lead parado há mais de 60 dias ao dono e à Jéssica.
-- **A confirmar:** quem, além do dono, vê todos os valores (gestão, Jéssica)? Lead sem responsável avisa só a Jéssica?
+- **Valores (respondido em 28/12/2026):** além do dono do lead, a gestão e a Jéssica veem todos os valores.
+- **A confirmar:** lead sem responsável, parado há mais de 60 dias, avisa só a Jéssica?
 - O protótipo tem versão de celular (390 px), conferida em 28/12/2026 no desenho, não no sistema.
-**Plan (rascunho).** Cálculo puro em arquivo novo (`src/crm-leads-trilha-calc.js`, com teste), leitura no padrão do `crm-propostas-store.js`, tela em `comercial.jsx`. Sem migration na primeira entrega. **Tasks e Analyze:** depois das duas confirmações; o aviso (FR11) exige cron, que só se cria com "Confirmo".
+**Plan (rascunho).** Cálculo puro em arquivo novo (`src/crm-leads-trilha-calc.js`, com teste), leitura no padrão do `crm-propostas-store.js`, tela em `comercial.jsx`. Sem migration na primeira entrega. **Tasks e Analyze:** depois da confirmação que falta; o aviso (FR11) exige cron, que só se cria com "Confirmo".
 
 ### 2.1.11 Histórico (só o que ainda ensina)
 - **15/08/2026:** o lead deixou de coletar equipamento; só o Formulário aloca equipamento.
