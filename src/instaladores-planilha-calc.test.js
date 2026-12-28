@@ -80,3 +80,9 @@ test('responsável legal segue a Função: dono novo entra e quem virou montador
   ]);
   assert.strictEqual(r.nome_completo, 'Bruno');
 });
+
+test('CSV de quem não vê valores não leva o número', () => {
+  const txt = C.csv([{ id: '1', obras: [], valor: 1234.5 }], { semValores: true });
+  assert.ok(txt.includes('"restrito"'));
+  assert.ok(!txt.includes('1234'));
+});

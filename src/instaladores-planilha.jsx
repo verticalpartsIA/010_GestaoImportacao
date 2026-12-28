@@ -21,22 +21,23 @@ function InstaladoresPlanilha({ recarregar, onEditarPessoa, onAbrirEmpresa }) {
   if (erro) return <div className="ip-aviso ip-aviso--erro">Não foi possível carregar a planilha: {erro}</div>;
   if (!dados) return <div className="ip-vazio">Carregando planilha…</div>;
 
+  const verValor = window.VpValores.eu();
   const { linhas, semDestino } = C.montarLinhas(dados);
   const temContato = dados.temContato;
   const filtradas = ord.aplicar(C.filtrar(linhas, f, temContato), {
     id: (l) => l.id, nome: (l) => l.nome, empresa: (l) => l.empresaNome,
-    obras: (l) => l.obras.length, valor: (l) => (l.valor == null ? '' : l.valor),
+    obras: (l) => l.obras.length, ...(verValor ? { valor: (l) => (l.valor == null ? '' : l.valor) } : {}),
   });
   const t = C.totais(filtradas, temContato);
   const paginas = Math.max(1, Math.ceil(filtradas.length / porPagina));
   const atual = Math.min(pagina, paginas - 1);
   const daPagina = filtradas.slice(atual * porPagina, (atual + 1) * porPagina);
   const empresas = [...dados.empresas].sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
-  const fmt = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const fmt = (v) => (verValor ? Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : window.VpValores.PLACEHOLDER_TXT);
 
   const exportar = () => {
     if (!filtradas.length) return window.toast('Nenhum dado para exportar.', 'warning');
-    const url = URL.createObjectURL(new Blob(['\ufeff' + C.csv(filtradas)], { type: 'text/csv;charset=utf-8;' }));
+    const url = URL.createObjectURL(new Blob(['\ufeff' + C.csv(filtradas, { semValores: !verValor })], { type: 'text/csv;charset=utf-8;' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: 'montadores.csv' });
     document.body.appendChild(a); a.click();
     setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
@@ -95,7 +96,7 @@ function InstaladoresPlanilha({ recarregar, onEditarPessoa, onAbrirEmpresa }) {
               {ord.th('empresa', 'Nome da empresa', { rowSpan: 2 })}
               <th className="ip-grupo" colSpan={3}>Função</th>
               {ord.th('obras', 'Obras', { rowSpan: 2, className: 'ip-c' })}
-              {ord.th('valor', 'Total recebido', { rowSpan: 2, className: 'ip-r ip-valor' })}
+              {verValor ? ord.th('valor', 'Total recebido', { rowSpan: 2, className: 'ip-r ip-valor' }) : <th rowSpan={2} className="ip-r ip-valor">Total recebido</th>}
             </tr>
             <tr>{C.FUNCOES.map((x) => <th key={x} className="ip-c ip-sub">{x}</th>)}</tr>
           </thead>

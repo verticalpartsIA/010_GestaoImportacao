@@ -6,6 +6,11 @@
    isso é RH Operacional → Homologação de Instaladores.
    ============================================================ */
 
+/* Valor em R$ só para quem está em VpValores.PODEM (mesma regra de Clientes, Leads, Vendas e Metas). Trava de tela. */
+function CIValor(v) {
+  return window.VpValores.eu() ? window.OmiePagamentosStore.fmtMoeda(v) : window.VpValores.PLACEHOLDER_TXT;
+}
+
 /* status_master de dossier_obra (STATUS_FLOW em dossier-store.js) — usado
    só pra classificar cada obra vinculada nos 3 baldes da aba Obras. */
 const CI_OBRA_CONCLUIDA = new Set(['Entregue', 'Manutenção preventiva']);
@@ -51,32 +56,46 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
     setSincronizando(true);
     try {
       const r = await window.OmiePagamentosStore.sincronizar();
-      window.toast?.(`Pagamentos atualizados — ${r.titulos_gravados} título(s) do Omie.`, 'success');
-      reloadPagamentos();
+      const falhas = (r.falhas || []).length;
+      window.toast?.(`Pagamentos atualizados — ${r.titulos_gravados} título(s) do Omie.`
+        + (falhas ? ` O Omie não respondeu para ${falhas} empresa(s) ou pessoa(s).` : ''), falhas ? 'warning' : 'success');
     } catch (e) {
       window.toast?.('Erro ao sincronizar com o Omie: ' + e.message, 'error');
     } finally {
       setSincronizando(false);
-      setVersao((v) => v + 1); // a planilha relê mesmo quando o Omie falha só para alguns
+      reloadPagamentos(); // o que foi gravado aparece mesmo quando o Omie falha
+      if (selected && obras) reloadPagamentosDaEmpresa(selected.id, obras);
+      setVersao((v) => v + 1); // idem na planilha
     }
   };
 
+  /* Empresa aberta agora: resposta que chegar de outra (clique rápido, rede lenta) é descartada. */
+  const empresaAtual = React.useRef(null);
+
   const reloadColaboradores = React.useCallback(async (empresaId) => {
     const list = await window.RHHomologacao.listarColaboradoresPorEmpresa(empresaId);
-    setColaboradores(list);
+    if (empresaAtual.current === empresaId) setColaboradores(list);
   }, []);
 
   const reloadObras = React.useCallback(async (empresaId) => {
     setObras(null);
     setNaoVinculados(null);
     const list = await window.RHHomologacao.listarHierarquiaClientesDoInstalador(empresaId);
+    if (empresaAtual.current !== empresaId) return;
     setObras(list);
-    const dossierIds = list.flatMap(({ obras: os }) => os.map((o) => o.id));
-    window.OmiePagamentosStore?.resumoPorDossier(dossierIds).then(setPagamentosPorObra).catch(() => setPagamentosPorObra({}));
-    window.OmiePagamentosStore?.naoVinculadosPorEmpresa(empresaId).then(setNaoVinculados).catch(() => setNaoVinculados(null));
+    reloadPagamentosDaEmpresa(empresaId, list);
   }, []);
 
+  const reloadPagamentosDaEmpresa = (empresaId, list) => {
+    const vale = (set) => (v) => { if (empresaAtual.current === empresaId) set(v); };
+    const dossierIds = list.flatMap(({ obras: os }) => os.map((o) => o.id));
+    window.OmiePagamentosStore?.resumoPorDossier(dossierIds).then(vale(setPagamentosPorObra)).catch(() => vale(setPagamentosPorObra)({}));
+    window.OmiePagamentosStore?.naoVinculadosPorEmpresa(empresaId).then(vale(setNaoVinculados)).catch(() => vale(setNaoVinculados)(null));
+  };
+
   const selectEmpresa = async (emp) => {
+    empresaAtual.current = emp.id;
+    setColaboradores([]); // nunca deixa a equipe da empresa anterior sob o título da nova
     setSelected(emp);
     if (window.VpRouter) window.VpRouter.navigate('cadastro-instaladores', emp.id);
     await Promise.all([reloadColaboradores(emp.id), reloadObras(emp.id)]);
@@ -225,7 +244,7 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
                   )}
                   <span>
                     💰 Pagamentos: {pagamentosPorEmpresa[e.id] ? (
-                      <b>{window.OmiePagamentosStore.fmtMoeda(pagamentosPorEmpresa[e.id].valorPago)} pago · {window.OmiePagamentosStore.fmtMoeda(pagamentosPorEmpresa[e.id].valorTotal)} previsto</b>
+                      <b>{CIValor(pagamentosPorEmpresa[e.id].valorPago)} pago · {CIValor(pagamentosPorEmpresa[e.id].valorTotal)} previsto</b>
                     ) : <b>—</b>}
                   </span>
                 </div>
@@ -269,14 +288,14 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
             {naoVinculados && naoVinculados.itens.length > 0 && (
               <div style={{ marginTop: 16, padding: 10, background: '#fff8e6', border: '1px solid #f0d787', borderRadius: 4, fontSize: 12 }}>
                 <div style={{ fontWeight: 700, marginBottom: 4 }}>
-                  ⚠️ {window.OmiePagamentosStore.fmtMoeda(naoVinculados.valorTotal)} no Omie pra este fornecedor sem obra vinculada aqui no sistema
+                  ⚠️ {CIValor(naoVinculados.valorTotal)} no Omie pra este fornecedor sem obra vinculada aqui no sistema
                   {' '}(por isso a soma acima do card não bate com a soma das obras abaixo):
                 </div>
                 <div className="stack" style={{ gap: 2 }}>
                   {naoVinculados.itens.map((it) => (
                     <div key={it.texto} className="row sb" style={{ color: 'var(--fg3)' }}>
                       <span>{it.texto}</span>
-                      <span>{window.OmiePagamentosStore.fmtMoeda(it.valorPago)} pago · {window.OmiePagamentosStore.fmtMoeda(it.valorTotal)} previsto</span>
+                      <span>{CIValor(it.valorPago)} pago · {CIValor(it.valorTotal)} previsto</span>
                     </div>
                   ))}
                 </div>
@@ -498,7 +517,7 @@ const CI_PARCELA_LABELS = ['Entrada (sinal)', '2ª parcela', '3ª parcela', '4ª
    marco que o pagamento ainda não alcançou (sugestão — nunca some
    automaticamente: precisa do aval do supervisor). */
 function CITabelaPagamentos({ pagamento, checklist }) {
-  const fmt = window.OmiePagamentosStore?.fmtMoeda || ((v) => v);
+  const fmt = CIValor;
   if (!pagamento) {
     return <div className="small muted" style={{ marginTop: 4 }}>Valor da instalação: — · Pago: —%</div>;
   }
