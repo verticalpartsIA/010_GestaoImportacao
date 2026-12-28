@@ -51,6 +51,8 @@ O **cadastro** das empresas montadoras e de seus colaboradores, com um olhar de 
 ### 11.1.2 Rota e arquivos
 Rota `cadastro-instaladores`; URL `/cadastros/cadastro-instaladores[/<id da empresa>]` — a empresa aberta vive na URL (`useRotaId`), então F5 e link direto reabrem a certa; também é por esse link que a Central de Decisões abre "Ver documento" de uma decisão de montador. Arquivos: `cadastro-instaladores.jsx` (`window.CadastroInstaladoresPage`) e, para o formulário de empresa, `ModalNovoMontador` em `rh-homologacao.jsx`. Dados por `window.RHHomologacao` e `window.OmiePagamentosStore`. **Conferido.**
 
+**Visão Planilha (28/12/2026, Conferido por teste de unidade e de navegador com banco simulado; aguarda publicação):** botões **Cartões | Planilha** no topo; a planilha é `/cadastros/cadastro-instaladores/planilha` (`planilha` é valor reservado do 2º segmento). Arquivos: `instaladores-planilha.jsx` (tela), `instaladores-planilha-calc.js` (regras), `instaladores-planilha-store.js` (leitura paginada) e `styles/instaladores-planilha.css`.
+
 ### 11.1.3 Perfil e acesso
 O módulo de alçada `cadastro-instaladores` existe (ver 12, criar 3, editar 3, excluir 2 pessoas, 01/11/2026), mas **a tela não lê nenhuma alçada**: quem abre vê e usa todos os botões, inclusive **Excluir**. O item de menu não tem `restrict`. **Conferido** (arquivo lido por inteiro). **Achado, sem correção.**
 
@@ -59,6 +61,13 @@ O módulo de alçada `cadastro-instaladores` existe (ver 12, criar 3, editar 3, 
 - **Empresas:** um cartão por empresa (nome, id, CNPJ, e-mail ou telefone), com **👥 Funcionários**, **🛗 Elevadores** (conta Dossiês distintos, unindo os três vínculos possíveis), **⚠ N doc(s) vencido(s)** (link para a Homologação) e **💰 Pagamentos** (pago e previsto, só de títulos do Omie já ligados a uma obra).
 - **Colaboradores** da empresa escolhida (CPF ou CNH, status quando não é "Ativo").
 - **Clientes atendidos:** árvore Cliente → obra/equipamento, cada obra com marcos técnicos do Diário, a "planilhinha" de parcelas do Omie (sempre **4 linhas**: Entrada, 2ª, 3ª, 4ª), a barra **💰 pago × 🏗️ obra**, um aviso de dinheiro à frente ou atrás da obra e o selo de situação ("Obra Concluída" só com Diário 100% **e** parcelas do contrato todas pagas). Abaixo, um aviso amarelo com o valor do Omie **sem obra vinculada**.
+
+**Planilha (28/12/2026, layout aprovado pelo Gelson):** uma linha por pessoa, agrupada por empresa, proprietário primeiro. Colunas: ID, Nome, CPF/CNPJ, E-mail, WhatsApp, Endereço, Nome da empresa, Proprietário, Montador, Ajudante, Obras, Total recebido. Regras (decisões do Gelson):
+- **Valor:** o que o Omie pagou (`valor_pago`, com ou sem obra vinculada) fica no 1º proprietário da empresa; os outros sócios mostram "somado em …". Pago direto no CPF de quem não é dono fica na linha da própria pessoa. Cada título entra uma vez.
+- **Empresa sem proprietário nem sócio** ganha linha própria ("sem proprietário cadastrado", com CNPJ).
+- **Obras:** proprietário leva todas as da empresa; montador e ajudante, só as que têm a pessoa como montador responsável do equipamento.
+- **Função:** coluna `funcao`; enquanto vazia, "Proprietário" ou "Sócio" em `tipo_vinculo` valem como proprietário.
+- "Exportar Excel" gera CSV com `;`. Filtros: empresa, função, situação (padrão "Ativos e a confirmar"), incompletos e busca.
 
 ### 11.1.5 Botões e controles
 **Nova empresa**; ✎ e 🗑 por empresa; **Novo colaborador**, ✎ e 🗑 por colaborador; 🗑 por obra ("Desvincular"); **Atualizar pagamentos (Omie)** (com "Última sinc."); busca; clique na obra abre o Dossiê (`setSubsel` + `setRoute`). **Conferido.**
@@ -72,6 +81,8 @@ O módulo de alçada `cadastro-instaladores` existe (ver 12, criar 3, editar 3, 
 ### 11.1.7 Dados
 **Lê/grava:** `parceiros_instaladores` (31), `parceiros_colaboradores` (63), `dossier_obra.parceiro_instalador_id` (25 Dossiês), `dossier_obra_instaladores` (2), `equipamentos_obra.parceiro_instalador_id`. **Lê:** `omie_pagamentos_cache` (740), `omie_pagamentos_sync_log` (189), documentos de colaborador (resumo), Diário (progresso). Das 31 empresas, **3** têm banco ou PIX preenchido e **5** não têm CNPJ; dos 63 colaboradores, **24** não têm CPF; **nenhum** CNPJ nem nome de empresa está repetido. **Conferido** por `count(*)`, 01/11/2026.
 
+**Pendente de "Confirmo":** a migration `20261228200000_colaboradores_contato_funcao.sql` (colunas `email`, `whatsapp`, `funcao` em `parceiros_colaboradores`) **não foi aplicada**. Sem ela a planilha mostra "—" nesses campos e o formulário segue com "Tipo de vínculo". A tabela está aberta à chave pública (PC-6): os contatos novos ficam tão expostos quanto o CPF.
+
 ### 11.1.8 Regras e armadilhas
 - **Dado pessoal e bancário aberto à chave pública (achado, sem correção):** `parceiros_instaladores` (CNPJ, contato, **banco, agência, conta, PIX**) tem leitura, inclusão, alteração e **exclusão** liberadas ao papel `public`; `parceiros_colaboradores` (**CPF, RG, CNH**, endereço) tem `ALL` para `anon`. Quem tem a chave pública do app lê e altera. Ver PC-6. **Conferido** (`pg_policies`).
 - **Exclusão física de cadastro com histórico (achado, sem correção):** o Art. 16 cobre só cliente e fornecedor; empresa instaladora e colaborador **não** têm trava de "tem transação". O que protege hoje são as chaves estrangeiras, que não alcançam Contrato, acordo e recibo (11.1.6). **Conferido.**
@@ -83,6 +94,10 @@ O módulo de alçada `cadastro-instaladores` existe (ver 12, criar 3, editar 3, 
 
 ### 11.1.9 Testes
 Nenhum teste de unidade dedicado; a rota entra no **teste de fumaça** (`KNOWN_ROUTES`) — **não rodei** o e2e. **Cenários (sem teste):** *Dado* uma empresa com colaboradores e uma obra vinculada, *quando* abro a empresa pelo link, *então* aparecem colaboradores e a árvore de clientes. *Dado* uma empresa sem vínculo, *quando* excluo, *então* ela some e a lista recarrega.
+
+**Planilha (28/12/2026):** `src/instaladores-planilha-calc.test.js` (7) e `e2e/instaladores-planilha.spec.js` (2: abrir, F5, salvar na própria empresa; gravar Função e contato). **Não testado** com dados reais nem com as colunas novas no banco.
+
+**Achados de 28/12/2026, sem correção:** (a) nos Cartões, a resposta atrasada de uma empresa pode aparecer sob outra, e salvar a pessoa nesse estado muda o vínculo dela (reproduzido com banco simulado); (b) "Atualizar pagamentos" trata falha parcial como erro e não recarrega os valores (a rotina diária de 23 a 28/12 falhou para 15 pessoas).
 
 ### 11.1.10 Pendências e decisões
 **Decisão do Gelson:** (a) a tela deve ler a alçada `cadastro-instaladores` (editar/excluir)? (b) trocar a exclusão física por "inativar" quando houver Contrato, acordo ou recibo (extensão do Art. 16)? (c) validar o CNPJ por dígito e impedir repetido? (d) fechar `parceiros_*` à chave pública é assunto da #571 (PC-6). Tratar o erro do "Desvincular" e das leituras.
