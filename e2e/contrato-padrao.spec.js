@@ -75,3 +75,34 @@ test('no Contrato de Venda o padrão renomeia cláusula e vale no contrato novo'
   await expect(doc.locator('.cv-doc-alterado')).toHaveCount(0);
   expect(erros).toEqual([]);
 });
+
+test('distrato e rescisão têm padrão próprio, publicado em separado', async ({ page }) => {
+  const erros = [];
+  page.on('pageerror', (e) => erros.push(e.message));
+  const versoes = await simularVersoes(page);
+  await page.goto('/juridico/contrato-instalador/padrao?dev=admin');
+  const tela = page.getByLabel('Contrato padrão');
+
+  await page.getByRole('tab', { name: 'Distrato' }).click({ timeout: 45_000 });
+  const foro = tela.locator('[data-ref="disposicoes_distrato:3"]');
+  await foro.getByRole('button', { name: 'Alterar' }).click();
+  await foro.getByLabel('Novo texto do item').fill('Foro combinado no distrato padrão.');
+  await foro.getByLabel(/Motivo/).fill('pedido do jurídico');
+  await foro.getByRole('button', { name: 'Aplicar a alteração' }).click();
+  await tela.getByRole('button', { name: 'Publicar contrato padrão' }).click();
+  await expect(tela.getByText('Publicações anteriores (1)')).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Notificação de rescisão' }).click();
+  await expect(tela.getByText('com eficácia a partir de {data}')).toBeVisible();
+  const prov = tela.locator('[data-clausula="providencias"] [data-ref]').first();
+  await prov.getByRole('button', { name: 'Alterar' }).click();
+  await prov.getByLabel('Novo texto do item').fill('Providências do padrão novo.');
+  await prov.getByLabel(/Motivo/).fill('pedido do jurídico');
+  await prov.getByRole('button', { name: 'Aplicar a alteração' }).click();
+  await page.screenshot({ path: process.env.FOTO_RESCISAO || 'test-results/padrao-rescisao.png' });
+  await tela.getByRole('button', { name: 'Publicar contrato padrão' }).click();
+  await expect(tela.getByText('Publicações anteriores (1)')).toBeVisible();
+
+  expect(versoes.map((v) => v.documento)).toEqual(['rescisao', 'distrato']);
+  expect(erros).toEqual([]);
+});

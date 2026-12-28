@@ -99,7 +99,8 @@ function ContratoPadraoEditor({ documento }) {
   const acoesNovas = (c) => lista.filter((a) => a.clausula === c.id && a.tipo === 'clausula');
   return (
     <div className="ci-pd ci-cl-modal" aria-label="Contrato padrão">
-      <p>Vale para os contratos criados <b>depois de publicar</b>. Os que já existem não mudam. O texto aparece como o contrato o mostra em cada variação.</p>
+      <p>Vale para os documentos criados <b>depois de publicar</b>. Os que já existem não mudam. O texto aparece como o documento o mostra em cada variação.</p>
+      {documento === 'rescisao' && <p className="ci-cl-quem">Os trechos entre chaves, como {'{data}'}, recebem os dados de cada caso. O cabeçalho (partes e referência) e a assinatura são fixos.</p>}
       {erro && <div className="ci-cond-alert" role="alert">{erro}</div>}
       <div className="ci-pd-variacoes">
         {Calc.VARIACOES[documento].map((v) => (
@@ -209,6 +210,23 @@ function useContratoPadraoNovo(documento, estado, ativo, aplicar) {
   }, [ativo, estado.padrao]);
 }
 
+/* Instalador: três documentos, cada um com o seu padrão publicado. */
+const CP_DOCS_INSTALADOR = [['instalador', 'Contrato'], ['distrato', 'Distrato'], ['rescisao', 'Notificação de rescisão']];
+function ContratoPadraoInstalador() {
+  const [documento, setDocumento] = _cpUS('instalador');
+  return (
+    <React.Fragment>
+      <div className="ci-pd-docs" role="tablist">
+        {CP_DOCS_INSTALADOR.map(([id, rotulo]) => (
+          <button type="button" key={id} role="tab" aria-selected={documento === id} className={'ci-tab' + (documento === id ? ' on' : '')} onClick={() => setDocumento(id)}>{rotulo}</button>
+        ))}
+      </div>
+      <ContratoPadraoEditor key={documento} documento={documento} />
+    </React.Fragment>
+  );
+}
+
+window.ContratoPadraoInstalador = ContratoPadraoInstalador;
 window.ContratoPadraoEditor = ContratoPadraoEditor;
 window.useContratoPadraoAlcada = useContratoPadraoAlcada;
 window.useContratoPadraoNovo = useContratoPadraoNovo;

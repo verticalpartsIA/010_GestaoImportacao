@@ -69,8 +69,31 @@
   /* 'AAAA-MM-DD' sem passar por Date (senão cai um dia no fuso do Brasil). */
   const dataBR = (iso) => String(iso || '').slice(0, 10).split('-').reverse().join('/');
 
+  /* Modelo da notificação em cláusulas, para o Jurídico poder mudar o padrão (aba "Contrato padrão"). Os marcadores
+     entre chaves recebem os dados de cada caso DEPOIS de aplicado o padrão. */
+  const MARCADORES = ['motivo', 'descricao', 'fundamento', 'data', 'valores'];
+  function modelo() {
+    const c = (id, ord, titulo, textos) => ({ id, ord, num: ord, titulo, items: textos.map((text) => ({ text })) });
+    return { clauses: [
+      c('fatos', '1', 'DOS FATOS', ['Motivo: {motivo}.\n{descricao}']),
+      c('fundamento', '2', 'DO FUNDAMENTO CONTRATUAL', ['{fundamento}']),
+      c('rescisao', '3', 'DA RESCISÃO', ['Pelo presente instrumento, a NOTIFICANTE declara rescindido o contrato acima, por inadimplemento imputável à NOTIFICADA, com eficácia a partir de {data}. A NOTIFICANTE poderá contratar terceiros para a continuidade dos serviços.']),
+      c('valores', '4', 'DOS VALORES', ['{valores}']),
+      c('providencias', '5', 'DAS PROVIDÊNCIAS', ['A NOTIFICADA deverá, no prazo de 2 (dois) dias úteis do recebimento: entregar relatórios, registros e documentos técnicos da obra; devolver materiais, componentes, ferramentas e outros bens da NOTIFICANTE sob sua guarda; e preservar a segurança e a integridade dos equipamentos.']),
+    ] };
+  }
+
+  function comPadrao(padrao) {
+    const doc = modelo();
+    const lista = (padrao && padrao.alteracoes) || [];
+    if (!lista.length) return doc;
+    const calc = (typeof window !== 'undefined' && window.CIClausulasCalc) || (typeof require === 'function' ? require('./contrato-instalador-clausulas-calc.js') : null);
+    if (!calc) throw new Error('Contrato padrão não carregado — recarregue a página.');
+    return calc.aplicarPadraoInstalador(doc, lista);
+  }
+
   /* Minuta — sempre editável antes de emitir e a conferir pelo Jurídico. */
-  function minuta({ contrato, doc, motivoId, descricao, refs, opcoes, val, data }) {
+  function minuta({ contrato, doc, motivoId, descricao, refs, opcoes, val, data, padrao }) {
     const c = contrato || {};
     const ct = (doc || {}).contratante || {};
     const cd = (doc || {}).contratada || {};
@@ -83,23 +106,26 @@
     p.push('NOTIFICANTE: ' + (ct.razaoSocial || 'VERTICAL PARTS') + (ct.cnpj ? ', CNPJ ' + ct.cnpj : '') + (ct.endereco ? ', ' + ct.endereco : '') + '.');
     p.push('NOTIFICADA: ' + (cd.razao || c.contratada_nome || '') + (docCd ? ', ' + docCd : '') + (cd.endereco ? ', ' + cd.endereco : '') + '.');
     p.push('REFERÊNCIA: Contrato ' + (c.numero_documento || '') + (c.objeto_resumo ? ' — ' + c.objeto_resumo : '') + '.');
-    p.push('1. DOS FATOS\nMotivo: ' + motivo + '.\n' + String(descricao || '').trim());
-    p.push('2. DO FUNDAMENTO CONTRATUAL\n' + (escolhidas.length
-      ? escolhidas.map((o) => 'Item ' + o.ref + ': ' + o.texto).join('\n')
-      : '(nenhuma cláusula marcada)'));
-    p.push('3. DA RESCISÃO\nPelo presente instrumento, a NOTIFICANTE declara rescindido o contrato acima, por inadimplemento imputável à NOTIFICADA, com eficácia a partir de ' + dataBR(data) + '. A NOTIFICANTE poderá contratar terceiros para a continuidade dos serviços.');
     const v = val || {};
     const linhas = ['Valor global do contrato: ' + dinheiro(v.valorContrato) + '.', 'Parcelas pagas à NOTIFICADA: ' + dinheiro(v.totalPago) + '.'];
     if (v.recibosAssinados > 0) linhas.push('Outros valores com recibo assinado pela NOTIFICADA (adiantamentos): ' + dinheiro(v.recibosAssinados) + '.');
     if (v.totalPago > 0 || v.recibosAssinados > 0) linhas.push('A NOTIFICADA deverá restituir os valores recebidos que não correspondam a serviços efetivamente executados, conforme medição.');
     if (v.multa != null) linhas.push('Multa compensatória de ' + String(v.multaPct).replace('.', ',') + '% do valor do contrato: ' + dinheiro(v.multa) + ', sem prejuízo de perdas e danos comprovados.');
-    p.push('4. DOS VALORES\n' + linhas.join('\n'));
-    p.push('5. DAS PROVIDÊNCIAS\nA NOTIFICADA deverá, no prazo de 2 (dois) dias úteis do recebimento: entregar relatórios, registros e documentos técnicos da obra; devolver materiais, componentes, ferramentas e outros bens da NOTIFICANTE sob sua guarda; e preservar a segurança e a integridade dos equipamentos.');
+    const dados = {
+      motivo,
+      descricao: String(descricao || '').trim(),
+      fundamento: escolhidas.length ? escolhidas.map((o) => 'Item ' + o.ref + ': ' + o.texto).join('\n') : '(nenhuma cláusula marcada)',
+      data: dataBR(data),
+      valores: linhas.join('\n'),
+    };
+    /* uma passada só: texto digitado pela pessoa (fatos) não é reinterpretado */
+    const preencher = (t) => String(t).replace(new RegExp('\\{(' + MARCADORES.join('|') + ')\\}', 'g'), (_, k) => dados[k]);
+    comPadrao(padrao).clauses.forEach((cl) => p.push(cl.ord + '. ' + cl.titulo + '\n' + cl.items.map((it) => preencher(it.text)).join('\n')));
     p.push('Sem mais.\n\n\n______________________________\n' + (ct.razaoSocial || 'VERTICAL PARTS') + (ct.representante ? '\n' + ct.representante : ''));
     return p.join('\n\n');
   }
 
-  const api = { MOTIVOS, opcoesDeClausulas, clausulasSugeridas, valores, minuta, dinheiro, dataBR };
+  const api = { modelo, MOTIVOS, opcoesDeClausulas, clausulasSugeridas, valores, minuta, dinheiro, dataBR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CIRescisaoCalc = api;
 })();

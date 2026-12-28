@@ -33,6 +33,15 @@ function ModalRescisaoUnilateral({ rec, onClose, onFeito }) {
   const [ciente, setCiente] = React.useState(false);
   const [enviando, setEnviando] = React.useState(false);
   const [erro, setErro] = React.useState('');
+  const [padrao, setPadrao] = React.useState(null);
+
+  React.useEffect(() => {
+    let vivo = true;
+    window.ContratoPadraoStore.copiaParaContratoNovo('rescisao')
+      .then((p) => { if (vivo) setPadrao(p); })
+      .catch((e) => { if (vivo) setErro(e.message || String(e)); });
+    return () => { vivo = false; };
+  }, []);
 
   React.useEffect(() => {
     let vivo = true;
@@ -49,9 +58,9 @@ function ModalRescisaoUnilateral({ rec, onClose, onFeito }) {
 
   /* A minuta acompanha os campos até a pessoa mexer no texto. */
   React.useEffect(() => {
-    if (!dados || editado || !motivoId) return;
-    setTexto(Calc.minuta({ contrato: dados.contrato, doc: dados.contrato.doc, motivoId, descricao, refs, opcoes: dados.opcoes, val: dados.val, data: ciHojeISO() }));
-  }, [dados, motivoId, descricao, refs, editado]);
+    if (!dados || !padrao || editado || !motivoId) return;
+    setTexto(Calc.minuta({ contrato: dados.contrato, doc: dados.contrato.doc, motivoId, descricao, refs, opcoes: dados.opcoes, val: dados.val, data: ciHojeISO(), padrao }));
+  }, [dados, padrao, motivoId, descricao, refs, editado]);
 
   const escolherMotivo = (id) => { setMotivoId(id); setRefs(Calc.clausulasSugeridas(dados.opcoes, id)); };
   const marcar = (ref) => setRefs((l) => l.includes(ref) ? l.filter((x) => x !== ref) : l.concat(ref));

@@ -18,6 +18,8 @@
       { id: 'especial', label: 'Equipamento especial', opcoes: SIM_NAO },
       { id: 'logistica', label: 'Obra a 100 km ou mais', opcoes: SIM_NAO },
     ],
+    distrato: [{ id: 'transferencia', label: 'Transfere valor para outro contrato', opcoes: SIM_NAO }],
+    rescisao: [],
     venda: [
       { id: 'tipoPessoa', label: 'Comprador', opcoes: [['PJ', 'Pessoa jurídica'], ['PF', 'Pessoa física']] },
       { id: 'tipoEquip', label: 'Equipamento', opcoes: [['ELEVADOR', 'Elevador'], ['ESCADA', 'Escada rolante'], ['ESTEIRA', 'Esteira rolante']] },
@@ -62,10 +64,28 @@
     return [a.slice(0, i), a.slice(a.length - f)];
   }
 
+  function documentoDistrato(v, cheio) {
+    const CI = req('CI', './contrato-instalador-engine.js');
+    const ctx = { numeroContrato: cheio ? 'ZZ-9' : 'VPNI-0', objetoResumo: cheio ? 'ZZ objeto' : 'objeto', motivo: cheio ? 'ZZ motivo' : 'motivo',
+      valorTotal: cheio ? 987654.32 : 1,
+      transferencia: v.transferencia === 'sim' ? { valor: cheio ? 999 : 1, contrato_destino_numero: cheio ? 'ZZ-8' : 'VPNI-1' } : null };
+    return CI.buildDistratoContract(CI.defaultState(), ctx, 'VPNI________-DISTRATO');
+  }
+
+  /* A notificação de rescisão usa marcadores ({data}, {fundamento}...): o texto pode ser reescrito; só os parágrafos que são
+     apenas dados (fatos, cláusulas marcadas e valores) ficam como itens do contrato. */
+  function itensDaRescisao() {
+    const R = req('CIRescisaoCalc', './contrato-instalador-rescisao-calc.js');
+    const soDado = new Set(['fatos', 'fundamento', 'valores']);
+    return clausulas().itensEditaveis(R.modelo()).map((c) => ({ ...c, rotulo: c.ord + '. ' + c.titulo, titulo: c.titulo,
+      itens: c.itens.map((it) => (soDado.has(c.id) ? { ...it, dinamico: true, molde: [it.textoPadrao, ''] } : it)) }));
+  }
+
   /* Cláusulas da variação, a partir do texto do SISTEMA (sem padrão publicado). Item dinâmico ganha `molde`. */
   function itensDaVariacao(documento, variacao) {
+    if (documento === 'rescisao') return itensDaRescisao();
     const calc = documento === 'venda' ? clausulasVenda() : clausulas();
-    const montar = documento === 'venda' ? documentoVenda : documentoInstalador;
+    const montar = { venda: documentoVenda, instalador: documentoInstalador, distrato: documentoDistrato }[documento];
     const vazio = calc.itensEditaveis(montar(variacao, false));
     const cheio = {};
     calc.itensEditaveis(montar(variacao, true)).forEach((c) => c.itens.forEach((it) => { cheio[it.ref] = it.textoPadrao; }));
