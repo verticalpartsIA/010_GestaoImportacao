@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/15_administracao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `c0d5db5`)
-- **Palavras:** 4272 · **blocos:** 83 · **seções com selo próprio:** 31 de 36
-- **Origem do selo dos blocos:** próprio 48 · da seção 13 · da seção-pai 0 · do cabeçalho 3 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 19
-- **Selo efetivo dos blocos:** Conferido 40 · Herdado 16 · Não verificado 8
+- **Palavras:** 4308 · **blocos:** 84 · **seções com selo próprio:** 31 de 36
+- **Origem do selo dos blocos:** próprio 49 · da seção 13 · da seção-pai 0 · do cabeçalho 3 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 19
+- **Selo efetivo dos blocos:** Conferido 41 · Herdado 16 · Não verificado 8
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -36,7 +36,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 15.2.5 Botões e controles | `docs/modulos/15_administracao.md#1525-botões-e-controles` | 3 | Conferido (uniforme) | 1 | b1 |
 | 15.2.6 Comportamento | `docs/modulos/15_administracao.md#1526-comportamento` | 3 | Conferido (uniforme) | 1 | b1 |
 | 15.2.7 Dados | `docs/modulos/15_administracao.md#1527-dados` | 3 | Conferido (uniforme) | 1 | b1 |
-| 15.2.8 Regras e armadilhas | `docs/modulos/15_administracao.md#1528-regras-e-armadilhas` | 3 | Não verificado (misto (vale o mais fraco)) | 7 | b7 |
+| 15.2.8 Regras e armadilhas | `docs/modulos/15_administracao.md#1528-regras-e-armadilhas` | 3 | Não verificado (misto (vale o mais fraco)) | 8 | b8 |
 | 15.2.9 Testes | `docs/modulos/15_administracao.md#1529-testes` | 3 | Conferido (uniforme) | 1 | b1 |
 | 15.2.10 Pendências e decisões | `docs/modulos/15_administracao.md#15210-pendências-e-decisões` | 3 | Herdado (uniforme) | 6 | b2 s4 |
 | 15.2.11 Histórico | `docs/modulos/15_administracao.md#15211-histórico` | 3 | Herdado (uniforme) | 1 | b1 |

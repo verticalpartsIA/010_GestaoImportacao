@@ -549,3 +549,10 @@
 .ci-cl-form { background: #fafafa; border: 1px solid #ddd; padding: 10px; margin-top: 8px; display: grid; gap: 8px; }
 .ci-cl-aviso { display: block; margin-top: 4px; }
 .ci-cl-selo { color: #ff8a8a; border-color: #ff8a8a; }
+
+/* Aba "Contrato padrão" (Jurídico) */
+.ci-pd.ci-cl-modal { width: auto; max-width: 960px; max-height: none; background: #fff; border: 1px solid #ddd; padding: 16px 20px; font-size: 13px; }
+.ci-pd-variacoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 10px 0; }
+.ci-pd-variacoes label { display: grid; gap: 4px; font-size: 11px; font-weight: 600; }
+.ci-pd-bloco { margin: 8px 0; }
+.ci-pd-bloco summary { cursor: pointer; font-weight: 600; }

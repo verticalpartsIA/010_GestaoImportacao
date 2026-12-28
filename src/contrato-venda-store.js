@@ -340,6 +340,11 @@
       if (!gate.ok) throw new Error(gate.motivo);
     }
 
+    /* Contrato padrão: registro NOVO guarda a cópia vigente. Rascunho já salvo mantém o que tem. */
+    if (!opts.rascunhoId && formState.padrao === undefined && window.ContratoPadraoStore) {
+      formState = { ...formState, padrao: await window.ContratoPadraoStore.copiaParaContratoNovo('venda') };
+    }
+
     const { data: numRows, error: numErr } = await c.rpc('next_doc_number', { p_prefixo: 'VPVE' });
     if (numErr) throw numErr;
     const num = (Array.isArray(numRows) ? numRows[0] : numRows) || {};
@@ -471,6 +476,7 @@
       // 0 linhas: rascunho excluído/promovido por outra pessoa — recria abaixo.
     }
     const id = 'RASC-' + uuid().replace(/-/g, '').slice(0, 12).toUpperCase();
+    if (!opts.id && fs.padrao === undefined && window.ContratoPadraoStore) fs.padrao = await window.ContratoPadraoStore.copiaParaContratoNovo('venda');
     const rec = {
       id, ...campos,
       status: 'em_preenchimento',

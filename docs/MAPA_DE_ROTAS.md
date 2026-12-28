@@ -75,7 +75,7 @@
 
 | Item do menu | Rota | Endereço | Abas (padrão em **negrito**) | Detalhe por id |
 |---|---|---|---|---|
-| Contrato Venda de Equipamentos | `contrato-venda-equipamentos` | `/juridico/contrato-venda-equipamentos[/<aba>]` | **painel**, novo | — |
+| Contrato Venda de Equipamentos | `contrato-venda-equipamentos` | `/juridico/contrato-venda-equipamentos[/<aba>]` | **painel**, novo, padrao | — |
 | Aval Jurídico | `aval-juridico` | `/juridico/aval-juridico` | — | — |
 | Contratos & Minutas | `juridico` | `/juridico/juridico` | — | — |
 | Painel | `gi-painel` | `/gestao-importacao/gi-painel` | — | — |
@@ -128,7 +128,7 @@
 |---|---|---|---|---|
 | Empresas Instaladoras | `cadastro-instaladores` | `/cadastros/cadastro-instaladores` | — | — |
 | Homologação de Instaladores | `rh-homologacao` | `/rh/rh-homologacao` | — | — |
-| Contrato Instalador | `contrato-instalador` | `/juridico/contrato-instalador[/<aba>]` | **painel**, novo | — |
+| Contrato Instalador | `contrato-instalador` | `/juridico/contrato-instalador[/<aba>]` | **painel**, novo, padrao | — |
 | Pagamentos a Instaladores | `pagamentos-instalador` | `/adm-financeiro/pagamentos-instalador[/<aba>]` | **parcelas**, acordos, recibos | — |
 | Cronograma de Pagamento da Instalação | `cronograma` | `/engenharia/cronograma` | — | — |
 
@@ -217,7 +217,7 @@ Navegação por `setRoute("destino")` com destino fixo no código. (Destinos cal
 | (RPPainelProducao em painel-producao-pcp.jsx) | (acionado por um handler — ver o código) | `pcp` | `/logistica/pcp` | `painel-producao-pcp.jsx:100` |
 | (SolicitacoesCompraTab em solicitacoes-compra.jsx) | (acionado por um handler — ver o código) | `cotacoes-varejo` | `/logistica/cotacoes-varejo` | `solicitacoes-compra.jsx:185` |
 | (TabEquipamentos em dossier-obra.jsx) | (acionado por um handler — ver o código) | `dossier-obra` | `/engenharia/dossier-obra` | `dossier-obra.jsx:1182` |
-| cadastro-instaladores | (acionado por um handler — ver o código) | `dossier-obra` | `/engenharia/dossier-obra` | `cadastro-instaladores.jsx:111` |
+| cadastro-instaladores | (acionado por um handler — ver o código) | `dossier-obra` | `/engenharia/dossier-obra` | `cadastro-instaladores.jsx:112` |
 | compras | (acionado por um handler — ver o código) | `cotacoes-varejo` | `/logistica/cotacoes-varejo` | `importacao-varejo.jsx:790` |
 | compras | (acionado por um handler — ver o código) | `cotacoes-varejo` | `/logistica/cotacoes-varejo` | `importacao-varejo.jsx:1055` |
 | compras | (acionado por um handler — ver o código) | `pedidos-acompanhamento` | `/logistica/pedidos-acompanhamento` | `importacao-varejo.jsx:798` |
@@ -283,7 +283,7 @@ São abas de formulário/modal, filtros, modos de visualização e passos de ass
 | `boletos-avisos.jsx:151` | BoletosAvisosPage | `painel` | `{ casos: [], tratativas: [], e` | `boletos-avisos` |
 | `contrato-importado.jsx:35` | ContratoImportadoModal | `passo` | `0` | (modal/componente interno) |
 | `cotacoes-fornecedor.jsx:76` | CotacoesFornecedorPage | `tab` | `'todos'` | `cotacoes-fornecedor` |
-| `crm-metas-painel.jsx:788` | MPDividir | `modo` | `'cadastro'` | `crm-automacao` |
+| `crm-metas-painel.jsx:802` | MPDividir | `modo` | `'cadastro'` | `crm-automacao` |
 | `crm.jsx:197` | CRMConversaoPage | `modo` | `'carregando'` | `crm-conversao` |
 | `decisoes.jsx:308` | DecisoesPage | `modoAdmin` | `false` | `decisoes` |
 | `dossier-obra.jsx:955` | TermoEntregaPanel | `modo` | `'self_service'` | `dossier-obra`, `status-obras` |

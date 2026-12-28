@@ -689,15 +689,16 @@
         comprador: { razaoLabel: compRazao, nome: ehPF ? (c.razao || '') : (c.rep || ''), cpf: c.repCpf || '', pf: ehPF },
       },
     };
-    return aplicarAlteracoes(doc, f.clausulasAlteradas);
+    return aplicarAlteracoes(doc, f.clausulasAlteradas, f.padrao);
   }
 
   /* Alterações de cláusula do Jurídico neste contrato. Sem o arquivo de regras, falha alto. */
-  function aplicarAlteracoes(doc, alteracoes) {
-    if (!alteracoes || !alteracoes.length) return doc;
+  function aplicarAlteracoes(doc, alteracoes, padrao) {
+    const doPadrao = (padrao && padrao.alteracoes) || [];
+    if (!doPadrao.length && !(alteracoes && alteracoes.length)) return doc;
     const calc = window.CVClausulasCalc || (typeof require === 'function' ? require('./contrato-venda-clausulas-calc.js') : null);
     if (!calc) throw new Error('Alterações de cláusula não carregadas — recarregue a página.');
-    return calc.aplicar(doc, alteracoes);
+    return calc.aplicar(calc.aplicarPadrao(doc, doPadrao), alteracoes);
   }
 
   /* Regravar um contrato ANTIGO já fora do rascunho (ex.: salvar os marcos do D0) não pode torná-lo de texto fixo. */
