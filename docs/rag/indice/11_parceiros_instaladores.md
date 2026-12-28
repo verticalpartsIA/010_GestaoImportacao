@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/11_parceiros_instaladores.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `e53dfa8`)
-- **Palavras:** 10615 · **blocos:** 209 · **seções com selo próprio:** 49 de 76
-- **Origem do selo dos blocos:** próprio 97 · da seção 34 · da seção-pai 17 · do cabeçalho 37 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 157 · Herdado 21 · Não verificado 7
+- **Palavras:** 10657 · **blocos:** 210 · **seções com selo próprio:** 50 de 76
+- **Origem do selo dos blocos:** próprio 98 · da seção 37 · da seção-pai 17 · do cabeçalho 34 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Selo efetivo dos blocos:** Conferido 158 · Herdado 21 · Não verificado 7
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -19,13 +19,13 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 11.1 Empresas Instaladoras | `docs/modulos/11_parceiros_instaladores.md#111-empresas-instaladoras` | 2 | — | 0 | — |
 | 11.1.1 O que é | `docs/modulos/11_parceiros_instaladores.md#1111-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 11.1.2 Rota e arquivos | `docs/modulos/11_parceiros_instaladores.md#1112-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b2 |
-| 11.1.3 Perfil e acesso | `docs/modulos/11_parceiros_instaladores.md#1113-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
+| 11.1.3 Perfil e acesso | `docs/modulos/11_parceiros_instaladores.md#1113-perfil-e-acesso` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 11.1.4 O que a tela mostra | `docs/modulos/11_parceiros_instaladores.md#1114-o-que-a-tela-mostra` | 3 | — | 10 | c10 |
 | 11.1.5 Botões e controles | `docs/modulos/11_parceiros_instaladores.md#1115-botões-e-controles` | 3 | Conferido (uniforme) | 1 | b1 |
 | 11.1.6 Comportamento | `docs/modulos/11_parceiros_instaladores.md#1116-comportamento` | 3 | Conferido (uniforme) | 4 | b1 s3 |
 | 11.1.7 Dados | `docs/modulos/11_parceiros_instaladores.md#1117-dados` | 3 | Conferido (uniforme) | 3 | b2 s1 |
 | 11.1.8 Regras e armadilhas | `docs/modulos/11_parceiros_instaladores.md#1118-regras-e-armadilhas` | 3 | Conferido (uniforme) | 7 | b6 s1 |
-| 11.1.9 Testes | `docs/modulos/11_parceiros_instaladores.md#1119-testes` | 3 | — | 3 | c3 |
+| 11.1.9 Testes | `docs/modulos/11_parceiros_instaladores.md#1119-testes` | 3 | Conferido (uniforme) | 3 | b1 s2 |
 | 11.1.10 Pendências e decisões | `docs/modulos/11_parceiros_instaladores.md#11110-pendências-e-decisões` | 3 | — | 1 | c1 |
 | 11.1.11 Histórico | `docs/modulos/11_parceiros_instaladores.md#11111-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 11.2 Homologação de Instaladores | `docs/modulos/11_parceiros_instaladores.md#112-homologação-de-instaladores` | 2 | — | 0 | — |

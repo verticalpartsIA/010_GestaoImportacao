@@ -1,5 +1,5 @@
 'use strict';
-/* Quem vê valores em R$ nas telas de Clientes, Leads, Vendas e Metas (decisão do Gelson, 28/12/2026; Regiane
+/* Quem vê valores em R$ nas telas de Clientes, Leads, Vendas, Metas e Empresas Instaladoras (decisão do Gelson, 28/12/2026; Regiane
    acrescentada no mesmo dia — é gestora, cargo de confiança; Jéssica e Victória ficam de fora de propósito).
    Para liberar mais alguém, acrescente o e-mail aqui. É trava de tela: não substitui a regra do banco (#571). */
 (function () {

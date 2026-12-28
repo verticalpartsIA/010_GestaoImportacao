@@ -161,7 +161,8 @@
       try { const body = await error.context?.json?.(); if (body?.error) msg = body.error; } catch (e) { /* mantém msg */ }
       throw new Error(msg);
     }
-    if (data?.erro) throw new Error(data.erro);
+    /* sucesso:true com `erro` preenchido = gravou, mas o Omie falhou para alguns (ver data.falhas): não é erro total. */
+    if (data?.erro && data.sucesso !== true) throw new Error(data.erro);
     return data;
   }
 
