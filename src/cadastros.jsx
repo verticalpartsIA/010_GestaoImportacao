@@ -232,7 +232,6 @@ function CadastroClientesPage() {
   const [erroLeitura, setErroLeitura] = React.useState(null);
   const [search, setSearch] = React.useState('');
   const [saving, setSaving] = React.useState(false);
-  const ord = window.useOrdenacao(); // 23/10 (pedido do usuário) — ordenação por coluna
   /* 27/09 — achado real: "Editar" parecia não funcionar. O formulário abre
      no topo da página, mas a lista tem 1200+ linhas — clicando numa linha
      lá embaixo, nada visível mudava. Além disso, com o formulário já
@@ -244,8 +243,15 @@ function CadastroClientesPage() {
      /cadastros-mestres/cadastro-clientes/novo          → novo cliente
      /cadastros-mestres/cadastro-clientes/<id>          → editar aquele cliente
      /cadastros-mestres/cadastro-clientes/<id>/historico → modal de histórico */
-  const [rotaId] = window.useRotaId('cadastro-clientes');
-  const [sub] = window.useRotaItem('cadastro-clientes', rotaId);
+  const [segmento] = window.useRotaId('cadastro-clientes');
+  /* O 2º segmento é um filtro (/abertos, /compraram, /fora, /sem-contato, /sem-documento) ou um registro. */
+  const ehFiltro = window.CadClientesCalc.FILTROS.some((f) => f.id === segmento);
+  const rotaId = ehFiltro ? null : segmento;
+  const [sub] = window.useRotaItem('cadastro-clientes', segmento);
+  const filtroRef = React.useRef('todos');
+  if (ehFiltro) filtroRef.current = segmento; else if (!segmento) filtroRef.current = 'todos';
+  const filtro = filtroRef.current;
+  const setFiltro = (f) => { filtroRef.current = f; if (window.VpRouter) window.VpRouter.navigate('cadastro-clientes', f === 'todos' ? null : f); };
   const naoEncontrado = !!(items && rotaId && rotaId !== 'novo' && !items.some((c) => c.id === rotaId));
   const showForm = rotaId === 'novo' || (!!rotaId && sub !== 'historico' && !naoEncontrado);
   const editing = (items && rotaId && rotaId !== 'novo' && sub !== 'historico') ? (items.find((c) => c.id === rotaId) || null) : null;
@@ -253,7 +259,7 @@ function CadastroClientesPage() {
   const abrirNovo = () => { if (window.VpRouter) window.VpRouter.navigate('cadastro-clientes', 'novo'); };
   const abrirEditar = (c) => { if (window.VpRouter) window.VpRouter.navigate('cadastro-clientes', c.id); };
   const abrirHistorico = (c) => { if (window.VpRouter) window.VpRouter.navigate('cadastro-clientes', c.id, 'historico'); };
-  const fecharModal = () => { if (window.VpRouter) window.VpRouter.navigate('cadastro-clientes', null); };
+  const fecharModal = () => setFiltro(filtroRef.current);
   React.useEffect(() => {
     if (showForm && formRef.current) formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [showForm, editing]);
@@ -280,16 +286,11 @@ function CadastroClientesPage() {
 
   if (items === null) return <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Carregando…</div>;
 
-  const filtered = items.filter((c) => {
+  const casaBusca = (c) => {
     const q = search.toLowerCase();
     return !q || (c.razao_social || '').toLowerCase().includes(q) || (c.nome_fantasia || '').toLowerCase().includes(q)
       || (c.codigo || '').toLowerCase().includes(q) || cadCasaDocumento(c, q);
-  });
-  const ordenados = ord.aplicar(filtered, {
-    codigo: (c) => c.codigo, razaoSocial: (c) => c.razao_social, doc: (c) => c.cnpj || c.cpf,
-    cidade: (c) => c.endereco_cidade, contato: (c) => c.contato || c.telefone,
-    status: (c) => (c.ativo === false ? 'Inativo' : 'Ativo'),
-  });
+  };
 
   return (
     <div className="page fade-in">
@@ -313,39 +314,8 @@ function CadastroClientesPage() {
 
       <input className="input" style={{ marginBottom: 14 }} placeholder="Buscar por código, nome ou CNPJ/CPF…" value={search} onChange={(e) => setSearch(e.target.value)}/>
       <CadAvisoLeitura erro={erroLeitura} qtd={items.length} rotulo="clientes" onRetry={reload}/>
-      <div className="small muted" style={{ marginBottom: 10 }}>{filtered.length} cliente(s) encontrado(s)</div>
-
-      <div className="table-wrap table-wrap--sticky">
-        <table className="t">
-          <thead><tr>
-            {ord.th('codigo', 'Código')}{ord.th('razaoSocial', 'Razão social')}{ord.th('doc', 'CNPJ/CPF')}
-            {ord.th('cidade', 'Cidade/UF')}{ord.th('contato', 'Contato')}{ord.th('status', 'Status')}<th></th>
-          </tr></thead>
-          <tbody>
-            {filtered.length === 0 && <tr><td colSpan={99} style={{ textAlign: 'center', padding: '48px 0', color: 'var(--fg3)', fontSize: 13 }}>Nenhum cliente encontrado.</td></tr>}
-            {ordenados.map((c) => (
-              <tr key={c.id}>
-                <td className="mono">{c.codigo || '—'}</td>
-                <td><div className="cell-main">{c.razao_social}</div>{c.nome_fantasia ? <div className="cell-sub">{c.nome_fantasia}</div> : null}</td>
-                <td className="mono">
-                  {cadFmtDoc(c.cnpj || c.cpf)}
-                  {c.documento_pendente ? <div><span className="badge badge--warning small" title="CNPJ/CPF ainda não regularizado">Doc. pendente</span></div> : null}
-                </td>
-                <td>{c.endereco_cidade ? `${c.endereco_cidade}/${c.endereco_estado || ''}` : '—'}</td>
-                <td>{c.contato || c.telefone || '—'}</td>
-                <td>{c.ativo === false ? <span className="badge">Inativo</span> : <StatusBadge status="Ativo"/>}</td>
-                <td>
-                  <div className="row gap-1">
-                    <Button variant="ghost" size="sm" icon="history" title="Histórico" onClick={() => abrirHistorico(c)}/>
-                    <Button variant="ghost" size="sm" icon="edit" title="Editar" onClick={() => abrirEditar(c)}/>
-                    <Button variant="ghost" size="sm" icon="trash" title="Excluir" onClick={() => excluir(c)}/>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <window.CadClientesPainel itens={items} filtro={filtro} setFiltro={setFiltro} busca={search} casa={casaBusca} fmtDoc={cadFmtDoc}
+        onEditar={abrirEditar} onHistorico={abrirHistorico} onExcluir={excluir}/>
 
       {historicoDe && <ClienteHistoricoModal cliente={historicoDe} onClose={fecharModal} />}
     </div>
