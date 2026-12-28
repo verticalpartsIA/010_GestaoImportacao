@@ -71,3 +71,12 @@ test('CSV usa ponto e vírgula, decimal com vírgula e neutraliza fórmula', () 
   assert.ok(linha.startsWith('"\'=1+1";"A"'));
   assert.ok(linha.includes('"";"X";"";"0";"1,50"'));
 });
+
+test('responsável legal segue a Função: dono novo entra e quem virou montador sai', () => {
+  const r = C.responsavelLegal([
+    { nome_completo: 'Ana', tipo_vinculo: 'Proprietário', funcao: 'Montador', status: 'Ativo' },
+    { nome_completo: 'Bruno', tipo_vinculo: '', funcao: 'Proprietário', status: 'Ativo' },
+    { nome_completo: 'Alda', tipo_vinculo: 'Sócio', status: 'Inativo' },
+  ]);
+  assert.strictEqual(r.nome_completo, 'Bruno');
+});

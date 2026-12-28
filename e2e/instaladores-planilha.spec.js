@@ -21,7 +21,7 @@ async function preparar(page, st) {
       ]);
     }
     if (tabela === 'parceiros_instaladores') return json(200, [{ id: 'MNT-1', nome: 'Alfa Teste' }, { id: 'MNT-2', nome: 'Gama Teste', cnpj: '00.000.000/0001-00' }]);
-    if (tabela === 'omie_pagamentos_cache') return json(200, [{ empresa_id: 'MNT-1', valor_pago: 1500 }, { empresa_id: 'MNT-2', valor_pago: 200 }]);
+    if (tabela === 'omie_pagamentos_cache') return json(200, [{ empresa_id: 'MNT-1', valor_pago: st.pago || 1500 }, { empresa_id: 'MNT-2', valor_pago: 200 }]);
     return route.fallback();
   });
 }
@@ -45,6 +45,17 @@ test.describe('Empresas Instaladoras › Planilha', () => {
     await expect.poll(() => st.gravado?.empresa_id).toBe('MNT-1');
     expect('email' in st.gravado).toBe(false);
     expect(erros).toEqual([]);
+  });
+
+  test('depois de atualizar o Omie, a planilha aberta mostra o valor novo', async ({ page }) => {
+    const st = { temContato: true };
+    await preparar(page, st);
+    await page.goto('/cadastros/cadastro-instaladores/planilha');
+    const rodape = page.locator('table.ip tfoot');
+    await expect(rodape).toContainText('1.700,00', { timeout: 90_000 });
+    st.pago = 2500;
+    await page.getByRole('button', { name: /Atualizar pagamentos/ }).click();
+    await expect(rodape).toContainText('2.700,00');
   });
 
   test('com os campos no banco, o formulário grava Função, e-mail e WhatsApp', async ({ page }) => {

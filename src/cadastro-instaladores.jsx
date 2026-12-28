@@ -57,6 +57,7 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
       window.toast?.('Erro ao sincronizar com o Omie: ' + e.message, 'error');
     } finally {
       setSincronizando(false);
+      setVersao((v) => v + 1); // a planilha relê mesmo quando o Omie falha só para alguns
     }
   };
 

@@ -12,6 +12,12 @@
     return /propriet|s[óo]ci/i.test((c && c.tipo_vinculo) || '') ? 'Proprietário' : null;
   }
 
+  /* Responsável legal (Contrato Instalador): proprietário não inativo, o 1º por ordem alfabética. */
+  function responsavelLegal(colaboradores) {
+    return (colaboradores || []).filter((c) => funcaoDe(c) === 'Proprietário' && c.status !== 'Inativo')
+      .sort((a, b) => String(a.nome_completo || '').localeCompare(String(b.nome_completo || ''), 'pt-BR'))[0] || null;
+  }
+
   function endereco(x) {
     const cidade = [x.endereco_cidade, x.endereco_estado].filter(Boolean).join('/');
     return [x.endereco_logradouro, x.endereco_complemento, x.endereco_bairro, cidade].filter(Boolean).join(' · ');
@@ -139,7 +145,7 @@
     return [cab, ...corpo].map((r) => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { FUNCOES, funcaoDe, montarLinhas, faltando, filtrar, totais, csv };
+  const api = { FUNCOES, funcaoDe, responsavelLegal, montarLinhas, faltando, filtrar, totais, csv };
   if (typeof window !== 'undefined') window.InstaladoresPlanilhaCalc = api;
   if (typeof module !== 'undefined') module.exports = api;
 }());

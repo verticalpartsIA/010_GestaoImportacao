@@ -83,6 +83,8 @@ O módulo de alçada `cadastro-instaladores` existe (ver 12, criar 3, editar 3, 
 
 **Campos de contato e Função (aplicados em 28/12/2026 com "Confirmo"; Conferido no banco):** `parceiros_colaboradores` ganhou `email`, `whatsapp` e `funcao` (só aceita Proprietário, Montador, Ajudante ou vazio), pela migration `20261228200000_colaboradores_contato_funcao.sql`. Nascem vazios nas 72 linhas: precisam ser preenchidos na ficha de cada pessoa. A tabela está aberta à chave pública (PC-6): os contatos ficam tão expostos quanto o CPF.
 
+**Função e Contrato:** o responsável legal do Contrato Instalador (11.3) é o proprietário não inativo, pela mesma regra da planilha (`responsavelLegal`): `funcao` vence o campo antigo `tipo_vinculo`.
+
 ### 11.1.8 Regras e armadilhas
 - **Dado pessoal e bancário aberto à chave pública (achado, sem correção):** `parceiros_instaladores` (CNPJ, contato, **banco, agência, conta, PIX**) tem leitura, inclusão, alteração e **exclusão** liberadas ao papel `public`; `parceiros_colaboradores` (**CPF, RG, CNH**, endereço) tem `ALL` para `anon`. Quem tem a chave pública do app lê e altera. Ver PC-6. **Conferido** (`pg_policies`).
 - **Exclusão física de cadastro com histórico (achado, sem correção):** o Art. 16 cobre só cliente e fornecedor; empresa instaladora e colaborador **não** têm trava de "tem transação". O que protege hoje são as chaves estrangeiras, que não alcançam Contrato, acordo e recibo (11.1.6). **Conferido.**
