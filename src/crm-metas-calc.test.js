@@ -268,3 +268,37 @@ test('aplicarPendente: sem numero_pedido, só mexe no próprio codigo_pedido', (
   const r = C.aplicarPendente(vendas, { codigo_pedido: 5, numero_pedido: '' }, true);
   assert.deepStrictEqual(r.map((v) => v.pendente), [true, false]);
 });
+
+test('etapa 10 e pedido que só entrega ou repete outra venda não contam', () => {
+  const base = { etapa: '70', cancelado: false, devolvido: false, pendente: false };
+  assert.strictEqual(C.valida({ ...base, etapa: '10' }), false); // "Proposta Comercial" no Omie
+  assert.strictEqual(C.valida({ ...base, fora_motivo: 'entrega' }), false);
+  assert.strictEqual(C.valida({ ...base, fora_motivo: null }), true);
+  assert.strictEqual(C.seloFora({ fora_motivo: 'entrega', numero_origem: '30100' }), 'Entrega da 30100 · fora da conta');
+  assert.strictEqual(C.seloFora({ fora_motivo: 'repetida', numero_origem: null }), 'Repetida · fora da conta');
+  assert.strictEqual(C.seloFora(base), '');
+});
+
+test('adiantamento e a parcela que ele baixou são o mesmo dinheiro', () => {
+  const t = (parcela, valor, situacao, adiantamento = false) => ({ parcela, valor, situacao, adiantamento, vencimento: '2027-01-10' });
+  const r = C.recebimento([t('001/002', 60, 'RECEBIDO', true), t('001/002', 60, 'RECEBIDO'), t('002/002', 40, 'A VENCER')], '2026-12-27');
+  assert.strictEqual(r.recebido, 60);
+  assert.strictEqual(r.rotulo, 'Parcial · 1 de 2');
+  assert.strictEqual(C.recebimento([t('001/001', 60, 'RECEBIDO', true)], '2026-12-27').recebido, 60); // nota ainda não saiu
+  assert.strictEqual(C.recebimento([t('001/001', 60, 'RECEBIDO'), t('001/001', 60, 'RECEBIDO')], '2026-12-27').recebido, 120); // dois envios iguais
+});
+
+test('permuta: selo só na venda que conta, e o total em permuta sem repetir a proposta em partes', () => {
+  assert.strictEqual(C.seloPagamento({ pagamento: 'permuta' }), 'Permuta');
+  assert.strictEqual(C.seloPagamento({ pagamento: 'parte_permuta' }), 'Permuta em parte');
+  assert.strictEqual(C.seloPagamento({ pagamento: 'sem_cobranca' }), 'Sem cobrança no Omie');
+  assert.strictEqual(C.seloPagamento({ pagamento: 'sem_cobranca', fora_motivo: 'entrega' }), '');
+  assert.strictEqual(C.seloPagamento({}), '');
+  const v = (numero_pedido, valor_total, pagamento, permuta_valor) => ({ numero_pedido, valor_total, pagamento, permuta_valor });
+  const lista = [v('1', 100, 'permuta', 100), v('2', 300, 'parte_permuta', 400), v('2', 300, 'parte_permuta', 400), v('3', 50, 'parte_permuta', 80),
+    v('4', 70, 'sem_cobranca'), v('5', 90, null)];
+  assert.deepStrictEqual(C.permuta(lista), { valor: 550, semValor: 0 });
+  assert.strictEqual(C.textoPermuta(lista, (x) => 'R$ ' + x), 'inclui R$ 550 em permuta');
+  assert.strictEqual(C.textoPermuta([v('9', 70, 'parte_permuta', null)], String), '1 venda(s) com permuta sem valor informado');
+  assert.strictEqual(C.textoPermuta([v('5', 90, null)], String), '');
+});

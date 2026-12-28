@@ -286,7 +286,7 @@ test.describe('CRM', () => {
     const mes = new Date().getMonth() + 1;
     const dia = ano + '-' + String(mes).padStart(2, '0') + '-01';
     st.crm = {
-      crm_vendas: [{ codigo_pedido: 1, numero_pedido: 'T1', etapa: '50', cancelado: false, devolvido: false, pendente: false, data_venda: dia, codigo_cliente: 9, vendedor_codigo: 7, valor_total: 100 }],
+      crm_vendas: [{ codigo_pedido: 1, numero_pedido: 'T1', etapa: '50', cancelado: false, devolvido: false, pendente: false, data_venda: dia, codigo_cliente: 9, vendedor_codigo: 7, valor_total: 100, pagamento: 'permuta', permuta_valor: 100 }],
       crm_metas: [{ ano, mes, tipo: 'total', chave: '', valor: 200 }, { ano, mes, tipo: 'vendedor', chave: '7', valor: 150 }],
       crm_vendedores: [{ codigo: 7, nome: 'Vendedor Teste', email: 'v@exemplo.com' }],
     };
@@ -294,6 +294,7 @@ test.describe('CRM', () => {
     await page.goto('/crm/crm-automacao');
     await page.waitForSelector('text=Ritmo do mês', { timeout: 60_000 });
     await expect(page.locator('.mp-card').first()).toContainText('Vendas');
+    await expect(page.locator('.mp-card').first()).toContainText('em permuta');
     await page.locator('.seg button:has-text("Vendedores")').click();
     await expect(page).toHaveURL(/crm-automacao\/vendedores/);
     await expect(page.locator('[data-testid="mp-vendedores"]')).toContainText('Vendedor Teste');
@@ -303,6 +304,8 @@ test.describe('CRM', () => {
     await page.goto('/crm/crm-metas');
     await page.waitForSelector('[data-testid="cm-forecast"]', { timeout: 60_000 });
     await expect(page.locator('[data-testid="cm-forecast"]')).toContainText('Vendedor Teste');
+    await expect(page.locator('[data-testid="cm-permuta"]')).toContainText('em permuta');
+    await expect(page.locator('.badge', { hasText: /^Permuta$/ })).toHaveCount(1);
     /* O botão "Metas" saiu do cabeçalho de Vendas; o item "Metas" do menu lateral continua (gestão). */
     await expect(page.locator('main.main button:has-text("Metas")')).toHaveCount(0);
     await expect(page.locator('.sidebar').getByText('Metas', { exact: true })).toHaveCount(1);

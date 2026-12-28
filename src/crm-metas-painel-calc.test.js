@@ -139,3 +139,35 @@ test('leitura do valor digitado e lista de mudanças', () => {
   const m = P.mudancas({ '2026|6|total|': 100 }, { '2026|6|total|': '120', '2026|7|total|': '', '2026|8|vendedor|7': '50' });
   assert.deepStrictEqual(m.map((x) => [x.mes, x.tipo, x.chave, x.antes, x.depois]), [[6, 'total', '', 100, 120], [8, 'vendedor', '7', null, 50]]);
 });
+
+test('venda que conta é a mesma regra da tela Vendas: entrega, repetida e etapa 10 ficam fora', () => {
+  const C = require('./crm-metas-calc.js');
+  assert.strictEqual(P.valida, C.valida);
+  const base = { data_venda: '2026-06-02', vendedor_codigo: 7, codigo_cliente: 1, valor_total: 100 };
+  const vendas = [
+    { ...base, codigo_pedido: 1, etapa: '60' },
+    { ...base, codigo_pedido: 2, etapa: '60', fora_motivo: 'entrega' },
+    { ...base, codigo_pedido: 3, etapa: '60', fora_motivo: 'repetida' },
+    { ...base, codigo_pedido: 4, etapa: '10', codigo_cliente: 2 },
+  ];
+  assert.strictEqual(P.porMes(vendas, 2026)[5], 100);
+  assert.strictEqual(P.agregar(vendas, [], () => 'Outros').total, 100);
+  assert.deepStrictEqual(P.clientesNovos(vendas, 2026, 6), ['1']);
+});
+
+test('distribuirAno: a soma do ano é a pedida, com ou sem mês fechado', () => {
+  const doze = (v) => new Array(12).fill(v);
+  const soma = (l) => Math.round(l.reduce((s, x) => s + (x || 0), 0) * 100) / 100;
+  assert.strictEqual(soma(P.distribuirAno(1000, doze(1 / 12), doze(null))), 1000);
+  const jan = [100, ...new Array(11).fill(null)];
+  const r = P.distribuirAno(1200, doze(1 / 12), jan);
+  assert.strictEqual(r[0], null);
+  assert.strictEqual(r[1], 100);
+  assert.strictEqual(100 + soma(r), 1200);
+  const dez = [...new Array(11).fill(null), 50];
+  assert.strictEqual(soma(P.distribuirAno(1000, doze(1 / 12), dez)), 950);
+  assert.strictEqual(P.distribuirAno(90, doze(1 / 12), jan), null);
+  assert.strictEqual(P.distribuirAno(90, doze(1 / 12), doze(1)), null);
+  /* Meses abertos sem peso (sem venda no ano anterior): divide por igual. */
+  assert.strictEqual(P.distribuirAno(120, doze(0), doze(null))[3], 10);
+});
