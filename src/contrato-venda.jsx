@@ -1003,7 +1003,7 @@ function CVWizard({ onCreated, initial, prefillProposta, rascunho }) {
             </div>
           </div>
           <div className="ci-preview-scroll">
-            <window.CVContractPreview doc={docPreview} highlightInjected={true}/>
+            <window.CVContractPreview doc={docPreview} highlightInjected={true} marcar={true}/>
           </div>
         </div>
       </div>

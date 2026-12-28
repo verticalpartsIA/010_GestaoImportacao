@@ -5,10 +5,12 @@
    pública de assinatura (assinar.html).
    ============================================================ */
 
-function CI_ClauseItem({ it }) {
+function CI_ClauseItem({ it, marcar }) {
+  /* `marcar`: destaque das cláusulas alteradas, só para conferência dentro do sistema. Quem assina e o PDF não recebem. */
+  const alterado = marcar && it.alterado ? ' ci-doc-alterado' : '';
   if (it.bank) {
     return (
-      <div className={'ci-doc-item ci-doc-bank' + (it.alterado ? ' ci-doc-alterado' : '')}>
+      <div className={'ci-doc-item ci-doc-bank' + alterado}>
         <p><span className="ci-doc-n">{it.n}</span>{it.text}</p>
         <div className="ci-doc-bank-grid">
           <div><span>Banco</span><b>{it.bank.banco}</b></div>
@@ -20,7 +22,7 @@ function CI_ClauseItem({ it }) {
     );
   }
   return (
-    <div className={'ci-doc-item' + (it.destaque ? ' ci-doc-destaque' : '') + (it.alterado ? ' ci-doc-alterado' : '')}>
+    <div className={'ci-doc-item' + (it.destaque ? ' ci-doc-destaque' : '') + alterado}>
       <p>{it.n ? <span className="ci-doc-n">{it.n}</span> : null}{it.text}</p>
       {it.list && (
         it.listType === 'alpha'
@@ -56,7 +58,7 @@ function CI_FilaSlot({ f }) {
   );
 }
 
-function CIContractPreview({ doc, highlightConditional, assinaturas, fila }) {
+function CIContractPreview({ doc, highlightConditional, assinaturas, fila, marcar }) {
   const filaPorOrdem = (n) => (Array.isArray(fila) ? fila.find((f) => f.ordem === n) : null);
   const ct = doc.contratante;
   const cd = doc.contratada;
@@ -71,7 +73,7 @@ function CIContractPreview({ doc, highlightConditional, assinaturas, fila }) {
       </div>
 
       <h1 className="ci-doc-title">{doc.titulo}</h1>
-      {doc.temAlteracoes && <p className="ci-doc-p ci-doc-alterado">Os trechos em vermelho sublinhado divergem da minuta padrão VerticalParts.</p>}
+      {marcar && doc.temAlteracoes && <p className="ci-doc-p ci-doc-alterado">Os trechos em vermelho sublinhado são alterações deste contrato. Quem assina e o PDF recebem o texto sem destaque.</p>}
 
       <p className="ci-doc-p ci-doc-intro">{doc.ehDistrato ? 'Pelo presente instrumento de distrato, as partes a seguir nomeadas:' : 'Pelo presente contrato de prestação de serviços, as partes a seguir nomeadas:'}</p>
 
@@ -93,7 +95,7 @@ function CIContractPreview({ doc, highlightConditional, assinaturas, fila }) {
             CLÁUSULA {c.ord} – {c.titulo}
             {c.conditional && highlightConditional && <span className="ci-doc-cond-tag">Inserida automaticamente</span>}
           </h2>
-          {c.items.map((it, j) => <CI_ClauseItem key={j} it={it} />)}
+          {c.items.map((it, j) => <CI_ClauseItem key={j} it={it} marcar={marcar} />)}
         </section>
       ))}
 

@@ -121,6 +121,8 @@ A aba é espelhada na URL com `replace` (não lota o histórico). A aba Administ
 - **Duas listas de pessoas:** `perfis` (39 ativos), `usuarios` (34) e `colaboradores_vpsistema` (51) coexistem sem chave única entre si. **Conferido** (contagens).
 - **A matriz de permissões da tela contradiz a realidade:** o controle real é por alçada (`alcadas_capacidade`) e a tela de Permissões nunca foi o lugar de editá-lo. **Herdado/Conferido.**
 
+- **Ações que só existem no hub (28/12/2026, pedido do Gelson):** a sincronia do vpsistema (`vpsistema_set_alcadas`) apaga, em quem não está em modo manual, a permissão que o portal não envia. Ficam fora dessa limpeza: `contrato-instalador.rescindir`, `.importar` e `.alterar_clausula`, `contrato-venda-equipamentos.alterar_clausula` e `juridico.importar_contrato` (migration `20261228190000`). Consequência: **tirar** uma delas é por SQL ou com a pessoa em modo manual. Origem: quatro permissões gravadas direto no banco em 26/12 foram apagadas pela sincronia. **Conferido** em 28/12/2026: Postgres local e, em produção (aplicada), ensaio desfeito da sincronia com as cinco mantidas. Outra ação nova que o portal não conheça precisa entrar nessa lista.
+
 ### 15.2.9 Testes
 **Não existe** teste de unidade nem e2e das abas de Configurações (**Conferido**). A rota entra no teste de fumaça (que não clica nas abas). Cenário: **Dado** o Administrador, **quando** abre Configurações › Administração, **então** vê as pessoas por departamento e o aviso de somente leitura.
 
