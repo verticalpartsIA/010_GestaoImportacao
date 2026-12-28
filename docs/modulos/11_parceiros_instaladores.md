@@ -81,7 +81,7 @@ O módulo de alçada `cadastro-instaladores` existe (ver 12, criar 3, editar 3, 
 ### 11.1.7 Dados
 **Lê/grava:** `parceiros_instaladores` (31), `parceiros_colaboradores` (63), `dossier_obra.parceiro_instalador_id` (25 Dossiês), `dossier_obra_instaladores` (2), `equipamentos_obra.parceiro_instalador_id`. **Lê:** `omie_pagamentos_cache` (740), `omie_pagamentos_sync_log` (189), documentos de colaborador (resumo), Diário (progresso). Das 31 empresas, **3** têm banco ou PIX preenchido e **5** não têm CNPJ; dos 63 colaboradores, **24** não têm CPF; **nenhum** CNPJ nem nome de empresa está repetido. **Conferido** por `count(*)`, 01/11/2026.
 
-**Pendente de "Confirmo":** a migration `20261228200000_colaboradores_contato_funcao.sql` (colunas `email`, `whatsapp`, `funcao` em `parceiros_colaboradores`) **não foi aplicada**. Sem ela a planilha mostra "—" nesses campos e o formulário segue com "Tipo de vínculo". A tabela está aberta à chave pública (PC-6): os contatos novos ficam tão expostos quanto o CPF.
+**Campos de contato e Função (aplicados em 28/12/2026 com "Confirmo"; Conferido no banco):** `parceiros_colaboradores` ganhou `email`, `whatsapp` e `funcao` (só aceita Proprietário, Montador, Ajudante ou vazio), pela migration `20261228200000_colaboradores_contato_funcao.sql`. Nascem vazios nas 72 linhas: precisam ser preenchidos na ficha de cada pessoa. A tabela está aberta à chave pública (PC-6): os contatos ficam tão expostos quanto o CPF.
 
 ### 11.1.8 Regras e armadilhas
 - **Dado pessoal e bancário aberto à chave pública (achado, sem correção):** `parceiros_instaladores` (CNPJ, contato, **banco, agência, conta, PIX**) tem leitura, inclusão, alteração e **exclusão** liberadas ao papel `public`; `parceiros_colaboradores` (**CPF, RG, CNH**, endereço) tem `ALL` para `anon`. Quem tem a chave pública do app lê e altera. Ver PC-6. **Conferido** (`pg_policies`).
@@ -95,7 +95,7 @@ O módulo de alçada `cadastro-instaladores` existe (ver 12, criar 3, editar 3, 
 ### 11.1.9 Testes
 Nenhum teste de unidade dedicado; a rota entra no **teste de fumaça** (`KNOWN_ROUTES`) — **não rodei** o e2e. **Cenários (sem teste):** *Dado* uma empresa com colaboradores e uma obra vinculada, *quando* abro a empresa pelo link, *então* aparecem colaboradores e a árvore de clientes. *Dado* uma empresa sem vínculo, *quando* excluo, *então* ela some e a lista recarrega.
 
-**Planilha (28/12/2026):** `src/instaladores-planilha-calc.test.js` (7) e `e2e/instaladores-planilha.spec.js` (2: abrir, F5, salvar na própria empresa; gravar Função e contato). **Não testado** com dados reais nem com as colunas novas no banco.
+**Planilha (28/12/2026):** `src/instaladores-planilha-calc.test.js` (7) e `e2e/instaladores-planilha.spec.js` (2: abrir, F5, salvar na própria empresa; gravar Função e contato). **Não testado** com dados reais nem com as colunas novas do banco de produção (só simulado).
 
 **Achados de 28/12/2026, sem correção:** (a) nos Cartões, a resposta atrasada de uma empresa pode aparecer sob outra, e salvar a pessoa nesse estado muda o vínculo dela (reproduzido com banco simulado); (b) "Atualizar pagamentos" trata falha parcial como erro e não recarrega os valores (a rotina diária de 23 a 28/12 falhou para 15 pessoas).
 
