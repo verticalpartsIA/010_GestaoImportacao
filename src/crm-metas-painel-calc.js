@@ -131,14 +131,16 @@
   function avisoSoma(metaTodo, soma) {
     if (!(metaTodo > 0) || !(soma > 0)) return { k: 'n', nome: 'Sem meta', dif: null };
     const dif = soma / metaTodo - 1;
-    if (dif < -0.0005) return { k: 'r', nome: 'Somam menos que o total', dif };
+    if (Math.abs(dif) <= 0.0005) return { k: 'v', nome: 'Fecha com a meta', dif };
+    if (dif < 0) return { k: 'r', nome: 'Somam menos que o total', dif };
     if (dif < 0.05) return { k: 'a', nome: 'Abaixo da faixa sugerida', dif };
     if (dif > 0.10) return { k: 'a', nome: 'Acima da faixa sugerida', dif };
     return { k: 'v', nome: 'Dentro da faixa sugerida', dif };
   }
 
-  /* Venda que conta: a mesma regra da tela Vendas (Art. 44), definida uma vez só em crm-metas-calc.js. */
-  const valida = C.valida;
+  /* Venda que conta para a meta: a mesma regra da tela Vendas (Art. 44), definida uma vez só em crm-metas-calc.js.
+     A venda a empresa do grupo é válida, mas não conta aqui. */
+  const valida = C.contaNaMeta;
   const num = (x) => Number(x) || 0;
   const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -230,6 +232,71 @@
     });
   }
 
+  /* Peso de cada mês no ano: soma das vendas que contam nos dois anos anteriores (o hub tem histórico desde 2025), para
+     uma venda grande de um ano só não puxar o mês. Sem histórico, os dias úteis. */
+  function pesosMes(vendas, ano) {
+    const a = porMes(vendas, ano - 1), b = porMes(vendas, ano - 2);
+    const base = a.map((x, i) => x + b[i]);
+    const historico = base.some((x) => x > 0);
+    return { historico, pesos: historico ? base : base.map((_, i) => diasUteis(inicioMes(ano, i + 1), fimMes(ano, i + 1))) };
+  }
+
+  /* Base de cada vendedor para dividir a meta: o que vendeu em `anoBase` (só o que conta para a meta).
+     - `novo`: a primeira venda no hub é depois de janeiro do ano base. A base vira o ritmo de um ano inteiro (vendido ÷
+       dias úteis desde a primeira venda × dias úteis do ano), senão quem entrou no meio do ano receberia meta de meio ano;
+     - `parado`: sem venda há mais de 60 dias. Vem desmarcado: a parte dele vai para os demais, na mesma proporção.
+     Tudo isso é sugestão: a tela deixa trocar a base e quem entra. */
+  const DIAS_PARADO = 60;
+  function basesVendedores(vendas, anoBase, hoje) {
+    const ini = anoBase + '-01-01', ultimo = anoBase + '-12-31';
+    const fim = hoje < ultimo ? hoje : ultimo;
+    const m = new Map();
+    vendas.forEach((v) => {
+      if (!valida(v) || v.data_venda > fim) return;
+      const cod = v.vendedor_codigo == null ? 'sem' : String(v.vendedor_codigo);
+      const r = m.get(cod) || { cod, vendido: 0, primeira: v.data_venda, ultima: v.data_venda };
+      if (v.data_venda < r.primeira) r.primeira = v.data_venda;
+      if (v.data_venda > r.ultima) r.ultima = v.data_venda;
+      if (v.data_venda >= ini) r.vendido += num(v.valor_total);
+      m.set(cod, r);
+    });
+    return [...m.values()].filter((r) => r.vendido > 0).map((r) => {
+      const novo = r.cod !== 'sem' && r.primeira > anoBase + '-01-31';
+      const parado = r.ultima < mais(fim, -DIAS_PARADO);
+      const base = novo ? r.vendido / Math.max(1, diasUteis(r.primeira, fim)) * diasUteis(ini, ultimo) : r.vendido;
+      return { ...r, vendido: r2(r.vendido), base: r2(base), novo, parado, entra: r.cod !== 'sem' && !parado };
+    }).sort((a, b) => b.base - a.base);
+  }
+
+  /* Meta de cada mês dividida pela proporção das bases. A sobra dos centavos fica com a maior base: a soma dos vendedores
+     fecha com a meta da empresa em cada mês. `meses[i]` nulo (mês fechado) continua nulo. Devolve cod → 12 valores. */
+  function dividirMeta(meses, bases) {
+    const lista = bases.filter((b) => num(b.base) > 0).sort((a, b) => num(b.base) - num(a.base));
+    const soma = lista.reduce((s, b) => s + num(b.base), 0);
+    const out = new Map(lista.map((b) => [b.cod, new Array(12).fill(null)]));
+    if (!lista.length) return out;
+    meses.forEach((valor, i) => {
+      if (valor == null) return;
+      let resto = r2(valor);
+      lista.slice(1).forEach((b) => { const x = r2(valor * num(b.base) / soma); out.get(b.cod)[i] = x; resto = r2(resto - x); });
+      out.get(lista[0].cod)[i] = resto;
+    });
+    return out;
+  }
+
+  /* Propostas abertas que ainda valem para a cobertura: emitidas nos últimos `dias` (0 = todas). As mais antigas ficam à
+     parte, contadas, porque o Omie guarda aberta a proposta que ninguém encerrou. */
+  const JANELAS = [['30', '30 dias'], ['90', '90 dias'], ['180', '180 dias'], ['365', '1 ano'], ['0', 'todas']];
+  const JANELA_PADRAO = '90';
+  function propostasNaJanela(lista, hoje, dias) {
+    const n = JANELAS.some(([k]) => k === String(dias)) ? Number(dias) : Number(JANELA_PADRAO);
+    const corte = n ? mais(hoje, -n) : '';
+    const dentro = [], fora = [];
+    (lista || []).forEach((o) => (!n || String(o.data_emissao || '') >= corte ? dentro : fora).push(o));
+    const total = (l) => r2(l.reduce((s, o) => s + num(o.valor_total), 0));
+    return { dentro, fora, valor: total(dentro), valorFora: total(fora), dias: n };
+  }
+
   /* Mudanças entre o que está no banco e o que foi digitado, por (ano, mes, tipo, chave). */
   function mudancas(atuais, digitados) {
     const out = [];
@@ -248,7 +315,7 @@
   const api = {
     FAIXAS, FAIXAS_COB, faixa, nomeFaixa, situacao, pctAtingido, diasUteis, fracaoMes, projecaoAno, projecaoMes,
     ritmoMes, cobertura, rampaPct, mesDeCasa, avisoSoma, valida, porMes, agregar, concentracao, clientesNovos,
-    lerValor, distribuirAno, mudancas, inicioMes, fimMes,
+    lerValor, distribuirAno, pesosMes, basesVendedores, dividirMeta, JANELAS, JANELA_PADRAO, propostasNaJanela, mudancas, inicioMes, fimMes,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmMetasPainelCalc = api;

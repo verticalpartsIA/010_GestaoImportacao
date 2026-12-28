@@ -26,16 +26,23 @@
      do ano anterior e da 1ª venda de cada cliente. */
   const INICIO_HISTORICO = '2025-01-01';
 
+  /* Clientes que são empresas do grupo (a regra do nome é uma só: CrmMetasCalc.doGrupo). */
+  async function codigosDoGrupo() {
+    const l = await todas(() => sb().from('crm_clientes').select('codigo,nome').ilike('nome', 'escamax%').order('codigo'));
+    return new Set(l.filter((x) => window.CrmMetasCalc.doGrupo(x.nome)).map((x) => Number(x.codigo)));
+  }
+
   async function carregarAno(ano) {
     const c = sb();
     const ate = ano + '-12-31';
-    const [vendas, metas, vendedores, sync] = await Promise.all([
+    const [vendas, metas, vendedores, sync, grupo] = await Promise.all([
       todas(() => c.from('crm_vendas')
         .select('codigo_pedido,numero_pedido,etapa,cancelado,devolvido,pendente,data_venda,codigo_cliente,vendedor_codigo,valor_total,fora_motivo,pagamento,permuta_valor')
         .gte('data_venda', INICIO_HISTORICO).lte('data_venda', ate).order('codigo_pedido')),
       todas(() => c.from('crm_metas').select('ano,mes,tipo,chave,valor').in('ano', [ano - 1, ano]).order('ano').order('mes').order('tipo').order('chave')),
       todas(() => c.from('crm_vendedores').select('*').order('codigo')),
       todas(() => c.from('crm_sync').select('atualizado_em').order('id')),
+      codigosDoGrupo(),
     ]);
     const [revisoes, fechamento, indicadores, rampa, propostas] = await Promise.all([
       opcional('revisões', () => todas(() => c.from('crm_metas_revisoes').select('*').eq('ano', ano).order('em', { ascending: false }))),
@@ -46,7 +53,7 @@
     ]);
     const limpar = (l) => l.map((x) => ({ ...x, nome: window.CrmMetasCalc.nomeLimpo(x.nome) }));
     return {
-      vendas, metas, vendedores: limpar(vendedores),
+      vendas: vendas.map((v) => ({ ...v, grupo: grupo.has(Number(v.codigo_cliente)) })), metas, vendedores: limpar(vendedores),
       atualizadoEm: sync[0] ? sync[0].atualizado_em : null,
       revisoes, fechamento, indicadores, rampa, propostas,
     };
@@ -54,18 +61,21 @@
 
   /* Propostas abertas do Omie (etapa 00, nem convertidas nem canceladas, sem tratativa "perdida"/"ganha"),
      agrupadas por número como em Propostas & SLA. As propostas do hub (`propostas`) não têm o código de
-     vendedor do Omie, por isso ficam de fora da cobertura (2.7.8). */
+     vendedor do Omie, por isso ficam de fora da cobertura (2.7.8). As feitas para empresas do grupo também: a venda a
+     elas não conta para a meta. A tela corta as antigas (CrmMetasPainelCalc.propostasNaJanela). */
   async function propostasAbertas() {
     const c = sb();
     const PC = window.CrmPropostasCalc;
-    const [linhas, tratativas] = await Promise.all([
+    const [linhas, tratativas, grupo] = await Promise.all([
       todas(() => c.from('crm_propostas_omie').select('codigo_pedido,numero_pedido,data_emissao,vendedor_codigo,codigo_cliente,valor_total,cancelado,convertida,data_conversao')
         .eq('convertida', false).eq('cancelado', false).order('codigo_pedido')),
       todas(() => c.from('crm_propostas_tratativas').select('chave_proposta,status_tratativa').eq('origem', 'omie')),
+      codigosDoGrupo(),
     ]);
     const tr = new Map(tratativas.map((t) => [String(t.chave_proposta), t]));
     const grupos = PC && PC.agruparPropostasOmie ? PC.agruparPropostasOmie(linhas) : linhas;
     return grupos.filter((o) => {
+      if (grupo.has(Number(o.codigo_cliente))) return false;
       const t = tr.get(String(o.numero_pedido)) || tr.get(String(o.codigo_pedido));
       return PC && PC.statusFunilOmie ? PC.statusFunilOmie(o, t) === 'aberta' : true;
     });

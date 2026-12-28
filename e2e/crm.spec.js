@@ -286,7 +286,14 @@ test.describe('CRM', () => {
     const mes = new Date().getMonth() + 1;
     const dia = ano + '-' + String(mes).padStart(2, '0') + '-01';
     st.crm = {
-      crm_vendas: [{ codigo_pedido: 1, numero_pedido: 'T1', etapa: '50', cancelado: false, devolvido: false, pendente: false, data_venda: dia, codigo_cliente: 9, vendedor_codigo: 7, valor_total: 100, pagamento: 'permuta', permuta_valor: 100 }],
+      crm_vendas: [{ codigo_pedido: 1, numero_pedido: 'T1', etapa: '50', cancelado: false, devolvido: false, pendente: false, data_venda: dia, codigo_cliente: 9, vendedor_codigo: 7, valor_total: 100, pagamento: 'permuta', permuta_valor: 100 },
+      { codigo_pedido: 2, numero_pedido: 'T2', etapa: '50', cancelado: false, devolvido: false, pendente: false, data_venda: dia, codigo_cliente: 10, vendedor_codigo: 7, valor_total: 40 }],
+      /* O simulador não filtra: só a empresa do grupo tem cadastro aqui; o cliente 9 fica sem nome. */
+      crm_clientes: [{ codigo: 10, nome: 'ESCAMAX TESTE' }],
+      crm_propostas_omie: [
+        { codigo_pedido: 11, numero_pedido: 'P1', data_emissao: dia, vendedor_codigo: 7, codigo_cliente: 9, valor_total: 50, cancelado: false, convertida: false },
+        { codigo_pedido: 12, numero_pedido: 'P2', data_emissao: (ano - 2) + '-01-05', vendedor_codigo: 7, codigo_cliente: 9, valor_total: 999, cancelado: false, convertida: false },
+      ],
       crm_metas: [{ ano, mes, tipo: 'total', chave: '', valor: 200 }, { ano, mes, tipo: 'vendedor', chave: '7', valor: 150 }],
       crm_vendedores: [{ codigo: 7, nome: 'Vendedor Teste', email: 'v@exemplo.com' }],
     };
@@ -301,10 +308,20 @@ test.describe('CRM', () => {
     await page.locator('.seg button:has-text("Cadastro")').click();
     await expect(page.locator('[data-testid="mp-cadastro"]')).toBeVisible();
     await expect(page.locator('button:has-text("Gravar")').first()).toBeDisabled();
+    await expect(page.locator('[data-testid="mp-dividir"]')).toContainText('Preencher a grade');
     await page.goto('/crm/crm-metas');
     await page.waitForSelector('[data-testid="cm-forecast"]', { timeout: 60_000 });
     await expect(page.locator('[data-testid="cm-forecast"]')).toContainText('Vendedor Teste');
     await expect(page.locator('[data-testid="cm-permuta"]')).toContainText('em permuta');
+    /* Quadro preto: meta e vendedores no lugar do produto que mais vendeu; o grupo é venda, mas fora da meta. */
+    await expect(page.locator('[data-testid="cm-heroi-meta"]')).toContainText('50% de');
+    await expect(page.locator('[data-testid="cm-heroi-meta"]')).toContainText('Vendedor Teste');
+    await expect(page.locator('[data-testid="cm-forecast-grupo"]')).toContainText('fora da meta');
+    /* Propostas antigas ficam fora da cobertura até a pessoa trocar o prazo, que fica no endereço. */
+    await expect(page.locator('[data-testid="cm-propostas-abertas"]')).toContainText('mais antigas');
+    await page.locator('[data-testid="cm-propostas-abertas"] select').selectOption({ label: 'qualquer data' });
+    await expect(page).toHaveURL(/propostas=/);
+    await expect(page.locator('[data-testid="cm-propostas-abertas"]')).not.toContainText('mais antigas');
     await expect(page.locator('.badge', { hasText: /^Permuta$/ })).toHaveCount(1);
     /* O botão "Metas" saiu do cabeçalho de Vendas; o item "Metas" do menu lateral continua (gestão). */
     await expect(page.locator('main.main button:has-text("Metas")')).toHaveCount(0);

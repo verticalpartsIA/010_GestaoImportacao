@@ -55,12 +55,29 @@
   /* "00" e "10" são "Proposta Comercial" no Omie (a "10" recebe a que voltou de pedido, quase sempre cancelada).
      `fora_motivo` vem da sincronização: pedido que só entrega ou repete uma venda já contada (regras.mjs). */
   const valida = (v) => v.etapa !== '00' && v.etapa !== '10' && !v.cancelado && !v.devolvido && !v.pendente && !v.fora_motivo;
+  /* Empresa do grupo: a venda a ela aparece em "Vendido", mas não conta para a meta nem para a divisão da meta entre
+     os vendedores (pedido do Gelson, 28/12/2026). Ponto único de troca: a leitura (os dois stores) marca `grupo` em
+     cada venda por esta função, e as duas telas perguntam a `contaNaMeta`. */
+  const doGrupo = (nome) => /^ESCAMAX\b/.test(limpa(nome));
+  const contaNaMeta = (v) => valida(v) && !v.grupo;
+  /* "inclui R$ X de empresas do grupo, fora da meta", ou '' quando não há. */
+  function textoGrupo(vendas, brl) {
+    const x = soma(vendas.filter((v) => v.grupo));
+    return x > 0 ? 'inclui ' + brl(x) + ' de empresas do grupo, fora da meta' : '';
+  }
+  /* Primeira meta cadastrada depois do mês (ano, mes): quando o mês está sem meta, a tela diz quando ela começa. */
+  function proximaMeta(metas, ano, mes, tipo, chave) {
+    return (metas || []).filter((m) => m.tipo === tipo && m.chave === chave && Number(m.valor) > 0 && (m.ano > ano || (m.ano === ano && m.mes > mes)))
+      .sort((x, y) => x.ano - y.ano || x.mes - y.mes)[0] || null;
+  }
   /* Selo da lista para o registro que aparece mas não soma. */
   const seloFora = (v) => (!v.fora_motivo ? ''
     : (v.fora_motivo === 'entrega' ? 'Entrega' : 'Repetida') + (v.numero_origem ? ' da ' + v.numero_origem : '') + ' · fora da conta');
   /* Selo da venda que conta, mas não foi cobrada do jeito normal: só o que o próprio pedido diz (regras.mjs). */
-  const seloPagamento = (v) => (v.fora_motivo ? ''
-    : v.pagamento === 'permuta' ? 'Permuta'
+  /* `totalProposta`: soma dos envios da proposta. O valor escrito em "Permuta: R$ ..." é da proposta inteira, então só
+     com ela se sabe se a permuta é toda ou em parte. */
+  const seloPagamento = (v, totalProposta) => (v.fora_motivo ? ''
+    : v.pagamento === 'permuta' || (v.pagamento === 'parte_permuta' && totalProposta > 0 && Number(v.permuta_valor) >= totalProposta) ? 'Permuta'
     : v.pagamento === 'parte_permuta' ? 'Permuta em parte'
     : v.pagamento === 'sem_cobranca' ? 'Sem cobrança no Omie' : '');
   /* Quanto das vendas foi pago em permuta. Na permuta em parte, o valor escrito é da proposta inteira: conta uma vez
@@ -77,6 +94,20 @@
     let semValor = 0;
     parte.forEach((p) => { if (p.dito) valor += Math.min(p.dito, p.total); else semValor++; });
     return { valor: Math.round(valor * 100) / 100, semValor };
+  }
+  /* Soma de cada proposta (numero_pedido → valor dos envios que contam). */
+  function totalPorProposta(vendas) {
+    const m = new Map();
+    vendas.filter(valida).forEach((v) => m.set(v.numero_pedido, (m.get(v.numero_pedido) || 0) + (Number(v.valor_total) || 0)));
+    return m;
+  }
+  /* Parte em permuta de um envio: o valor escrito vale para a proposta, então cada envio leva a parte dele. */
+  function permutaDoEnvio(v, totalProposta) {
+    const valor = Number(v.valor_total) || 0, dito = Number(v.permuta_valor) || 0;
+    if (v.pagamento === 'permuta') return valor;
+    if (v.pagamento !== 'parte_permuta' || !dito) return 0;
+    const total = totalProposta > 0 ? totalProposta : valor;
+    return total > 0 ? Math.round(Math.min(dito, total) * valor / total * 100) / 100 : 0;
   }
   /* "inclui R$ X em permuta", ou '' quando não há. `brl` formata o valor. */
   function textoPermuta(vendas, brl) {
@@ -418,6 +449,7 @@
 
   const api = {
     filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, seloFora, seloPagamento, permuta, textoPermuta, soma,
+    doGrupo, contaNaMeta, textoGrupo, proximaMeta, totalPorProposta, permutaDoEnvio,
     periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking,
     compras, contarVendas, csv, aplicarPendente, diasEntre, limitarData, diasUteisPeriodo, mesesCompletosPeriodo,
     mesesTocadosPeriodo, periodoAnterior, ritmoMeta, acumuladoPeriodo, agruparGranularidade, agruparSerie,

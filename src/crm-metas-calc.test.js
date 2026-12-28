@@ -302,3 +302,32 @@ test('permuta: selo só na venda que conta, e o total em permuta sem repetir a p
   assert.strictEqual(C.textoPermuta([v('9', 70, 'parte_permuta', null)], String), '1 venda(s) com permuta sem valor informado');
   assert.strictEqual(C.textoPermuta([v('5', 90, null)], String), '');
 });
+
+test('permuta em proposta entregue em partes: selo e valor pela soma dos envios', () => {
+  const v = (valor_total) => ({ numero_pedido: '1', etapa: '60', valor_total, pagamento: 'parte_permuta', permuta_valor: 300 });
+  const total = C.totalPorProposta([v(200), v(400)]).get('1');
+  assert.strictEqual(total, 600);
+  assert.strictEqual(C.seloPagamento(v(200), total), 'Permuta em parte');
+  assert.deepStrictEqual([C.permutaDoEnvio(v(200), total), C.permutaDoEnvio(v(400), total)], [100, 200]);
+  assert.strictEqual(C.permuta([v(200), v(400)]).valor, 300);
+  assert.strictEqual(C.seloPagamento(v(300), 300), 'Permuta');
+  assert.strictEqual(C.permutaDoEnvio({ valor_total: 50, pagamento: null }, 50), 0);
+});
+
+test('empresa do grupo: vale como venda, não conta para a meta, e a tela diz quanto', () => {
+  assert.strictEqual(C.doGrupo('Escamax - Filial Teste'), true);
+  assert.strictEqual(C.doGrupo('Outra Escamax'), false);
+  const venda = { etapa: '60', valor_total: 10, grupo: true };
+  assert.strictEqual(C.valida(venda), true);
+  assert.strictEqual(C.contaNaMeta(venda), false);
+  assert.strictEqual(C.contaNaMeta({ ...venda, grupo: false }), true);
+  assert.strictEqual(C.textoGrupo([venda, { valor_total: 5 }], (x) => 'R$ ' + x), 'inclui R$ 10 de empresas do grupo, fora da meta');
+  assert.strictEqual(C.textoGrupo([{ valor_total: 5 }], String), '');
+});
+
+test('próxima meta: a primeira depois do mês, atravessando o ano', () => {
+  const m = [{ ano: 2032, mes: 2, tipo: 'total', chave: '', valor: 9 }, { ano: 2032, mes: 1, tipo: 'total', chave: '', valor: '8' }, { ano: 2032, mes: 1, tipo: 'vendedor', chave: '7', valor: 0 }];
+  assert.deepStrictEqual(C.proximaMeta(m, 2031, 12, 'total', ''), m[1]);
+  assert.strictEqual(C.proximaMeta(m, 2032, 2, 'total', ''), null);
+  assert.strictEqual(C.proximaMeta(m, 2031, 12, 'vendedor', '7'), null);
+});

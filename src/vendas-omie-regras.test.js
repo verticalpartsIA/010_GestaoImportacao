@@ -254,7 +254,9 @@ test('pagamento: só chama de permuta quando o pedido diz', async () => {
   const parte = (obs, total) => pagamentoDoPedido(semCobrar({ nao: 'N', obs }), total);
   assert.deepStrictEqual(parte('Permuta: R$ 1.500,50 - Parcelas: R$ 200,00', 3000), { pagamento: 'parte_permuta', permuta_valor: 1500.5 });
   assert.deepStrictEqual(parte('Total R$ 3.000,00 | Permuta R$ 700,00 | Aditivo R$ 9,00', 3000), { pagamento: 'parte_permuta', permuta_valor: 700 });
-  assert.deepStrictEqual(parte('Permuta: R$ 3.000,00', 3000), { pagamento: 'permuta', permuta_valor: 3000 });
+  /* O valor escrito é da proposta: num envio menor que ele, a função não corta nem chama de permuta inteira. */
+  assert.deepStrictEqual(parte('Permuta: R$ 3.000,00', 3000), { pagamento: 'parte_permuta', permuta_valor: 3000 });
+  assert.deepStrictEqual(parte('Permuta: R$ 3.000,00', 1000), { pagamento: 'parte_permuta', permuta_valor: 3000 });
   assert.deepStrictEqual(parte('Contrato de permuta de 02/02/2020', 3000), { pagamento: 'parte_permuta', permuta_valor: null });
   assert.deepStrictEqual(parte('verificar permutação', 3000), { pagamento: null, permuta_valor: null });
 });
