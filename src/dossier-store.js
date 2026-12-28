@@ -181,7 +181,7 @@ window.__DOSSIER = window.__DOSSIER || (() => {
         .select('*')
         .eq('dossier_id', dossierId)
         .order('created_at', { ascending: false })
-        .limit(20);
+        .limit(200);
 
       const { data: analiseTecnica } = await sb.from('analise_tecnica')
         .select('*')
