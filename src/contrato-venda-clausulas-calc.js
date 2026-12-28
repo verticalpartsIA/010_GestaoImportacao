@@ -15,7 +15,7 @@
   };
   const editavel = (it) => !it.table && !it.equipamentos && !it.anexos && !it.sign && typeof it.text === 'string';
   /* número no começo do item: "3.2", "8.2.1", "5.1.", "a)", "iii." */
-  const NUMERO = /^\s*(\d+(?:\.\d+)+\.?|[ivx]+\.|[a-z]\))(?=\s)/;
+  const NUMERO = /^\s*(\d+(?:-[A-Z])?(?:\.\d+(?:-[A-Z])?)+\.?|[ivx]+\.|[a-z]\))(?=\s)/;
   const numeroDe = (it) => { const m = plano(it).match(NUMERO); return m ? m[1] : ''; };
   const corpo = (it) => plano(it).replace(NUMERO, '').trim();
 
@@ -37,7 +37,6 @@
     });
   }
 
-  const letra = (i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : '');
   const montado = (n, texto) => (n ? '<b>' + n + '</b> ' : '') + esc(texto);
 
   function aplicar(doc, alteracoes) {
@@ -48,6 +47,7 @@
     const sections = doc.sections.map((sec) => {
       const k = chaves(sec);
       const body = [];
+      const usados = new Set((sec.body || []).map((it) => numeroDe(it)).filter(Boolean));
       (sec.body || []).forEach((it, i) => {
         if (!editavel(it)) { body.push(it); return; }
         const padrao = plano(it);
@@ -66,10 +66,9 @@
             text: montado(n, troca.tipo === 'suprimida' ? base.SUPRIMIDO : troca.texto) };
         }
         body.push(item);
-        let incluidas = 0;
         doItem.filter((a) => a.tipo === 'incluida').forEach((a) => {
           if (!vale(a)) return;
-          const num = (n.replace(/[.)]$/, '') || sec.num || sec.id) + '-' + letra(incluidas++);
+          const num = base.proximoNumero(n.replace(/[.)]$/, '') || sec.num || sec.id, usados);
           body.push({ html: true, indent: it.indent, li: it.li, alterado: 'incluida', text: montado(num, a.texto) });
         });
       });
@@ -80,7 +79,23 @@
     return { ...doc, sections, temAlteracoes, avisosClausulas: avisos };
   }
 
-  const api = { itensEditaveis, aplicar, chaves, plano };
+  const ADAPTADOR = {
+    grupos: (doc) => doc.sections,
+    itens: (s) => s.body || [],
+    refs: (s) => chaves(s),
+    editavel,
+    padraoDe: plano,
+    numero: numeroDe,
+    numeroDoGrupo: (s) => s.num || '',
+    trocar: (it, n, texto) => ({ ...it, html: true, callout: false, bancario: false, text: montado(n, texto) }),
+    incluir: (it, n, texto) => ({ html: true, indent: it.indent, li: it.li, text: montado(n, texto) }),
+    grupo: (s, body, titulo) => ({ ...s, body, title: titulo || s.title }),
+    novoGrupo: (s, a, num, itens) => ({ id: 'nova-' + a.id, num, title: a.titulo, body: itens.map((x) => ({ html: true, text: montado(x.n, x.texto) })) }),
+    doc: (doc, sections) => ({ ...doc, sections }),
+  };
+  const aplicarPadrao = (doc, alteracoes) => base.aplicarPadrao(doc, alteracoes, ADAPTADOR);
+
+  const api = { itensEditaveis, aplicar, aplicarPadrao, chaves, plano };
   if (typeof window !== 'undefined') window.CVClausulasCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 }());
