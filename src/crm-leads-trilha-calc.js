@@ -116,10 +116,7 @@
     return lead.owner ? lista.find((v) => igual(v.nome, lead.owner)) || null : null;
   }
 
-  /* Trava de tela, não de segurança (#571). */
-  const podeVerValor = (acesso, lead, meuEmail) => acesso === 'gestao' || (!!lead.owner_email && igual(lead.owner_email, meuEmail));
-
-  const api = { PASSOS, GRUPOS, montar, trilha, formulariosDoLead, acharVendedor, podeVerValor };
+  const api = { PASSOS, GRUPOS, montar, trilha, formulariosDoLead, acharVendedor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmLeadsTrilhaCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

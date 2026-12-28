@@ -29,6 +29,16 @@
     return m;
   }
 
+  /* Regra do Gelson (28/12/2026): é cliente quem tem cadastro no Omie ou já fechou negócio (lead convertido ou
+     proposta aprovada). Os demais continuam no banco, mas não aparecem na tela. */
+  function soClientes(clientes, neg) {
+    const n = neg || {};
+    const fechou = new Set((n.leads || []).filter((l) => !l.excluido_em && String(l.status || '').toLowerCase() === 'convertido').map((l) => l.cliente_id));
+    const aprovadas = new Set((n.propostas || []).filter((p) => p.status === 'aprovada').map((p) => String(p.numero_cotacao)));
+    (n.formularios || []).forEach((f) => { if (aprovadas.has(String(f.numero_cotacao))) fechou.add(f.cliente_id); });
+    return (clientes || []).filter((c) => c.codigo_cliente_omie != null || fechou.has(c.id));
+  }
+
   function montar(clientes, neg, hoje) {
     const n = neg || {};
     const vendas = vendasPorCliente(n.vendas);
@@ -63,7 +73,7 @@
     const nomes = new Map((n.compradores || []).map((x) => [String(x.codigo), x]));
     const fora = [];
     vendas.forEach((v, cod) => {
-      if (usados.has(cod) || !(v.total > 0)) return;
+      if (usados.has(cod) || !v.pedidos) return;
       const x = nomes.get(cod) || {};
       fora.push({ codigo: cod, nome: x.nome || 'Cliente Omie ' + cod, uf: x.uf || '', total: v.total, pedidos: v.pedidos, ultima: v.ultima });
     });
@@ -103,7 +113,7 @@
   };
   const ordenar = (linhas, id) => [...linhas].sort((ORDENS[id] || ORDENS.negocio).f);
 
-  const api = { FILTROS, ORDENS, montar, filtrar, ordenar };
+  const api = { FILTROS, ORDENS, soClientes, montar, filtrar, ordenar };
   if (typeof window !== 'undefined') window.CadClientesCalc = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

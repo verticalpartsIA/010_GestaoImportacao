@@ -14,3 +14,4 @@
   .ccp-acoes .clf-acao { min-height: 48px; }
   .ccp .clf-manchete { font-size: 32px; }
 }
+.vp-borrado { filter: blur(6px); user-select: none; }

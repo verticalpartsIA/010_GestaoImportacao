@@ -240,23 +240,22 @@ function CadastroClientesPage() {
   const formRef = React.useRef(null);
   /* Formulário (Novo/Editar) e o modal de Histórico refletidos na URL:
      /cadastros-mestres/cadastro-clientes               → lista
-     /cadastros-mestres/cadastro-clientes/novo          → novo cliente
      /cadastros-mestres/cadastro-clientes/<id>          → editar aquele cliente
      /cadastros-mestres/cadastro-clientes/<id>/historico → modal de histórico */
   const [segmento] = window.useRotaId('cadastro-clientes');
   /* O 2º segmento é um filtro (/abertos, /compraram, /fora, /sem-contato, /sem-documento) ou um registro. */
   const ehFiltro = window.CadClientesCalc.FILTROS.some((f) => f.id === segmento);
-  const rotaId = ehFiltro ? null : segmento;
+  /* Cliente não se cria por aqui: nasce no Omie ou de um negócio fechado (28/12/2026). */
+  const rotaId = ehFiltro || segmento === 'novo' ? null : segmento;
   const [sub] = window.useRotaItem('cadastro-clientes', segmento);
   const filtroRef = React.useRef('todos');
   if (ehFiltro) filtroRef.current = segmento; else if (!segmento) filtroRef.current = 'todos';
   const filtro = filtroRef.current;
   const setFiltro = (f) => { filtroRef.current = f; if (window.VpRouter) window.VpRouter.navigate('cadastro-clientes', f === 'todos' ? null : f); };
-  const naoEncontrado = !!(items && rotaId && rotaId !== 'novo' && !items.some((c) => c.id === rotaId));
-  const showForm = rotaId === 'novo' || (!!rotaId && sub !== 'historico' && !naoEncontrado);
-  const editing = (items && rotaId && rotaId !== 'novo' && sub !== 'historico') ? (items.find((c) => c.id === rotaId) || null) : null;
+  const naoEncontrado = !!(items && rotaId && !items.some((c) => c.id === rotaId));
+  const showForm = !!rotaId && sub !== 'historico' && !naoEncontrado;
+  const editing = (items && rotaId && sub !== 'historico') ? (items.find((c) => c.id === rotaId) || null) : null;
   const historicoDe = (items && rotaId && sub === 'historico') ? (items.find((c) => c.id === rotaId) || null) : null;
-  const abrirNovo = () => { if (window.VpRouter) window.VpRouter.navigate('cadastro-clientes', 'novo'); };
   const abrirEditar = (c) => { if (window.VpRouter) window.VpRouter.navigate('cadastro-clientes', c.id); };
   const abrirHistorico = (c) => { if (window.VpRouter) window.VpRouter.navigate('cadastro-clientes', c.id, 'historico'); };
   const fecharModal = () => setFiltro(filtroRef.current);
@@ -274,9 +273,9 @@ function CadastroClientesPage() {
   const salvar = async (form) => {
     setSaving(true);
     try {
-      if (editing) await window.CadastrosClientesStore.atualizar(editing.id, form);
-      else await window.CadastrosClientesStore.criar(form);
-      window.toast?.(editing ? 'Cliente atualizado.' : 'Cliente cadastrado.', 'success');
+      if (!editing) return;
+      await window.CadastrosClientesStore.atualizar(editing.id, form);
+      window.toast?.('Cliente atualizado.', 'success');
       fecharModal(); reload();
     } catch (e) { window.toast?.('Erro: ' + e.message, 'error'); }
     finally { setSaving(false); }
@@ -298,17 +297,14 @@ function CadastroClientesPage() {
         <div className="page-head__l">
           <div className="page-head__eyebrow"><span className="vp-rule"/>Cadastros</div>
           <h1 className="page-head__title">Clientes</h1>
-          <p className="page-head__sub">Cadastro central de clientes — inclui os criados automaticamente pelo Formulário.</p>
-        </div>
-        <div className="page-head__r">
-          <Button variant="primary" icon="plus" onClick={abrirNovo}>Novo cliente</Button>
+          <p className="page-head__sub">Quem tem cadastro no Omie ou já fechou negócio.</p>
         </div>
       </div>
 
       {naoEncontrado && <CadNaoEncontrado rotulo="Cliente" listaIncompleta={!!erroLeitura} onVoltar={fecharModal}/>}
       {showForm && (
         <div ref={formRef} style={{ marginBottom: 20, scrollMarginTop: 16 }}>
-          <ClienteForm key={editing ? editing.id : 'novo'} initialData={editing} isEdit={!!editing} saving={saving} onSubmit={salvar} onCancel={fecharModal}/>
+          <ClienteForm key={editing ? editing.id : rotaId} initialData={editing} isEdit saving={saving} onSubmit={salvar} onCancel={fecharModal}/>
         </div>
       )}
 

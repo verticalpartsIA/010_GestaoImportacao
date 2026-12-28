@@ -545,7 +545,9 @@ function ModalNovoLead({ onClose, onSaved, onOpenFormulario, lead }) {
         <div className="grid-2" style={{ gap:12 }}>
           <window.CRMLeadResponsavel lista={vendedores} nome={f.owner} email={f.ownerEmail}
             onChange={(nome, email) => setF((p) => ({ ...p, owner: nome, ownerEmail: email }))}/>
-          {fld('Valor estimado (R$)', 'value', 'number', '0')}
+          {isEdit && !window.VpValores.eu()
+            ? <div className="stack" style={{ gap:4 }}><label className="up-eyebrow muted">Valor estimado (R$)</label><div><window.VpValores.Oculto/></div></div>
+            : fld('Valor estimado (R$)', 'value', 'number', '0')}
         </div>
         <div className="grid-2" style={{ gap:12 }}>
           {fld('Comissão (%) — manual', 'comissaoPct', 'number', `${COMISSAO_PADRAO_PCT} (padrão, se deixar em branco)`)}
@@ -743,7 +745,7 @@ function LeadsPage({ setRoute, setSubsel }) {
     const nome = (id) => window.CrmLeadsTrilhaCalc.GRUPOS.find((g) => g.id === id).nome;
     window.csvDownload(linhas.map((t) => {
       const l = t.lead;
-      return { id:l.id, predio:l.building, contato:l.contact, cargo:l.role, telefone:l.phone, email:l.email, equipamento:l.equip, origem:l.origin, status:l.status, responsavel:l.owner, valor:l.value, prioridade:l.priority, proxima_acao:l.next_action || l.next, data:l.date, no_omie_desde:isoParaDataBR(l.cliente_omie && l.cliente_omie.omie_cadastrado_desde), proximo_passo:nome(t.grupo), passos_feitos:t.feitos, valor_proposta:verValorDe(t) ? t.valor : "", parado_dias:t.diasParado };
+      return { id:l.id, predio:l.building, contato:l.contact, cargo:l.role, telefone:l.phone, email:l.email, equipamento:l.equip, origem:l.origin, status:l.status, responsavel:l.owner, valor:window.VpValores.eu() ? l.value : "", prioridade:l.priority, proxima_acao:l.next_action || l.next, data:l.date, no_omie_desde:isoParaDataBR(l.cliente_omie && l.cliente_omie.omie_cadastrado_desde), proximo_passo:nome(t.grupo), passos_feitos:t.feitos, valor_proposta:verValorDe(t) ? t.valor : "", parado_dias:t.diasParado };
     }), 'leads.csv');
   };
 
@@ -1016,7 +1018,7 @@ function LeadDetailView({ lead, setRoute, setSubsel }) {
               <div className="grid-3" style={{ gap: 24 }}>
                 <KvBlock label="Razão social" value={cliente.razao_social}/>
                 <KvBlock label="CNPJ" value={window.cadFmtDoc ? window.cadFmtDoc(cliente.cnpj) : cliente.cnpj} mono/>
-                <KvBlock label="Valor estimado" value={fmtBRL(lead.value)} mono/>
+                <KvBlock label="Valor estimado" value={window.VpValores.eu() ? fmtBRL(lead.value) : <window.VpValores.Oculto/>} mono/>
               </div>
             ) : (
               <div className="stack" style={{ gap: 10 }}>
@@ -1095,7 +1097,7 @@ function LeadDetailView({ lead, setRoute, setSubsel }) {
           <Card title="Atribuição">
             <KvBlock label="Vendedor" value={lead.owner || '—'}/>
             <KvBlock label="Origem" value={lead.origin}/>
-            {lead.value ? <KvBlock label="Comissão prevista" value={fmtBRL(lead.value * (comissaoDoLead(lead) / 100), { decimals: 0 }) + " (" + String(comissaoDoLead(lead)).replace('.', ',') + "%" + (lead.comissao_pct == null ? " — padrão" : "") + ")"} mono/> : null}
+            {lead.value ? <KvBlock label="Comissão prevista" value={window.VpValores.eu() ? fmtBRL(lead.value * (comissaoDoLead(lead) / 100), { decimals: 0 }) + " (" + String(comissaoDoLead(lead)).replace('.', ',') + "%" + (lead.comissao_pct == null ? " — padrão" : "") + ")" : <window.VpValores.Oculto/>} mono/> : null}
           </Card>
         </div>
       </div>

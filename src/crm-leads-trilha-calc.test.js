@@ -100,11 +100,3 @@ test('acha o vendedor pelo e-mail ou pelo nome inteiro, nunca pela metade', () =
   assert.equal(C.acharVendedor(lista, { owner: 'Rafael' }), null);
   assert.equal(C.acharVendedor(lista, { owner: '' }), null);
 });
-
-test('valor do lead: gestão sempre; vendedor só no próprio', () => {
-  const l = { owner_email: 'ana@x.com' };
-  assert.equal(C.podeVerValor('gestao', {}, 'z@x.com'), true);
-  assert.equal(C.podeVerValor('vendedor', l, 'Ana@x.com'), true);
-  assert.equal(C.podeVerValor('vendedor', l, 'bia@x.com'), false);
-  assert.equal(C.podeVerValor(null, {}, ''), false);
-});

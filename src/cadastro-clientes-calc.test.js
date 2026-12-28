@@ -41,3 +41,13 @@ test('filtros e ordem: negócio aberto primeiro, depois quem mais comprou', () =
   assert.deepEqual(C.filtrar(r.linhas, 'sem-contato').map((l) => l.cliente.id), ['grande', 'aberto']);
   assert.deepEqual(C.filtrar(r.linhas, 'sem-documento').map((l) => l.cliente.id), ['pequeno', 'aberto']);
 });
+
+test('só é cliente quem tem código do Omie, lead convertido ou proposta aprovada', () => {
+  const lista = [cli('omie', { codigo_cliente_omie: 1 }), cli('convertido'), cli('aprovada'), cli('so-lead'), cli('solto')];
+  const r = C.soClientes(lista, {
+    leads: [{ cliente_id: 'convertido', status: 'Convertido' }, { cliente_id: 'so-lead', status: 'Em qualificação' }],
+    formularios: [{ cliente_id: 'aprovada', numero_cotacao: 9 }, { cliente_id: 'so-lead', numero_cotacao: 8 }],
+    propostas: [{ numero_cotacao: 9, status: 'aprovada' }, { numero_cotacao: 8, status: 'rascunho' }],
+  });
+  assert.deepEqual(r.map((c) => c.id), ['omie', 'convertido', 'aprovada']);
+});

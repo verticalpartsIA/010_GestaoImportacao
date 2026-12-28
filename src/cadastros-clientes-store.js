@@ -80,15 +80,16 @@
     const c = sb(); if (!c) throw new Error('Banco de dados indisponível.');
     const { data: acesso, error } = await c.rpc('crm_acesso');
     if (error) throw new Error(error.message);
-    const [leads, formularios, dossies] = await Promise.all([
+    const [leads, formularios, dossies, propostas] = await Promise.all([
       lerTudo('leads', 'id,cliente_id,status,excluido_em', 'id'),
       lerTudo('formularios_elevador', 'id,cliente_id,numero_cotacao', 'id'),
       lerTudo('dossier_obra', 'id,cliente_id', 'id'),
+      lerTudo('propostas', 'id,numero_cotacao,status', 'id'),
     ]);
     const temValores = acesso === 'gestao' || acesso === 'vendedor';
-    const vendas = temValores ? await lerTudo('crm_vendas', 'codigo_pedido,codigo_cliente,valor_total,data_venda,cancelado,devolvido', 'codigo_pedido') : [];
+    const vendas = temValores ? await lerTudo('crm_vendas', 'codigo_pedido,codigo_cliente,data_venda,cancelado,devolvido' + (window.VpValores.eu() ? ',valor_total' : ''), 'codigo_pedido') : [];
     const compradores = acesso === 'gestao' ? await lerTudo('crm_clientes', 'codigo,nome,uf', 'codigo') : [];
-    return { acesso: temValores ? acesso : null, leads, formularios, dossies, vendas, compradores };
+    return { acesso: temValores ? acesso : null, leads, formularios, dossies, propostas, vendas, compradores };
   }
 
   async function obter(id) {

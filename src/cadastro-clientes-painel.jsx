@@ -24,7 +24,10 @@ function CadClientesPainel({ itens, filtro, setFiltro, busca, casa, fmtDoc, onEd
   React.useEffect(() => { setPagina(1); }, [filtro, busca, ordem]);
 
   const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-  const dados = React.useMemo(() => C.montar(itens, neg, hoje), [itens, neg, hoje]);
+  const clientes = React.useMemo(() => C.soClientes(itens, neg), [itens, neg]);
+  const dados = React.useMemo(() => C.montar(clientes, neg, hoje), [clientes, neg, hoje]);
+  const ve = window.VpValores.eu();
+  const dinheiro = (v) => (ve ? CCP_REAIS(v) : <window.VpValores.Oculto/>);
   const acesso = neg && neg.acesso;
   const gestao = acesso === 'gestao';
   const filtros = C.FILTROS.filter((f) => (!f.valores || acesso) && (!f.soGestao || gestao));
@@ -50,7 +53,7 @@ function CadClientesPainel({ itens, filtro, setFiltro, busca, casa, fmtDoc, onEd
       <div className="clf-topo">
         <div className="clf-topo__linha">
           <div>
-            <div className="clf-manchete">{acesso ? CCP_REAIS(r.totalCadastro) : itens.length.toLocaleString('pt-BR') + ' clientes'}</div>
+            <div className="clf-manchete">{acesso ? dinheiro(r.totalCadastro) : clientes.length.toLocaleString('pt-BR') + ' clientes'}</div>
             <div className="clf-legenda">
               {!neg && !erro && 'Lendo vendas e negócios…'}
               {gestao && `em vendas de ${r.compradores} clientes do cadastro, desde 2020.`}
@@ -59,9 +62,9 @@ function CadClientesPainel({ itens, filtro, setFiltro, busca, casa, fmtDoc, onEd
             </div>
           </div>
           <div className="clf-numeros">
-            {acesso && <div><b>{CCP_REAIS(r.anoTotal)}</b><span>vendido em {r.ano}</span></div>}
-            <div><b>{itens.length.toLocaleString('pt-BR')}</b><span>cadastrados</span></div>
-            {gestao && <div><b>{CCP_REAIS(r.totalFora)}</b><span>vendido fora do cadastro</span></div>}
+            {acesso && <div><b>{dinheiro(r.anoTotal)}</b><span>vendido em {r.ano}</span></div>}
+            <div><b>{clientes.length.toLocaleString('pt-BR')}</b><span>clientes</span></div>
+            {gestao && <div><b>{dinheiro(r.totalFora)}</b><span>vendido fora do cadastro</span></div>}
           </div>
         </div>
         <div className="clf-filtros" role="group" aria-label="Filtrar clientes">
@@ -93,7 +96,7 @@ function CadClientesPainel({ itens, filtro, setFiltro, busca, casa, fmtDoc, onEd
             <div className="clf-sub">Omie {f.codigo}{f.uf ? ' · ' + f.uf : ''}</div>
           </div>
           <div className="ccp-selos"><CCPSelo tom="alerta">só no Omie</CCPSelo><CCPSelo>{f.pedidos} pedidos</CCPSelo></div>
-          <div className="clf-valor"><b>{CCP_REAIS(f.total)}</b><span>última compra {CCP_DATA(f.ultima)}</span></div>
+          <div className="clf-valor"><b>{dinheiro(f.total)}</b><span>última compra {CCP_DATA(f.ultima)}</span></div>
           <div/>
         </article>
       ))}
@@ -119,7 +122,7 @@ function CadClientesPainel({ itens, filtro, setFiltro, busca, casa, fmtDoc, onEd
               {c.ativo === false && <CCPSelo tom="alerta">Inativo</CCPSelo>}
             </div>
             <div className="clf-valor">
-              {acesso && <b>{l.pedidos > 0 ? CCP_REAIS(l.total) : 'sem compra'}</b>}
+              {acesso && <b>{l.pedidos > 0 ? dinheiro(l.total) : 'sem compra'}</b>}
               {acesso && l.ultima && <span className={l.ultima.slice(0, 4) < r.ano ? 'clf-alerta' : ''}>última compra {CCP_DATA(l.ultima)}</span>}
             </div>
             <div className="ccp-acoes">

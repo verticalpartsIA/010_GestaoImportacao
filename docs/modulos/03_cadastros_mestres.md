@@ -75,6 +75,12 @@ O cadastro central de clientes da empresa. Lista todos os clientes (digitados aq
 - **Quem vê valores:** o banco decide (`crm_vendas`): gestão vê tudo; vendedor, só as próprias vendas; quem não é do CRM não vê valores.
 - **Selo:** Conferido 28/12/2026 (testes e navegador com os dados reais, 1440 px e 390 px; não visto em produção).
 
+**Regra do Gelson (28/12/2026): quem é cliente e quem vê valores. Substitui o que a seção diz sobre "Novo cliente", o subtítulo e os valores por perfil.**
+- Cliente nasce só de **cadastro no Omie** ou de **lead que fechou negócio**. A tela mostra só quem tem código do Omie, lead convertido ou proposta aprovada (`CadClientesCalc.soClientes`); o botão **Novo cliente** saiu. Os demais cadastros continuam no banco (lead e formulário seguem funcionando), e o link direto abre.
+- **Ainda fora da regra (achado, sem correção):** salvar lead com CNPJ e salvar o Formulário de Elevador ainda gravam em `clientes` (não aparecem na tela até fechar negócio). **Não há rotina diária** do Omie.
+- **Valores em R$: só Gelson e Diego** (`src/valores-restritos.js`; liberar outra pessoa é acrescentar o e-mail). Os demais veem borrado, e o valor de vendas e propostas não é nem lido. É trava de tela, não do banco (#571).
+- **Selo:** Conferido 28/12/2026 (testes com banco simulado).
+
 **Carga única de clientes do Omie (28/12/2026, "Confirmo 594" e "Confirmo carga").**
 - **Regra do Gelson para quem entra:** só ativos no Omie; incluídos no Omie de 01/01/2024 em diante, ou mais antigos que ainda compram. Na carga, "ainda compram" = compra nos últimos 12 meses, e **entrou só quem tem ao menos uma venda**.
 - **Feito:** 47 cadastros receberam o código do Omie pelo CNPJ; 594 clientes criados (`VPCLI-1201` a `VPCLI-1794`) a partir do espelho `bd_Omie`; o cadastro passou de 1.270 para 1.864. O evento "Cliente cadastrado" ficou desligado só durante a carga (os 594 não o têm no histórico). "Contribuinte de ICMS" ficou em branco.
