@@ -145,6 +145,17 @@ insert into public.obra_responsavel_padrao values
   ('juridico','Cleiton Domingos'), ('rh','Karla Silva'), ('instalacao','Mauricio Araujo')
 on conflict (etapa) do nothing;
 
+-- A produção já tem a restrição única (dossier_id, etapa), criada fora das migrations. Banco montado do repositório não tem:
+-- cria só onde faltar. Se houver linha repetida, a criação falha e a migration para (não se apaga nada sozinho).
+do $$ begin
+  if not exists (select 1 from pg_index i
+                  where i.indrelid = 'public.dossier_responsaveis'::regclass and i.indisunique
+                    and (select array_agg(a.attname::text order by a.attname) from pg_attribute a
+                          where a.attrelid = i.indrelid and a.attnum = any(i.indkey)) = array['dossier_id','etapa']) then
+    alter table public.dossier_responsaveis add constraint dossier_responsaveis_dossier_id_etapa_key unique (dossier_id, etapa);
+  end if;
+end $$;
+
 create or replace function public.obra_preencher_responsaveis(p_dossier_id text default null)
 returns integer language plpgsql security definer set search_path = public as $$
 declare n integer;
