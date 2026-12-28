@@ -1,0 +1,58 @@
+/* CRM › Leads — visão "Fila". Responde à largura da própria área (container), não da janela. */
+.clf { container-type: inline-size; display: flex; flex-direction: column; gap: 10px; }
+.clf-topo { background: #111; color: #fff; padding: 28px 28px 0; display: flex; flex-direction: column; gap: 22px; border-radius: 8px 8px 0 0; }
+.clf-topo__linha { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.clf-manchete { font-family: var(--font-display); font-weight: 800; font-size: 72px; line-height: .95; color: var(--vp-yellow); }
+.clf-legenda { font-size: 17px; max-width: 620px; }
+.clf-numeros { display: flex; flex-wrap: wrap; gap: 32px; }
+.clf-numeros div { display: flex; flex-direction: column; }
+.clf-numeros b { font-family: var(--font-display); font-size: 34px; }
+.clf-numeros span { font-size: 13px; color: #bdbdbd; }
+.clf-filtros { display: flex; flex-wrap: wrap; gap: 4px; }
+.clf-filtros button { flex: 1 1 120px; min-height: 64px; border: 0; border-radius: 8px 8px 0 0; padding: 10px 14px; background: #262626; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font: inherit; text-align: left; }
+.clf-filtros button[aria-pressed="true"] { background: var(--vp-gray-50); color: #141414; }
+.clf-filtros b { font-family: var(--font-display); font-size: 28px; line-height: 1; }
+.clf-filtros span { font-size: 12px; font-weight: 600; }
+
+.clf-cartao { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 16px 20px; display: grid; grid-template-columns: minmax(220px, 1.2fr) minmax(280px, 1.6fr) minmax(150px, auto) 170px; align-items: center; gap: 6px 20px; }
+.clf-titulo { background: none; border: 0; padding: 0; font: inherit; font-size: 16px; font-weight: 700; color: var(--fg1); cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.clf-titulo:hover { text-decoration: underline; }
+.clf-sub, .clf-nota { font-size: 12px; color: var(--fg3); }
+.clf-nota { font-style: italic; }
+.clf-nome { min-width: 0; }
+
+.clf-trilha { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.clf-trilha li { border-top: 9px solid #e4e1d8; padding-top: 4px; font-size: 10px; color: var(--fg3); overflow: hidden; white-space: nowrap; }
+.clf-trilha li.feito { border-top-color: #141414; color: var(--fg1); }
+.clf-trilha li.prox { border-top-color: var(--vp-yellow); color: var(--fg1); font-weight: 700; }
+.clf-cartao--fechado .clf-trilha li.feito { border-top-color: var(--vp-success); }
+.clf-cartao--revisar .clf-trilha li.feito, .clf-cartao--encerrado .clf-trilha li.feito { border-top-color: #9b9689; }
+.clf-passo { display: none; font-size: 12px; font-weight: 600; }
+
+.clf-valor { display: flex; flex-direction: column; align-items: flex-end; }
+.clf-valor b { font-family: var(--font-display); font-size: 24px; white-space: nowrap; }
+.clf-valor span { font-size: 12px; color: var(--fg3); }
+.clf-valor .clf-alerta, .clf-alerta { color: var(--vp-danger); font-weight: 700; }
+.clf-valor .clf-ok { color: var(--vp-success); font-weight: 700; }
+
+.clf-acao { min-height: 42px; border: 2px solid #141414; border-radius: 6px; background: #fff; color: #141414; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.clf-acao--forte { background: var(--vp-yellow); }
+.clf-acao:disabled { opacity: .4; cursor: default; }
+.clf button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.clf-vazio { padding: 40px 0; text-align: center; color: var(--fg3); font-size: 13px; }
+
+@container (max-width: 900px) {
+  .clf-cartao { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .clf-valor { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 10px; }
+}
+@container (max-width: 560px) {
+  .clf-topo { padding: 18px 14px 12px; gap: 16px; border-radius: 8px; }
+  .clf-manchete { font-size: 40px; }
+  .clf-numeros { gap: 18px; }
+  .clf-numeros b { font-size: 24px; }
+  .clf-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .clf-filtros button { min-height: 48px; flex-direction: row; align-items: center; gap: 8px; border-radius: 8px; }
+  .clf-trilha li span { display: none; }
+  .clf-passo { display: block; }
+  .clf-acao { min-height: 48px; }
+}

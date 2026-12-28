@@ -657,7 +657,7 @@ function LeadsPage({ setRoute, setSubsel }) {
   const [page, setPage] = React.useState(0);
   const [pageSize, setPageSize] = React.useState(15);
   const PAGE_SIZE = pageSize;
-  const [view, setView] = React.useState("lista");
+  const [view, setView] = React.useState("fila");
 
   // Não reseta `leads` pra null aqui: fazer isso re-renderiza LeadsPage no
   // branch de "carregando" (que não inclui o modal na árvore) e desmonta
@@ -798,6 +798,12 @@ function LeadsPage({ setRoute, setSubsel }) {
     if (search && !((l.building || "") + (l.contact || "")).toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
+  // Fila: inclui os convertidos (são os "Fechados"); respeita responsável e busca.
+  const filaRows = allLeads.filter(l => {
+    if (owner !== "Todos" && l.owner !== owner) return false;
+    if (search && !((l.building || "") + (l.contact || "")).toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   // Excluir o último lead da última página (ou filtrar) não pode deixar a
   // tela numa página que não existe mais.
@@ -835,10 +841,11 @@ function LeadsPage({ setRoute, setSubsel }) {
         <div className="page-head__l">
           <div className="page-head__eyebrow"><span className="vp-rule"/>CRM · Leads</div>
           <h1 className="page-head__title">Pipeline de Leads</h1>
-          <p className="page-head__sub">{stats.abertos} leads em aberto · pipeline {fmtBRL(stats.valor)} · {stats.convertidos} convertido{stats.convertidos === 1 ? "" : "s"} ({stats.total ? Math.round((stats.convertidos / stats.total) * 100) : 0}%)</p>
+          {view !== "fila" && <p className="page-head__sub">{stats.abertos} leads em aberto · pipeline {fmtBRL(stats.valor)} · {stats.convertidos} convertido{stats.convertidos === 1 ? "" : "s"} ({stats.total ? Math.round((stats.convertidos / stats.total) * 100) : 0}%)</p>}
         </div>
         <div className="page-head__r">
           <div className="seg" role="group" aria-label="Modo de visualização">
+            <button className={view === "fila" ? "is-active" : ""} onClick={() => setView("fila")} title="Fila" aria-label="Ver como fila de trabalho"><Icon.flag size={14}/></button>
             <button className={view === "lista" ? "is-active" : ""} onClick={() => setView("lista")} title="Lista" aria-label="Ver como lista"><Icon.list size={14}/></button>
             <button className={view === "kanban" ? "is-active" : ""} onClick={() => setView("kanban")} title="Kanban" aria-label="Ver como quadro Kanban"><Icon.grid size={14}/></button>
           </div>
@@ -850,13 +857,13 @@ function LeadsPage({ setRoute, setSubsel }) {
         </div>
       </div>
 
-      <div className="grid-4" style={{ marginBottom: 20 }}>
+      {view !== "fila" && <div className="grid-4" style={{ marginBottom: 20 }}>
         {/* Sem "variação" inventada: não há comparação com mês anterior nesta tela (issue #663). */}
         <KPI label="Leads ativos" value={stats.abertos} sub="em aberto" icon="flag"/>
         <KPI label="Em qualificação" value={stats.qualif} sub="em avaliação" icon="zap"/>
         <KPI label="Propostas no ar" value={stats.proposta} sub="aguardando o cliente" icon="fileText"/>
         <KPI label="Valor pipeline" value={fmtBRL(stats.valor)} sub="em aberto" icon="dollar"/>
-      </div>
+      </div>}
 
       <div className="tbar">
         {view === "lista" && (
@@ -964,6 +971,10 @@ function LeadsPage({ setRoute, setSubsel }) {
         </div>
       </div>
       </>
+      )}
+
+      {view === "fila" && (
+        <window.CRMLeadsFila leads={filaRows} todosOsLeads={allLeads} setRoute={setRoute} setSubsel={setSubsel}/>
       )}
 
       {view === "kanban" && (
