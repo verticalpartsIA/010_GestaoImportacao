@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/02_crm.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `5d62c56`)
-- **Palavras:** 24689 · **blocos:** 446 · **seções com selo próprio:** 31 de 94
-- **Origem do selo dos blocos:** próprio 56 · da seção 186 · da seção-pai 69 · do cabeçalho 97 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 38
-- **Selo efetivo dos blocos:** Conferido 290 · Herdado 13 · Não verificado 105
+- **Palavras:** 25034 · **blocos:** 454 · **seções com selo próprio:** 32 de 95
+- **Origem do selo dos blocos:** próprio 57 · da seção 193 · da seção-pai 69 · do cabeçalho 97 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 38
+- **Selo efetivo dos blocos:** Conferido 298 · Herdado 13 · Não verificado 105
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -27,6 +27,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 2.1.8 Regras e armadilhas | `docs/modulos/02_crm.md#218-regras-e-armadilhas` | 3 | Conferido (uniforme) | 24 | b3 s21 |
 | 2.1.9 Testes | `docs/modulos/02_crm.md#219-testes` | 3 | Conferido (uniforme) | 3 | b1 s2 |
 | 2.1.10 Pendências e decisões | `docs/modulos/02_crm.md#2110-pendências-e-decisões` | 3 | Não verificado (misto (vale o mais fraco)) | 8 | b2 s6 |
+| Proposta de melhorias da tela de Leads (28/12/2026) — aguardando o Gelson, nada implementado | `docs/modulos/02_crm.md#proposta-de-melhorias-da-tela-de-leads-28122026--aguardando-o-gelson-nada-implementado` | 4 | Conferido (uniforme) | 8 | b1 s7 |
 | 2.1.11 Histórico (só o que ainda ensina) | `docs/modulos/02_crm.md#2111-histórico-só-o-que-ainda-ensina` | 3 | Herdado (misto (vale o mais fraco)) | 10 | b2 s8 |
 | 2.2 Canais | `docs/modulos/02_crm.md#22-canais` | 2 | — | 0 | — |
 | 2.2.1 O que é | `docs/modulos/02_crm.md#221-o-que-é` | 3 | — | 1 | c1 |
