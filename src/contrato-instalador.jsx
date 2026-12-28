@@ -248,8 +248,7 @@ function ciPatchContratada(p, nomeFallback) {
 async function ciBuscarResponsavel(empresaId) {
   try {
     const cols = await (window.RHHomologacao?.listarColaboradoresPorEmpresa?.(empresaId) || Promise.resolve([]));
-    const resp = (cols || []).filter((c) => /propriet|s[oó]cio/i.test(c.tipo_vinculo || '') && (c.status || 'Ativo') !== 'Inativo')
-      .sort((a, b) => _ciNorm(a.nome_completo).localeCompare(_ciNorm(b.nome_completo)))[0];
+    const resp = window.InstaladoresPlanilhaCalc.responsavelLegal(cols);
     if (!resp) return {};
     const out = {};
     if (resp.nome_completo) out.r_nome = resp.nome_completo;

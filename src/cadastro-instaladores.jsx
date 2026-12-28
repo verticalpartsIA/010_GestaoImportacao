@@ -30,6 +30,8 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
     window.RHHomologacao.resumoDocumentosPorEmpresa().then(setDocsPorEmpresa).catch(() => setDocsPorEmpresa({}));
   }, []);
   const [sincronizando, setSincronizando] = React.useState(false);
+  const [versao, setVersao] = React.useState(0);
+  const [pessoaPlanilha, setPessoaPlanilha] = React.useState(null);
 
   const reloadEmpresas = React.useCallback(() => {
     window.RHHomologacao.listarMontadores().then(setEmpresas).catch(() => setEmpresas([]));
@@ -55,6 +57,7 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
       window.toast?.('Erro ao sincronizar com o Omie: ' + e.message, 'error');
     } finally {
       setSincronizando(false);
+      setVersao((v) => v + 1); // a planilha relê mesmo quando o Omie falha só para alguns
     }
   };
 
@@ -89,6 +92,10 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
   const [idUrl] = window.useRotaId('cadastro-instaladores');
   React.useEffect(() => {
     if (!empresas) return;
+    if (idUrl === 'planilha') {
+      if (selected) { setSelected(null); setColaboradores([]); setObras(null); }
+      return;
+    }
     // Voltar/Avançar do navegador: a URL sem id fecha a empresa aberta.
     if (!idUrl) {
       if (selected) { setSelected(null); setColaboradores([]); setObras(null); }
@@ -135,6 +142,9 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
 
   if (empresas === null) return <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Carregando…</div>;
 
+  const planilha = idUrl === 'planilha';
+  const irPara = (id) => window.VpRouter && window.VpRouter.navigate('cadastro-instaladores', id);
+
   const filtered = empresas.filter((e) => {
     const q = search.toLowerCase();
     return !q || (e.nome || '').toLowerCase().includes(q) || (e.cnpj || '').includes(q);
@@ -149,6 +159,10 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
           <p className="page-head__sub">Cadastro completo dos parceiros de instalação — dados da empresa e colaboradores. Certificações e vencimento de documentos ficam em RH Operacional → Homologação de Instaladores.</p>
         </div>
         <div className="page-head__r">
+          <div className="seg" role="group" aria-label="Modo de visualização">
+            <button className={!planilha ? 'is-active' : ''} onClick={() => irPara(null)} aria-pressed={!planilha}><Icon.grid size={14} /> Cartões</button>
+            <button className={planilha ? 'is-active' : ''} onClick={() => irPara('planilha')} aria-pressed={planilha}><Icon.list size={14} /> Planilha</button>
+          </div>
           <div className="stack" style={{ alignItems: 'flex-end', gap: 4 }}>
             <Button variant="outline" icon="refresh" onClick={sincronizarOmie} disabled={sincronizando}>
               {sincronizando ? 'Sincronizando…' : 'Atualizar pagamentos (Omie)'}
@@ -164,6 +178,9 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
         </div>
       </div>
 
+      {planilha ? (
+        <window.InstaladoresPlanilha recarregar={versao} onEditarPessoa={setPessoaPlanilha} onAbrirEmpresa={irPara} />
+      ) : (<React.Fragment>
       <input className="input" style={{ marginBottom: 14 }} placeholder="Buscar por nome ou CNPJ…" value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="small muted" style={{ marginBottom: 10 }}>{filtered.length} empresa(s) encontrada(s)</div>
 
@@ -272,6 +289,17 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
           </div>
         )}
       </div>
+      </React.Fragment>)}
+
+      {pessoaPlanilha && (
+        <ModalColaborador
+          empresaId={pessoaPlanilha.empresa_id}
+          initialData={pessoaPlanilha}
+          isEdit
+          onClose={() => setPessoaPlanilha(null)}
+          onSaved={() => setVersao((v) => v + 1)}
+        />
+      )}
 
       {showEmpresaModal && (
         <ModalNovoMontador
@@ -280,6 +308,7 @@ function CadastroInstaladoresPage({ setRoute, setSubsel }) {
           onClose={() => setShowEmpresaModal(false)}
           onSaved={async () => {
             await reloadEmpresas();
+            setVersao((v) => v + 1);
             if (selected && editingEmpresa && selected.id === editingEmpresa.id) {
               const full = await window.RHHomologacao.obterMontador(selected.id);
               setSelected(full);
@@ -314,14 +343,26 @@ function ModalColaborador({ empresaId, initialData, isEdit, onClose, onSaved }) 
     ...(initialData || {}),
   }));
   const [saving, setSaving] = React.useState(false);
+  const [temContato, setTemContato] = React.useState(false);
+  React.useEffect(() => {
+    window.InstaladoresPlanilhaStore.temCamposContato().then(setTemContato)
+      .catch((e) => window.toast?.('Não foi possível conferir os campos de contato: ' + e.message, 'warning'));
+  }, []);
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
   const setField = (k) => (v) => set(k, v);
 
   const save = async () => {
     if (!f.nome_completo.trim()) return window.toast('Nome é obrigatório.', 'warning');
+    const dados = { ...f, empresa_id: empresaId };
+    if (temContato) {
+      dados.email = (f.email || '').trim() || null;
+      dados.whatsapp = (f.whatsapp || '').trim() || null;
+      dados.funcao = f.funcao || window.InstaladoresPlanilhaCalc.funcaoDe(f);
+      if (dados.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) return window.toast('E-mail inválido.', 'warning');
+    }
     setSaving(true);
     try {
-      await window.RHHomologacao.salvarColaborador({ ...f, empresa_id: empresaId });
+      await window.RHHomologacao.salvarColaborador(dados);
       window.toast(isEdit ? 'Colaborador atualizado!' : 'Colaborador criado!', 'success');
       onSaved?.();
       onClose();
@@ -353,9 +394,17 @@ function ModalColaborador({ empresaId, initialData, isEdit, onClose, onSaved }) 
           {fld('CNH', 'cnh')}
         </div>
         <div className="grid-2" style={{ gap: 12 }}>
-          {fld('Tipo de vínculo', 'tipo_vinculo', 'text', 'Proprietário ou Sócio = responsável legal')}
+          {temContato
+            ? <PIField label="Função"><PISelect value={f.funcao || window.InstaladoresPlanilhaCalc.funcaoDe(f) || ''} onChange={setField('funcao')} options={window.InstaladoresPlanilhaCalc.FUNCOES} /></PIField>
+            : fld('Tipo de vínculo', 'tipo_vinculo', 'text', 'Proprietário ou Sócio = responsável legal')}
           <PIField label="Status"><PISelect value={f.status} onChange={setField('status')} options={['Ativo', 'Inativo', 'A_CONFIRMAR']} /></PIField>
         </div>
+        {temContato && (
+          <div className="grid-2" style={{ gap: 12 }}>
+            {fld('E-mail', 'email', 'email')}
+            {fld('WhatsApp', 'whatsapp', 'tel', '(11) 99999-9999')}
+          </div>
+        )}
         <div className="grid-3" style={{ gap: 12 }}>
           {fld('Nacionalidade', 'nacionalidade', 'text', 'brasileiro(a)')}
           {fld('Estado civil', 'estado_civil', 'text', 'casado(a)')}
