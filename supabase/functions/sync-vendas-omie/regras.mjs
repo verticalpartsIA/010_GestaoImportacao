@@ -47,6 +47,28 @@ export function dataLiberacao(obs, refIso, inclusaoIso) {
 
 const texto = (s) => String(s ?? "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim();
 
+const itensValidos = (pedido) => (pedido.det || []).filter((d) => (Number(d.produto?.quantidade) || 0) > 0);
+const textosDoPedido = (pedido) => String(pedido.observacoes?.obs_venda || "") + "|" + String(pedido.informacoes_adicionais?.dados_adicionais_nf || "");
+
+/* "permuta" ou "permutas", sem pegar "permutação" (o \b do JavaScript não trata "ç" como letra). */
+const PERMUTA = /\bpermutas?(?![a-zà-ú])/i;
+
+/* Como a venda é paga, só pelo que o próprio pedido diz:
+   - "permuta": o texto fala em permuta e nada é cobrado (ou a permuta cobre o valor todo);
+   - "parte_permuta": fala em permuta e também há cobrança; `permuta_valor` vem do "Permuta: R$ ..." escrito;
+   - "sem_cobranca": todos os itens em "não gerar financeiro" e nenhuma palavra sobre o motivo;
+   - nulo: cobrança normal. */
+export function pagamentoDoPedido(pedido, valorTotal) {
+  const itens = itensValidos(pedido), t = textosDoPedido(pedido);
+  const semCobranca = itens.length > 0 && itens.every((d) => d.inf_adic?.nao_gerar_financeiro === "S");
+  if (!PERMUTA.test(t)) return { pagamento: semCobranca ? "sem_cobranca" : null, permuta_valor: null };
+  if (semCobranca) return { pagamento: "permuta", permuta_valor: valorTotal };
+  const m = t.match(/\bpermutas?(?![a-zà-ú])[^|\d]{0,20}R\$\s*([\d.]+(?:,\d{1,2})?)/i);
+  const valor = m ? Number(m[1].replace(/\./g, "").replace(",", ".")) || null : null;
+  if (valor && valor >= valorTotal) return { pagamento: "permuta", permuta_valor: valorTotal };
+  return { pagamento: "parte_permuta", permuta_valor: valor };
+}
+
 /* Pedido do ListarPedidos → linha de crm_vendas + itens.
    Dia da venda: a liberação escrita na observação; sem ela, a inclusão do registro no Omie (a mesma data do
    relatório diário do Comercial). Liberação antes de inclusão - 31 dias, no futuro ou depois da nota é erro. */
@@ -68,6 +90,7 @@ export function montarVenda(pedido, hojeIso) {
       valor_total: Number(d.produto?.valor_total) || 0,
     }))
     .filter((x) => x.quantidade > 0);
+  const valor_total = Math.round(itens.reduce((s, x) => s + x.valor_total, 0) * 100) / 100;
   return {
     venda: {
       codigo_pedido: Number(c.codigo_pedido), numero_pedido: String(c.numero_pedido || ""), etapa: String(c.etapa || ""),
@@ -75,11 +98,78 @@ export function montarVenda(pedido, hojeIso) {
       data_venda, data_origem,
       codigo_cliente: Number(c.codigo_cliente) || null,
       vendedor_codigo: Number(pedido.informacoes_adicionais?.codVend) || null,
-      valor_total: Math.round(itens.reduce((s, x) => s + x.valor_total, 0) * 100) / 100,
+      valor_total,
+      numero_origem: null, fora_motivo: null,
+      ...pagamentoDoPedido(pedido, valor_total),
       atualizado_em: new Date().toISOString(),
     },
     itens,
   };
+}
+
+/* Uma venda pode virar mais de um pedido no Omie: o do faturamento, o da entrega e o que substitui uma nota
+   cancelada ou devolvida. Aqui se lê o que o próprio pedido diz sobre isso; quem decide é `aplicarVinculo`.
+   - soEntrega: todos os itens marcados no Omie como "não gerar financeiro" (a cobrança está em outro pedido).
+     Exceção: venda direta (CFOP x.101, x.102, x.107 ou x.108) que não cita outra proposta e que ou fala em permuta
+     ou é toda de equipamento (categoria 1.01.90). Essa é a própria venda, paga em permuta, e conta.
+   - citadas: números de outras propostas escritos no contrato, nos dados da nota ou na observação, do menor
+     para o maior (a mais antiga é a venda original). */
+export function vinculoDoPedido(pedido) {
+  const info = pedido.informacoes_adicionais || {}, obs = String(pedido.observacoes?.obs_venda || "");
+  const nota = String(info.dados_adicionais_nf || ""), proprio = String(pedido.cabecalho?.numero_pedido || "");
+  const itens = itensValidos(pedido);
+  const citadas = new Set(String(info.numero_contrato || "").match(/\b\d{5}\b/g) || []);
+  for (const m of (obs + "|" + nota).matchAll(/proposta[^|\d]{0,40}(\d{5})(?!\d)(?:\s*\/\s*(\d{5})(?!\d))?/gi)) {
+    citadas.add(m[1]);
+    if (m[2]) citadas.add(m[2]);
+  }
+  citadas.delete(proprio);
+  const semCobranca = itens.length > 0 && itens.every((d) => d.inf_adic?.nao_gerar_financeiro === "S");
+  const vendaDireta = !citadas.size && itens.every((d) => /^[56]\.10[1278]$/.test(String(d.produto?.cfop || "")))
+    && (PERMUTA.test(obs + "|" + nota) || itens.every((d) => d.inf_adic?.codigo_categoria_item === "1.01.90"));
+  return {
+    soEntrega: semCobranca && !vendaDireta,
+    citadas: [...citadas].sort((a, b) => Number(a) - Number(b)),
+    simplesFaturamento: itens.length > 0 && itens.every((d) => /^[56]\.922$/.test(String(d.produto?.cfop || ""))),
+    substitui: /substitui/i.test(obs + "|" + nota),
+    citaEntrega: /referente a entrega/i.test(obs),
+  };
+}
+
+/* Conta cada venda uma vez, no mês da proposta original. `porNumero`: Map numero_pedido → registros de crm_vendas.
+   - só entrega: fora da conta (fora_motivo = "entrega");
+   - original cancelada ou devolvida: a nova vale, com a data da original;
+   - original ainda válida, e a nova é o simples faturamento dela ou a substitui, com valor até 2% diferente:
+     fora da conta (fora_motivo = "repetida");
+   - original válida e a nova é entrega de outra parte da venda: vale, com a data da original;
+   - a citada só entrega (o pagamento cita o número do pedido de entrega dele): a nova é a venda e vale, com a data
+     da citada. Se a entrega aponta para outra venda que conta, quem se compara é essa outra.
+   Citar outra proposta sem nenhum desses sinais não muda nada: o Comercial copia o texto de propostas antigas. */
+export function aplicarVinculo(venda, vinculo, porNumero) {
+  if (vinculo.soEntrega) return { ...venda, numero_origem: vinculo.citadas[0] || null, fora_motivo: "entrega" };
+  const total = (l) => l.reduce((s, r) => s + (Number(r.valor_total) || 0), 0);
+  for (const numero of vinculo.citadas) {
+    const originais = (porNumero.get(numero) || []).filter((r) => !["00", "10"].includes(String(r.etapa)));
+    if (!originais.length) continue;
+    const validas = originais.filter((r) => !r.cancelado && !r.devolvido);
+    let vivas = validas.filter((r) => !r.fora_motivo);
+    if (validas.length && !vivas.length) {
+      const outra = validas.map((r) => r.numero_origem).find((n) => n && n !== venda.numero_pedido);
+      vivas = (porNumero.get(outra) || []).filter((r) => !["00", "10"].includes(String(r.etapa)) && !r.cancelado && !r.devolvido && !r.fora_motivo);
+    }
+    const mesmoCliente = originais.some((r) => Number(r.codigo_cliente) === Number(venda.codigo_cliente));
+    const data = originais.map((r) => r.data_venda).sort()[0];
+    const comData = data < venda.data_venda
+      ? { ...venda, numero_origem: numero, data_venda: data, data_origem: "original" } : { ...venda, numero_origem: numero };
+    if (!vivas.length && validas.length) {
+      if (mesmoCliente && (vinculo.simplesFaturamento || vinculo.substitui || vinculo.citaEntrega)) return comData;
+    } else if (!vivas.length) {
+      if (mesmoCliente || Math.abs(total(originais) - venda.valor_total) <= 1) return comData;
+    } else if (vinculo.simplesFaturamento || vinculo.substitui) {
+      if (Math.abs(total(vivas) - venda.valor_total) <= total(vivas) * 0.02) return { ...venda, numero_origem: numero, fora_motivo: "repetida" };
+    } else if (vinculo.citaEntrega && mesmoCliente) return comData;
+  }
+  return venda;
 }
 
 /* Pedido do ListarPedidos em etapa "00" (Proposta Comercial) → linha de crm_propostas_omie (CRM › Fase 6A,
@@ -128,10 +218,11 @@ export function propostasOmieFaltantes(pedidos, vendidas, numerosExistentes, hoj
 }
 
 /* Uma venda conta uma vez, na data da venda, mesmo entregue em partes (como o Comercial lança).
-   Todos os registros do mesmo numero_pedido recebem a melhor data do grupo: a liberação escrita; sem ela, a
+   Todos os registros do mesmo numero_pedido recebem a melhor data do grupo: a da proposta original (quando esta
+   refaz ou entrega outra, ver `aplicarVinculo`); a liberação escrita; sem ela, a
    inclusão do primeiro envio parcial (criado na venda); sem os dois, a inclusão. Entre iguais, a mais antiga.
    Repetir a conta sobre o resultado não muda nada. */
-const PESO = { liberacao: 3, parcial: 2, inclusao: 1 };
+const PESO = { original: 4, liberacao: 3, parcial: 2, inclusao: 1 };
 export function datasDaVenda(registros) {
   const melhor = new Map();
   for (const r of registros) {

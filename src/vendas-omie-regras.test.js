@@ -156,3 +156,105 @@ test('liberação digitada errada: zero a mais no mês, ano seguinte, depois da 
   assert.strictEqual(venda('01/12/2026', '', 'Liberação 30/12/2026'), '2026-12-01');
   assert.strictEqual(venda('01/12/2026', '03/12/2026', 'Liberação 03/12/2026'), '2026-12-03');
 });
+
+/* Vendas contadas uma vez, no mês da proposta original (27/12/2026). */
+const pedidoCom = ({ numero = '30200', cfop = '5.102', semCobranca = false, contrato = '', nota = '', obs = '' }) => ({
+  cabecalho: { codigo_pedido: 1, numero_pedido: numero, etapa: '70' },
+  informacoes_adicionais: { numero_contrato: contrato, dados_adicionais_nf: nota }, observacoes: { obs_venda: obs },
+  det: [{ produto: { quantidade: 1, valor_total: 100, cfop }, inf_adic: { nao_gerar_financeiro: semCobranca ? 'S' : 'N' } }],
+});
+const registro = (extra) => ({ numero_pedido: '30100', etapa: '70', cancelado: false, devolvido: false, data_venda: '2026-08-05', codigo_cliente: 9, valor_total: 100, ...extra });
+const vendaNova = { numero_pedido: '30200', codigo_cliente: 9, valor_total: 100, data_venda: '2026-12-10', data_origem: 'inclusao', numero_origem: null, fora_motivo: null };
+
+test('propostas citadas: contrato, nota e observação, sem a própria nem outros números', async () => {
+  const { vinculoDoPedido } = await carregar();
+  const citadas = (p) => vinculoDoPedido(pedidoCom(p)).citadas;
+  assert.deepStrictEqual(citadas({ contrato: '30100 | 706' }), ['30100']);
+  assert.deepStrictEqual(citadas({ contrato: '540 D 30100 MX/2026' }), ['30100']);
+  assert.deepStrictEqual(citadas({ nota: 'Proposta Comercial n°30100/30200.' }), ['30100']);
+  assert.deepStrictEqual(citadas({ nota: 'Proposta Comercial n° 30150 - SUBSTITUIÇÃO DA PROPOSTA 30100' }), ['30100', '30150']);
+  assert.deepStrictEqual(citadas({ obs: 'Dados da Obra: CEP: 88801-505|Proposta Comercial/Contrato: 30100 - 736 C' }), ['30100']);
+  assert.deepStrictEqual(citadas({ nota: 'Proposta Comercial n° 30200' }), []);
+});
+
+test('pedido de entrega (sem cobrança própria no Omie) fica fora da conta', async () => {
+  const { vinculoDoPedido, aplicarVinculo } = await carregar();
+  const r = aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom({ cfop: '5.117', semCobranca: true, contrato: '30100 | 1004' })), new Map());
+  assert.strictEqual(r.fora_motivo, 'entrega');
+  assert.strictEqual(r.numero_origem, '30100');
+});
+
+test('simples faturamento ou substituição de uma venda ainda válida não conta de novo', async () => {
+  const { vinculoDoPedido, aplicarVinculo } = await carregar();
+  const por = new Map([['30100', [registro({ valor_total: 99.5 })]]]);
+  const aplicar = (p, mapa = por) => aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom(p)), mapa);
+  assert.strictEqual(aplicar({ cfop: '6.922', nota: 'Proposta Comercial n° 30100' }).fora_motivo, 'repetida');
+  assert.strictEqual(aplicar({ obs: 'Essa proposta está substituindo a NF 1.', nota: 'Proposta Comercial n°30100/30200' }).fora_motivo, 'repetida');
+  assert.strictEqual(aplicar({ cfop: '6.922', nota: 'Proposta Comercial n° 30100' }, new Map([['30100', [registro({ valor_total: 500 })]]])).fora_motivo, null); // valor não bate
+});
+
+test('nota refeita ou entrega de outra parte da venda conta no mês da original', async () => {
+  const { vinculoDoPedido, aplicarVinculo, datasDaVenda } = await carregar();
+  const aplicar = (p, original) => aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom(p)), new Map([['30100', [registro(original)]]]));
+  for (const original of [{ cancelado: true }, { devolvido: true }]) {
+    const r = aplicar({ nota: 'Proposta Comercial n° 30100' }, original);
+    assert.strictEqual(r.data_venda, '2026-08-05');
+    assert.strictEqual(r.fora_motivo, null);
+    assert.strictEqual(datasDaVenda([r, { ...vendaNova, data_origem: 'liberacao' }])[1].data_venda, '2026-08-05'); // vale para todos os envios
+  }
+  assert.strictEqual(aplicar({ obs: 'Proposta referente a entrega.|Proposta Comercial/Contrato: 30100' }, { valor_total: 700 }).data_venda, '2026-08-05');
+});
+
+test('citar uma proposta antiga válida, sem outro sinal, é texto copiado: venda nova', async () => {
+  const { vinculoDoPedido, aplicarVinculo } = await carregar();
+  const r = aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom({ nota: 'Proposta Comercial nº30100' })), new Map([['30100', [registro()]]]));
+  assert.deepStrictEqual(r, vendaNova);
+});
+
+test('pagamento que cita o próprio pedido de entrega: a venda é o pagamento, e só um dos dois conta', async () => {
+  const { vinculoDoPedido, aplicarVinculo } = await carregar();
+  const entrega = registro({ fora_motivo: 'entrega', numero_origem: '30200' });
+  const pagamento = vinculoDoPedido(pedidoCom({ cfop: '6.922', nota: 'Proposta Comercial n° 30100' }));
+  for (const e of [entrega, { ...entrega, numero_origem: null }, { ...entrega, numero_origem: '30050' }]) { // 30050: fora do banco
+    const r = aplicarVinculo(vendaNova, pagamento, new Map([['30100', [e]]]));
+    assert.strictEqual(r.fora_motivo, null);
+    assert.strictEqual(r.data_venda, '2026-08-05');
+  }
+  /* A entrega é de outra venda que já conta: aí o novo pedido repete essa outra. */
+  const r = aplicarVinculo(vendaNova, pagamento, new Map([['30100', [{ ...entrega, numero_origem: '30050' }]], ['30050', [registro({ numero_pedido: '30050' })]]]));
+  assert.strictEqual(r.fora_motivo, 'repetida');
+  /* Sem sinal de pagamento, substituição ou entrega, citar a entrega continua sem efeito. */
+  assert.deepStrictEqual(aplicarVinculo(vendaNova, vinculoDoPedido(pedidoCom({ nota: 'Proposta Comercial n° 30100' })), new Map([['30100', [entrega]]])), vendaNova);
+});
+
+/* Venda direta sem cobrança: `cat` = categoria do item no Omie (1.01.90 = equipamento). */
+const semCobrar = ({ cat = '1.01.90', cfop = '6.108', nao = 'S', ...p } = {}) => {
+  const x = pedidoCom({ cfop, semCobranca: nao === 'S', ...p });
+  x.det.forEach((d) => { d.inf_adic = { ...d.inf_adic, nao_gerar_financeiro: nao, codigo_categoria_item: cat }; });
+  return x;
+};
+
+test('venda paga em permuta conta; entrega, troca e reposição sem cobrança continuam fora', async () => {
+  const { vinculoDoPedido, aplicarVinculo } = await carregar();
+  const fora = (p) => aplicarVinculo(vendaNova, vinculoDoPedido(p), new Map()).fora_motivo;
+  assert.strictEqual(fora(semCobrar({ nota: 'VENDA CONFORME CONTRATO DE PERMUTA' })), null);
+  assert.strictEqual(fora(semCobrar({ cat: '1.01.01', nota: 'Pago em permuta' })), null);
+  assert.strictEqual(fora(semCobrar()), null); // equipamento em venda direta, sem dizer o motivo
+  assert.strictEqual(fora(semCobrar({ cat: '1.01.01', cfop: '5.101' })), 'entrega'); // peças trocadas
+  assert.strictEqual(fora(semCobrar({ cat: '1.01.83', cfop: '5.102', nota: 'Proposta Comercial 30100' })), 'entrega'); // reposição
+  assert.strictEqual(fora(semCobrar({ cfop: '6.102', contrato: '30100/2026' })), 'entrega'); // cita a venda que entrega
+  for (const cfop of ['5.116', '6.117', '5.917', '6.922']) assert.strictEqual(fora(semCobrar({ cfop, nota: 'permuta' })), 'entrega', cfop);
+});
+
+test('pagamento: só chama de permuta quando o pedido diz', async () => {
+  const { pagamentoDoPedido } = await carregar();
+  assert.deepStrictEqual(pagamentoDoPedido(semCobrar({ nota: 'Contrato de permuta de 02/02/2020' }), 100), { pagamento: 'permuta', permuta_valor: 100 });
+  assert.deepStrictEqual(pagamentoDoPedido(semCobrar(), 100), { pagamento: 'sem_cobranca', permuta_valor: null });
+  assert.deepStrictEqual(pagamentoDoPedido(semCobrar({ nao: 'N' }), 100), { pagamento: null, permuta_valor: null });
+  const parte = (obs, total) => pagamentoDoPedido(semCobrar({ nao: 'N', obs }), total);
+  assert.deepStrictEqual(parte('Permuta: R$ 1.500,50 - Parcelas: R$ 200,00', 3000), { pagamento: 'parte_permuta', permuta_valor: 1500.5 });
+  assert.deepStrictEqual(parte('Total R$ 3.000,00 | Permuta R$ 700,00 | Aditivo R$ 9,00', 3000), { pagamento: 'parte_permuta', permuta_valor: 700 });
+  assert.deepStrictEqual(parte('Permuta: R$ 3.000,00', 3000), { pagamento: 'permuta', permuta_valor: 3000 });
+  assert.deepStrictEqual(parte('Contrato de permuta de 02/02/2020', 3000), { pagamento: 'parte_permuta', permuta_valor: null });
+  assert.deepStrictEqual(parte('verificar permutação', 3000), { pagamento: null, permuta_valor: null });
+});

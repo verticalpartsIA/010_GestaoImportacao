@@ -282,6 +282,9 @@ function CRMMetasPainelPage() {
   const sitVendas = sitMes(mes);
   const projAno = P.projecaoAno(realAno.reduce((s, x) => s + x, 0), ano, hoje);
   const metaAno = meses.reduce((s, m) => s + m.meta, 0);
+  const brl2 = (v) => fmtBRL(v, { decimals: 2 });
+  const permutaMes = C.textoPermuta(vendasMes.filter(P.valida), brl2);
+  const permutaAno = C.textoPermuta(vendas.filter((v) => P.valida(v) && v.data_venda.slice(0, 4) === String(ano)), brl2);
   const agreg = P.agregar(vendasMes, itens || [], (i) => i.grupo);
   const fechado = (m) => !!(fechamento || []).find((f) => f.mes === m);
   const indDe = (m, k) => (indicadores || []).find((x) => x.mes === m && x.indicador === k) || null;
@@ -290,15 +293,16 @@ function CRMMetasPainelPage() {
   const cob = propostas ? P.cobertura(abertasTotal, metaMes, realMes) : null;
   const nomeMes = MP_MESES[mes - 1] + '/' + ano;
   const listaVendas = (lista) => lista.filter(P.valida).sort((a, b) => (a.data_venda < b.data_venda ? -1 : 1))
-    .map((v) => [mpData(v.data_venda), v.numero_pedido || v.codigo_pedido, nomeVend(v.vendedor_codigo == null ? 'sem' : v.vendedor_codigo), fmtBRL(Number(v.valor_total) || 0)]);
+    .map((v) => [mpData(v.data_venda), (v.numero_pedido || v.codigo_pedido) + (C.seloPagamento(v) ? ' · ' + C.seloPagamento(v) : ''), nomeVend(v.vendedor_codigo == null ? 'sem' : v.vendedor_codigo), fmtBRL(Number(v.valor_total) || 0)]);
 
   const abrirVendasMes = () => setGaveta({
     titulo: 'Vendas de ' + nomeMes,
     formula: ['Realizado = soma das vendas válidas do mês = ' + fmtBRL(realMes),
+      permutaMes ? 'Neste total: ' + permutaMes + '.' : '',
       'Alvo = meta da empresa no mês = ' + (metaMes ? fmtBRL(metaMes) : 'sem meta'),
       metaMes ? '% atingido = Realizado ÷ Alvo = ' + mpPct(realMes / metaMes) : '',
       fr.emAndamento && metaMes ? 'Esperado até hoje = Alvo × ' + fr.passados + ' ÷ ' + fr.du + ' dias úteis = ' + fmtBRL(metaMes * fr.frac) : '',
-      'Venda válida: fora da etapa Proposta (00), não cancelada, não devolvida, não pendente.'].filter(Boolean),
+      'Venda válida: fora das etapas de proposta (00 e 10), não cancelada, não devolvida, não pendente e contada uma vez só (o pedido que apenas entrega uma venda não soma).'].filter(Boolean),
     colunas: ['Data', 'Pedido', 'Vendedor', 'Valor'], linhas: listaVendas(vendasMes),
   });
   const abrirIndicador = (ind, m) => {
@@ -313,8 +317,12 @@ function CRMMetasPainelPage() {
       linhas: r ? [['Alvo', mpVal(r.alvo, ind.un)], ['Realizado', mpVal(r.realizado, ind.un)], ['Fonte', r.fonte || '—'], ['Data do dado', mpData(r.data_dado) || '—'], ['Lançado por', r.atualizado_por || '—']] : null,
     });
   };
+  const alfab = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
   const ativos = vendedores.filter((v) => vendas.some((x) => String(x.vendedor_codigo) === String(v.codigo) && x.data_venda >= (ano - 1) + '-01-01')
-    || metas.some((m) => m.tipo === 'vendedor' && m.chave === String(v.codigo))).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    || metas.some((m) => m.tipo === 'vendedor' && m.chave === String(v.codigo))).sort(alfab);
+  /* Vendedor novo, sem venda nem meta: também precisa poder receber a primeira meta e a rampa (issue #1539). */
+  const codsAtivos = new Set(ativos.map((v) => v.codigo));
+  const outros = vendedores.filter((v) => !codsAtivos.has(v.codigo)).sort(alfab);
 
   const barraTopo = (
     <div className="mp-barra-topo">
@@ -353,7 +361,7 @@ function CRMMetasPainelPage() {
         <div className="mp-cards">
           <MPCartao rotulo={'Vendas · ' + nomeMes} valor={realMes} un="R$" alvo={metaMes || null} sit={sitVendas}
             pct={P.pctAtingido(realMes, metaMes)} fonte={'Omie · crm_vendas' + (dados.atualizadoEm ? ' · ' + new Date(dados.atualizadoEm).toLocaleDateString('pt-BR') : '')}
-            sub={fr.emAndamento && metaMes ? 'esperado até hoje: ' + fmtBRL(metaMes * fr.frac) : null} onClick={abrirVendasMes}/>
+            sub={[fr.emAndamento && metaMes ? 'esperado até hoje: ' + fmtBRL(metaMes * fr.frac) : '', permutaMes].filter(Boolean).join(' · ') || null} onClick={abrirVendasMes}/>
           {principais.map((ind) => {
             const r = indicadores ? indDe(mes, ind.k) : null;
             const real = r ? r.realizado : null;
@@ -364,7 +372,7 @@ function CRMMetasPainelPage() {
               fonte={r && r.fonte ? 'Lançamento manual · ' + r.fonte + (r.data_dado ? ' · ' + mpData(r.data_dado) : '') : 'Lançamento manual'} onClick={() => abrirIndicador(ind, mes)}/>;
           })}
         </div>
-        <Card title={'Meta × realizado em ' + ano} sub={'meta do ano: ' + (metaAno ? fmtBRL(metaAno) : 'sem meta') + ' · projeção até dezembro: ' + (projAno ? fmtBRL(projAno) : '—') + ' (ritmo, não funil) · clique num mês'} style={{ marginBottom: 16 }}>
+        <Card title={'Meta × realizado em ' + ano} sub={'meta do ano: ' + (metaAno ? fmtBRL(metaAno) : 'sem meta') + ' · projeção até dezembro: ' + (projAno ? fmtBRL(projAno) : '—') + ' (ritmo, não funil) · clique num mês' + (permutaAno ? ' · ' + permutaAno : '')} style={{ marginBottom: 16 }}>
           <MPGraficoAno meses={meses} mesSel={mes} onMes={(m) => setMesQ(String(m))} projecao={projAno} onDica={setDica}/>
         </Card>
         <Card title={'Ritmo do mês · ' + nomeMes} sub="alvo diário = meta do mês ÷ dias úteis" style={{ marginBottom: 16 }}>
@@ -376,7 +384,7 @@ function CRMMetasPainelPage() {
             <div className={'mp-mini mp-f-' + (cob ? cob.k : 'n')} style={{ cursor: 'pointer' }} onClick={() => setGaveta({
               titulo: 'Cobertura do que falta · ' + nomeMes,
               formula: ['Cobertura = propostas abertas ÷ (meta − realizado)', 'Não é probabilidade e não entra na projeção.', 'Faixas: abaixo de 1x Não cobre · 1x a 1,5x Apertada · 1,5x a 2x Justa · 2x a 3x Boa · 3x ou mais Folgada.'],
-              aviso: propostas == null ? 'As propostas abertas não puderam ser lidas.' : 'Propostas abertas do Omie (etapa 00), agrupadas por número. Propostas feitas só no hub ficam de fora.',
+              aviso: propostas == null ? 'As propostas abertas não puderam ser lidas.' : 'Propostas abertas do Omie (etapa 00) já lidas pelo hub, agrupadas por número. Proposta antiga que não mudou desde que a leitura começou pode não estar aqui. Propostas feitas só no hub ficam de fora.',
               colunas: ['Emissão', 'Proposta', 'Vendedor', 'Valor'],
               linhas: (propostas || []).map((o) => [mpData(o.data_emissao), o.numero_pedido, nomeVend(o.vendedor_codigo == null ? 'sem' : o.vendedor_codigo), fmtBRL(Number(o.valor_total) || 0)]),
             })}><span>Cobertura do que falta</span><b>{cob ? (cob.x == null ? cob.nome : cob.x.toFixed(1).replace('.', ',') + 'x') : 'não apurado'}</b><small>{cob && cob.x != null ? <MPSelo sit={cob}/> : (propostas ? fmtBRL(abertasTotal) + ' em propostas abertas' : '')}</small></div>
@@ -528,7 +536,7 @@ function CRMMetasPainelPage() {
       {cabeca}
       {barraTopo}
       {aba === 'executivo' ? executivo() : aba === 'vendedores' ? vendedoresAba() : (
-        <MPCadastro ano={ano} hoje={hoje} dados={dados} ativos={ativos} metaDe={metaDe} nomeVend={nomeVend} fechado={fechado}
+        <MPCadastro ano={ano} hoje={hoje} dados={dados} ativos={ativos} outros={outros} metaDe={metaDe} nomeVend={nomeVend} fechado={fechado}
           onSalvo={() => setTentativa((t) => t + 1)}/>
       )}
       <MPGaveta g={gaveta} onClose={() => setGaveta(null)}/>
@@ -567,13 +575,15 @@ function MPDetalheVendedor({ cod, nome, ano, mes, vendas, metaDe, onClose }) {
 
 /* Cadastro: meta do ano por mês (empresa, famílias e vendedores), avisos de soma, rampa, indicadores,
    fechamento de mês e revisões. Nada grava sem clicar em Gravar e informar o motivo. */
-function MPCadastro({ ano, hoje, dados, ativos, metaDe, nomeVend, fechado, onSalvo }) {
+function MPCadastro({ ano, hoje, dados, ativos, outros, metaDe, nomeVend, fechado, onSalvo }) {
   const C = window.CrmMetasCalc;
   const P = window.CrmMetasPainelCalc;
   const { metas, vendas, revisoes, fechamento, indicadores, rampa } = dados;
+  const [verOutros, setVerOutros] = React.useState(false);
+  const listados = verOutros ? ativos.concat(outros) : ativos;
   const linhasGrade = [{ tipo: 'total', chave: '', nome: 'Empresa (total)', forte: true }]
     .concat(C.GRUPOS.map((g) => ({ tipo: 'familia', chave: g, nome: g })))
-    .concat(ativos.map((v) => ({ tipo: 'vendedor', chave: String(v.codigo), nome: v.nome })));
+    .concat(listados.map((v) => ({ tipo: 'vendedor', chave: String(v.codigo), nome: v.nome })));
   const atuais = {};
   metas.filter((m) => m.ano === ano).forEach((m) => { atuais[mpChave(ano, m.mes, m.tipo, m.chave)] = Number(m.valor); });
   const inicial = () => {
@@ -595,14 +605,10 @@ function MPCadastro({ ano, hoje, dados, ativos, metaDe, nomeVend, fechado, onSal
     const base = P.porMes(vendas, ano - 1);
     const soma = base.reduce((s, x) => s + x, 0);
     const pesos = soma > 0 ? base.map((x) => x / soma) : MP_MESES.map((_, i) => P.fracaoMes(ano, i + 1, '9999-12-31').du / P.diasUteis(ano + '-01-01', ano + '-12-31'));
+    const valores = P.distribuirAno(total, pesos, MP_MESES.map((_, i) => (fechado(i + 1) ? metaDe(ano, i + 1, 'total', '') : null)));
+    if (!valores) { window.toast?.('Os meses já fechados somam mais que essa meta anual, ou não há mês aberto.', 'error'); return; }
     const novo = { ...dig };
-    let acumulado = 0;
-    pesos.forEach((p, i) => {
-      if (fechado(i + 1)) return;
-      const v = i === 11 ? Math.round((total - acumulado) * 100) / 100 : Math.round(total * p * 100) / 100;
-      acumulado += v;
-      novo[mpChave(ano, i + 1, 'total', '')] = String(v.toFixed(2)).replace('.', ',');
-    });
+    valores.forEach((v, i) => { if (v != null) novo[mpChave(ano, i + 1, 'total', '')] = v.toFixed(2).replace('.', ','); });
     setDig(novo);
     window.toast?.(soma > 0 ? 'Distribuído pelo peso de cada mês em ' + (ano - 1) + '. Confira e clique em Gravar.' : 'Sem vendas em ' + (ano - 1) + ': distribuído pelos dias úteis. Confira e clique em Gravar.', 'info');
   };
@@ -652,7 +658,7 @@ function MPCadastro({ ano, hoje, dados, ativos, metaDe, nomeVend, fechado, onSal
               </React.Fragment>
             ))}
             <tr><td colSpan={14} style={{ paddingTop: 12, fontSize: 11, color: 'var(--fg2)', textTransform: 'uppercase', letterSpacing: '.06em' }}>Soma das partes contra a meta da empresa (sugestão: de 5% a 10% acima; é só aviso)</td></tr>
-            {[['familia', 'Soma das famílias', C.GRUPOS], ['vendedor', 'Soma dos vendedores', ativos.map((v) => String(v.codigo))]].map(([tipo, rot, chaves]) => (
+            {[['familia', 'Soma das famílias', C.GRUPOS], ['vendedor', 'Soma dos vendedores', ativos.concat(outros).map((v) => String(v.codigo))]].map(([tipo, rot, chaves]) => (
               <tr key={tipo}>
                 <td>{rot}</td>
                 {MP_MESES.map((n, i) => {
@@ -666,6 +672,11 @@ function MPCadastro({ ano, hoje, dados, ativos, metaDe, nomeVend, fechado, onSal
             ))}
           </tbody>
         </table></div>
+        {outros.length ? (
+          <div style={{ marginTop: 10 }}>
+            <Button size="sm" onClick={() => setVerOutros((x) => !x)}>{verOutros ? 'Esconder vendedores sem venda nem meta' : 'Mostrar vendedores sem venda nem meta (' + outros.length + ')'}</Button>
+          </div>
+        ) : null}
       </Card>
 
       <div className="mp-grid2">
@@ -686,7 +697,7 @@ function MPCadastro({ ano, hoje, dados, ativos, metaDe, nomeVend, fechado, onSal
         <MPIndicadorForm ano={ano} indicadores={indicadores} fechado={fechado} onSalvo={onSalvo}/>
       </div>
 
-      <MPRampa ano={ano} rampa={rampa} ativos={ativos} onSalvo={onSalvo}/>
+      <MPRampa ano={ano} rampa={rampa} ativos={listados} onSalvo={onSalvo}/>
 
       <Card title={'Revisões de ' + ano} sub="quem, quando, antes, depois e motivo" style={{ marginBottom: 16 }}>
         {revisoes == null ? <p style={{ color: 'var(--fg2)', fontSize: 13 }}>Ainda não ligado: falta aplicar a atualização do banco desta tela.</p> : (

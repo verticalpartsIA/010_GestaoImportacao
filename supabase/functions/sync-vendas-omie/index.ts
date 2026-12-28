@@ -6,7 +6,7 @@
    Responde `proximaPagina` quando o tempo acaba antes do fim: chame de novo com ela.
    Sem `de` (leitura agendada), a própria função chama a página seguinte: o cron não lê a resposta.
    Sem supabase-js (import remoto já derrubou produção): PostgREST via fetch. */
-import { datasDaVenda, montarVenda, montarPropostaOmie, propostasOmieFaltantes, hojeBrasilia, diasAntes } from "./regras.mjs";
+import { aplicarVinculo, datasDaVenda, montarVenda, montarPropostaOmie, vinculoDoPedido, propostasOmieFaltantes, hojeBrasilia, diasAntes } from "./regras.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = (() => {
@@ -184,7 +184,32 @@ Deno.serve(async (req) => {
       // Proposta (etapa 00) não é venda; só atualiza se o pedido já tinha sido gravado e voltou para ela.
       const montadas = pedidos
         .filter((p) => String(p.cabecalho?.etapa) !== "00" || atuais.has(Number(p.cabecalho?.codigo_pedido)))
-        .map((p) => montarVenda(p, hoje));
+        .map((p) => ({ ...montarVenda(p, hoje), vinculo: vinculoDoPedido(p) }));
+      // Pedido que entrega, repete ou refaz outra proposta: a venda conta uma vez, no mês da original. As originais
+      // vêm do banco; as que estão nesta mesma página valem como lidas agora.
+      const citadas = [...new Set(montadas.flatMap((m) => m.vinculo.citadas))];
+      const originais = new Map<number, any>();
+      if (citadas.length) {
+        const buscar = async (nums: string[]) => {
+          for (const l of await pgTodas<any>(`crm_vendas?select=codigo_pedido,numero_pedido,etapa,cancelado,devolvido,data_venda,codigo_cliente,valor_total,numero_origem,fora_motivo&numero_pedido=in.(${nums.join(",")})&order=codigo_pedido`)) {
+            originais.set(Number(l.codigo_pedido), l);
+          }
+          for (const m of montadas) {
+            if (!nums.includes(m.venda.numero_pedido)) continue;
+            // A marca de "só entrega" sai do próprio pedido, porque a venda desta página ainda não passou pelo vínculo.
+            originais.set(m.venda.codigo_pedido, m.vinculo.soEntrega
+              ? { ...m.venda, fora_motivo: "entrega", numero_origem: m.vinculo.citadas[0] || null } : m.venda);
+          }
+        };
+        await buscar(citadas);
+        // A citada pode ser só a entrega de uma terceira: busca também essa venda.
+        const segundas = [...new Set([...originais.values()].filter((l) => l.fora_motivo && l.numero_origem).map((l) => String(l.numero_origem)))]
+          .filter((n) => !citadas.includes(n));
+        if (segundas.length) await buscar(segundas);
+      }
+      const porNumero = new Map<string, any[]>();
+      for (const l of originais.values()) porNumero.set(l.numero_pedido, (porNumero.get(l.numero_pedido) || []).concat(l));
+      for (const m of montadas) m.venda = aplicarVinculo(m.venda, m.vinculo, porNumero);
       // Todos os registros do mesmo número ficam na data da venda (os lidos agora e os já gravados).
       const lidas = new Set(montadas.map((m) => m.venda.codigo_pedido));
       const antigas = gravadas.filter((g) => !lidas.has(Number(g.codigo_pedido)));

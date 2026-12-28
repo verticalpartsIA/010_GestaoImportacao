@@ -52,7 +52,38 @@
     return Number(str) || 0;
   }
 
-  const valida = (v) => v.etapa !== '00' && !v.cancelado && !v.devolvido && !v.pendente;
+  /* "00" e "10" são "Proposta Comercial" no Omie (a "10" recebe a que voltou de pedido, quase sempre cancelada).
+     `fora_motivo` vem da sincronização: pedido que só entrega ou repete uma venda já contada (regras.mjs). */
+  const valida = (v) => v.etapa !== '00' && v.etapa !== '10' && !v.cancelado && !v.devolvido && !v.pendente && !v.fora_motivo;
+  /* Selo da lista para o registro que aparece mas não soma. */
+  const seloFora = (v) => (!v.fora_motivo ? ''
+    : (v.fora_motivo === 'entrega' ? 'Entrega' : 'Repetida') + (v.numero_origem ? ' da ' + v.numero_origem : '') + ' · fora da conta');
+  /* Selo da venda que conta, mas não foi cobrada do jeito normal: só o que o próprio pedido diz (regras.mjs). */
+  const seloPagamento = (v) => (v.fora_motivo ? ''
+    : v.pagamento === 'permuta' ? 'Permuta'
+    : v.pagamento === 'parte_permuta' ? 'Permuta em parte'
+    : v.pagamento === 'sem_cobranca' ? 'Sem cobrança no Omie' : '');
+  /* Quanto das vendas foi pago em permuta. Na permuta em parte, o valor escrito é da proposta inteira: conta uma vez
+     por número, até o valor dela nestas vendas. `semValor`: propostas que falam em permuta sem dizer quanto. */
+  function permuta(vendas) {
+    const parte = new Map();
+    let valor = 0;
+    vendas.forEach((v) => {
+      if (v.pagamento === 'permuta') valor += Number(v.valor_total) || 0;
+      if (v.pagamento !== 'parte_permuta') return;
+      const p = parte.get(v.numero_pedido) || { dito: 0, total: 0 };
+      parte.set(v.numero_pedido, { dito: Math.max(p.dito, Number(v.permuta_valor) || 0), total: p.total + (Number(v.valor_total) || 0) });
+    });
+    let semValor = 0;
+    parte.forEach((p) => { if (p.dito) valor += Math.min(p.dito, p.total); else semValor++; });
+    return { valor: Math.round(valor * 100) / 100, semValor };
+  }
+  /* "inclui R$ X em permuta", ou '' quando não há. `brl` formata o valor. */
+  function textoPermuta(vendas, brl) {
+    const p = permuta(vendas);
+    return [p.valor ? 'inclui ' + brl(p.valor) + ' em permuta' : '',
+      p.semValor ? p.semValor + ' venda(s) com permuta sem valor informado' : ''].filter(Boolean).join(' · ');
+  }
   const soma = (l, f) => Math.round(l.reduce((s, x) => s + (Number(f ? f(x) : x.valor_total) || 0), 0) * 100) / 100;
 
   const d = (iso) => new Date(iso + 'T12:00:00Z');
@@ -222,6 +253,19 @@
     return maior;
   }
 
+  /* O adiantamento do cliente é um título; quando a nota sai, o Omie baixa com ele a parcela dela, que também
+     fica "Recebido". É o mesmo dinheiro: cada adiantamento some quando há uma parcela paga igual (número e valor). */
+  function semAdiantamentoBaixado(titulos, pago) {
+    const chave = (x) => x.parcela + '|' + Number(x.valor);
+    const baixadas = new Map();
+    titulos.filter((x) => !x.adiantamento && pago(x)).forEach((x) => baixadas.set(chave(x), (baixadas.get(chave(x)) || 0) + 1));
+    return titulos.filter((x) => {
+      const n = x.adiantamento ? baixadas.get(chave(x)) || 0 : 0;
+      if (n) baixadas.set(chave(x), n - 1);
+      return !n;
+    });
+  }
+
   /* Situação do recebimento de uma venda, pelos títulos do contas a receber do pedido. O Omie só muda o texto
      do título quando ele é alterado, então o atraso é conferido pelo vencimento.
      Recebimentos incompletos (issue #1550): a sincronização só trouxe o histórico de parcelas a partir de
@@ -230,9 +274,9 @@
      esse caso: com todos os títulos PRESENTES pagos mas menos títulos do que a numeração promete, o rótulo
      vira "Incompleto · X de Y" — nunca "Recebido". */
   function recebimento(titulos, hoje) {
-    const t = titulos.filter((x) => limpa(x.situacao) !== 'CANCELADO');
-    if (!t.length) return { rotulo: 'Sem título', tom: 'neutral', recebido: 0 };
     const pago = (x) => ['RECEBIDO', 'LIQUIDADO', 'PAGO'].includes(limpa(x.situacao));
+    const t = semAdiantamentoBaixado(titulos.filter((x) => limpa(x.situacao) !== 'CANCELADO'), pago);
+    if (!t.length) return { rotulo: 'Sem título', tom: 'neutral', recebido: 0 };
     const pagos = t.filter(pago);
     const recebido = soma(pagos, (x) => x.valor);
     const parte = pagos.length + ' de ' + t.length;
@@ -373,7 +417,7 @@
   }
 
   const api = {
-    filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, soma,
+    filtrarLinhas, GRUPOS, recebimento, filtrar, nomeLimpo, grupoFamilia, familiasDoGrupo, parseMoeda, valida, seloFora, seloPagamento, permuta, textoPermuta, soma,
     periodo, entre, mais, diaUtilAnterior, diasUteis, diasUteisRestantes, mesAnterior, variacao, acumulado, ranking,
     compras, contarVendas, csv, aplicarPendente, diasEntre, limitarData, diasUteisPeriodo, mesesCompletosPeriodo,
     mesesTocadosPeriodo, periodoAnterior, ritmoMeta, acumuladoPeriodo, agruparGranularidade, agruparSerie,

@@ -2,6 +2,7 @@
    Especificação: docs/modulos/02_crm.md, seção 2.7. Datas em "AAAA-MM-DD". Dias úteis = segunda a sexta,
    sem feriados (mesma regra de crm-metas-calc.js). Nada aqui lê banco nem tela. */
 (function (root) {
+  const C = typeof module !== 'undefined' && module.exports ? require('./crm-metas-calc.js') : root.CrmMetasCalc;
   const d = (iso) => new Date(iso + 'T12:00:00Z');
   const iso = (dt) => dt.toISOString().slice(0, 10);
   const mais = (s, n) => iso(new Date(d(s).getTime() + n * 86400000));
@@ -136,8 +137,8 @@
     return { k: 'v', nome: 'Dentro da faixa sugerida', dif };
   }
 
-  /* Venda que conta: fora da etapa Proposta (00), não cancelada, não devolvida, não pendente. */
-  const valida = (v) => v.etapa !== '00' && !v.cancelado && !v.devolvido && !v.pendente;
+  /* Venda que conta: a mesma regra da tela Vendas (Art. 44), definida uma vez só em crm-metas-calc.js. */
+  const valida = C.valida;
   const num = (x) => Number(x) || 0;
   const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -210,6 +211,25 @@
     return Number.isFinite(n) && n >= 0 ? n : null;
   }
 
+  /* Meta anual da empresa nos 12 meses, pelo `pesos` de cada mês. Mês fechado (`fechados[i]` = meta já travada) fica
+     como está e sai do total a distribuir; o resto vai para os meses abertos, e o último deles recebe a sobra dos
+     centavos: a soma do ano é sempre o total pedido. Devolve null quando os fechados já passam do total ou não há
+     mês aberto; mês fechado volta como null (não se mexe). */
+  function distribuirAno(total, pesos, fechados) {
+    const abertos = pesos.map((_, i) => i).filter((i) => fechados[i] == null);
+    const resta = r2(total - fechados.reduce((s, x) => s + num(x), 0));
+    if (!abertos.length || resta < 0) return null;
+    const soma = abertos.reduce((s, i) => s + num(pesos[i]), 0);
+    const ultimo = abertos[abertos.length - 1];
+    let acumulado = 0;
+    return pesos.map((p, i) => {
+      if (fechados[i] != null) return null;
+      const v = i === ultimo ? r2(resta - acumulado) : r2(resta * (soma > 0 ? num(p) / soma : 1 / abertos.length));
+      acumulado = r2(acumulado + v);
+      return v;
+    });
+  }
+
   /* Mudanças entre o que está no banco e o que foi digitado, por (ano, mes, tipo, chave). */
   function mudancas(atuais, digitados) {
     const out = [];
@@ -228,7 +248,7 @@
   const api = {
     FAIXAS, FAIXAS_COB, faixa, nomeFaixa, situacao, pctAtingido, diasUteis, fracaoMes, projecaoAno, projecaoMes,
     ritmoMes, cobertura, rampaPct, mesDeCasa, avisoSoma, valida, porMes, agregar, concentracao, clientesNovos,
-    lerValor, mudancas, inicioMes, fimMes,
+    lerValor, distribuirAno, mudancas, inicioMes, fimMes,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CrmMetasPainelCalc = api;
