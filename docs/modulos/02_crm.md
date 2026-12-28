@@ -106,6 +106,8 @@ O início da jornada comercial: onde o lead é captado, qualificado e encaminhad
 
 **Responsável escolhido em lista (T005 e T006; `src/crm-leads-responsavel.jsx`, migration `20261228170000_crm_leads_dono.sql`).** Em Novo/Editar Lead o campo é obrigatório e vem de `crm_leads_vendedores()` (vendedores do Omie com e-mail, menos "Setor Comercial"); grava `leads.owner` (nome) e `leads.owner_email`. Se a lista não carregar, volta ao texto livre. O vendedor passa a ver o valor dos leads em que `owner_email` é o dele; a gestão vê todos; "Registrar envio" continua só para a gestão. **Selo:** Conferido 28/12/2026 (código e testes com banco simulado; **migration aplicada em 28/12/2026**).
 
+**Valores em R$ em Leads: só Gelson e Diego (28/12/2026; substitui "o vendedor vê os próprios e a gestão vê todos").** `src/valores-restritos.js`. Vale para Fila, Lista, Kanban, Detalhe, edição e Exportar; os demais veem borrado, e o valor de propostas e contratos não é lido (o valor estimado do próprio lead vem junto com o lead). "Registrar envio" continua para a gestão. Trava de tela (#571). **Selo:** Conferido 28/12/2026 (testes).
+
 ### 2.1.5 Botões e controles (conferidos no código em 31/10/2026)
 **Lista — cabeçalho e barra**
 - **Lista / Kanban** (seletor, só ícone com `aria-label`) · **Exportar** (baixa `leads.csv` com as linhas **filtradas** — todas as páginas — e as colunas id, predio, contato, cargo, telefone, email, equipamento, origem, status, responsavel, valor, prioridade, proxima_acao, data, no_omie_desde; a coluna "equipamento" é o campo antigo `equip`) · **Novo Lead**.

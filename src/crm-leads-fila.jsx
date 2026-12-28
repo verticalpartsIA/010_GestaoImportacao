@@ -32,7 +32,7 @@ function CLRegistrarEnvio({ linha, hoje, onFechar, onFeito }) {
         {linha.rascunhos.length > 1 && (
           <label>Qual versão foi enviada?
             <select className="input" value={propostaId} onChange={(e) => setPropostaId(e.target.value)}>
-              {linha.rascunhos.map((p) => <option key={p.id} value={p.id}>Proposta {p.numero} · {fmtBRL(Number(p.valor_total))}</option>)}
+              {linha.rascunhos.map((p) => <option key={p.id} value={p.id}>Proposta {p.numero}{window.VpValores.eu() ? " · " + fmtBRL(Number(p.valor_total)) : ""}</option>)}
             </select>
           </label>
         )}
@@ -63,7 +63,9 @@ function CLTrilha({ t, curta }) {
 }
 
 function CLValor({ t, verValor }) {
-  return <b className="clf-preco">{!t.valor ? "sem preço" : verValor ? fmtBRL(t.valor) : "valor restrito"}</b>;
+  /* Sem permissão o valor da proposta nem é lido: ter proposta já pede o borrado. */
+  const temPreco = !!(t.valor || (!verValor && t.proposta));
+  return <b className="clf-preco">{!temPreco ? "sem preço" : verValor ? fmtBRL(t.valor) : <window.VpValores.Oculto/>}</b>;
 }
 
 function CLParado({ t }) {
@@ -80,7 +82,7 @@ function CLAcoes({ t, ctx }) {
     <div className="clf-acoes">
       <button type="button" className={"clf-acao" + (t.grupo === "enviar" ? " clf-acao--forte" : "")} disabled={semDestino}
         onClick={(e) => { e.stopPropagation(); ctx.agir(t); }}>{g.acao}</button>
-      {ctx.verValor && t.grupo === "enviar" && t.rascunhos.length > 0 && (
+      {ctx.gestao && t.grupo === "enviar" && t.rascunhos.length > 0 && (
         <button type="button" className="clf-acao" onClick={(e) => { e.stopPropagation(); ctx.registrar(t); }}>Registrar envio</button>
       )}
     </div>
@@ -113,12 +115,13 @@ function CLPainel({ visao, leads, todosOsLeads, filtro, setRoute, setSubsel, onE
   if (!dados) return <div className="clf-vazio">Montando os leads…</div>;
 
   const C = window.CrmLeadsTrilhaCalc;
-  const verValor = dados.acesso === "gestao";
+  const gestao = dados.acesso === "gestao";
+  const verValor = window.VpValores.eu();
   const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
   const linhas = C.montar(leads, dados, hoje, todosOsLeads);
   const visiveis = grupo === "todos" ? linhas : linhas.filter((t) => t.grupo === grupo);
-  const reais = (v) => fmtBRL(v);
-  const verValorDe = (t) => C.podeVerValor(dados.acesso, t.lead, (window.__VP_USER || {}).email);
+  const reais = (v) => (verValor ? fmtBRL(v) : <window.VpValores.Oculto/>);
+  const verValorDe = () => verValor;
   paraExportar.current = { linhas: visiveis, verValorDe };
 
   const aEnviar = linhas.filter((t) => t.grupo === "enviar");
@@ -127,10 +130,9 @@ function CLPainel({ visao, leads, todosOsLeads, filtro, setRoute, setSubsel, onE
   const semDono = linhas.filter((t) => !t.lead.owner && t.grupo !== "fechado").length;
   const manchete = aEnviar.length === 0
     ? "Nenhuma proposta esperando envio"
-    : (verValor ? reais(soma(aEnviar)) : aEnviar.length + (aEnviar.length === 1 ? " proposta" : " propostas"));
+    : reais(soma(aEnviar));
   const legenda = aEnviar.length === 0 ? "Abaixo, o próximo passo de cada lead."
-    : (verValor ? "em " + aEnviar.length + (aEnviar.length === 1 ? " proposta montada" : " propostas montadas") + " sem registro de envio ao cliente."
-      : "sem registro de envio ao cliente.");
+    : "em " + aEnviar.length + (aEnviar.length === 1 ? " proposta montada" : " propostas montadas") + " sem registro de envio ao cliente.";
 
   const ir = (rota, subsel) => { setSubsel(subsel); setRoute(rota); };
   const agir = (t) => {
@@ -141,7 +143,7 @@ function CLPainel({ visao, leads, todosOsLeads, filtro, setRoute, setSubsel, onE
     return ir("proposta-editor", { __editId: t.proposta.id });
   };
 
-  const ctx = { verValor, verValorDe, agir, registrar: setRegistrar, abrir: (l) => ir("lead-detail", l), onExcluir };
+  const ctx = { gestao, verValor, verValorDe, agir, registrar: setRegistrar, abrir: (l) => ir("lead-detail", l), onExcluir };
 
   return (
     <div className="clf">
@@ -156,7 +158,7 @@ function CLPainel({ visao, leads, todosOsLeads, filtro, setRoute, setSubsel, onE
             <div className="clf-legenda">{legenda}</div>
           </div>
           <div className="clf-numeros">
-            <div><b>{verValor ? reais(soma(fechados)) : fechados.length}</b><span>{verValor ? "fechado · " + fechados.length + (fechados.length === 1 ? " lead" : " leads") : "fechados"}</span></div>
+            <div><b>{reais(soma(fechados))}</b><span>{"fechado · " + fechados.length + (fechados.length === 1 ? " lead" : " leads")}</span></div>
             <div><b>{linhas.length}</b><span>{linhas.length === 1 ? "lead" : "leads"}</span></div>
             <div><b>{semDono}</b><span>sem responsável</span></div>
           </div>

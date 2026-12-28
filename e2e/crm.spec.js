@@ -139,10 +139,11 @@ test.describe('CRM', () => {
       propostas: [{ id: 'P1', numero_cotacao: 990, status: 'rascunho', valor_total: 987654, criado_em: '2026-10-10' }],
     };
     await preparar(page, st);
+    await page.addInitScript(() => sessionStorage.setItem('vpprd_user', JSON.stringify({ nome: 'Vendedor', email: 'vendedor@exemplo.com', iniciais: 'VE', id: 't' })));
     await page.goto('/crm/leads');
     await page.waitForSelector('.clf-cartao', { timeout: 60_000 });
     await expect(page.locator('.clf-cartao')).toHaveCount(2);
-    await expect(page.locator('.clf')).toContainText('valor restrito');
+    await expect(page.locator('.clf-cartao .vp-borrado')).toHaveCount(2);
     await expect(page.locator('.clf')).not.toContainText('987.654');
     await page.locator('.clf-filtros button', { hasText: 'Enviar proposta' }).click();
     await expect(page.locator('.clf-cartao')).toHaveCount(1);
@@ -200,6 +201,20 @@ test.describe('CRM', () => {
     await page.locator('button:has-text("Salvar")').first().click();
     await expect.poll(() => st.leads[0].owner_email, { timeout: 8000 }).toBe('ana@exemplo.com');
     expect(st.leads[0].owner).toBe('Ana Vendas');
+  });
+
+  test('Leads: só Gelson e Diego veem valores', async ({ page }) => {
+    const st = novoEstado(1);
+    st.leads[0].value = 98765;
+    await preparar(page, st);
+    await page.addInitScript(() => sessionStorage.setItem('vpprd_user', JSON.stringify({ nome: 'Outra', email: 'outra@exemplo.com', iniciais: 'OU', id: 't' })));
+    await page.goto('/crm/leads');
+    await expect(page.locator('article .vp-borrado')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByText('98.765')).toHaveCount(0);
+    await page.goto('/crm/lead-detail/' + st.leads[0].id);
+    await page.waitForSelector('text=' + st.leads[0].building, { timeout: 60_000 });
+    await expect(page.locator('.vp-borrado').first()).toBeVisible();
+    await expect(page.getByText('98.765')).toHaveCount(0);
   });
 
   test('Detalhe: URL direta, WhatsApp (55 só no BR) e dossiê sem duplicar', async ({ page }) => {

@@ -81,7 +81,7 @@ function CLKanban({ linhas, ctx }) {
         <section key={g.id} className="clf-coluna" aria-label={g.nome}>
           <header>
             <b>{g.nome}</b><span>{itens.length}</span>
-            {ctx.verValor && itens.some((t) => t.valor) && <em>{fmtBRL(itens.reduce((a, t) => a + (t.valor || 0), 0))}</em>}
+            {itens.some((t) => t.valor || t.proposta) && <em>{ctx.verValor ? fmtBRL(itens.reduce((a, t) => a + (t.valor || 0), 0)) : <window.VpValores.Oculto/>}</em>}
           </header>
           {itens.map((t) => {
             const l = t.lead;

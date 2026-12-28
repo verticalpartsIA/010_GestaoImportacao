@@ -8,14 +8,14 @@ const LEGADO = {
   inscricao_estadual: null, contribuinte_icms: true, documento_pendente: false, email: null, telefone: '11999990000', contato: 'Ana',
   endereco: 'Rua Velha 10', cidade: 'Guarulhos', estado: 'SP',
   endereco_logradouro: null, endereco_complemento: null, endereco_bairro: null, endereco_cep: null, endereco_cidade: null, endereco_estado: null,
-  ativo: true, criado_em: '2026-08-19T11:33:00Z',
+  ativo: true, criado_em: '2026-08-19T11:33:00Z', codigo_cliente_omie: 77,
 };
 
 async function preparar(page, st) {
-  await page.addInitScript(() => {
+  await page.addInitScript((email) => {
     sessionStorage.setItem('vpprd_sso_ok', '1');
-    sessionStorage.setItem('vpprd_user', JSON.stringify({ nome: 'Gelson Simoes', email: 'gelson.simoes@verticalparts.com.br', iniciais: 'GS', id: 't' }));
-  });
+    sessionStorage.setItem('vpprd_user', JSON.stringify({ nome: 'Pessoa de teste', email, iniciais: 'PT', id: 't' }));
+  }, st.email || 'gelson.simoes@verticalparts.com.br');
   await page.route('**/*.supabase.co/rest/v1/**', async (route) => {
     const req = route.request(); const url = new URL(req.url());
     const tabela = url.pathname.replace('/rest/v1/', ''); const m = req.method();
@@ -97,7 +97,7 @@ test.describe('Cadastros › Clientes', () => {
     await preparar(page, st);
     await abrir(page, '/cadastros/cadastro-clientes/nao-existe');
     await expect(page.getByText('Cliente não encontrado.')).toBeVisible();
-    await expect(page.getByText('Novo cliente', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Novo cliente' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Cadastrar cliente' })).toHaveCount(0);
   });
 
@@ -137,6 +137,27 @@ test.describe('Cadastros › Clientes: valores e filtros', () => {
     await page.reload();
     await expect(page.getByRole('button', { name: 'Abrir cliente' })).toBeVisible({ timeout: 60_000 });
     expect(erros).toEqual([]);
+  });
+
+  test('quem não é Gelson nem Diego vê os valores borrados, e o valor nem é pedido ao banco', async ({ page }) => {
+    const st = { ...comVendas(), email: 'outra.pessoa@exemplo.com' };
+    await preparar(page, st);
+    await abrir(page, '/cadastros/cadastro-clientes');
+    await expect(page.locator('.clf-manchete .vp-borrado')).toBeVisible();
+    await expect(page.locator('article .vp-borrado')).toBeVisible();
+    await expect(page.getByText('1.500')).toHaveCount(0);
+    const lidas = st.chamadas.filter((c) => c.tabela === 'crm_vendas');
+    expect(lidas.length).toBeGreaterThan(0);
+    expect(lidas.filter((c) => c.url.includes('valor_total'))).toEqual([]);
+  });
+
+  test('cadastro sem Omie e sem negócio fechado não aparece, e /novo não abre formulário', async ({ page }) => {
+    const st = { ...comVendas(), clientes: [{ ...LEGADO, codigo_cliente_omie: 10 }, { ...LEGADO, id: 'p', razao_social: 'Só Interessado', codigo_cliente_omie: null }] };
+    await preparar(page, st);
+    await abrir(page, '/cadastros/cadastro-clientes/novo');
+    await expect(page.getByText('1 cliente(s) encontrado(s)')).toBeVisible();
+    await expect(page.getByText('Só Interessado')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cadastrar cliente' })).toHaveCount(0);
   });
 
   test('quem não é do CRM não vê valores nem lê as vendas', async ({ page }) => {
