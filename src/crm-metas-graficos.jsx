@@ -124,8 +124,8 @@ function CMCurva({ pontos, granularidade, diaSel, onDia }) {
     const idx = pontos.indexOf(p);
     const antes = idx > 0 ? pontos[idx - 1].total : 0;
     setSobre(p);
-    setDica({ x: e.clientX, y: e.clientY, linhas: [p.rotulo, 'No período: ' + fmtBRL(p.total - antes), 'Acumulado: ' + fmtBRL(p.total)]
-      .concat(temRitmo ? ['Ritmo da meta: ' + fmtBRL(p.esperado)] : [], clicavel ? ['Clique para ver só este dia'] : []) });
+    setDica({ x: e.clientX, y: e.clientY, linhas: [p.rotulo, 'No período: ' + window.VpValores.fmt(p.total - antes), 'Acumulado: ' + window.VpValores.fmt(p.total)]
+      .concat(temRitmo ? ['Ritmo da meta: ' + window.VpValores.fmt(p.esperado)] : [], clicavel ? ['Clique para ver só este dia'] : []) });
   };
   const selecionado = diaSel ? pontos.find((p) => p.diario && p.iso === diaSel) : null;
   const marcado = sobre || selecionado;
@@ -141,7 +141,7 @@ function CMCurva({ pontos, granularidade, diaSel, onDia }) {
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
             <line x1={L} x2={W - 12} y1={y(topo * f)} y2={y(topo * f)} stroke="var(--border)"/>
-            <text x="0" y={y(topo * f) + 4} fontSize="11" fill="var(--fg3)">{Math.round((topo * f) / 1000).toLocaleString('pt-BR')} mil</text>
+            <text x="0" y={y(topo * f) + 4} fontSize="11" fill="var(--fg3)">{window.VpValores.eu() ? Math.round((topo * f) / 1000).toLocaleString('pt-BR') + ' mil' : '••'}</text>
           </g>
         ))}
         <path key={'a' + caminho} className="cm-area" d={`${caminho}L${x(fim.x)},${y(0)}L${x(0)},${y(0)}Z`} fill="url(#cm-grad)"/>
@@ -185,7 +185,7 @@ function CMRosca({ nome, real, meta, parte, ativo, onClick, dicaLinhas }) {
         <text x="56" y="62" textAnchor="middle" fontSize="20" fontWeight="800" fill="var(--fg1)">{p}%</text>
       </svg>
       <b>{nome}</b>
-      <span style={{ color: 'var(--fg3)', fontSize: 12, textAlign: 'center' }}>{fmtBRL(real)}{meta > 0 ? ' de ' + fmtBRL(meta) : ' · do total'}</span>
+      <span style={{ color: 'var(--fg3)', fontSize: 12, textAlign: 'center' }}>{window.VpValores.fmt(real)}{meta > 0 ? ' de ' + window.VpValores.fmt(meta) : ' · do total'}</span>
       {dicaLinhas ? ReactDOM.createPortal(<CMDica dica={dica}/>, document.body) : null}
     </button>
   );
@@ -206,7 +206,7 @@ function CMLinhas({ itens, max, onClick, ativo }) {
           <b style={{ width: 28, fontSize: 13 }}>{(r.pos || i + 1) + 'º'}</b>
           {r.foto}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="row sb" style={{ fontSize: 13, gap: 8 }}><span>{r.nome}</span><b style={{ whiteSpace: 'nowrap' }}>{fmtBRL(r.valor)}</b></div>
+            <div className="row sb" style={{ fontSize: 13, gap: 8 }}><span>{r.nome}</span><b style={{ whiteSpace: 'nowrap' }}>{window.VpValores.fmt(r.valor)}</b></div>
             <div className="cm-barra"><div style={{ width: cresce && max > 0 ? `${Math.max(0, (r.valor / max) * 100)}%` : 0 }}/></div>
             <small style={{ color: 'var(--fg3)' }}>{r.sub}</small>
           </div>
@@ -228,7 +228,7 @@ function CMPodio({ itens, ativo, onClick }) {
           <div key={v.id} onClick={() => onClick(v)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 12, textAlign: 'center', cursor: 'pointer', opacity: ativo && !sel ? 0.45 : 1, transition: 'opacity .3s' }}>
             {v.foto}
             <b>{v.nome}</b>
-            <span>{fmtBRL(v.valor)}</span>
+            <span>{window.VpValores.fmt(v.valor)}</span>
             <small style={{ color: 'var(--fg3)' }}>{v.sub}</small>
             <div className="cm-degrau" style={{ height: [72, 52, 38][i], background: i === 0 ? CM_AMARELO : '#111', color: i === 0 ? '#000' : CM_AMARELO, animationDelay: [0.3, 0.15, 0][i] + 's' }}>{i + 1}º</div>
           </div>
@@ -249,15 +249,15 @@ function CMProdutosUF({ uf, vendas, itens, cli, periodoRotulo, onClose, onFiltra
     dica: () => {
       const das = doEstado.filter((i) => i.codigo === r.chave).map((i) => venda.get(Number(i.codigo_pedido)));
       const nomes = [...new Set(das.map((v) => cli.get(Number(v.codigo_cliente))?.nome).filter(Boolean))];
-      return [r.chave, r.ref.descricao, fmtBRL(r.valor, { decimals: 2 }) + ' · ' + r.extra.toLocaleString('pt-BR') + ' un.',
-        'Preço médio ' + fmtBRL(r.extra ? r.valor / r.extra : 0, { decimals: 2 }),
+      return [r.chave, r.ref.descricao, window.VpValores.fmt(r.valor, { decimals: 2 }) + ' · ' + r.extra.toLocaleString('pt-BR') + ' un.',
+        'Preço médio ' + window.VpValores.fmt(r.extra ? r.valor / r.extra : 0, { decimals: 2 }),
         C.compras(das) + ' venda(s) para: ' + nomes.slice(0, 4).join(', ') + (nomes.length > 4 ? ' e mais ' + (nomes.length - 4) : '')];
     },
   }));
   return (
     <Modal title={'Produtos vendidos em ' + uf + ' ' + (periodoRotulo || 'no mês')} width={720} onClose={onClose}
       footer={<Button variant="primary" onClick={onFiltrar}>Ver a tela inteira só de {uf}</Button>}>
-      <div style={{ fontSize: 13, color: 'var(--fg2)', marginBottom: 8 }}>{lista.length} produto(s) · {fmtBRL(C.soma(vendas))} · {C.compras(vendas)} venda(s)</div>
+      <div style={{ fontSize: 13, color: 'var(--fg2)', marginBottom: 8 }}>{lista.length} produto(s) · {window.VpValores.fmt(C.soma(vendas))} · {C.compras(vendas)} venda(s)</div>
       <CMLinhas itens={linhas} max={lista[0]?.valor || 0}/>
     </Modal>
   );
@@ -275,7 +275,7 @@ function CMMapa({ porUF, itens, cli, sel, onFiltrar, periodoDo, periodoRotulo })
     const r = estado[uf];
     setDica({ x: e.clientX, y: e.clientY, linhas: r ? [
       uf,
-      fmtBRL(r.valor) + ' (' + Math.round((r.valor / total) * 100) + '% ' + (periodoDo || 'do mês') + ')',
+      window.VpValores.fmt(r.valor) + ' (' + Math.round((r.valor / total) * 100) + '% ' + (periodoDo || 'do mês') + ')',
       C.compras(r.vendas) + ' venda(s) · ' + new Set(r.vendas.map((v) => v.codigo_cliente)).size + ' cliente(s)',
       'Clique para ver os produtos',
     ] : [uf, 'Sem venda ' + (periodoRotulo || 'no mês')] });
@@ -288,7 +288,7 @@ function CMMapa({ porUF, itens, cli, sel, onFiltrar, periodoDo, periodoRotulo })
           <path key={uf} d={d} data-uf={uf} stroke={sel === uf ? 'var(--fg1)' : '#777'} strokeWidth={sel === uf ? 2.5 : 0.6}
             className={'cm-uf' + (estado[uf] ? ' cm-uf--clica' : '')}
             fill={estado[uf]?.valor > 0 ? CM_AMARELO : 'var(--border)'} fillOpacity={estado[uf]?.valor > 0 ? (sel && sel !== uf ? 0.2 : 0.25 + 0.75 * Math.sqrt(estado[uf].valor / max)) : 1}
-            tabIndex={estado[uf] ? 0 : undefined} role={estado[uf] ? 'button' : undefined} aria-label={estado[uf] ? uf + ': ' + fmtBRL(estado[uf].valor) : undefined}
+            tabIndex={estado[uf] ? 0 : undefined} role={estado[uf] ? 'button' : undefined} aria-label={estado[uf] ? uf + ': ' + window.VpValores.fmt(estado[uf].valor) : undefined}
             onMouseMove={(e) => mostrar(e, uf)} onMouseLeave={() => setDica(null)} onClick={() => abrir(uf)}
             onKeyDown={(e) => { if (e.key === 'Enter') abrir(uf); }}/>
         ))}
