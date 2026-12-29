@@ -506,6 +506,14 @@ A Análise vira uma tela financeira, só de consulta, vista **somente por Gelson
 - **T003 — feito:** `src/analise.jsx` (7 abas) e `src/analise-acesso.js`; o funil saiu de `crm.jsx`; o item do menu segue `analise_pode()` e falha fechado. Testes em `e2e/crm.spec.js` (banco simulado).
 - O texto do "?" desta tela ainda descreve o funil (Art. 46, ajuda descontinuada): achado, sem correção.
 
+- **T004, T005 e T006 — Borderô (29/12/2026): escrito e testado com banco simulado; nada aplicado nem publicado.**
+  - Migration `20261229130000_analise_bordero_dados.sql` (**não aplicada**): `analise_contas`, `analise_categorias`, `analise_lancamentos`, `analise_notas`, `analise_vencidos`, `analise_sync`; leitura só por `analise_pode()`.
+  - Função `sync-analise-omie` (**não publicada**): só lê; para na primeira recusa do Omie; não guarda nome, documento nem código de pessoa em pessoal e distribuição de lucros. Sem cron ainda.
+  - Tela e regras: `analise-bordero.jsx`, `analise-bordero-calc.js`, `analise-store.js`. O Borderô usa o extrato (recebido, pago e previsto), as notas (emitido) e os títulos a receber atrasados; o contas a pagar fica para a DRE.
+  - Caixa: contas de adiantamento (tipo `AD`), "Devoluções de Clientes" e "Crédito Fornecedores" ficam fora (coluna `entra_caixa`, ajustável); transferências (`0.01.*`) e linhas "Previsto" também.
+  - **A conferir depois da primeira leitura:** os totais contra o borderô de referência (CFOPs fora do Emitido em `CFOP_FORA` e os grupos de categoria são aproximação da regra dele); o extrato de conta inativa.
+  - **Ainda fora do Borderô:** compras (notas de entrada), adiantamentos a fornecedores e o gráfico em barras; o mês a mês está em tabela.
+
 **Analyze (riscos antes do código)**
 1. **Volume e bloqueio do Omie:** dois anos de notas com itens é a maior leitura que o hub fará; cerca de 10 erros seguidos bloqueiam a API para todas as integrações por 30 minutos. A carga vai em etapas, fora do horário comercial.
 2. **A DRE da planilha tem suposições** (regime, empresas do grupo, custo estimado, lançamentos só no extrato não lidos). A tela as herda e as mostra; não as resolve.

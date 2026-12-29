@@ -295,6 +295,29 @@ test.describe('CRM', () => {
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
+  test('Borderô: soma o dia com o banco simulado e diz quando o Omie não foi lido', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.analise = true;
+    st.crm = { analise_sync: [], analise_lancamentos: [], analise_notas: [], analise_contas: [], analise_vencidos: [] };
+    await preparar(page, st);
+    await page.goto('/crm/crm-analise/bordero/2026-03-02');
+    await page.waitForSelector('text=O Omie ainda não foi lido por inteiro', { timeout: 60_000 });
+
+    // Dados inventados.
+    st.crm = {
+      analise_sync: [{ ok: true, de: '2025-01-01', terminado_em: '2026-03-03T03:00:00Z' }],
+      analise_contas: [{ codigo: 1, descricao: 'Banco Teste', entra_caixa: true }],
+      analise_lancamentos: [{ id: 1, conta: 1, data: '2026-03-02', natureza: 'R', valor: 1234.56, categoria: '1.01.01', cliente: 'Cliente Teste', situacao: 'Conciliado' }],
+      analise_notas: [], analise_vencidos: [],
+    };
+    await page.reload();
+    await page.waitForSelector('text=Borderô de 02/03/2026', { timeout: 60_000 });
+    await expect(page.locator('body')).toContainText('1.234,56');
+    await expect(page.locator('body')).toContainText('Cliente Teste');
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
   test('Automação: leitura paginada, vincular sem recarregar', async ({ page }) => {
     const erros = coletarErros(page);
     const st = novoEstado(1005);

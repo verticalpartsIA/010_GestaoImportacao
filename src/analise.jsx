@@ -1,5 +1,5 @@
 /* CRM › Análise (/crm/crm-analise): DRE e Borderô, só para Gelson e Diego (analise-acesso.js + analise_pode()).
-   docs/modulos/02_crm.md, 2.5.12. As abas ainda não leem dados: cada uma diz isso, sem número de exemplo. */
+   docs/modulos/02_crm.md, 2.5.12. O Borderô está em analise-bordero.jsx; as demais abas dizem que ainda não têm dados. */
 const ANALISE_ABAS = [
   { key: 'bordero', label: 'Borderô', desc: 'Emitido, recebido e pago no dia, semana, mês e ano, e o previsto para o próximo dia útil.' },
   { key: 'dre', label: 'DRE', desc: 'Resultado por competência, mês a mês, o ano atual contra o anterior.' },
@@ -45,10 +45,12 @@ function CRMAnalisePage() {
         </div>
       </div>
       <Tabs tabs={ANALISE_ABAS} active={atual.key} onChange={setAba}/>
-      <Card title={atual.label}>
-        <p style={{ fontSize: 13, margin: '0 0 8px' }}>{atual.desc}</p>
-        <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>Ainda não há dados nesta aba: a leitura do Omie não foi ligada.</p>
-      </Card>
+      {atual.key === 'bordero' ? <window.AnaliseBordero/> : (
+        <Card title={atual.label}>
+          <p style={{ fontSize: 13, margin: '0 0 8px' }}>{atual.desc}</p>
+          <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>Ainda não há dados nesta aba.</p>
+        </Card>
+      )}
     </div>
   );
 }
