@@ -502,8 +502,8 @@ A Análise vira uma tela financeira, só de consulta, vista **somente por Gelson
   - `geral/contacorrente` `ListarContasCorrentes`: contas, tipo e se entram no fluxo.
   - **Achado:** o Omie recebe lançamentos com data retroativa (dias depois). Um borderô já lido muda; a tela precisa reler os últimos dias e mostrar a hora da leitura.
   - Contas a receber e categorias: **não conferidas** nesta rodada.
-- **T002 — migration escrita e não aplicada** (`20261229120000_analise_acesso.sql`); exige "Confirmo".
-- **T003 — feito:** `src/analise.jsx` (7 abas) e `src/analise-acesso.js`; o funil saiu de `crm.jsx`; o item do menu segue `analise_pode()` e falha fechado. **Enquanto a migration não for aplicada, ninguém vê a tela, nem Gelson e Diego**: aplicar antes de publicar. Testes em `e2e/crm.spec.js` (banco simulado).
+- **T002 — feito:** `20261229120000_analise_acesso.sql` aplicada em 29/12/2026 (UTC) com "Confirmo". Conferido no banco, simulando o login: Gelson e Diego passam; outro Administrador não passa; a chave pública não lê a lista nem executa a função.
+- **T003 — feito:** `src/analise.jsx` (7 abas) e `src/analise-acesso.js`; o funil saiu de `crm.jsx`; o item do menu segue `analise_pode()` e falha fechado. Testes em `e2e/crm.spec.js` (banco simulado).
 - O texto do "?" desta tela ainda descreve o funil (Art. 46, ajuda descontinuada): achado, sem correção.
 
 **Analyze (riscos antes do código)**

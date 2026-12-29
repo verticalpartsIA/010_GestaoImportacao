@@ -1,5 +1,5 @@
 -- CRM › Análise (financeira): acesso só de quem está em analise_acessos. docs/modulos/02_crm.md, 2.5.12.
--- NÃO APLICADA: exige "Confirmo" do Gelson (Art. 14).
+-- APLICADA em 29/12/2026 (UTC) com o "Confirmo" do Gelson (Art. 14).
 -- Desfazer: drop function public.analise_pode(); drop table public.analise_acessos;
 
 create table if not exists public.analise_acessos (
