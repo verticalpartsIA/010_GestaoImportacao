@@ -63,7 +63,16 @@
   const num = (v) => Number(v) || 0;
   const centavos = (n) => Math.round(n * 100) / 100;
 
+  /* Premissas salvas na aba Premissas; o que não foi salvo usa o padrão do código. */
+  let salvas = {};
+  const CHAVE_CUSTO = { 'Peças': 'custoPecas', 'Elevadores': 'custoElevadores', 'Escadas e esteiras': 'custoEscadas' };
+  function usarPremissas(valores) {
+    salvas = {};
+    for (const [chave, v] of Object.entries(valores || {})) if (v !== null && v !== '' && Number.isFinite(Number(v))) salvas[chave] = Number(v);
+  }
+
   function calcular(notas, titulos, ano) {
+    const p = { ...PREMISSAS, ...salvas };
     const prefixo = String(ano) + '-';
     const meses = Array.from({ length: 12 }, () => Object.fromEntries(LINHAS.map((l) => [l.chave, 0])));
     const mesDe = (d) => (d && d.startsWith(prefixo) ? meses[Number(d.slice(5, 7)) - 1] : null);
@@ -102,8 +111,10 @@
     for (const x of semCusto) {
       // Serviços não recebe estimativa (critério da DRE de referência: só Peças, Elevadores e Escadas).
       const base = x.linha === 'Serviços e industrialização' ? null : comCusto[x.linha];
-      if (base && base.valor > 0) {
-        const estimado = x.valor * (base.cmc / base.valor);
+      const fixo = salvas[CHAVE_CUSTO[x.linha]];
+      const pct = fixo !== undefined ? fixo : base && base.valor > 0 ? base.cmc / base.valor : null;
+      if (pct !== null) {
+        const estimado = x.valor * pct;
         x.m.cmvEstimado -= estimado; porLinha[x.linha].custo -= estimado;
       }
     }
@@ -123,13 +134,12 @@
       }
       else if (!FORA.has(t.categoria) && !/^0\./.test(t.categoria || '')) semLinha += num(t.valor);
     }
-    meses.forEach((m) => { m.impostosServico = -m.receitaServicos * PREMISSAS.impostosServico; });
+    meses.forEach((m) => { m.impostosServico = -m.receitaServicos * p.impostosServico; });
 
     const somar = (m, chaves) => chaves.forEach((k) => { m[k] = SOMAS[k].reduce((s, c) => s + m[c], 0); });
     meses.forEach((m) => somar(m, ['receitaBruta', 'receitaLiquida', 'lucroBruto', 'margemContribuicao', 'ebitda', 'resultadoAntesIr']));
 
     /* IRPJ e CSLL pelo Lucro Presumido, por trimestre, rateado pela receita do mês. */
-    const p = PREMISSAS;
     for (let t = 0; t < 4; t += 1) {
       const tri = meses.slice(t * 3, t * 3 + 3);
       const soma = (f) => tri.reduce((s, m) => s + f(m), 0);
@@ -148,7 +158,9 @@
 
     const total = Object.fromEntries(LINHAS.map((l) => [l.chave, centavos(meses.reduce((s, m) => s + m[l.chave], 0))]));
     meses.forEach((m) => Object.keys(m).forEach((k) => { m[k] = centavos(m[k]); }));
-    return { ano: Number(ano), meses, total, porLinha, despesas, semCusto: centavos(vendidoSemCusto), semLinha: centavos(semLinha) };
+    /* Percentual de custo observado em cada linha (itens com custo), o que vale quando nada é salvo. */
+    const percentuaisCusto = Object.fromEntries(Object.entries(CHAVE_CUSTO).map(([linha, chave]) => [chave, comCusto[linha] && comCusto[linha].valor > 0 ? comCusto[linha].cmc / comCusto[linha].valor : null]));
+    return { ano: Number(ano), percentuaisCusto, meses, total, porLinha, despesas, semCusto: centavos(vendidoSemCusto), semLinha: centavos(semLinha) };
   }
 
   /* Meses a mostrar: até o mês de hoje ou o último com valor, para o total bater com as colunas. */
@@ -187,7 +199,7 @@
       .slice(0, quantas);
   }
 
-  const api = { SERVICOS, calcular, mesesAMostrar, margemPorLinha, equilibrio, maioresVariacoes, LINHAS, CATEGORIAS, PREMISSAS, linhaNegocio, CFOP_VENDA, CFOP_DEVOLUCAO };
+  const api = { usarPremissas, SERVICOS, calcular, mesesAMostrar, margemPorLinha, equilibrio, maioresVariacoes, LINHAS, CATEGORIAS, PREMISSAS, linhaNegocio, CFOP_VENDA, CFOP_DEVOLUCAO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AnaliseDreCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);
