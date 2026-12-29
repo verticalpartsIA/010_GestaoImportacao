@@ -7,8 +7,10 @@
   const br = (d) => (d ? d.split('-').reverse().join('/') : '—');
   const dia = (v) => (v ? String(v).slice(0, 10) : null);
 
-  /* 1. Parcela em aberto para montador em obra cujo checklist do Diário não está completo. */
-  function montadores(pagamentos, checklist, dossies, parceiros) {
+  /* 1. Parcela em aberto para montador em obra cujo Diário de Obra não está completo.
+     `diario` = linhas de acompanhamento_obra_status. `completa(linhas)` é a regra da tela do Diário
+     (AcompanhamentoObraStore.resumoProgresso). */
+  function montadores(pagamentos, diario, dossies, parceiros, completa) {
     const porDossie = new Map();
     let semObra = 0, qtdSemObra = 0;
     for (const p of pagamentos) {
@@ -23,10 +25,11 @@
     }
     const linhas = [];
     for (const x of porDossie.values()) {
-      const itens = checklist.filter((i) => i.dossier_id === x.dossier);
-      const feitos = itens.filter((i) => i.status === 'concluido').length;
-      if (itens.length && feitos === itens.length) continue;
-      const ultimo = itens.map((i) => dia(i.concluido_em)).filter(Boolean).sort().pop() || null;
+      const todas = diario.filter((i) => i.dossier_id === x.dossier);
+      const itens = todas.filter((i) => i.aplica !== false); // "não se aplica" sai da conta
+      const feitos = itens.filter((i) => i.flegado).length;
+      if (itens.length && completa(todas)) continue;
+      const ultimo = itens.filter((i) => i.flegado).map((i) => dia(i.flegado_em)).filter(Boolean).sort().pop() || null;
       linhas.push({ ...x, empresas: [...x.empresas].join(', '), valor: centavos(x.valor), feitos, itens: itens.length, ultimo, obra: (dossies.get(x.dossier) || {}).client_name || x.dossier });
     }
     linhas.sort((a, b) => b.valor - a.valor);

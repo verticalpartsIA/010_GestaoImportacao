@@ -8,10 +8,11 @@ const dossies = new Map([
   ['D2', { id: 'D2', client_name: 'Outra Empresa Teste S.A.', status_master: 'Entregue', equipamento_entregue: true, cliente_id: null }],
 ]);
 
-test('montador: só parcela aberta em obra com checklist incompleto', () => {
+test('montador: só parcela aberta em obra com o Diário incompleto', () => {
   const p = (dossier_id, valor, extra = {}) => ({ dossier_id, valor_a_pagar: valor, pago: false, fonte: 'empresa', empresa_id: 'e1', data_previsao: '2026-03-01', ...extra });
-  const chk = [{ dossier_id: 'D1', status: 'concluido', concluido_em: '2026-02-01T10:00:00Z' }, { dossier_id: 'D1', status: 'pendente' }, { dossier_id: 'D2', status: 'concluido' }];
-  const r = A.montadores([p('D1', 100), p('D1', 50), p('D2', 999), p(null, 7), p('D1', 999, { pago: true }), p('D1', 999, { fonte: 'colaborador' })], chk, dossies, new Map([['e1', 'Montadora Teste']]));
+  const diario = [{ dossier_id: 'D1', flegado: true, flegado_em: '2026-02-01T10:00:00Z' }, { dossier_id: 'D1', flegado: false }, { dossier_id: 'D1', flegado: false, aplica: false }, { dossier_id: 'D2', flegado: true }];
+  const completa = (linhas) => linhas.filter((l) => l.aplica !== false).every((l) => l.flegado);
+  const r = A.montadores([p('D1', 100), p('D1', 50), p('D2', 999), p(null, 7), p('D1', 999, { pago: true }), p('D1', 999, { fonte: 'colaborador' })], diario, dossies, new Map([['e1', 'Montadora Teste']]), completa);
   assert.deepEqual([r.total, r.linhas.length, r.linhas[0].feitos, r.linhas[0].itens, r.linhas[0].ultimo, r.semObra], [150, 1, 1, 2, '2026-02-01', 7]);
 });
 

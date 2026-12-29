@@ -46,7 +46,8 @@ function AnaliseAuditoria() {
   if (!b.ultimaOk) return <Card title="Auditoria HUB × Omie"><p style={{ fontSize: 13, margin: 0 }}>Os dados ainda não foram lidos do Omie.</p></Card>;
 
   const dossies = new Map(b.dossies.map((d) => [d.id, d]));
-  const mont = A.montadores(b.pagamentos, b.checklist, dossies, new Map(b.parceiros.map((p) => [p.id, p.nome])));
+  const completa = (linhas) => window.AcompanhamentoObraStore.resumoProgresso(linhas).pct === 100;
+  const mont = A.montadores(b.pagamentos, b.diario, dossies, new Map(b.parceiros.map((p) => [p.id, p.nome])), completa);
   const venc = A.vencidosComObra(b.vencidos, dossies, new Map(b.clientes.map((c) => [c.id, Number(c.codigo_cliente_omie)])));
   const emb = A.embarques(b.embarques, hoje);
   const ent = A.entregas(dossies);
@@ -61,8 +62,8 @@ function AnaliseAuditoria() {
       </p>
       <AudTabela titulo="1. Montadores com parcela em aberto e obra sem conclusão"
         resumo={`${audNum(mont.total)} em aberto em ${mont.linhas.length} obra(s).`}
-        cabecalho={['Obra', 'Montador', 'Checklist', 'Último item concluído', 'Próxima data', 'Em aberto (R$)']} direita={[5]}
-        linhas={mont.linhas.map((l) => ({ chave: l.dossier, celulas: [`${l.obra} (${l.dossier})`, l.empresas, l.itens ? `${l.feitos} de ${l.itens}` : 'sem checklist', audData(l.ultimo), audData(l.vencimento), audNum(l.valor)] }))}
+        cabecalho={['Obra', 'Montador', 'Diário de Obra', 'Último registro', 'Próxima data', 'Em aberto (R$)']} direita={[5]}
+        linhas={mont.linhas.map((l) => ({ chave: l.dossier, celulas: [`${l.obra} (${l.dossier})`, l.empresas, l.itens ? `${l.feitos} de ${l.itens}` : 'sem Diário', audData(l.ultimo), audData(l.vencimento), audNum(l.valor)] }))}
         vazio="Nenhuma parcela aberta em obra sem conclusão."
         nota={mont.qtdSemObra ? `Há ainda ${mont.qtdSemObra} parcela(s) de montador em aberto (R$ ${audNum(mont.semObra)}) sem obra ligada no HUB; não dá para conferir.` : null}/>
       <AudTabela titulo="2. Clientes com obra e títulos vencidos"
