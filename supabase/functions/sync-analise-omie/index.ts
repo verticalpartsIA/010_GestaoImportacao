@@ -189,7 +189,9 @@ Deno.serve(async (req) => {
         const f = FONTES[passo.i];
         const r = await omie(f.endpoint, f.call, {
           pagina: passo.pagina, registros_por_pagina: 100, apenas_importado_api: "N",
-          filtrar_por_emissao_de: brDeIso(INICIO_DRE), filtrar_por_emissao_ate: brDeIso(hoje),
+          filtrar_por_emissao_de: brDeIso(INICIO_DRE),
+          // Até 31/12: folha e parcelas do mês são emitidas com data no fim do mês, depois de hoje.
+          filtrar_por_emissao_ate: `31/12/${hoje.slice(0, 4)}`,
         });
         await upsert("analise_titulos", (r[f.lista] || []).flatMap((t: any) => titulo(t, f.tipo)).map((t: any) => ({ ...t, execucao })), "codigo,tipo,categoria");
         if (passo.pagina >= (r.total_de_paginas || 0)) {

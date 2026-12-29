@@ -522,6 +522,8 @@ A Análise vira uma tela financeira, só de consulta, vista **somente por Gelson
   - **Correção:** a primeira carga gravou o custo pelo campo `nCMCTotal`, que não é o custo da linha; o certo é `nCMCUnitario` × quantidade. O Borderô não usa custo.
   - As alíquotas e a ligação categoria → linha estão no código (`analise-dre-calc.js`); a aba Premissas, editável, fica para depois.
 
+- **Conferência da DRE com a planilha de referência (29/12/2026):** banco, função e leitura aplicados com "Confirmo". 2025 fica muito perto da referência; 2026 diverge (principalmente pessoal, outros tributos e custo estimado). Achados: (1) a leitura cortava os títulos com emissão depois de hoje, entre eles os de fim de dezembro — corrigido no código, **função ainda não republicada**; (2) uma nota inutilizada no Omie é contada pela referência e não por nós; (3) um dia e um mês conferidos direto no Omie batem com o banco. A tela **não está publicada**.
+
 **Analyze (riscos antes do código)**
 1. **Volume e bloqueio do Omie:** dois anos de notas com itens é a maior leitura que o hub fará; cerca de 10 erros seguidos bloqueiam a API para todas as integrações por 30 minutos. A carga vai em etapas, fora do horário comercial.
 2. **A DRE da planilha tem suposições** (regime, empresas do grupo, custo estimado, lançamentos só no extrato não lidos). A tela as herda e as mostra; não as resolve.
