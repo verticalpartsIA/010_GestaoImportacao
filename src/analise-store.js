@@ -81,5 +81,22 @@
     return { ...dre, lancamentos, contas };
   }
 
-  window.AnaliseStore = { carregarBordero, carregarDre, carregarCaixa, atualizar };
+  /* Auditoria: junta o que o HUB registra com o que foi lido do Omie. */
+  async function carregarAuditoria(ano) {
+    const [dre, pagamentos, dossies, diario, parceiros, clientes, vencidos, embarques, lancamentos] = await Promise.all([
+      carregarDre(ano),
+      todas(() => sb().from('omie_pagamentos_cache').select('dossier_id,empresa_id,fonte,pago,valor_a_pagar,data_previsao,data_vencimento').eq('pago', false).eq('fonte', 'empresa').order('codigo_lancamento_omie')),
+      todas(() => sb().from('dossier_obra').select('id,client_name,status_master,equipamento_entregue,cliente_id').order('id')),
+      todas(() => sb().from('acompanhamento_obra_status').select('dossier_id,flegado,flegado_em,aplica,acompanhamento_obra_itens(id,ordem,peso,dossier_id)').order('dossier_id').order('item_id')),
+      todas(() => sb().from('parceiros_instaladores').select('id,nome').order('id')),
+      todas(() => sb().from('clientes').select('id,codigo_cliente_omie').not('codigo_cliente_omie', 'is', null).order('id')),
+      todas(() => sb().from('analise_vencidos').select('codigo_cliente,cliente,vencimento,valor').order('codigo_titulo')),
+      todas(() => sb().from('embarques_importacao').select('nome_embarque,status_etapa,etd_atual,eta_atual,eta_santos,presenca_carga,di,data_entrega,arquivado').order('id')),
+      todas(() => sb().from('analise_lancamentos').select('data,valor,categoria,natureza,situacao').eq('categoria', '1.04.01').order('id')),
+    ]);
+    const extras = await todas(() => sb().from('analise_notas').select('data,tipo_nf,inutilizada,valor').eq('inutilizada', true).order('id'));
+    return { ...dre, notasInutilizadas: extras, pagamentos, dossies, diario, parceiros, clientes, vencidos, embarques, lancamentos };
+  }
+
+  window.AnaliseStore = { carregarBordero, carregarDre, carregarCaixa, carregarAuditoria, atualizar };
 })();
