@@ -24,8 +24,9 @@ test('extrato descarta as linhas de saldo e apaga o nome em pessoal', async () =
 
 test('nota junta CFOPs e marca cancelada', async () => {
   const R = await carregar();
-  const n = R.nota({ compl: { nIdNF: 1 }, ide: { dEmi: '02/03/2026', tpNF: '1', dCan: '03/03/2026' }, det: [{ prod: { CFOP: '5.102', nCMCTotal: 4 } }, { prod: { CFOP: '5.102', nCMCTotal: 6 } }], total: { ICMSTot: { vNF: 20 } } });
-  assert.deepEqual([n.cfops, n.cmc, n.valor, n.cancelada], [['5.102'], 10, 20, true]);
+  const n = R.nota({ compl: { nIdNF: 1 }, ide: { dEmi: '02/03/2026', tpNF: '1', dCan: '03/03/2026' }, det: [{ prod: { CFOP: '5.102', nCMCUnitario: 2, qCom: 2, nCMCTotal: 999, vTotItem: 12 } }, { prod: { CFOP: '5.102', nCMCUnitario: 0, qCom: 1, vTotItem: 8 } }], total: { ICMSTot: { vNF: 20 } } });
+  assert.deepEqual([n.cfops, n.cmc, n.valor, n.cancelada], [['5.102'], 4, 20, true]);
+  assert.deepEqual([n.por_cfop[0].total, n.por_cfop[0].sem_custo], [20, 8]);
 });
 
 test('o período é cortado por trimestre', async () => {
@@ -38,4 +39,12 @@ test('conta de adiantamento e devolução não entra no caixa', async () => {
   assert.equal(R.entraCaixa({ tipo: 'AD', descricao: 'Adiantamento de Cliente' }), false);
   assert.equal(R.entraCaixa({ tipo: 'CX', descricao: 'Devoluções de Clientes' }), false);
   assert.equal(R.entraCaixa({ tipo: 'CR', descricao: 'Cartão' }), true);
+});
+
+test('título vira uma linha por categoria, sem nome, e o cancelado some', async () => {
+  const R = await carregar();
+  const t = { codigo_lancamento_omie: 5, data_emissao: '02/03/2026', valor_documento: 100, nome: 'Fulano', categorias: [{ codigo_categoria: '2.04.01', valor: 60 }, { codigo_categoria: '2.10.99', valor: 40 }] };
+  assert.deepEqual(R.titulo(t, 'P').map((x) => [x.categoria, x.valor, x.emissao]), [['2.04.01', 60, '2026-03-02'], ['2.10.99', 40, '2026-03-02']]);
+  assert.equal(JSON.stringify(R.titulo(t, 'P')).includes('Fulano'), false);
+  assert.deepEqual(R.titulo({ ...t, status_titulo: 'CANCELADO' }, 'P'), []);
 });

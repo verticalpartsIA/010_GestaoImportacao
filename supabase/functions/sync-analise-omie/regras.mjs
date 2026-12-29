@@ -24,15 +24,34 @@ export function lancamentos(extrato) {
   }).filter((l) => l.data);
 }
 
+const cent = (n) => Math.round(n * 100) / 100;
+/* Um total por CFOP. Custo = unitário × quantidade (nCMCTotal do Omie NÃO é o custo da linha);
+   sem_custo = valor vendido de itens com custo médio zerado. */
+export function porCfop(det) {
+  const mapa = new Map();
+  for (const d of det || []) {
+    const p = d.prod || {};
+    const cfop = p.CFOP || "";
+    const x = mapa.get(cfop) || { cfop, total: 0, cmc: 0, sem_custo: 0, icms: 0, ipi: 0, pis: 0, cofins: 0 };
+    const total = Number(p.vTotItem) || Number(p.vProd) || 0;
+    const custo = (Number(p.nCMCUnitario) || 0) * (Number(p.qCom) || 0);
+    x.total += total; x.cmc += custo; if (!custo) x.sem_custo += total;
+    x.icms += Number(p.vICMS) || 0; x.ipi += Number(p.vIPI) || 0; x.pis += Number(p.vPIS) || 0; x.cofins += Number(p.vCOFINS) || 0;
+    mapa.set(cfop, x);
+  }
+  return [...mapa.values()].map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === "cfop" ? v : cent(v)])));
+}
+
 export function nota(n) {
   const det = n.det || [];
-  const soma = (campo) => Math.round(det.reduce((s, d) => s + (Number(d.prod?.[campo]) || 0), 0) * 100) / 100;
+  const itens = porCfop(det);
+  const soma = (campo) => cent(itens.reduce((s, x) => s + x[campo], 0));
   return {
     id: n.compl?.nIdNF, numero: n.ide?.nNF || null, data: isoDeBr(n.ide?.dEmi), tipo_nf: n.ide?.tpNF || null,
     finalidade: n.ide?.finNFe || null, cliente: texto(n.nfDestInt?.cRazao), categoria: n.compl?.cCodCateg || null,
     cfops: [...new Set(det.map((d) => d.prod?.CFOP).filter(Boolean))],
     valor: Number(n.total?.ICMSTot?.vNF) || 0, valor_produtos: Number(n.total?.ICMSTot?.vProd) || 0,
-    cmc: soma("nCMCTotal"), icms: soma("vICMS"), ipi: soma("vIPI"), pis: soma("vPIS"), cofins: soma("vCOFINS"),
+    cmc: soma("cmc"), icms: soma("icms"), ipi: soma("ipi"), pis: soma("pis"), cofins: soma("cofins"), por_cfop: itens,
     cancelada: !!String(n.ide?.dCan || "").trim(), inutilizada: !!String(n.ide?.dInut || "").trim(),
     denegada: n.ide?.cDeneg === "S",
   };
@@ -45,6 +64,21 @@ export const vencido = (t) => ({
   documento: texto(t.numero_documento_fiscal), parcela: texto(t.numero_parcela),
   vencimento: isoDeBr(t.data_vencimento), valor: Number(t.valor_documento) || 0,
 });
+
+/* Título para a DRE: uma linha por categoria do rateio, sem nome nem documento de ninguém. */
+export function titulo(t, tipo) {
+  if (t.status_titulo === "CANCELADO") return [];
+  const emissao = isoDeBr(t.data_emissao);
+  if (!emissao) return [];
+  const rateio = t.categorias?.length ? t.categorias : [{ codigo_categoria: t.codigo_categoria, valor: t.valor_documento }];
+  const porCategoria = new Map();
+  for (const c of rateio) {
+    const cat = c.codigo_categoria || t.codigo_categoria || "";
+    const valor = c.valor ?? (Number(t.valor_documento) || 0) * (Number(c.percentual) || 0) / 100;
+    porCategoria.set(cat, cent((porCategoria.get(cat) || 0) + Number(valor)));
+  }
+  return [...porCategoria].map(([categoria, valor]) => ({ codigo: t.codigo_lancamento_omie, tipo, categoria, emissao, valor, com_nota: !!String(t.chave_nfe || "").trim() }));
+}
 
 /* Períodos de no máximo um trimestre civil, para a resposta do extrato não ficar grande demais. */
 export function trimestres(de, ate) {

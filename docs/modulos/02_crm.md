@@ -518,6 +518,10 @@ A Análise vira uma tela financeira, só de consulta, vista **somente por Gelson
 
 - **Publicação e rotina (29/12/2026, com "Confirmo"):** cron `sync-analise-omie-diario`, 05:15 UTC (02:15 de Brasília), relê os últimos 45 dias e os próximos 15; o resultado fica em `analise_sync`. **Limite:** lançamento ou cancelamento retroativo de mais de 45 dias não é relido; a primeira leitura completa foi a de 29/12/2026.
 
+- **T007 — DRE (29/12/2026, escrita e testada com banco simulado; banco, função e publicação pendentes):** `analise-dre.jsx` e `analise-dre-calc.js`; migration `20261229150000_analise_dre_dados.sql` (**não aplicada**): valores por CFOP em `analise_notas.por_cfop` e tabela `analise_titulos` (pagar e receber por emissão, **sem nome nem documento**). A função passa a reler notas e títulos desde 01/01/2025 a cada leitura.
+  - **Correção:** a primeira carga gravou o custo pelo campo `nCMCTotal`, que não é o custo da linha; o certo é `nCMCUnitario` × quantidade. O Borderô não usa custo.
+  - As alíquotas e a ligação categoria → linha estão no código (`analise-dre-calc.js`); a aba Premissas, editável, fica para depois.
+
 **Analyze (riscos antes do código)**
 1. **Volume e bloqueio do Omie:** dois anos de notas com itens é a maior leitura que o hub fará; cerca de 10 erros seguidos bloqueiam a API para todas as integrações por 30 minutos. A carga vai em etapas, fora do horário comercial.
 2. **A DRE da planilha tem suposições** (regime, empresas do grupo, custo estimado, lançamentos só no extrato não lidos). A tela as herda e as mostra; não as resolve.
