@@ -22,9 +22,10 @@
   const dentro = (data, p) => data >= p.de && data <= p.ate;
   const centavos = (n) => Math.round(n * 100) / 100;
 
-  /* CFOP (sem o 1º dígito) que não conta no Emitido: entrega futura (116, 117), brinde (910),
-     remessa para feira (914) e venda de ativo (551). Conferir com o borderô de referência após a carga. */
-  const CFOP_FORA = ['116', '117', '910', '914', '551'];
+  /* CFOP (sem o 1º dígito) que não conta no Emitido: entrega futura (116, 117) e saídas que não são venda
+     (brinde, feira, ativo, conserto, industrialização, comodato, baixa de estoque, outras). Conferido em
+     29/12/2026 contra o borderô de referência; consignação (917) conta, como nele. */
+  const CFOP_FORA = ['116', '117', '551', '554', '901', '908', '909', '910', '914', '915', '916', '924', '927', '949'];
   function notaConta(n) {
     if (!n || n.tipo_nf !== '1' || n.cancelada || n.inutilizada || n.denegada) return false;
     if (n.finalidade && n.finalidade !== '1') return false;
@@ -100,9 +101,11 @@
       .sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor));
   }
 
-  /* O que o Omie prevê para uma data (linhas "Previsto" do extrato). */
+  /* O que o Omie prevê para uma data: só títulos a pagar e a receber. O extrato também traz "Previsão de
+     Proposta Comercial", "de Pedido de Compra" e "de Nota de Entrada", que não são títulos. */
+  const TITULO = /^Conta a (Pagar|Receber)$/;
   function previsto(lanc, contas, data) {
-    const linhas = lanc.filter((l) => l.data === data && l.situacao === 'Previsto' && doCaixa(l, contas));
+    const linhas = lanc.filter((l) => l.data === data && l.situacao === 'Previsto' && TITULO.test(l.origem || '') && doCaixa(l, contas));
     const soma = (nat) => centavos(linhas.filter((l) => l.natureza === nat).reduce((s, l) => s + Math.abs(Number(l.valor)), 0));
     const porGrupoPagar = new Map();
     linhas.filter((l) => l.natureza === 'P').forEach((l) => {

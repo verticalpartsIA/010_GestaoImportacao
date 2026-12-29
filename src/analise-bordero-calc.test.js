@@ -42,6 +42,7 @@ test('Emitido tira entrega futura, brinde, cancelada, inutilizada e devolução'
     n('2026-03-02', 100, { finalidade: '4' }),
     n('2026-03-02', 100, { tipo_nf: '0' }),
     n('2026-03-02', 70, { cfops: ['6.922'] }),
+    n('2026-03-02', 100, { cfops: ['5.949'] }),
   ];
   const t = C.totais([], notas, contas, C.periodos('2026-03-02').dia);
   assert.deepEqual([t.emitido, t.qtdNotas], [570, 2]);
@@ -68,8 +69,9 @@ test('porGrupo soma semana, mês e ano', () => {
 
 test('previsto separa a pagar e a receber da data', () => {
   const lanc = [
-    l('2026-03-03', 'P', -30, { situacao: 'Previsto' }),
-    l('2026-03-03', 'R', 80, { situacao: 'Previsto' }),
+    l('2026-03-03', 'P', -30, { situacao: 'Previsto', origem: 'Conta a Pagar' }),
+    l('2026-03-03', 'R', 80, { situacao: 'Previsto', origem: 'Conta a Receber' }),
+    l('2026-03-03', 'R', 999, { situacao: 'Previsto', origem: 'Previsão de Proposta Comercial' }),
     l('2026-03-03', 'R', 999),
   ];
   const p = C.previsto(lanc, contas, '2026-03-03');

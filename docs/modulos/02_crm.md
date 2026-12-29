@@ -506,7 +506,9 @@ A Análise vira uma tela financeira, só de consulta, vista **somente por Gelson
 - **T003 — feito:** `src/analise.jsx` (7 abas) e `src/analise-acesso.js`; o funil saiu de `crm.jsx`; o item do menu segue `analise_pode()` e falha fechado. Testes em `e2e/crm.spec.js` (banco simulado).
 - O texto do "?" desta tela ainda descreve o funil (Art. 46, ajuda descontinuada): achado, sem correção.
 
-- **T004, T005 e T006 — Borderô (29/12/2026): escrito e testado com banco simulado; nada aplicado nem publicado.**
+- **T004, T005 e T006 — Borderô (29/12/2026): banco e função em produção, primeira leitura feita; a tela ainda não foi publicada.** Aplicados com "Confirmo". A carga desde 01/01/2025 terminou sem erro. Os três pontos abaixo que dizem "não aplicada/publicada" são de antes disso.
+  - **Conferido contra o borderô de referência (24/12/2026):** Emitido da semana idêntico (valor e nº de notas); Emitido do mês e do ano a menos de 0,3%; recebido e pago do ano a menos de 1%. No dia, a diferença são baixas que o Omie recebeu depois da leitura da referência. O previsto de 28/12 não pôde ser comparado (a data já passou).
+  - **Ajustes da conferência:** `CFOP_FORA` ampliado para as saídas que não são venda; o previsto conta só "Conta a Pagar/Receber".
   - Migration `20261229130000_analise_bordero_dados.sql` (**não aplicada**): `analise_contas`, `analise_categorias`, `analise_lancamentos`, `analise_notas`, `analise_vencidos`, `analise_sync`; leitura só por `analise_pode()`.
   - Função `sync-analise-omie` (**não publicada**): só lê; para na primeira recusa do Omie; não guarda nome, documento nem código de pessoa em pessoal e distribuição de lucros. Sem cron ainda.
   - Tela e regras: `analise-bordero.jsx`, `analise-bordero-calc.js`, `analise-store.js`. O Borderô usa o extrato (recebido, pago e previsto), as notas (emitido) e os títulos a receber atrasados; o contas a pagar fica para a DRE.

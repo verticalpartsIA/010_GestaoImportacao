@@ -308,7 +308,7 @@ test.describe('CRM', () => {
     st.crm = {
       analise_sync: [{ ok: true, de: '2025-01-01', terminado_em: '2026-03-03T03:00:00Z' }],
       analise_contas: [{ codigo: 1, descricao: 'Banco Teste', entra_caixa: true }],
-      analise_lancamentos: [{ id: 1, conta: 1, data: '2026-03-02', natureza: 'R', valor: 1234.56, categoria: '1.01.01', cliente: 'Cliente Teste', situacao: 'Conciliado' }],
+      analise_lancamentos: [{ id: 1, conta: 1, data: '2026-03-02', natureza: 'R', valor: 1234.56, categoria: '1.01.01', cliente: 'Cliente Teste', situacao: 'Conciliado', origem: 'Conta Recebida' }],
       analise_notas: [], analise_vencidos: [],
     };
     await page.reload();

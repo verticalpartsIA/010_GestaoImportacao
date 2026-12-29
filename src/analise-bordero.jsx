@@ -104,7 +104,7 @@ function AnaliseBordero() {
           linhas={Object.keys(per).map((k) => [`${nomes[k]} (${bdData(per[k].de)}${per[k].de === data ? '' : ' a ' + bdData(data)})`,
             `${bdBRL(t[k].emitido)} (${t[k].qtdNotas} ${t[k].qtdNotas === 1 ? 'nota' : 'notas'})`, bdBRL(t[k].recebido), bdBRL(t[k].pago), bdBRL(t[k].saldo)])}/>
         <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '8px 0 0' }}>
-          Valores em reais. "Entrou menos saiu" não é o saldo do banco. Emitido: notas de venda, sem entrega futura, brinde, canceladas e inutilizadas.
+          Valores em reais. "Entrou menos saiu" não é o saldo do banco. Emitido: notas de venda, sem entrega futura, remessas, brinde, canceladas e inutilizadas.
         </p>
       </Card>
 
