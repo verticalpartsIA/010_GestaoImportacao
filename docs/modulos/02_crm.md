@@ -444,7 +444,7 @@ E2E: "Análise e Automação…" e o cartão de erro (`e2e/crm.spec.js`; não ro
 - **26/09/2026:** tela criada (funil próprio, sem relatórios de marketing digital).
 - **31/10/2026 (#1203):** linha "Outros (status antigo)" no funil, leitura paginada e cartão de erro.
 
-### 2.5.12 Reformulação: DRE e Borderô diário (especificado em 28/12/2026; **tela restrita pronta, ainda sem dados**)
+### 2.5.12 Reformulação: DRE e Borderô diário (especificado em 28/12/2026; **tela restrita com o Borderô; demais abas sem dados**)
 Os temas 2.5.1 a 2.5.11 descrevem a tela **que está no ar** (funil de leads) até esta reformulação entrar.
 
 **Specify — o que o sistema faz**
@@ -515,6 +515,8 @@ A Análise vira uma tela financeira, só de consulta, vista **somente por Gelson
   - Caixa: contas de adiantamento (tipo `AD`), "Devoluções de Clientes" e "Crédito Fornecedores" ficam fora (coluna `entra_caixa`, ajustável); transferências (`0.01.*`) e linhas "Previsto" também.
   - **A conferir depois da primeira leitura:** os totais contra o borderô de referência (CFOPs fora do Emitido em `CFOP_FORA` e os grupos de categoria são aproximação da regra dele); o extrato de conta inativa.
   - **Ainda fora do Borderô:** compras (notas de entrada), adiantamentos a fornecedores e o gráfico em barras; o mês a mês está em tabela.
+
+- **Publicação e rotina (29/12/2026, com "Confirmo"):** cron `sync-analise-omie-diario`, 05:15 UTC (02:15 de Brasília), relê os últimos 45 dias e os próximos 15; o resultado fica em `analise_sync`. **Limite:** lançamento ou cancelamento retroativo de mais de 45 dias não é relido; a primeira leitura completa foi a de 29/12/2026.
 
 **Analyze (riscos antes do código)**
 1. **Volume e bloqueio do Omie:** dois anos de notas com itens é a maior leitura que o hub fará; cerca de 10 erros seguidos bloqueiam a API para todas as integrações por 30 minutos. A carga vai em etapas, fora do horário comercial.
