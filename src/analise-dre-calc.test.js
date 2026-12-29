@@ -1,0 +1,59 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const D = require('./analise-dre-calc.js');
+
+// Dados inventados.
+const item = (cfop, total, extra = {}) => ({ cfop, total, cmc: 0, sem_custo: 0, icms: 0, ipi: 0, pis: 0, cofins: 0, ...extra });
+const nota = (data, itens, extra = {}) => ({ data, tipo_nf: '1', finalidade: '1', categoria: '1.01.01', por_cfop: itens, ...extra });
+
+test('venda entra na receita com impostos e custo; simples faturamento fica de fora', () => {
+  const r = D.calcular([nota('2026-02-10', [item('5.102', 1000, { cmc: 300, icms: 120, ipi: 50, pis: 6, cofins: 30 }), item('5.922', 999)])], [], 2026);
+  const fev = r.meses[1];
+  assert.deepEqual([fev.receitaProdutos, fev.icms, fev.ipi, fev.pisCofins, fev.cmv], [1000, -120, -50, -36, -300]);
+  assert.equal(fev.receitaLiquida, 794);
+  assert.equal(fev.lucroBruto, 494);
+});
+
+test('devolução reduz a receita e devolve custo e imposto', () => {
+  const r = D.calcular([nota('2026-02-10', [item('1.201', 100, { cmc: 40, icms: 12 })], { tipo_nf: '0', finalidade: '4' })], [], 2026);
+  const fev = r.meses[1];
+  assert.deepEqual([fev.devolucoes, fev.icms, fev.cmv], [-100, 12, 40]);
+});
+
+test('item sem custo usa o percentual da própria linha no ano', () => {
+  const r = D.calcular([
+    nota('2026-01-10', [item('5.102', 1000, { cmc: 400 })]),
+    nota('2026-03-10', [item('5.102', 500, { sem_custo: 500 })]),
+  ], [], 2026);
+  assert.equal(r.meses[2].cmvEstimado, -200);
+  assert.equal(r.semCusto, 500);
+});
+
+test('títulos vão para a linha da categoria; compra de estoque e lucros ficam fora', () => {
+  const t = (categoria, tipo, valor, extra = {}) => ({ emissao: '2026-05-05', categoria, tipo, valor, ...extra });
+  const r = D.calcular([], [
+    t('2.03.78', 'P', 100), t('2.04.01', 'P', 50), t('2.01.95', 'P', 999), t('2.17.98', 'P', 999),
+    t('2.02.99', 'P', 30), t('1.04.02', 'R', 10), t('1.01.84', 'R', 200), t('1.01.84', 'R', 999, { com_nota: true }), t('2.99.99', 'P', 7),
+  ], 2026);
+  const m = r.meses[4];
+  assert.deepEqual([m.pessoal, m.administrativas, m.fretes, m.receitaServicos, m.impostosServico], [-100, -50, -20, 200, -17.3]);
+  assert.equal(r.semLinha, 7);
+});
+
+test('IRPJ e CSLL do trimestre com adicional', () => {
+  const r = D.calcular([nota('2026-01-10', [item('5.102', 1000000)])], [], 2026);
+  // IRPJ: base 80.000 → 12.000 + 2.000 de adicional. CSLL: 120.000 × 9% = 10.800.
+  assert.equal(r.total.irpjCsll, -24800);
+  assert.equal(r.total.lucroLiquido, 975200);
+});
+
+test('trimestre só com receita financeira mantém o imposto', () => {
+  const r = D.calcular([], [{ emissao: '2026-02-05', categoria: '1.02.01', tipo: 'R', valor: 1000 }], 2026);
+  assert.equal(r.total.irpjCsll, -240);
+});
+
+test('mês futuro com valor aparece na tabela', () => {
+  const r = D.calcular([], [{ emissao: '2026-12-31', categoria: '2.04.01', tipo: 'P', valor: 10 }], 2026);
+  assert.equal(D.mesesAMostrar(r.meses, 1), 12);
+  assert.equal(D.mesesAMostrar(D.calcular([], [], 2026).meses, 3), 3);
+});

@@ -318,6 +318,24 @@ test.describe('CRM', () => {
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
+  test('DRE: calcula o ano com o banco simulado', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.analise = true;
+    // Dados inventados.
+    st.crm = {
+      analise_sync: [{ ok: true, detalhe: { dre: true }, terminado_em: '2026-03-03T03:00:00Z' }],
+      analise_notas: [{ id: 1, data: '2026-02-02', tipo_nf: '1', finalidade: '1', categoria: '1.01.01', por_cfop: [{ cfop: '5.102', total: 12345, cmc: 0, sem_custo: 0 }] }],
+      analise_titulos: [{ codigo: 1, tipo: 'P', categoria: '2.04.01', emissao: '2026-02-03', valor: 345 }],
+    };
+    await preparar(page, st);
+    await page.goto('/crm/crm-analise/dre/2026');
+    await page.waitForSelector('text=DRE 2026', { timeout: 60_000 });
+    await expect(page.locator('body')).toContainText('12.345');
+    await expect(page.locator('body')).toContainText('Lucro líquido');
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
   test('Automação: leitura paginada, vincular sem recarregar', async ({ page }) => {
     const erros = coletarErros(page);
     const st = novoEstado(1005);

@@ -4,7 +4,7 @@
    Para quando o tempo acaba e devolve `proximo`; a tela chama de novo, o cron se encadeia sozinho.
    Na primeira recusa do Omie PARA (cerca de 10 erros seguidos bloqueiam a API de todas as integrações).
    Sem supabase-js: PostgREST via fetch. */
-import { brDeIso, lancamentos, nota, entraCaixa, vencido, trimestres, texto } from "./regras.mjs";
+import { brDeIso, lancamentos, nota, titulo, entraCaixa, vencido, trimestres, texto } from "./regras.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = (() => {
@@ -13,6 +13,8 @@ const SERVICE_KEY = (() => {
 const OMIE_KEY = Deno.env.get("OMIE_API_KEY") || "";
 const OMIE_SECRET = Deno.env.get("OMIE_API_SECRET") || "";
 const TEMPO_MS = 100_000;
+/* Notas e títulos alimentam a DRE e são relidos inteiros: cancelamento antigo não fica para trás. */
+const INICIO_DRE = "2025-01-01";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -82,7 +84,7 @@ async function autorizado(req: Request): Promise<"cron" | "pessoa" | null> {
   }
 }
 
-type Passo = { fase: "cadastros" | "extrato" | "notas" | "vencidos"; i: number; pagina: number };
+type Passo = { fase: "cadastros" | "extrato" | "notas" | "titulos" | "vencidos"; i: number; pagina: number };
 
 async function cadastros() {
   const contas: any[] = [];
@@ -147,6 +149,11 @@ Deno.serve(async (req) => {
       if (quem === "pessoa" && (await rpc("api_rate_check", { p_bucket: "sync-analise-omie", p_ip: "pessoa", p_max_ip: 6, p_max_global: 6, p_janela_s: 600 })) !== "ok") {
         return json({ error: "Muitas leituras em pouco tempo. Aguarde alguns minutos." }, 429);
       }
+      // Uma leitura por vez: duas juntas regravam os títulos uma da outra e a limpeza apagaria linhas boas.
+      const corte = new Date(Date.now() - 20 * 60_000).toISOString();
+      if ((await (await pg(`analise_sync?select=id&terminado_em=is.null&iniciado_em=gt.${corte}&limit=1`)).json()).length) {
+        return json({ error: "Já há uma leitura do Omie em andamento. Tente de novo em alguns minutos." }, 409);
+      }
       const r = await pg("analise_sync", { method: "POST", headers: pgH({ Prefer: "return=representation" }), body: JSON.stringify({ de, ate }) });
       execucao = (await r.json())[0].id;
     }
@@ -170,17 +177,40 @@ Deno.serve(async (req) => {
       while (sobra()) {
         const r = await omie("produtos/nfconsultar", "ListarNF", {
           pagina: passo.pagina, registros_por_pagina: 100, apenas_importado_api: "N",
-          dEmiInicial: brDeIso(de), dEmiFinal: brDeIso(ate < hoje ? ate : hoje),
+          dEmiInicial: brDeIso(INICIO_DRE), dEmiFinal: brDeIso(hoje),
         });
         await upsert("analise_notas", (r.nfCadastro || []).map(nota).filter((n: any) => n.id && n.data), "id");
-        if (passo.pagina >= (r.total_de_paginas || 0)) { Object.assign(passo, { fase: "vencidos" }); break; }
+        if (passo.pagina >= (r.total_de_paginas || 0)) { Object.assign(passo, { fase: "titulos", i: 0, pagina: 1 }); break; }
         passo.pagina++;
       }
     }
 
+    if (passo.fase === "titulos") {
+      const FONTES = [
+        { tipo: "P", endpoint: "financas/contapagar", call: "ListarContasPagar", lista: "conta_pagar_cadastro" },
+        { tipo: "R", endpoint: "financas/contareceber", call: "ListarContasReceber", lista: "conta_receber_cadastro" },
+      ];
+      while (sobra() && passo.i < FONTES.length) {
+        const f = FONTES[passo.i];
+        const r = await omie(f.endpoint, f.call, {
+          pagina: passo.pagina, registros_por_pagina: 100, apenas_importado_api: "N",
+          filtrar_por_emissao_de: brDeIso(INICIO_DRE),
+          // Até 31/12: folha e parcelas do mês são emitidas com data no fim do mês, depois de hoje.
+          filtrar_por_emissao_ate: `31/12/${hoje.slice(0, 4)}`,
+        });
+        await upsert("analise_titulos", (r[f.lista] || []).flatMap((t: any) => titulo(t, f.tipo)).map((t: any) => ({ ...t, execucao })), "codigo,tipo,categoria");
+        if (passo.pagina >= (r.total_de_paginas || 0)) {
+          // Terminou a lista: o que não veio nesta leitura foi excluído ou cancelado no Omie.
+          await pg(`analise_titulos?tipo=eq.${f.tipo}&execucao=lt.${execucao}`, { method: "DELETE" });
+          passo.i++; passo.pagina = 1;
+        } else passo.pagina++;
+      }
+      if (passo.i >= FONTES.length) Object.assign(passo, { fase: "vencidos" });
+    }
+
     if (passo.fase === "vencidos" && sobra()) {
       await vencidos();
-      await pg(`analise_sync?id=eq.${execucao}`, { method: "PATCH", body: JSON.stringify({ terminado_em: new Date().toISOString(), ok: true }) });
+      await pg(`analise_sync?id=eq.${execucao}`, { method: "PATCH", body: JSON.stringify({ terminado_em: new Date().toISOString(), ok: true, detalhe: { dre: true } }) });
       return json({ ok: true, fim: true, execucao });
     }
 
