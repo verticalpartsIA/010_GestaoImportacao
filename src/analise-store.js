@@ -69,5 +69,17 @@
     return { notas, titulos, categorias, ultimaOk: sync.find((s) => s.ok && s.detalhe && s.detalhe.dre) || null, ultima: sync[0] || null };
   }
 
-  window.AnaliseStore = { carregarBordero, carregarDre, atualizar };
+  /* A ponte do caixa usa os dados da DRE mais o extrato dos mesmos anos. */
+  async function carregarCaixa(ano) {
+    const ini = Math.max(2025, ano - 1) + '-01-01';
+    const fim = ano + '-12-31';
+    const [dre, lancamentos, contas] = await Promise.all([
+      carregarDre(ano),
+      todas(() => sb().from('analise_lancamentos').select('conta,data,valor,categoria,situacao').gte('data', ini).lte('data', fim).order('id')),
+      todas(() => sb().from('analise_contas').select('codigo,entra_caixa').order('codigo')),
+    ]);
+    return { ...dre, lancamentos, contas };
+  }
+
+  window.AnaliseStore = { carregarBordero, carregarDre, carregarCaixa, atualizar };
 })();

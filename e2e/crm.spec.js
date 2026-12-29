@@ -355,6 +355,25 @@ test.describe('CRM', () => {
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
+  test('Caixa: monta a ponte com o banco simulado', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.analise = true;
+    // Dados inventados.
+    st.crm = {
+      analise_sync: [{ ok: true, detalhe: { dre: true }, terminado_em: '2026-03-03T03:00:00Z' }],
+      analise_titulos: [{ codigo: 1, tipo: 'P', categoria: '2.01.95', emissao: '2026-02-03', valor: 500 }],
+      analise_contas: [{ codigo: 9, entra_caixa: true }],
+      analise_lancamentos: [{ conta: 9, data: '2026-02-04', valor: 7654, categoria: '1.01.01', situacao: 'Conciliado' }],
+    };
+    await preparar(page, st);
+    await page.goto('/crm/crm-analise/caixa/2026');
+    await page.waitForSelector('text=Do lucro ao dinheiro', { timeout: 60_000 });
+    await expect(page.locator('body')).toContainText('Compra de mercadoria');
+    await expect(page.locator('body')).toContainText('7.654');
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
   test('Automação: leitura paginada, vincular sem recarregar', async ({ page }) => {
     const erros = coletarErros(page);
     const st = novoEstado(1005);
