@@ -392,6 +392,24 @@ test.describe('CRM', () => {
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
+  test('Metas 2027: ranking e simulação com o banco simulado', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.analise = true;
+    // Dados inventados.
+    st.crm = {
+      crm_vendas: [{ codigo_pedido: 1, etapa: '70', data_venda: '2026-11-05', vendedor_codigo: 11, codigo_cliente: 1, valor_total: 12345 }],
+      crm_vendedores: [{ codigo: 11, nome: 'Vendedor Inventado' }],
+      crm_clientes: [{ codigo: 1, nome: 'Cliente Inventado' }],
+    };
+    await preparar(page, st);
+    await page.goto('/crm/crm-analise/metas');
+    await page.waitForSelector('text=Simulação da meta de 2027', { timeout: 60_000 });
+    await expect(page.locator('body')).toContainText('Vendedor Inventado');
+    await expect(page.locator('body')).toContainText('12.345');
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
   test('Automação: leitura paginada, vincular sem recarregar', async ({ page }) => {
     const erros = coletarErros(page);
     const st = novoEstado(1005);
