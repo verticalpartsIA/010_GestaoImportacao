@@ -60,12 +60,13 @@
   async function carregarDre(ano) {
     const ini = Math.max(2025, ano - 1) + '-01-01';
     const fim = ano + '-12-31';
-    const [notas, titulos, sync] = await Promise.all([
+    const [notas, titulos, sync, categorias] = await Promise.all([
       todas(() => sb().from('analise_notas').select('id,data,tipo_nf,finalidade,categoria,cancelada,inutilizada,denegada,por_cfop').gte('data', ini).lte('data', fim).order('id')),
       todas(() => sb().from('analise_titulos').select('codigo,tipo,categoria,emissao,valor,com_nota').gte('emissao', ini).lte('emissao', fim).order('codigo').order('tipo').order('categoria')),
       todas(() => sb().from('analise_sync').select('terminado_em,ok,erro,detalhe').order('id', { ascending: false })),
+      todas(() => sb().from('analise_categorias').select('codigo,descricao').order('codigo')),
     ]);
-    return { notas, titulos, ultimaOk: sync.find((s) => s.ok && s.detalhe && s.detalhe.dre) || null, ultima: sync[0] || null };
+    return { notas, titulos, categorias, ultimaOk: sync.find((s) => s.ok && s.detalhe && s.detalhe.dre) || null, ultima: sync[0] || null };
   }
 
   window.AnaliseStore = { carregarBordero, carregarDre, atualizar };

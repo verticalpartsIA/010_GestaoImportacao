@@ -83,7 +83,7 @@ function AnaliseDre() {
 
       <Card title="O que é estimado ou ficou de fora">
         <ul style={{ fontSize: 13, margin: 0, paddingLeft: 18 }}>
-          <li>Itens vendidos sem custo médio no Omie: {dreNum(atual.semCusto)} em vendas no ano. O custo deles usa o percentual da própria linha.</li>
+          <li>Itens vendidos sem custo médio no Omie: {dreNum(atual.semCusto)} em vendas no ano. O custo deles usa o percentual da própria linha (Serviços fica sem estimativa).</li>
           <li>IRPJ e CSLL pelo Lucro Presumido. O regime não está confirmado pela contabilidade.</li>
           <li>Impostos sobre serviços estimados em {drePct(D.PREMISSAS.impostosServico, 1)}.</li>
           <li>Títulos em categorias sem linha na DRE: {dreNum(atual.semLinha)} no ano (não entram no resultado).</li>

@@ -57,3 +57,37 @@ test('mês futuro com valor aparece na tabela', () => {
   assert.equal(D.mesesAMostrar(r.meses, 1), 12);
   assert.equal(D.mesesAMostrar(D.calcular([], [], 2026).meses, 3), 3);
 });
+
+test('margem por linha: devolução abate, item sem custo é estimado e serviço entra sem custo', () => {
+  const r = D.calcular([
+    nota('2026-01-10', [item('5.102', 1000, { cmc: 400 })]),
+    nota('2026-01-11', [item('5.102', 500, { sem_custo: 500 })]),
+    nota('2026-01-12', [item('1.201', 100, { cmc: 40 })], { tipo_nf: '0', finalidade: '4' }),
+  ], [{ emissao: '2026-01-05', categoria: '1.01.84', tipo: 'R', valor: 200 }], 2026);
+  const m = D.margemPorLinha(r);
+  assert.deepEqual([m[0].receita, m[0].custo], [1400, -560]);
+  assert.deepEqual([m[3].receita, m[3].custo], [200, 0]);
+  assert.equal(m[4].margem, 1040);
+});
+
+test('ponto de equilíbrio e, sem margem positiva, nenhum ponto', () => {
+  const base = { pessoal: -300, administrativas: -100, assessorias: 0, marketing: 0, tributos: 0, despesaFinanceira: -50, receitaFinanceira: 0, naoOperacional: 0 };
+  const e = D.equilibrio({ ...base, receitaLiquida: 1000, margemContribuicao: 500 });
+  assert.deepEqual([e.despesasFixas, e.ponto, e.pontoComFinanceiro], [400, 800, 900]);
+  assert.equal(D.equilibrio({ ...base, receitaLiquida: 1000, margemContribuicao: -1 }).ponto, null);
+});
+
+test('despesas por categoria e maiores variações', () => {
+  const r = D.calcular([], [
+    { emissao: '2026-01-05', categoria: '2.04.01', tipo: 'P', valor: 80 },
+    { emissao: '2026-01-05', categoria: '2.01.95', tipo: 'P', valor: 999 },
+  ], 2026);
+  assert.deepEqual(r.despesas, { '2.04.01': { valor: 80, linha: 'administrativas' } });
+  assert.deepEqual(D.maioresVariacoes(D.calcular([], [], 2025).total, r.total, 1), [{ chave: 'administrativas', valor: -80 }]);
+});
+
+test('serviços não recebem custo estimado', () => {
+  const servico = (itens) => nota('2026-01-10', itens, { categoria: '1.01.84' });
+  const r = D.calcular([servico([item('5.124', 100, { cmc: 10 })]), servico([item('5.124', 100, { sem_custo: 100 })])], [], 2026);
+  assert.equal(r.total.cmvEstimado, 0);
+});
