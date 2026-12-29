@@ -72,7 +72,12 @@
     return { linhas, saldoTitulos: centavos(titulosPorMes.reduce((s, v) => s + v, 0)), titulosPorMes: titulosPorMes.map(centavos) };
   }
 
-  const api = { ponte, caixaPorMes, grupoDoTitulo, GRUPOS };
+  /* Até o mês de hoje ou o último com título, para o total bater com as colunas. */
+  function mesesAMostrar(titulosPorMes, mesAtual) {
+    return titulosPorMes.reduce((ultimo, v, i) => (v && i + 1 > ultimo ? i + 1 : ultimo), mesAtual);
+  }
+
+  const api = { mesesAMostrar, ponte, caixaPorMes, grupoDoTitulo, GRUPOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AnaliseCaixaCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -50,7 +50,7 @@ function AnaliseCaixa() {
   const chaves = [['lucro'], ['notas'], ['cmv'], ['estimativas'], ...C.GRUPOS].map((g) => g[0])
     .filter((k) => pontes.some((p) => p.linhas.some((l) => l.chave === k)));
   const linha = (p, k) => p.linhas.find((l) => l.chave === k);
-  const nMeses = ano === anoAtual ? Number(hoje.slice(5, 7)) : 12;
+  const nMeses = ano === anoAtual ? C.mesesAMostrar(atual.titulosPorMes, Number(hoje.slice(5, 7))) : 12;
 
   return (
     <React.Fragment>

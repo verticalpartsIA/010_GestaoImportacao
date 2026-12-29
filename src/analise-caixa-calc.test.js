@@ -23,3 +23,9 @@ test('o caixa ignora previsto, futuro, transferência e conta fora do caixa', ()
   ], { 1: true, 2: false }, 2026, '2026-02-28');
   assert.deepEqual(meses.slice(0, 3), [70, 0, 0]);
 });
+
+test('título de mês futuro aparece na tabela', () => {
+  const p = C.ponte([], [{ emissao: '2026-12-31', categoria: '2.04.01', tipo: 'P', valor: 5 }], 2026);
+  assert.equal(C.mesesAMostrar(p.titulosPorMes, 3), 12);
+  assert.equal(C.mesesAMostrar(Array(12).fill(0), 3), 3);
+});
