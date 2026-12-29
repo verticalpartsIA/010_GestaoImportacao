@@ -98,5 +98,17 @@
     return { ...dre, notasInutilizadas: extras, pagamentos, dossies, diario, parceiros, clientes, vencidos, embarques, lancamentos };
   }
 
-  window.AnaliseStore = { carregarBordero, carregarDre, carregarCaixa, carregarAuditoria, atualizar };
+  /* Metas: pedidos de venda que o HUB já recebe do Omie (os mesmos de Vendas e Metas). */
+  async function carregarMetas(base) {
+    const [vendas, vendedores, clientes, propostas, sync] = await Promise.all([
+      todas(() => sb().from('crm_vendas').select('codigo_pedido,etapa,cancelado,devolvido,pendente,fora_motivo,data_venda,codigo_cliente,vendedor_codigo,valor_total').gte('data_venda', '2024-01-01').lte('data_venda', base + '-12-31').order('codigo_pedido')),
+      todas(() => sb().from('crm_vendedores').select('codigo,nome').order('codigo')),
+      todas(() => sb().from('crm_clientes').select('codigo,nome').order('codigo')),
+      todas(() => sb().from('crm_propostas_omie').select('vendedor_codigo,valor_total,cancelado,convertida').gte('data_emissao', base + '-01-01').order('codigo_pedido')),
+      todas(() => sb().from('crm_sync').select('atualizado_em').order('id')),
+    ]);
+    return { vendas, vendedores, clientes, propostas, atualizadoEm: sync.map((s) => s.atualizado_em).filter(Boolean).sort().pop() || null };
+  }
+
+  window.AnaliseStore = { carregarMetas, carregarBordero, carregarDre, carregarCaixa, carregarAuditoria, atualizar };
 })();
