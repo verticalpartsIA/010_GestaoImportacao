@@ -43,7 +43,7 @@ function AnaliseDre() {
   const atual = D.calcular(b.notas, b.titulos, ano);
   const anterior = ano > 2025 ? D.calcular(b.notas, b.titulos, ano - 1) : null;
   const hoje = new Date(Date.now() - 3 * 3600000);
-  const nMeses = ano === anoAtual ? hoje.getUTCMonth() + 1 : 12;
+  const nMeses = ano === anoAtual ? D.mesesAMostrar(atual.meses, hoje.getUTCMonth() + 1) : 12;
   const td = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 
   return (

@@ -126,8 +126,10 @@
       const baseIrpj = mercadoria * p.irpjMercadoria + servico * p.presuncaoServico + outras;
       const baseCsll = mercadoria * p.csllMercadoria + servico * p.presuncaoServico + outras;
       const imposto = baseIrpj * p.irpj + Math.max(0, baseIrpj - p.limiteTrimestre) * p.adicionalIrpj + baseCsll * p.csll;
-      const receita = soma((m) => m.receitaBruta);
-      tri.forEach((m) => { m.irpjCsll = receita > 0 ? -imposto * (m.receitaBruta / receita) : 0; });
+      /* Trimestre sem venda nem serviço: rateia pela receita financeira e não operacional. */
+      const peso = soma((m) => m.receitaBruta) > 0 ? (m) => m.receitaBruta : (m) => m.receitaFinanceira + Math.max(0, m.naoOperacional);
+      const somaPeso = soma(peso);
+      tri.forEach((m) => { m.irpjCsll = somaPeso > 0 ? -imposto * (peso(m) / somaPeso) : 0; });
     }
     meses.forEach((m) => somar(m, ['lucroLiquido']));
 
@@ -136,7 +138,14 @@
     return { ano: Number(ano), meses, total, semCusto: centavos(vendidoSemCusto), semLinha: centavos(semLinha) };
   }
 
-  const api = { calcular, LINHAS, CATEGORIAS, PREMISSAS, linhaNegocio, CFOP_VENDA, CFOP_DEVOLUCAO };
+  /* Meses a mostrar: até o mês de hoje ou o último com valor, para o total bater com as colunas. */
+  function mesesAMostrar(meses, mesAtual) {
+    let ultimo = mesAtual;
+    meses.forEach((m, i) => { if (i + 1 > ultimo && LINHAS.some((l) => m[l.chave])) ultimo = i + 1; });
+    return ultimo;
+  }
+
+  const api = { calcular, mesesAMostrar, LINHAS, CATEGORIAS, PREMISSAS, linhaNegocio, CFOP_VENDA, CFOP_DEVOLUCAO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AnaliseDreCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

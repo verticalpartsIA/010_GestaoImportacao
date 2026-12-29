@@ -46,3 +46,14 @@ test('IRPJ e CSLL do trimestre com adicional', () => {
   assert.equal(r.total.irpjCsll, -24800);
   assert.equal(r.total.lucroLiquido, 975200);
 });
+
+test('trimestre só com receita financeira mantém o imposto', () => {
+  const r = D.calcular([], [{ emissao: '2026-02-05', categoria: '1.02.01', tipo: 'R', valor: 1000 }], 2026);
+  assert.equal(r.total.irpjCsll, -240);
+});
+
+test('mês futuro com valor aparece na tabela', () => {
+  const r = D.calcular([], [{ emissao: '2026-12-31', categoria: '2.04.01', tipo: 'P', valor: 10 }], 2026);
+  assert.equal(D.mesesAMostrar(r.meses, 1), 12);
+  assert.equal(D.mesesAMostrar(D.calcular([], [], 2026).meses, 3), 3);
+});

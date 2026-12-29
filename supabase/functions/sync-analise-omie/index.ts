@@ -149,6 +149,11 @@ Deno.serve(async (req) => {
       if (quem === "pessoa" && (await rpc("api_rate_check", { p_bucket: "sync-analise-omie", p_ip: "pessoa", p_max_ip: 6, p_max_global: 6, p_janela_s: 600 })) !== "ok") {
         return json({ error: "Muitas leituras em pouco tempo. Aguarde alguns minutos." }, 429);
       }
+      // Uma leitura por vez: duas juntas regravam os títulos uma da outra e a limpeza apagaria linhas boas.
+      const corte = new Date(Date.now() - 20 * 60_000).toISOString();
+      if ((await (await pg(`analise_sync?select=id&terminado_em=is.null&iniciado_em=gt.${corte}&limit=1`)).json()).length) {
+        return json({ error: "Já há uma leitura do Omie em andamento. Tente de novo em alguns minutos." }, 409);
+      }
       const r = await pg("analise_sync", { method: "POST", headers: pgH({ Prefer: "return=representation" }), body: JSON.stringify({ de, ate }) });
       execucao = (await r.json())[0].id;
     }
