@@ -57,6 +57,9 @@
     lucroLiquido: ['resultadoAntesIr', 'irpjCsll'],
   };
 
+  const LINHAS_NEGOCIO = ['Peças', 'Elevadores', 'Escadas e esteiras', 'Serviços e industrialização'];
+  const LINHAS_DE_GASTO = new Set(['difal', 'custoServicos', 'outrosCustos', 'comissoes', 'fretes', 'multas', 'pessoal', 'administrativas', 'assessorias', 'marketing', 'tributos', 'despesaFinanceira']);
+
   const num = (v) => Number(v) || 0;
   const centavos = (n) => Math.round(n * 100) / 100;
 
@@ -67,6 +70,8 @@
     const semCusto = []; // { mes, linha, valor }
     const comCusto = {}; // linha → { valor, cmc }
     let vendidoSemCusto = 0;
+    const porLinha = Object.fromEntries(LINHAS_NEGOCIO.map((l) => [l, { receita: 0, custo: 0 }]));
+    const despesas = {}; // categoria → { valor positivo = gasto, linha }
     let semLinha = 0;
 
     for (const n of notas) {
@@ -82,6 +87,7 @@
           if (venda) m.receitaProdutos += num(i.total); else m.devolucoes -= num(i.total);
           m.icms -= s * num(i.icms); m.ipi -= s * num(i.ipi); m.pisCofins -= s * (num(i.pis) + num(i.cofins));
           m.cmv -= s * num(i.cmc);
+          porLinha[linha].receita += s * num(i.total); porLinha[linha].custo -= s * num(i.cmc);
           if (venda) {
             const x = comCusto[linha] || (comCusto[linha] = { valor: 0, cmc: 0 });
             x.valor += num(i.total) - num(i.sem_custo); x.cmc += num(i.cmc);
@@ -94,8 +100,12 @@
     }
     /* Item vendido sem custo no Omie: usa o percentual de custo da própria linha no ano. */
     for (const x of semCusto) {
-      const base = comCusto[x.linha];
-      if (base && base.valor > 0) x.m.cmvEstimado -= x.valor * (base.cmc / base.valor);
+      // Serviços não recebe estimativa (critério da DRE de referência: só Peças, Elevadores e Escadas).
+      const base = x.linha === 'Serviços e industrialização' ? null : comCusto[x.linha];
+      if (base && base.valor > 0) {
+        const estimado = x.valor * (base.cmc / base.valor);
+        x.m.cmvEstimado -= estimado; porLinha[x.linha].custo -= estimado;
+      }
     }
 
     for (const t of titulos) {
@@ -103,11 +113,14 @@
       if (!m) continue;
       const valor = (t.tipo === 'R' ? 1 : -1) * num(t.valor);
       if (t.tipo === 'R' && SERVICOS.includes(t.categoria)) {
-        if (!t.com_nota) m.receitaServicos += valor;
+        if (!t.com_nota) { m.receitaServicos += valor; porLinha['Serviços e industrialização'].receita += valor; }
         continue;
       }
       const linha = LINHA_DA_CATEGORIA.get(t.categoria);
-      if (linha) m[linha] += valor;
+      if (linha) {
+        m[linha] += valor;
+        if (LINHAS_DE_GASTO.has(linha)) (despesas[t.categoria] || (despesas[t.categoria] = { valor: 0, linha })).valor -= valor;
+      }
       else if (!FORA.has(t.categoria) && !/^0\./.test(t.categoria || '')) semLinha += num(t.valor);
     }
     meses.forEach((m) => { m.impostosServico = -m.receitaServicos * PREMISSAS.impostosServico; });
@@ -135,7 +148,7 @@
 
     const total = Object.fromEntries(LINHAS.map((l) => [l.chave, centavos(meses.reduce((s, m) => s + m[l.chave], 0))]));
     meses.forEach((m) => Object.keys(m).forEach((k) => { m[k] = centavos(m[k]); }));
-    return { ano: Number(ano), meses, total, semCusto: centavos(vendidoSemCusto), semLinha: centavos(semLinha) };
+    return { ano: Number(ano), meses, total, porLinha, despesas, semCusto: centavos(vendidoSemCusto), semLinha: centavos(semLinha) };
   }
 
   /* Meses a mostrar: até o mês de hoje ou o último com valor, para o total bater com as colunas. */
@@ -145,7 +158,36 @@
     return ultimo;
   }
 
-  const api = { calcular, mesesAMostrar, LINHAS, CATEGORIAS, PREMISSAS, linhaNegocio, CFOP_VENDA, CFOP_DEVOLUCAO };
+  function margemPorLinha(dre) {
+    const linhas = LINHAS_NEGOCIO.map((linha) => {
+      const { receita, custo } = dre.porLinha[linha];
+      return { linha, receita: centavos(receita), custo: centavos(custo), margem: centavos(receita + custo) };
+    });
+    const soma = (k) => centavos(linhas.reduce((s, l) => s + l[k], 0));
+    return [...linhas, { linha: 'Total', receita: soma('receita'), custo: soma('custo'), margem: soma('margem') }];
+  }
+
+  /* Ponto de equilíbrio sem margem de contribuição positiva não existe: volta null. */
+  function equilibrio(t) {
+    const despesasFixas = -(t.pessoal + t.administrativas + t.assessorias + t.marketing + t.tributos);
+    const taxa = t.receitaLiquida > 0 ? t.margemContribuicao / t.receitaLiquida : 0;
+    const outros = t.despesaFinanceira + t.receitaFinanceira + t.naoOperacional;
+    return {
+      receitaLiquida: t.receitaLiquida, margemContribuicao: t.margemContribuicao, despesasFixas: centavos(despesasFixas),
+      ponto: taxa > 0 ? centavos(despesasFixas / taxa) : null,
+      pontoComFinanceiro: taxa > 0 ? centavos((despesasFixas - outros) / taxa) : null,
+    };
+  }
+
+  function maioresVariacoes(antes, depois, quantas) {
+    return LINHAS.filter((l) => !l.total)
+      .map((l) => ({ chave: l.chave, valor: centavos(depois[l.chave] - antes[l.chave]) }))
+      .filter((v) => v.valor)
+      .sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor))
+      .slice(0, quantas);
+  }
+
+  const api = { calcular, mesesAMostrar, margemPorLinha, equilibrio, maioresVariacoes, LINHAS, CATEGORIAS, PREMISSAS, linhaNegocio, CFOP_VENDA, CFOP_DEVOLUCAO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AnaliseDreCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

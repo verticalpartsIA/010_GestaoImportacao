@@ -1,5 +1,5 @@
 /* CRM › Análise (/crm/crm-analise): DRE e Borderô, só para Gelson e Diego (analise-acesso.js + analise_pode()).
-   docs/modulos/02_crm.md, 2.5.12. O Borderô está em analise-bordero.jsx e a DRE em analise-dre.jsx; as demais abas dizem que ainda não têm dados. */
+   docs/modulos/02_crm.md, 2.5.12. O Borderô está em analise-bordero.jsx a DRE em analise-dre.jsx e Margem e equilíbrio em analise-margem.jsx; as demais abas dizem que ainda não têm dados. */
 const ANALISE_ABAS = [
   { key: 'bordero', label: 'Borderô', desc: 'Emitido, recebido e pago no dia, semana, mês e ano, e o previsto para o próximo dia útil.' },
   { key: 'dre', label: 'DRE', desc: 'Resultado por competência, mês a mês, o ano atual contra o anterior.' },
@@ -45,7 +45,7 @@ function CRMAnalisePage() {
         </div>
       </div>
       <Tabs tabs={ANALISE_ABAS} active={atual.key} onChange={setAba}/>
-      {atual.key === 'bordero' ? <window.AnaliseBordero/> : atual.key === 'dre' ? <window.AnaliseDre/> : (
+      {atual.key === 'bordero' ? <window.AnaliseBordero/> : atual.key === 'dre' ? <window.AnaliseDre/> : atual.key === 'margem' ? <window.AnaliseMargem/> : (
         <Card title={atual.label}>
           <p style={{ fontSize: 13, margin: '0 0 8px' }}>{atual.desc}</p>
           <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>Ainda não há dados nesta aba.</p>
