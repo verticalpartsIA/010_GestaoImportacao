@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
         await upsert("analise_titulos", (r[f.lista] || []).flatMap((t: any) => titulo(t, f.tipo)).map((t: any) => ({ ...t, execucao })), "codigo,tipo,categoria");
         if (passo.pagina >= (r.total_de_paginas || 0)) {
           // Terminou a lista: o que não veio nesta leitura foi excluído ou cancelado no Omie.
-          await pg(`analise_titulos?tipo=eq.${f.tipo}&execucao=neq.${execucao}`, { method: "DELETE" });
+          await pg(`analise_titulos?tipo=eq.${f.tipo}&execucao=lt.${execucao}`, { method: "DELETE" });
           passo.i++; passo.pagina = 1;
         } else passo.pagina++;
       }
