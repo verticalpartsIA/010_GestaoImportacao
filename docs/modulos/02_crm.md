@@ -526,6 +526,8 @@ A Análise vira uma tela financeira, só de consulta, vista **somente por Gelson
 
 - **T008, primeira parte — Margem e equilíbrio (29/12/2026, escrita e testada; não publicada):** `analise-margem.jsx`, com o cálculo em `analise-dre-calc.js`; usa os mesmos dados da DRE, sem banco nem função nova. Mostra margem bruta por linha, ponto de equilíbrio, o que mais mexeu no resultado e as maiores despesas por categoria. Peças, Elevadores e Escadas de 2025 conferem de perto com a planilha de referência. **Correção na DRE:** item sem custo na linha de Serviços não recebe mais custo estimado. A aba **Caixa** (FR04) continua por fazer.
 
+- **T008, segunda parte — Caixa (29/12/2026, escrita e testada; não publicada):** `analise-caixa.jsx` e `analise-caixa-calc.js`, sem banco nem função nova. Ponte do lucro da DRE para o saldo dos títulos lançados e para o movimento das contas que entram no caixa, com o mês a mês. **Não mostra o saldo de cada conta** (não é guardado) nem separa o efeito dos prazos.
+
 **Analyze (riscos antes do código)**
 1. **Volume e bloqueio do Omie:** dois anos de notas com itens é a maior leitura que o hub fará; cerca de 10 erros seguidos bloqueiam a API para todas as integrações por 30 minutos. A carga vai em etapas, fora do horário comercial.
 2. **A DRE da planilha tem suposições** (regime, empresas do grupo, custo estimado, lançamentos só no extrato não lidos). A tela as herda e as mostra; não as resolve.

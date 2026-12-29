@@ -187,7 +187,7 @@
       .slice(0, quantas);
   }
 
-  const api = { calcular, mesesAMostrar, margemPorLinha, equilibrio, maioresVariacoes, LINHAS, CATEGORIAS, PREMISSAS, linhaNegocio, CFOP_VENDA, CFOP_DEVOLUCAO };
+  const api = { SERVICOS, calcular, mesesAMostrar, margemPorLinha, equilibrio, maioresVariacoes, LINHAS, CATEGORIAS, PREMISSAS, linhaNegocio, CFOP_VENDA, CFOP_DEVOLUCAO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AnaliseDreCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);
