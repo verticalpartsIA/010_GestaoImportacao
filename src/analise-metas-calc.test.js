@@ -34,3 +34,16 @@ test('simulação: grupo e sem vendedor ficam fora; novo entra pela rampa', () =
   assert.equal(dois.historico, 100 * (3 * 0.5 + 3 * 0.75 + 6));
   assert.equal(um.igual, 825);
 });
+
+test('veterano que passou meses sem vender não tem a média inflada', () => {
+  const r = M.simular({ vendas: [v(1, '2025-01-10', 100), v(1, '2026-12-10', 100)], propostas: [], vendedores, clientes, base: 2026, premissas: { ...M.PADRAO, benchmark: 0 } });
+  assert.equal(r.linhas[0].historico, 110);
+  assert.equal(r.linhas[0].mista, r.meta);
+});
+
+test('proposta encerrada no HUB ou convertida não conta como aberta', () => {
+  const PC = require('./crm-propostas-calc.js');
+  const linha = (codigo_pedido, extra = {}) => ({ codigo_pedido, numero_pedido: String(codigo_pedido), data_emissao: '2026-05-01', vendedor_codigo: 1, codigo_cliente: 1, valor_total: 10, cancelado: false, convertida: false, ...extra });
+  const abertas = M.propostasAbertas([linha(1), linha(2), linha(3, { convertida: true })], [{ chave_proposta: '2', status_tratativa: 'perdida' }], PC);
+  assert.deepEqual(abertas.map((o) => String(o.numero_pedido)), ['1']);
+});

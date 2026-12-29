@@ -93,11 +93,11 @@
     const linhas = ativos.map((c) => {
       const minhas = doAno.filter((v) => codigo(v) === c);
       const feito = soma(minhas.map((v) => num(v.valor_total)));
-      const meses = minhas.map((v) => Number(v.data_venda.slice(5, 7)));
-      const mesesAtivos = Math.max(...meses) - Math.min(...meses) + 1;
       const casa = base * 12 + 11 - mesAbs(inicio.get(c)) + 1; // meses de casa no fim do ano-base
       const novo = casa < 9;
-      const abertas = soma(propostas.filter((x) => Number(x.vendedor_codigo) === c && !x.cancelado && !x.convertida).map((x) => num(x.valor_total)));
+      // Quem está na equipe conta também os meses sem venda: do começo do ano (ou da estreia) até dezembro.
+      const mesesAtivos = Math.min(12, casa);
+      const abertas = soma(propostas.filter((x) => Number(x.vendedor_codigo) === c && !doGrupo(x, clientes)).map((x) => num(x.valor_total)));
       const rampa = soma(Array.from({ length: 12 }, (_, i) => p.benchmark * fatorRampa(p.rampa, casa + i + 1)));
       return { codigo: c, nome: nomeDe(c, vendedores), realizado: feito, abertas, novo, historico: novo ? rampa : (feito / mesesAtivos) * 12 * (1 + p.crescimento), pesoCarteira: feito + p.pesoFunil * abertas };
     });
@@ -115,7 +115,13 @@
     return { realizado: centavos(realizado), meta: centavos(meta), linhas, somas };
   }
 
-  const api = { ranking, sazonalidade, referenciaVeterano, simular, valida, PADRAO, NAO_PESSOA, DIRETORIA };
+  /* Proposta em aberto como nas telas de Propostas: agrupa as partes e respeita o encerramento feito no HUB. */
+  function propostasAbertas(linhas, tratativas, PC) {
+    const tr = new Map(tratativas.map((t) => [String(t.chave_proposta), t]));
+    return PC.agruparPropostasOmie(linhas).filter((o) => PC.statusFunilOmie(o, tr.get(String(o.numero_pedido)) || tr.get(String(o.codigo_pedido))) === 'aberta');
+  }
+
+  const api = { propostasAbertas, ranking, sazonalidade, referenciaVeterano, simular, valida, PADRAO, NAO_PESSOA, DIRETORIA };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AnaliseMetasCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);
