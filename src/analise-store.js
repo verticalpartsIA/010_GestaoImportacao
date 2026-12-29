@@ -1,0 +1,60 @@
+/* CRM › Análise: leitura da cópia do Omie (tabelas analise_*, só quem analise_pode()) e pedido de atualização.
+   docs/modulos/02_crm.md, 2.5.12. Falha de leitura sempre vira erro na tela, nunca zero. */
+(function () {
+  const sb = () => window.__VP_SB && window.__VP_SB.sb;
+  const C = () => window.AnaliseBorderoCalc;
+
+  async function todas(montar) {
+    const out = [];
+    for (let de = 0; ; de += 1000) {
+      const r = await montar().range(de, de + 999);
+      if (r.error) throw new Error(r.error.message);
+      out.push(...r.data);
+      if (r.data.length < 1000) return out;
+    }
+  }
+
+  /* Tudo o que o Borderô de uma data precisa: o ano até ela e o próximo dia útil (o "Previsto"). */
+  async function carregarBordero(data) {
+    const ini = data.slice(0, 4) + '-01-01';
+    const prox = C().proximoDiaUtil(data);
+    const [lancamentos, notas, contas, vencidos, sync] = await Promise.all([
+      todas(() => sb().from('analise_lancamentos').select('*').gte('data', ini).lte('data', prox).order('id')),
+      todas(() => sb().from('analise_notas').select('id,numero,data,tipo_nf,finalidade,cliente,cfops,valor,cancelada,inutilizada,denegada').gte('data', ini).lte('data', data).order('id')),
+      todas(() => sb().from('analise_contas').select('codigo,descricao,entra_caixa').order('codigo')),
+      todas(() => sb().from('analise_vencidos').select('*').order('codigo_titulo')),
+      todas(() => sb().from('analise_sync').select('terminado_em,ok,erro,de,ate').order('id', { ascending: false })),
+    ]);
+    return {
+      lancamentos, notas, vencidos,
+      contas: Object.fromEntries(contas.map((c) => [c.codigo, c.entra_caixa])),
+      nomesConta: Object.fromEntries(contas.map((c) => [c.codigo, c.descricao])),
+      ultimaOk: sync.find((s) => s.ok) || null,
+      ultima: sync[0] || null,
+      /* Sem uma leitura inteira desde o começo do ano, os totais do ano sairiam menores sem aviso. */
+      completa: sync.some((s) => s.ok && s.de && s.de <= ini),
+    };
+  }
+
+  /* Pede a leitura do Omie (a função só lê) e chama de novo até terminar. `aoAndar` recebe a etapa. */
+  async function atualizar(corpo, aoAndar) {
+    const token = window.VpAuth && window.VpAuth.getAccessToken ? await window.VpAuth.getAccessToken() : null;
+    if (!token) throw new Error('Sua sessão não está ativa neste navegador. Recarregue a página e tente de novo.');
+    let body = corpo || {};
+    for (let volta = 0; volta < 200; volta += 1) {
+      const { data, error } = await sb().functions.invoke('sync-analise-omie', { body, headers: { Authorization: 'Bearer ' + token } });
+      if (error) {
+        let msg = error.message;
+        try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e) { /* mensagem padrão */ }
+        throw new Error(msg);
+      }
+      if (!data || data.error) throw new Error((data && data.error) || 'Resposta vazia da leitura do Omie.');
+      if (data.fim) return;
+      body = data.proximo;
+      if (aoAndar) aoAndar(body.passo);
+    }
+    throw new Error('A leitura do Omie não terminou. Tente de novo.');
+  }
+
+  window.AnaliseStore = { carregarBordero, atualizar };
+})();

@@ -75,6 +75,7 @@ async function preparar(page, state) {
         return json(200, l ? [l] : []);
       }
     }
+    if (tabela === 'rpc/analise_pode') return json(200, state.analise === true);
     if (tabela === 'rpc/crm_acesso') return json(200, state.acesso || null);
     if (tabela === 'rpc/crm_leads_vendedores') return json(200, state.vendedores || []);
     if (state.crm && m === 'GET' && state.crm[tabela]) return json(200, state.crm[tabela], { 'content-range': '*/' + state.crm[tabela].length });
@@ -272,18 +273,56 @@ test.describe('CRM', () => {
     await expect(page.locator('text=/Lead editado/').first()).toBeVisible();
   });
 
-  test('Análise e Automação: leitura paginada, "Outros" no funil, vincular sem recarregar', async ({ page }) => {
+  test('Análise: quem não tem acesso vê o aviso e o item some do menu', async ({ page }) => {
     const erros = coletarErros(page);
-    const st = novoEstado(1005);
-    st.leads[0].status = 'Qualificado (antigo)';
-    st.leads[1].status = 'Convertido';
+    const st = novoEstado(1);
     await preparar(page, st);
     await page.goto('/crm/crm-analise');
-    await page.waitForSelector('text=Funil por status', { timeout: 60_000 });
-    await expect(page.locator('text=Outros (status antigo)')).toHaveCount(1);
-    expect(st.paginasLidas.length).toBeGreaterThanOrEqual(2);
-    await expect(page.locator('body')).toContainText('1005');
+    await page.waitForSelector('[data-testid="analise-restrito"]', { timeout: 60_000 });
+    await expect(page.locator('.sidebar').getByText('Análise', { exact: true })).toHaveCount(0);
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
 
+  test('Análise: com acesso, abre no Borderô e cada aba tem endereço', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.analise = true;
+    await preparar(page, st);
+    await page.goto('/crm/crm-analise');
+    await page.waitForSelector('button.tab:has-text("Borderô")', { timeout: 60_000 });
+    await page.locator('button.tab:has-text("DRE")').click();
+    await expect(page).toHaveURL(/\/crm\/crm-analise\/dre$/);
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
+  test('Borderô: soma o dia com o banco simulado e diz quando o Omie não foi lido', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.analise = true;
+    st.crm = { analise_sync: [], analise_lancamentos: [], analise_notas: [], analise_contas: [], analise_vencidos: [] };
+    await preparar(page, st);
+    await page.goto('/crm/crm-analise/bordero/2026-03-02');
+    await page.waitForSelector('text=O Omie ainda não foi lido por inteiro', { timeout: 60_000 });
+
+    // Dados inventados.
+    st.crm = {
+      analise_sync: [{ ok: true, de: '2025-01-01', terminado_em: '2026-03-03T03:00:00Z' }],
+      analise_contas: [{ codigo: 1, descricao: 'Banco Teste', entra_caixa: true }],
+      analise_lancamentos: [{ id: 1, conta: 1, data: '2026-03-02', natureza: 'R', valor: 1234.56, categoria: '1.01.01', cliente: 'Cliente Teste', situacao: 'Conciliado', origem: 'Conta Recebida' }],
+      analise_notas: [], analise_vencidos: [],
+    };
+    await page.reload();
+    await page.waitForSelector('text=Borderô de 02/03/2026', { timeout: 60_000 });
+    await expect(page.locator('body')).toContainText('1.234,56');
+    await expect(page.locator('body')).toContainText('Cliente Teste');
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
+  test('Automação: leitura paginada, vincular sem recarregar', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1005);
+    st.leads[1].status = 'Convertido';
+    await preparar(page, st);
     await page.goto('/crm/crm-conversao/lead-cliente');
     await page.waitForSelector('text=Regra ativa', { timeout: 60_000 });
     await expect(page.locator('text=Sem vínculo')).toHaveCount(1);
@@ -309,7 +348,7 @@ test.describe('CRM', () => {
     expect(await urlAberta(page)).toMatch(/wa\.me\/55\d{10,11}\?text=/);
   });
 
-  for (const [rota, nome] of [['crm-canais', 'Canais'], ['crm-conversao', 'Conversão'], ['crm-conversao/lead-cliente', 'Lead → Cliente'], ['crm-analise', 'Análise']]) {
+  for (const [rota, nome] of [['crm-canais', 'Canais'], ['crm-conversao', 'Conversão'], ['crm-conversao/lead-cliente', 'Lead → Cliente']]) {
     test(`${nome}: falha de leitura mostra cartão de erro e "Tentar de novo" recupera`, async ({ page }) => {
       const erros = coletarErros(page);
       const st = novoEstado();
