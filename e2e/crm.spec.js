@@ -374,6 +374,24 @@ test.describe('CRM', () => {
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
+  test('Auditoria: aponta embarque e entrega com o banco simulado', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.analise = true;
+    // Dados inventados.
+    st.crm = {
+      analise_sync: [{ ok: true, detalhe: { dre: true }, terminado_em: '2026-03-03T03:00:00Z' }],
+      embarques_importacao: [{ nome_embarque: 'EMBARQUE INVENTADO', status_etapa: 'Produção' }],
+      dossier_obra: [{ id: 'DOS-TESTE', client_name: 'Obra Inventada', status_master: 'Instalação', equipamento_entregue: false }],
+    };
+    await preparar(page, st);
+    await page.goto('/crm/crm-analise/auditoria');
+    await page.waitForSelector('text=Embarques com datas que não batem', { timeout: 60_000 });
+    await expect(page.locator('body')).toContainText('EMBARQUE INVENTADO');
+    await expect(page.locator('body')).toContainText('Obra Inventada (DOS-TESTE)');
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
   test('Automação: leitura paginada, vincular sem recarregar', async ({ page }) => {
     const erros = coletarErros(page);
     const st = novoEstado(1005);

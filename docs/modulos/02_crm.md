@@ -528,6 +528,8 @@ A Análise vira uma tela financeira, só de consulta, vista **somente por Gelson
 
 - **T008, segunda parte — Caixa (29/12/2026, escrita e testada; não publicada):** `analise-caixa.jsx` e `analise-caixa-calc.js`, sem banco nem função nova. Ponte do lucro da DRE para o saldo dos títulos lançados e para o movimento das contas que entram no caixa, com o mês a mês. **Não mostra o saldo de cada conta** (não é guardado) nem separa o efeito dos prazos.
 
+- **T009 — Auditoria HUB × Omie (29/12/2026, escrita e testada; não publicada):** `analise-auditoria.jsx` e `analise-auditoria-calc.js`, sem banco nem função nova. Quatro pontos: (1) parcela de montador em aberto (`omie_pagamentos_cache`, só empresa) em obra com checklist do Diário incompleto; (2) cliente com obra e título vencido, ligado pelo código do Omie e, sem ele, pelo nome (marcado na tela); (3) embarque com datas que não combinam com a etapa; (4) entrega do equipamento sem marcação. Mais os pontos de cálculo do Omie. **A tela só aponta.** **Achado da conferência (29/12/2026, banco):** clientes com vencidos e embarques batem em quase tudo com o borderô de referência; o andamento do checklist por obra **não bate** (há obra com item nenhum concluído no banco e que a referência dá como em andamento). Causa não identificada.
+
 **Analyze (riscos antes do código)**
 1. **Volume e bloqueio do Omie:** dois anos de notas com itens é a maior leitura que o hub fará; cerca de 10 erros seguidos bloqueiam a API para todas as integrações por 30 minutos. A carga vai em etapas, fora do horário comercial.
 2. **A DRE da planilha tem suposições** (regime, empresas do grupo, custo estimado, lançamentos só no extrato não lidos). A tela as herda e as mostra; não as resolve.
