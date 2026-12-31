@@ -43,7 +43,9 @@ function AnaliseDre() {
   const atual = D.calcular(b.notas, b.titulos, ano);
   const anterior = ano > 2025 ? D.calcular(b.notas, b.titulos, ano - 1) : null;
   const hoje = new Date(Date.now() - 3 * 3600000);
-  const nMeses = ano === anoAtual ? D.mesesAMostrar(atual.meses, hoje.getUTCMonth() + 1) : 12;
+  /* O mês de uma nota de entrada com crédito de CBS e IBS também conta, para as colunas baterem com o total. */
+  const ultimoCbsIbs = atual.cbsIbs.meses.reduce((u, m, i) => (m.debito || m.credito ? i + 1 : u), 0);
+  const nMeses = ano === anoAtual ? Math.max(D.mesesAMostrar(atual.meses, hoje.getUTCMonth() + 1), ultimoCbsIbs) : 12;
   const td = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 
   return (
