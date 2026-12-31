@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/07_suprimentos_importacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fe50b5b`)
-- **Palavras:** 22118 · **blocos:** 386 · **seções com selo próprio:** 84 de 157
-- **Origem do selo dos blocos:** próprio 121 · da seção 126 · da seção-pai 0 · do cabeçalho 113 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
-- **Selo efetivo dos blocos:** Conferido 193 · Herdado 60 · Não verificado 107
+- **Palavras:** 22163 · **blocos:** 387 · **seções com selo próprio:** 84 de 157
+- **Origem do selo dos blocos:** próprio 122 · da seção 126 · da seção-pai 0 · do cabeçalho 113 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
+- **Selo efetivo dos blocos:** Conferido 194 · Herdado 60 · Não verificado 107
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -166,7 +166,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-3 O Nº da cotação: equipamento × varejo | `docs/modulos/07_suprimentos_importacao.md#pc-3-o-nº-da-cotação-equipamento--varejo` | 3 | — | 2 | c2 |
 | PC-4 Estoque, sugestão de compra e Dia D (regras de 7.9) | `docs/modulos/07_suprimentos_importacao.md#pc-4-estoque-sugestão-de-compra-e-dia-d-regras-de-79` | 3 | Herdado (misto (vale o mais fraco)) | 7 | b1 s6 |
 | PC-5 Moeda, câmbio e totais | `docs/modulos/07_suprimentos_importacao.md#pc-5-moeda-câmbio-e-totais` | 3 | — | 2 | c2 |
-| PC-6 Identidade, alçadas e segurança | `docs/modulos/07_suprimentos_importacao.md#pc-6-identidade-alçadas-e-segurança` | 3 | Conferido (uniforme) | 3 | b1 s2 |
+| PC-6 Identidade, alçadas e segurança | `docs/modulos/07_suprimentos_importacao.md#pc-6-identidade-alçadas-e-segurança` | 3 | Conferido (uniforme) | 4 | b2 s2 |
 | PC-7 Gatilhos e rotinas | `docs/modulos/07_suprimentos_importacao.md#pc-7-gatilhos-e-rotinas` | 3 | Não verificado (misto (vale o mais fraco)) | 3 | b3 |
 | PC-8 Tabelas | `docs/modulos/07_suprimentos_importacao.md#pc-8-tabelas` | 3 | Não verificado (uniforme) | 2 | b1 s1 |
 | PC-9 Navegação, cache e testes | `docs/modulos/07_suprimentos_importacao.md#pc-9-navegação-cache-e-testes` | 3 | — | 1 | c1 |

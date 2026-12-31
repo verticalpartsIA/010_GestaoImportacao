@@ -185,6 +185,10 @@
         { chave: 'excluir', label: 'Exclui propostas' },
       ]},
       { modulo: 'controle-cotacoes', label: 'Controle de Cotações' },
+      /* 31/12/2026: só leitura. Custo e fornecedor não passam por aqui: são da lista restrita no banco (consulta_precos_acessos). */
+      { modulo: 'consulta-precos', label: 'Consulta de Preços', capacidades: [
+        { chave: 'ver', label: 'Consulta por quanto cada produto já foi vendido (não mostra custo nem fornecedor)' },
+      ]},
       /* 13/10/2026: declarada no vpsistema (só esta ação, sem Ver/Criar/Editar/Excluir) — antes sem caixa nesta tela. */
       { modulo: 'quadro_comando', label: 'Quadro de Comando', capacidades: [
         { chave: 'decidir_fabricacao', label: 'Decide fabricar interno ou comprar pronto' },
@@ -368,7 +372,7 @@
     'Geral': ['dashboard', 'notificacoes', 'decisoes', 'financeiro'],
     'CRM': ['leads', 'crm-metas'],
     'Cadastros Mestres': ['cadastro-clientes', 'cadastro-fornecedores', 'cadastro-materias-primas', 'cadastro-produtos'],
-    'Comercial | Pré-venda': ['formularios', 'controle-cotacoes', 'cotacoes-fornecedor', 'propostas', 'contratos-sociais'],
+    'Comercial | Pré-venda': ['formularios', 'controle-cotacoes', 'cotacoes-fornecedor', 'consulta-precos', 'propostas', 'contratos-sociais'],
     'Financeiro & Preços': ['cadastro-custos', 'precificacao', 'aval-financeiro', 'emissao-nf', 'boletos-avisos'],
     'Contratos & Jurídico': ['contrato-venda-equipamentos', 'aval-juridico', 'juridico'],
     'Suprimentos & Importação': ['importacao', 'gi-painel', 'pi-importacao', 'rfq-importacao', 'ims-importacao', 'embarques-importacao', 'gi-analise-precos', 'ncm-catalogo', 'compras', 'cotacoes-varejo', 'pedidos-acompanhamento'],

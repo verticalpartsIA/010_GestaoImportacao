@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/04_comercial_pre_venda.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `746db79`)
-- **Palavras:** 23880 · **blocos:** 337 · **seções com selo próprio:** 50 de 85
-- **Origem do selo dos blocos:** próprio 103 · da seção 146 · da seção-pai 10 · do cabeçalho 53 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
-- **Selo efetivo dos blocos:** Conferido 209 · Herdado 69 · Não verificado 34
+- **Palavras:** 25401 · **blocos:** 391 · **seções com selo próprio:** 54 de 97
+- **Origem do selo dos blocos:** próprio 110 · da seção 162 · da seção-pai 10 · do cabeçalho 83 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
+- **Selo efetivo dos blocos:** Conferido 258 · Herdado 69 · Não verificado 38
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -15,7 +15,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 |---|---|---|---|---|---|
 | Como esta numeração funciona | `docs/modulos/04_comercial_pre_venda.md#como-esta-numeração-funciona` | 2 | meta | 3 | m3 |
 | Índice | `docs/modulos/04_comercial_pre_venda.md#índice` | 2 | meta | 2 | m2 |
-| Glossário (módulo Comercial \| Pré-venda) | `docs/modulos/04_comercial_pre_venda.md#glossário-módulo-comercial--pré-venda` | 2 | meta | 16 | m16 |
+| Glossário (módulo Comercial \| Pré-venda) | `docs/modulos/04_comercial_pre_venda.md#glossário-módulo-comercial--pré-venda` | 2 | meta | 17 | m17 |
 | 4.1 Formulários | `docs/modulos/04_comercial_pre_venda.md#41-formulários` | 2 | Conferido (uniforme) | 1 | b1 |
 | 4.1.1 O que é | `docs/modulos/04_comercial_pre_venda.md#411-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 4.1.2 Rota e arquivos | `docs/modulos/04_comercial_pre_venda.md#412-rota-e-arquivos` | 3 | Conferido (uniforme) | 7 | b2 s5 |
@@ -88,6 +88,18 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 4.6.9 Testes | `docs/modulos/04_comercial_pre_venda.md#469-testes` | 3 | — | 1 | c1 |
 | 4.6.10 Pendências e decisões | `docs/modulos/04_comercial_pre_venda.md#4610-pendências-e-decisões` | 3 | Herdado (uniforme) | 4 | b1 s3 |
 | 4.6.11 Histórico | `docs/modulos/04_comercial_pre_venda.md#4611-histórico` | 3 | — | 1 | c1 |
+| 4.7 Consulta de Preços | `docs/modulos/04_comercial_pre_venda.md#47-consulta-de-preços` | 2 | — | 1 | c1 |
+| 4.7.1 O que é | `docs/modulos/04_comercial_pre_venda.md#471-o-que-é` | 3 | — | 14 | c14 |
+| 4.7.2 Rota e arquivos | `docs/modulos/04_comercial_pre_venda.md#472-rota-e-arquivos` | 3 | — | 3 | c3 |
+| 4.7.3 Perfil e acesso | `docs/modulos/04_comercial_pre_venda.md#473-perfil-e-acesso` | 3 | Conferido (uniforme) | 3 | b1 s2 |
+| 4.7.4 O que a tela mostra | `docs/modulos/04_comercial_pre_venda.md#474-o-que-a-tela-mostra` | 3 | — | 1 | c1 |
+| 4.7.5 Botões e controles | `docs/modulos/04_comercial_pre_venda.md#475-botões-e-controles` | 3 | — | 1 | c1 |
+| 4.7.6 Comportamento | `docs/modulos/04_comercial_pre_venda.md#476-comportamento` | 3 | — | 5 | c5 |
+| 4.7.7 Dados (lê/grava) | `docs/modulos/04_comercial_pre_venda.md#477-dados-lêgrava` | 3 | Não verificado (misto (vale o mais fraco)) | 6 | b3 s3 |
+| 4.7.8 Regras e armadilhas | `docs/modulos/04_comercial_pre_venda.md#478-regras-e-armadilhas` | 3 | Conferido (uniforme) | 10 | b2 s8 |
+| 4.7.9 Testes | `docs/modulos/04_comercial_pre_venda.md#479-testes` | 3 | — | 4 | c4 |
+| 4.7.10 Pendências e decisões | `docs/modulos/04_comercial_pre_venda.md#4710-pendências-e-decisões` | 3 | Conferido (uniforme) | 4 | b1 s3 |
+| 4.7.11 Histórico | `docs/modulos/04_comercial_pre_venda.md#4711-histórico` | 3 | — | 1 | c1 |
 | PC-1 Mapa de ligações | `docs/modulos/04_comercial_pre_venda.md#pc-1-mapa-de-ligações` | 2 | Conferido (uniforme) | 2 | b1 s1 |
 | PC-2 Como nasce uma cotação (Nº, dono e linha do tempo) | `docs/modulos/04_comercial_pre_venda.md#pc-2-como-nasce-uma-cotação-nº-dono-e-linha-do-tempo` | 2 | — | 5 | c5 |
 | PC-3 RFQ ao fornecedor: idiomas, letra de revisão e e-mail | `docs/modulos/04_comercial_pre_venda.md#pc-3-rfq-ao-fornecedor-idiomas-letra-de-revisão-e-e-mail` | 2 | Herdado (misto (vale o mais fraco)) | 4 | b2 s2 |
