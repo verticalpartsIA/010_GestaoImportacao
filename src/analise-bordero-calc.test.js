@@ -113,3 +113,9 @@ test('pagamentos agrupam por quem recebeu, agregam pessoal e juntam o resto', ()
   assert.deepEqual(r.linhas.map((x) => [x.quem, x.qtd, x.valor]), [['A', 2, 35], ['Pessoal (agregado)', 2, 21], ['Demais pagamentos', 1, 2]]);
   assert.deepEqual([r.qtd, r.total], [5, 58]);
 });
+
+test('semana que atravessa o Ano Novo mantém dezembro na semana e fora do ano', () => {
+  const l = (data, valor) => ({ data, natureza: 'R', valor, conta: 1, categoria: '1.01.01', situacao: 'Conciliado' });
+  const r = C.porGrupo([l('2025-12-30', 10), l('2026-01-02', 5)], { 1: true }, '2026-01-02', 'R');
+  assert.deepEqual([r[0].semana, r[0].mes, r[0].ano], [15, 5, 5]);
+});

@@ -18,9 +18,11 @@
   async function carregarBordero(data) {
     const ini = data.slice(0, 4) + '-01-01';
     const prox = C().proximoDiaUtil(data);
+    const semana = C().periodos(data).semana.de; // pode começar em dezembro do ano anterior
+    const desde = semana < ini ? semana : ini;
     const [lancamentos, notas, contas, vencidos, sync] = await Promise.all([
-      todas(() => sb().from('analise_lancamentos').select('*').gte('data', ini).lte('data', prox).order('id')),
-      todas(() => sb().from('analise_notas').select('id,numero,data,tipo_nf,finalidade,cliente,cfops,valor,cancelada,inutilizada,denegada').gte('data', ini).lte('data', data).order('id')),
+      todas(() => sb().from('analise_lancamentos').select('*').gte('data', desde).lte('data', prox).order('id')),
+      todas(() => sb().from('analise_notas').select('id,numero,data,tipo_nf,finalidade,cliente,cfops,valor,cancelada,inutilizada,denegada').gte('data', desde).lte('data', data).order('id')),
       todas(() => sb().from('analise_contas').select('codigo,descricao,entra_caixa').order('codigo')),
       todas(() => sb().from('analise_vencidos').select('*').order('codigo_titulo')),
       todas(() => sb().from('analise_sync').select('terminado_em,ok,erro,de,ate').order('id', { ascending: false })),

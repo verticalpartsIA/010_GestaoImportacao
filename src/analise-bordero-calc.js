@@ -83,11 +83,11 @@
     const grupoDe = natureza === 'R' ? grupoEntrada : grupoSaida;
     const acc = new Map();
     for (const l of lanc) {
-      if (l.natureza !== natureza || !realizado(l) || !doCaixa(l, contas) || !dentro(l.data, per.ano)) continue;
+      if (l.natureza !== natureza || !realizado(l) || !doCaixa(l, contas) || !(dentro(l.data, per.ano) || dentro(l.data, per.semana))) continue;
       const g = grupoDe(l.categoria);
       const linha = acc.get(g) || { grupo: g, semana: 0, mes: 0, ano: 0 };
       const v = natureza === 'R' ? Number(l.valor) : -Number(l.valor);
-      linha.ano += v;
+      if (dentro(l.data, per.ano)) linha.ano += v;
       if (dentro(l.data, per.mes)) linha.mes += v;
       if (dentro(l.data, per.semana)) linha.semana += v;
       acc.set(g, linha);
