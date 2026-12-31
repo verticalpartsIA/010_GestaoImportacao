@@ -3,9 +3,9 @@ const audNum = (n) => (n ? Math.round(n).toLocaleString('pt-BR') : '0');
 const audData = (d) => (d ? d.split('-').reverse().join('/') : '—');
 const audTd = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 
-function AudTabela({ titulo, resumo, cabecalho, linhas, direita = [], vazio, nota }) {
+function AudTabela({ id, titulo, resumo, cabecalho, linhas, direita = [], vazio, nota }) {
   return (
-    <Card title={titulo} style={{ marginBottom: 16 }}>
+    <div id={id} style={{ scrollMarginTop: 80 }}><Card title={titulo} style={{ marginBottom: 16 }}>
       <p style={{ fontSize: 13, margin: '0 0 10px', fontWeight: 600 }}>{resumo}</p>
       {linhas.length ? (
         <div className="table-wrap">
@@ -18,7 +18,7 @@ function AudTabela({ titulo, resumo, cabecalho, linhas, direita = [], vazio, not
         </div>
       ) : <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>{vazio}</p>}
       {nota ? <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '10px 0 0' }}>{nota}</p> : null}
-    </Card>
+    </Card></div>
   );
 }
 
@@ -60,29 +60,52 @@ function AnaliseAuditoria() {
         Pontos para decidir, com os dados de agora. A tela só aponta: nada é alterado no HUB nem no Omie.
         Omie lido em {new Date(b.ultimaOk.terminado_em).toLocaleString('pt-BR')}.
       </p>
-      <AudTabela titulo="1. Montadores com parcela em aberto e obra sem conclusão"
+      {(() => {
+        const ir = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: window.avMenosMovimento() ? 'auto' : 'smooth', block: 'start' }); };
+        const pontosOmie = (omie.inutilizadas.qtd ? 1 : 0) + (omie.pagoComoAdiantamentoDeCliente.qtd ? 1 : 0) + (omie.semCusto ? 1 : 0) + (omie.semLinha ? 1 : 0);
+        const cartoes = [
+          ['aud-montadores', 'Montadores com obra sem conclusão', mont.linhas.length, mont.total ? 'R$ ' + audNum(mont.total) + ' em aberto' : 'Nada em aberto'],
+          ['aud-vencidos', 'Clientes com obra e vencidos', venc.linhas.length, venc.total ? 'R$ ' + audNum(venc.total) + ' vencidos' : 'Nenhum vencido'],
+          ['aud-embarques', 'Embarques com datas trocadas', emb.length, emb.length ? 'Datas para conferir' : 'Datas coerentes'],
+          ['aud-entregas', 'Entregas sem marcação', semEntrega.length, `De ${ent.instalacao.total + ent.entregue.total} obras`],
+          ['aud-omie', `Pontos do cálculo no Omie`, pontosOmie, 'Mudam a DRE ou o caixa'],
+        ];
+        return (
+          <div className="av-alertas">
+            {cartoes.map(([id, rotulo, n, sub], i) => (
+              <button key={id} type="button" className={'av-vidro av-alerta' + (n ? ' av-alerta--aviso av-pulsa' : '')} style={{ animationDelay: (i * 0.07) + 's' }}
+                onClick={() => ir(id)} aria-label={`${rotulo}: ${n}. Ver a lista`}>
+                <span className="av-kpi__rot">{rotulo}</span>
+                <span className="av-kpi__val">{n}</span>
+                <span className="av-kpi__sub">{sub}</span>
+              </button>
+            ))}
+          </div>
+        );
+      })()}
+      <AudTabela id="aud-montadores" titulo="1. Montadores com parcela em aberto e obra sem conclusão"
         resumo={`${audNum(mont.total)} em aberto em ${mont.linhas.length} obra(s).`}
         cabecalho={['Obra', 'Montador', 'Diário de Obra', 'Último registro', 'Próxima data', 'Em aberto (R$)']} direita={[5]}
         linhas={mont.linhas.map((l) => ({ chave: l.dossier, celulas: [`${l.obra} (${l.dossier})`, l.empresas, l.itens ? `${l.feitos} de ${l.itens}` : 'sem Diário', audData(l.ultimo), audData(l.vencimento), audNum(l.valor)] }))}
         vazio="Nenhuma parcela aberta em obra sem conclusão."
         nota={mont.qtdSemObra ? `Há ainda ${mont.qtdSemObra} parcela(s) de montador em aberto (R$ ${audNum(mont.semObra)}) sem obra ligada no HUB; não dá para conferir.` : null}/>
-      <AudTabela titulo="2. Clientes com obra e títulos vencidos"
+      <AudTabela id="aud-vencidos" titulo="2. Clientes com obra e títulos vencidos"
         resumo={`${audNum(venc.total)} vencidos em ${venc.linhas.length} cliente(s) com obra.`}
         cabecalho={['Cliente', 'Vencido desde', 'Situação da obra', 'Títulos', 'Vencido (R$)']} direita={[3, 4]}
         linhas={venc.linhas.map((l) => ({ chave: l.codigo || l.cliente, celulas: [l.cliente + (l.porNome ? ' (ligado pelo nome, conferir)' : ''), audData(l.desde), l.situacao, l.titulos, audNum(l.valor)] }))}
         vazio="Nenhum cliente com obra aparece com título vencido."
         nota={`${venc.obrasSemCliente} de ${venc.obras} dossiês não têm o cliente ligado; neles a busca é só pelo nome.`}/>
-      <AudTabela titulo="3. Embarques com datas que não batem"
+      <AudTabela id="aud-embarques" titulo="3. Embarques com datas que não batem"
         resumo={`${emb.length} embarque(s) para conferir.`}
         cabecalho={['Embarque', 'Etapa', 'O que não bate']}
         linhas={emb.map((l) => ({ chave: l.nome, celulas: [l.nome, l.etapa, l.motivos] }))}
         vazio="Nenhum embarque com datas incoerentes."/>
-      <AudTabela titulo="4. Entrega do equipamento sem marcação"
+      <AudTabela id="aud-entregas" titulo="4. Entrega do equipamento sem marcação"
         resumo={`Sem marcação em ${ent.instalacao.sem.length} de ${ent.instalacao.total} obras em instalação e em ${ent.entregue.sem.length} de ${ent.entregue.total} já entregues.`}
         cabecalho={['Obra', 'Situação']}
         linhas={semEntrega.map((d) => ({ chave: d.id, celulas: [`${d.client_name} (${d.id})`, d.status_master] }))}
         vazio="Todas com a entrega marcada."/>
-      <AudTabela titulo={`Pontos do cálculo no Omie (${ano})`}
+      <AudTabela id="aud-omie" titulo={`Pontos do cálculo no Omie (${ano})`}
         resumo="O que muda a DRE ou o caixa se for acertado no Omie."
         cabecalho={['Ponto', 'Quantidade', 'Valor (R$)']} direita={[1, 2]}
         linhas={[

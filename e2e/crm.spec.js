@@ -368,6 +368,8 @@ test.describe('CRM', () => {
     await page.waitForSelector('text=Margem bruta por linha de negócio', { timeout: 60_000 });
     await expect(page.locator('body')).toContainText('10.000');
     await expect(page.locator('body')).toContainText('Categoria inventada');
+    await page.locator('svg[aria-label^="Margem bruta por linha de negócio em"] rect.av-alvo').first().hover();
+    await expect(page.locator('.av-dica')).toContainText('Receita');
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
@@ -387,6 +389,13 @@ test.describe('CRM', () => {
     await page.waitForSelector('text=Do lucro ao dinheiro', { timeout: 60_000 });
     await expect(page.locator('body')).toContainText('Compra de mercadoria');
     await expect(page.locator('body')).toContainText('7.654');
+    // Janeiro não tem lançamento (barra de altura zero); fevereiro tem o título e o extrato.
+    await expect(page.locator('svg[aria-label^="Saldo dos títulos e variação dos bancos"]')).toBeVisible();
+    await page.locator('svg[aria-label^="Saldo dos títulos e variação dos bancos"] rect.av-alvo').nth(1).hover();
+    await expect(page.locator('.av-dica')).toContainText('7.654');
+    await page.mouse.move(0, 0);
+    await page.locator('svg[aria-label^="Passos da ponte"] rect.av-alvo').last().hover();
+    await expect(page.locator('.av-dica')).toContainText('Variação dos bancos');
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
@@ -405,6 +414,8 @@ test.describe('CRM', () => {
     await page.waitForSelector('text=Embarques com datas que não batem', { timeout: 60_000 });
     await expect(page.locator('body')).toContainText('EMBARQUE INVENTADO');
     await expect(page.locator('body')).toContainText('Obra Inventada (DOS-TESTE)');
+    await expect(page.locator('.av-alerta')).toHaveCount(5);
+    await expect(page.locator('.av-alerta.av-alerta--aviso')).toHaveCount(2);
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
@@ -423,6 +434,8 @@ test.describe('CRM', () => {
     await page.waitForSelector('text=Simulação da meta de 2027', { timeout: 60_000 });
     await expect(page.locator('body')).toContainText('Vendedor Inventado');
     await expect(page.locator('body')).toContainText('12.345');
+    await expect(page.locator('.av-rank__l')).toHaveCount(1);
+    await expect(page.locator('.av-calor').first()).toBeVisible();
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
@@ -440,6 +453,7 @@ test.describe('CRM', () => {
     await page.goto('/crm/crm-analise/premissas');
     await page.waitForSelector('text=Alíquotas e percentuais', { timeout: 60_000 });
     await expect(page.locator('input[aria-label="IRPJ"]')).toHaveValue('17');
+    await expect(page.locator('input[aria-label="IRPJ, controle deslizante"]')).toHaveValue('17');
     await expect(page.locator('body')).toContainText('Categoria inventada');
     expect(erros, erros.join('\n')).toEqual([]);
   });

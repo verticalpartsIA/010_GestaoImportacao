@@ -60,6 +60,37 @@ function AnaliseCaixa() {
         {b.ultima && b.ultima.ok === false ? ' A última tentativa falhou: ' + b.ultima.erro : ''}
         {ano === anoAtual ? ' O ano está em andamento.' : ''}
       </p>
+      {(() => {
+        const lucro = (linha(atual, 'lucro') || {}).valor || 0;
+        const banco = soma(caixaAtual);
+        const outros = banco - atual.saldoTitulos;
+        const ant = pontes.length > 1 ? { banco: soma(caixas[0]), lucro: (linha(pontes[0], 'lucro') || {}).valor || 0 } : null;
+        const passos = atual.linhas.filter((l) => l.chave !== 'lucro');
+        return (
+          <React.Fragment>
+            <div className="av-kpis">
+              <window.AVKpi rotulo={`Lucro líquido da DRE · ${ano}`} valor={lucro} sub={ant ? <window.AVVar atual={lucro} anterior={ant.lucro} texto={'contra ' + (ano - 1)}/> : 'Prévia gerencial'}/>
+              <window.AVKpi rotulo="Saldo dos títulos do ano" valor={atual.saldoTitulos} cor="var(--av-info-t)" sub="A receber menos a pagar, pela emissão"/>
+              <window.AVKpi rotulo="Quanto os bancos variaram" valor={banco} cor={banco < 0 ? 'var(--av-warn-t)' : 'var(--av-ok-t)'} sub={ant ? <window.AVVar atual={banco} anterior={ant.banco} texto={'contra ' + (ano - 1)}/> : 'Até hoje'}/>
+              <window.AVKpi rotulo="Prazos e lançamentos no extrato" valor={outros} cor="var(--av-fg)" sub="Diferença entre bancos e títulos"/>
+            </div>
+            <Card title={`Do lucro ao banco, ${ano}`} style={{ marginBottom: 16 }}>
+                <window.AVBarrasH titulo={`Passos da ponte do lucro ao dinheiro em ${ano}`} itens={[
+                  { rotulo: 'Lucro líquido', valor: lucro, cor: 'var(--av-acc)' },
+                  ...passos.map((l) => ({ rotulo: l.rotulo.replace(/ \(.*\)$/, ''), valor: l.valor, dica: [[l.rotulo, 'R$ ' + cxNum(l.valor)]] })),
+                  { rotulo: 'Variação dos bancos', valor: banco, cor: 'var(--av-info)' },
+                ]}/>
+                <div className="av-legenda" style={{ marginTop: 6 }}><span><i style={{ background: 'var(--av-ok)' }}/>Põe dinheiro</span><span><i style={{ background: 'var(--av-warn)' }}/>Tira dinheiro</span></div>
+            </Card>
+            <Card title={`Mês a mês em ${ano}`} style={{ marginBottom: 16 }}>
+              <window.AVColunas titulo={`Saldo dos títulos e variação dos bancos por mês em ${ano}`} rotulos={CX_MESES.slice(0, nMeses)} series={[
+                { nome: 'Saldo dos títulos emitidos', cor: 'var(--av-acc)', valores: atual.titulosPorMes.slice(0, nMeses) },
+                { nome: 'Variação dos bancos', cor: 'var(--av-info)', valores: caixaAtual.slice(0, nMeses) },
+              ]}/>
+            </Card>
+          </React.Fragment>
+        );
+      })()}
       <Card title="Do lucro ao dinheiro" style={{ marginBottom: 16 }}>
         <div className="table-wrap">
           <table className="t">
@@ -91,7 +122,7 @@ function AnaliseCaixa() {
           Esta ponte não separa o efeito dos prazos: para isso faltam os saldos de clientes, fornecedores e estoque no início e no fim do ano.
         </p>
       </Card>
-      <Card title={`Mês a mês em ${ano}`}>
+      <Card title={`Tabela mês a mês em ${ano}`}>
         <div className="table-wrap">
           <table className="t">
             <thead><tr><th></th>{CX_MESES.slice(0, nMeses).map((m) => <th key={m} style={cxTd}>{m}</th>)}<th style={cxTd}>Total</th></tr></thead>

@@ -29,6 +29,8 @@ function AnalisePremissas() {
   const [estado, setEstado] = React.useState({ carregando: true, erro: null, base: null });
   const [campos, setCampos] = React.useState({});
   const [salvando, setSalvando] = React.useState(false);
+  /* A prévia recalcula a DRE do ano; adiada para o controle deslizante não travar enquanto arrasta. */
+  const camposAdiados = React.useDeferredValue(campos);
 
   const carregar = React.useCallback(() => {
     let vivo = true;
@@ -80,12 +82,31 @@ function AnalisePremissas() {
     .concat(D.SERVICOS.filter((c) => nomes.has(c)).map((c) => ({ c, linha: 'receitaServicos' })))
     .sort((x, y) => x.c.localeCompare(y.c, 'pt-BR', { numeric: true }));
   const ultima = b.premissas.linhas.map((l) => l.atualizado_em).filter(Boolean).sort().pop();
+  /* Prévia: a DRE do ano com o que está na tela agora, sem gravar. Volta às salvas logo depois. */
+  const salvasAgora = Object.fromEntries(b.premissas.linhas.map((l) => [l.chave, l.valor]));
+  const naTela = {};
+  for (const [k, , tipo] of PREM_CAMPOS) { const v = premDaTela(camposAdiados[k] ?? '', tipo); if (v != null) naTela[k] = v; }
+  let comSalvas, comTela;
+  try {
+    comSalvas = D.calcular(b.notas, b.titulos, ano).total;
+    D.usarPremissas(naTela);
+    comTela = D.calcular(b.notas, b.titulos, ano).total;
+  } finally { D.usarPremissas(salvasAgora); }
+  const mudou = comTela.lucroLiquido !== comSalvas.lucroLiquido;
+  const padraoNum = (k, tipo) => (tipo === 'custo' ? (observado[k] == null ? 0 : observado[k] * 100) : (tipo === 'valor' ? D.PREMISSAS[k] : D.PREMISSAS[k] * 100));
 
   return (
     <div style={{ marginTop: 12 }}>
+      <div className="av-kpis">
+        <window.AVKpi rotulo={`IRPJ e CSLL estimados · ${ano}`} valor={-comTela.irpjCsll} cor="var(--av-warn-t)" sub={mudou ? 'Com o salvo: ' + window.avCurto(-comSalvas.irpjCsll) : 'Com as premissas salvas'}/>
+        <window.AVKpi rotulo="Impostos sobre serviços" valor={-comTela.impostosServico} cor="var(--av-info-t)" sub={mudou ? 'Com o salvo: ' + window.avCurto(-comSalvas.impostosServico) : 'Estimativa'}/>
+        <window.AVKpi rotulo="Lucro líquido do ano" valor={comTela.lucroLiquido} cor={comTela.lucroLiquido < 0 ? 'var(--av-warn-t)' : undefined}
+          sub={mudou ? <window.AVVar atual={comTela.lucroLiquido} anterior={comSalvas.lucroLiquido} texto="contra o salvo"/> : 'A DRE muda enquanto você arrasta'}/>
+        <window.AVKpi rotulo="Margem líquida" valor={(comTela.receitaLiquida ? comTela.lucroLiquido / comTela.receitaLiquida * 100 : 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'} cor="var(--av-fg)" sub="Lucro líquido ÷ receita líquida"/>
+      </div>
       <Card title="Alíquotas e percentuais" style={{ marginBottom: 16 }}>
         <p style={{ fontSize: 13, margin: '0 0 10px' }}>
-          Valem para a DRE, a Margem, o Caixa e a Auditoria. Campo vazio usa o padrão ao lado.
+          Valem para a DRE, a Margem, o Caixa e a Auditoria. Campo vazio usa o padrão ao lado. Arraste ou digite: os números acima mostram a DRE com o que está na tela; só valem para todos depois de salvar.
           O regime de Lucro Presumido não está confirmado pela contabilidade.
         </p>
         {b.premissas.semTabela ? <p style={{ fontSize: 13, color: 'var(--vp-danger)' }}>A gravação ainda não está ligada no banco; a tela só mostra os padrões.</p> : null}
@@ -97,7 +118,11 @@ function AnalisePremissas() {
                 <tr key={k} style={{ cursor: 'default' }}>
                   <td>{rotulo}</td>
                   <td><input className="input" style={{ width: 120 }} inputMode="decimal" aria-label={rotulo} value={campos[k] ?? ''} disabled={b.premissas.semTabela}
-                    onChange={(e) => setCampos((c) => ({ ...c, [k]: e.target.value }))}/>{tipo === 'valor' ? '' : ' %'}</td>
+                    onChange={(e) => setCampos((c) => ({ ...c, [k]: e.target.value }))}/>{tipo === 'valor' ? '' : ' %'}
+                    {tipo === 'valor' ? null : <input type="range" min="0" max={k.startsWith('custo') || k.startsWith('presuncao') ? 100 : 50} step="0.05" aria-label={rotulo + ', controle deslizante'}
+                      className="av-deslizador" disabled={b.premissas.semTabela}
+                      value={premDaTela(campos[k] ?? '', tipo) == null ? padraoNum(k, tipo) : Number(String(campos[k]).replace(',', '.')) || 0}
+                      onChange={(e) => setCampos((c) => ({ ...c, [k]: e.target.value }))}/>}</td>
                   <td style={{ fontSize: 13, color: 'var(--fg3)' }}>{padrao(k, tipo)}</td>
                 </tr>
               ))}
