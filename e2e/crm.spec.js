@@ -315,6 +315,7 @@ test.describe('CRM', () => {
     await page.waitForSelector('text=Borderô de 02/03/2026', { timeout: 60_000 });
     await expect(page.locator('body')).toContainText('1.234,56');
     await expect(page.locator('body')).toContainText('Cliente Teste');
+    await page.getByRole('button', { name: /Compras da semana/ }).click();
     await expect(page.locator('body')).toContainText('Fornecedor Teste');
     await expect(page.locator('svg[aria-label="Emitido, recebido e pago por mês"] rect')).toHaveCount(9);
     if (process.env.FOTO) await page.screenshot({ path: process.env.FOTO, fullPage: true });
@@ -334,8 +335,15 @@ test.describe('CRM', () => {
     await preparar(page, st);
     await page.goto('/crm/crm-analise/dre/2026');
     await page.waitForSelector('text=DRE 2026', { timeout: 60_000 });
+    await expect(page.locator('svg[aria-label^="Cascata da receita bruta"] rect')).toHaveCount(12);
+    await page.getByRole('button', { name: 'Ver a DRE mês a mês' }).click();
     await expect(page.locator('body')).toContainText('12.345');
     await expect(page.locator('body')).toContainText('Lucro líquido');
+    // Tela clara e escura: o botão troca o tema e a escolha fica guardada.
+    await page.getByRole('button', { name: 'Mudar para tela clara' }).click();
+    await expect(page.locator('.av.av--claro')).toHaveCount(1);
+    await page.reload();
+    await expect(page.locator('.av.av--claro')).toHaveCount(1);
     expect(erros, erros.join('\n')).toEqual([]);
   });
 

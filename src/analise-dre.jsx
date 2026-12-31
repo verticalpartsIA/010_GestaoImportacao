@@ -11,6 +11,7 @@ function AnaliseDre() {
   const [naUrl, setNaUrl] = window.useRotaItem('crm-analise', 'dre');
   const ano = anos.includes(Number(naUrl)) ? Number(naUrl) : anoAtual;
   const [estado, setEstado] = React.useState({ carregando: true, erro: null, base: null });
+  const [verTabela, setVerTabela] = React.useState(false);
 
   const carregar = React.useCallback(() => {
     let vivo = true;
@@ -47,6 +48,9 @@ function AnaliseDre() {
   const ultimoCbsIbs = atual.cbsIbs.meses.reduce((u, m, i) => (m.debito || m.credito ? i + 1 : u), 0);
   const nMeses = ano === anoAtual ? Math.max(D.mesesAMostrar(atual.meses, hoje.getUTCMonth() + 1), ultimoCbsIbs) : 12;
   const td = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
+  const tt = atual.total;
+  const ta = anterior ? anterior.total : null;
+  const serieMes = (k) => atual.meses.slice(0, nMeses).map((m) => m[k]);
 
   return (
     <React.Fragment>
@@ -56,7 +60,44 @@ function AnaliseDre() {
         {b.ultima && b.ultima.ok === false ? ' A última tentativa falhou: ' + b.ultima.erro : ''}
         {ano === anoAtual ? ' O ano está em andamento.' : ''}
       </p>
-      <Card title={`DRE ${ano} (R$, sem centavos)`} style={{ marginBottom: 16 }}>
+      <div className="av-kpis">
+        <window.AVKpi rotulo="Receita líquida" valor={window.avCurto(tt.receitaLiquida)} sub={<React.Fragment>Receita bruta {window.avCurto(tt.receitaBruta)}{anterior ? <React.Fragment> · <window.AVVar atual={tt.receitaLiquida} anterior={ta.receitaLiquida} texto={'contra ' + (ano - 1)}/></React.Fragment> : null}</React.Fragment>} serie={serieMes('receitaLiquida')}/>
+        <window.AVKpi rotulo="Lucro bruto" valor={window.avCurto(tt.lucroBruto)} sub={drePct(tt.lucroBruto, tt.receitaLiquida) + ' da receita líquida'} serie={serieMes('lucroBruto')}
+          selo={atual.semCusto ? <span className="av-selo av-selo--est">Com custo estimado</span> : null}/>
+        <window.AVKpi rotulo="EBITDA" valor={window.avCurto(tt.ebitda)} sub={drePct(tt.ebitda, tt.receitaLiquida) + ' da receita líquida'} serie={serieMes('ebitda')}/>
+        <window.AVKpi rotulo="Lucro líquido" valor={window.avCurto(tt.lucroLiquido)} cor={tt.lucroLiquido < 0 ? 'var(--av-warn-t)' : undefined} sub={drePct(tt.lucroLiquido, tt.receitaLiquida) + ' da receita líquida'} serie={serieMes('lucroLiquido')}
+          selo={<span className="av-selo av-selo--nc">IRPJ e CSLL estimados</span>}/>
+      </div>
+
+      <div className="av-grade av-grade--2-1">
+        <Card title={`Da receita ao lucro, ${ano}`}>
+          <window.AVCascata titulo={`Cascata da receita bruta até o lucro líquido de ${ano}`} passos={[
+            { rotulo: 'Receita bruta', valor: tt.receitaBruta, total: true },
+            { rotulo: 'Devoluções', valor: tt.devolucoes },
+            { rotulo: 'Impostos', valor: tt.icms + tt.ipi + tt.pisCofins + tt.difal + tt.cbsIbs + tt.impostosServico },
+            { rotulo: 'Receita líq.', valor: tt.receitaLiquida, total: true },
+            { rotulo: 'Custos', valor: tt.cmv + tt.cmvEstimado + tt.custoServicos + tt.outrosCustos + tt.baixas },
+            { rotulo: 'Lucro bruto', valor: tt.lucroBruto, total: true },
+            { rotulo: 'Comercial', valor: tt.comissoes + tt.fretes + tt.multas },
+            { rotulo: 'Fixas', valor: tt.pessoal + tt.administrativas + tt.assessorias + tt.marketing + tt.tributos },
+            { rotulo: 'EBITDA', valor: tt.ebitda, total: true },
+            { rotulo: 'Financ. e outras', valor: tt.despesaFinanceira + tt.receitaFinanceira + tt.naoOperacional },
+            { rotulo: 'IRPJ e CSLL', valor: tt.irpjCsll },
+            { rotulo: 'Lucro líquido', valor: tt.lucroLiquido, total: true },
+          ]}/>
+          <div className="av-legenda"><span><i style={{ background: 'var(--av-acc)' }}/>Resultado</span><span><i style={{ background: 'var(--av-warn)' }}/>O que sai</span><span><i style={{ background: 'var(--av-ok)' }}/>O que entra</span></div>
+        </Card>
+        <Card title="Margens">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {MARGENS.map(([chave, rotulo], i) => <window.AVAnel key={chave} rotulo={rotulo} pct={tt.receitaLiquida ? tt[chave] / tt.receitaLiquida * 100 : 0}
+              cor={['var(--av-acc)', 'var(--av-ok)', 'var(--av-info)', 'var(--av-fg2)'][i]}/>)}
+          </div>
+        </Card>
+      </div>
+
+      <Card title={`DRE ${ano} (R$, sem centavos)`} style={{ marginBottom: 16 }}
+        action={<Button variant="outline" size="sm" onClick={() => setVerTabela((v) => !v)} aria-expanded={verTabela}>{verTabela ? 'Recolher a tabela' : 'Ver a DRE mês a mês'}</Button>}>
+        {verTabela ? <React.Fragment>
         <div className="table-wrap">
           <table className="t">
             <thead><tr>
@@ -78,6 +119,7 @@ function AnaliseDre() {
             </tbody>
           </table>
         </div>
+        </React.Fragment> : <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>As {D.LINHAS.length} linhas da DRE, mês a mês{anterior ? ', com o total de ' + (ano - 1) + ' e a diferença' : ''}.</p>}
         <p style={{ fontSize: 13, margin: '10px 0 0' }}>
           {MARGENS.map(([chave, rotulo]) => `${rotulo}: ${drePct(atual.total[chave], atual.total.receitaLiquida)}`).join(' · ')}
         </p>
