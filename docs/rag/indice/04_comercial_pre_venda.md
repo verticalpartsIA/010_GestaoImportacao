@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/04_comercial_pre_venda.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `746db79`)
-- **Palavras:** 25335 · **blocos:** 390 · **seções com selo próprio:** 53 de 97
-- **Origem do selo dos blocos:** próprio 108 · da seção 159 · da seção-pai 10 · do cabeçalho 87 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
-- **Selo efetivo dos blocos:** Conferido 257 · Herdado 69 · Não verificado 38
+- **Palavras:** 25392 · **blocos:** 391 · **seções com selo próprio:** 53 de 97
+- **Origem do selo dos blocos:** próprio 109 · da seção 159 · da seção-pai 10 · do cabeçalho 87 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
+- **Selo efetivo dos blocos:** Conferido 258 · Herdado 69 · Não verificado 38
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -96,7 +96,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 4.7.5 Botões e controles | `docs/modulos/04_comercial_pre_venda.md#475-botões-e-controles` | 3 | — | 1 | c1 |
 | 4.7.6 Comportamento | `docs/modulos/04_comercial_pre_venda.md#476-comportamento` | 3 | — | 5 | c5 |
 | 4.7.7 Dados (lê/grava) | `docs/modulos/04_comercial_pre_venda.md#477-dados-lêgrava` | 3 | Não verificado (misto (vale o mais fraco)) | 6 | b3 s3 |
-| 4.7.8 Regras e armadilhas | `docs/modulos/04_comercial_pre_venda.md#478-regras-e-armadilhas` | 3 | Conferido (uniforme) | 9 | b1 s8 |
+| 4.7.8 Regras e armadilhas | `docs/modulos/04_comercial_pre_venda.md#478-regras-e-armadilhas` | 3 | Conferido (uniforme) | 10 | b2 s8 |
 | 4.7.9 Testes | `docs/modulos/04_comercial_pre_venda.md#479-testes` | 3 | — | 4 | c4 |
 | 4.7.10 Pendências e decisões | `docs/modulos/04_comercial_pre_venda.md#4710-pendências-e-decisões` | 3 | — | 4 | c4 |
 | 4.7.11 Histórico | `docs/modulos/04_comercial_pre_venda.md#4711-histórico` | 3 | — | 1 | c1 |

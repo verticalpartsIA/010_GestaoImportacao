@@ -1,6 +1,6 @@
 -- Consulta de Preços (4.7): reconhece também os equipamentos escritos em formatos antigos ("35 GRAUS - 800MM - 4877MM", "2000-4 (OPOSTAS)-12")
 -- e os que não trazem todas as medidas ("Escada Rolante Comercial"). Achado na primeira leitura das notas, 31/12/2026.
--- NÃO APLICADA: exige "Confirmo" do Gelson (Art. 14).
+-- Aplicada em 31/12/2026 com o "Confirmo" do Gelson (Art. 14).
 -- Desfazer: recriar consulta_precos_tipo e consulta_precos_medida como em 20261231090000 e repetir os dois updates do fim.
 create or replace function public.consulta_precos_tipo(d text) returns text
 language sql immutable parallel safe set search_path = pg_catalog, pg_temp as $$

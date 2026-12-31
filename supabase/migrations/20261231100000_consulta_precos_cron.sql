@@ -1,5 +1,5 @@
 -- Consulta de Preços: leitura diária das notas do Omie (só leitura) às 06:30 UTC (03:30 de Brasília). docs/modulos/04_comercial_pre_venda.md, 4.7.
--- NÃO APLICADA: exige "Confirmo" do Gelson (Art. 14), depois da publicação da função sync-consulta-precos.
+-- Aplicada em 31/12/2026 com o "Confirmo" do Gelson (Art. 14), depois da publicação da função sync-consulta-precos.
 -- Desfazer: select cron.unschedule('sync-consulta-precos-diario');
 do $$
 begin

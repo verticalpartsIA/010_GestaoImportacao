@@ -605,7 +605,7 @@ Criada em 30/09/2026 (o item novo do menu abria o Dashboard por causa do cache d
 
 ## 4.7 Consulta de Preços
 
-> **Estado em 31/12/2026: construída, ainda não publicada.** Já no ar, com o "Confirmo" do Gelson: tabelas e funções do banco, lista restrita, função `sync-consulta-precos` e primeira leitura completa. Faltam o ajuste das medidas, a rotina diária e a publicação da tela. Decisões na discussão #1600. Fica como 4.7 (no menu vem antes de Propostas) para não renumerar 4.5 e 4.6, citados em outros módulos, no código e no `CLAUDE.md`: **ver 4.7.10**.
+> **Estado em 31/12/2026:** banco, função e rotina entram um a um com o "Confirmo" do Gelson (Art. 14), e a tela vai ao ar no merge do PR #1603. O que falta está em 4.7.10. Decisões na discussão #1600. Fica como 4.7 (no menu vem antes de Propostas) para não renumerar 4.5 e 4.6, citados em outros módulos, no código e no `CLAUDE.md`: **ver 4.7.10**.
 
 ### 4.7.1 O que é
 O vendedor vai montar uma proposta e quer saber **por quanto vender**: se o cliente já comprou o produto, o preço é o que ele pagou; se nunca comprou, a tela mostra quem já comprou e quanto pagou. Só leitura.
@@ -613,7 +613,7 @@ O vendedor vai montar uma proposta e quer saber **por quanto vender**: se o clie
 **Requisitos (decisões do Gelson, 31/12/2026):**
 - **FR01** Busca por nome **ou** código. Peças, elevadores, escadas e esteiras são produtos.
 - **FR02** Uma lista só. O cliente escolhido (opcional) vai na primeira linha, com o preço ou "Nunca comprou". Abaixo, os outros clientes pelo nome. Filial é um cliente comum.
-- **FR03** Sempre do maior preço para o menor. Uma linha por cliente e produto, com a compra mais recente.
+- **FR03** Sempre do maior preço para o menor. Uma linha por cliente e produto, com a compra mais recente. Se nesse dia o cliente pagou preços diferentes (duas notas, ou dois preços na mesma nota), cada preço ganha a sua linha, sem média.
 - **FR04** Qualquer vendedor consulta qualquer cliente.
 - **FR05** Só conta venda com nota fiscal. Preço sem IPI em destaque, IPI e preço com IPI separados, quantidade, data, nota e quem vendeu.
 - **FR06** Venda com mais de 12 meses aparece com "Preço defasado. Procure outra fonte.", em cada linha antiga, com a data.
@@ -628,7 +628,7 @@ O vendedor vai montar uma proposta e quer saber **por quanto vender**: se o clie
 ### 4.7.2 Rota e arquivos
 - Rota `consulta-precos`, URL `/comercial/consulta-precos?q=<busca>`. Menu: entre Cotações a Fornecedor e Propostas.
 - `src/consulta-precos.jsx` (tela), `src/consulta-precos-calc.js` (regras puras), `src/consulta-precos-store.js` (leitura), `styles/consulta-precos.css`.
-- `supabase/functions/sync-consulta-precos/` (leitura do Omie), migrations `20261231090000_consulta_precos.sql`, `20261231093000_consulta_precos_medidas.sql` e `20261231100000_consulta_precos_cron.sql`.
+- `supabase/functions/sync-consulta-precos/` (leitura do Omie), migrations `20261231090000_consulta_precos.sql`, `20261231093000_consulta_precos_medidas.sql`, `20261231100000_consulta_precos_cron.sql` e `20261231110000_consulta_precos_dois_precos.sql`.
 
 ### 4.7.3 Perfil e acesso
 Quem decide é o banco, em `consulta_precos_acesso()`; o menu só segue a resposta.
@@ -665,11 +665,12 @@ A tela só chama `consulta_precos_buscar`, `consulta_precos_clientes` e `consult
 - **Primeira leitura completa** (31/12/2026, **Conferido**): 207 páginas em 9 minutos, sem recusa do Omie; 11.797 notas de venda e 23.722 itens desde 2017.
 - Industrialização para terceiros (x.124, com retorno em x.902) fica fora: é serviço, não venda do produto. Também depende do fiscal.
 - Venda **devolvida** sai pela marca do pedido em `crm_vendas`, que existe desde 2025. Devolução de venda anterior a 2025 **não** é descontada.
+- **Dois preços no mesmo dia:** diferença de até 0,5% é arredondamento e fica na mesma linha. Em 31/12/2026 eram 67 casos em 11.797 linhas (**Conferido**).
 - Leitura diária relê 45 dias, para achar nota cancelada. Correção mais antiga exige a leitura completa.
 
 ### 4.7.9 Testes
 - **Unidade:** `src/consulta-precos-calc.test.js` e `src/consulta-precos-sync-regras.test.js`.
-- **Banco (Postgres local):** `supabase/tests/consulta-precos/` (36 verificações: acesso, ordem, cliente na primeira linha, venda única, sem nota, devolvida, código exato, medidas, custo fechado ao vendedor).
+- **Banco (Postgres local):** `supabase/tests/consulta-precos/` (37 verificações: acesso, ordem, cliente na primeira linha, venda única, sem nota, devolvida, código exato, medidas, custo fechado ao vendedor).
 - **Navegador:** `e2e/consulta-precos.spec.js`, com o banco simulado; roda no CI.
 
 | Cenário | Onde está o teste |
@@ -680,7 +681,7 @@ A tela só chama `consulta_precos_buscar`, `consulta_precos_clientes` e `consult
 | Dado simples faturamento e entrega, então aparece uma venda, com o preço da primeira nota | banco |
 
 ### 4.7.10 Pendências e decisões
-1. **"Confirmo" do Gelson**, um para cada passo que falta: o ajuste das medidas com a rotina diária; o merge deste PR.
+1. **Antes do merge:** conferir no banco que `20261231110000_consulta_precos_dois_precos.sql` está aplicada. Em 31/12/2026 já estavam no ar as outras três migrations, a função e a rotina das 03:30 (testada: 4 páginas em 50 segundos).
 2. **Fiscal:** confirmar a lista de CFOP.
 3. **Numeração:** pela ordem do menu esta tela seria 4.5. Renumerar muda referências em outros documentos, no código e no `CLAUDE.md`: decisão do Gelson. O `CLAUDE.md` também não lista esta tela ainda (Art. 13).
 4. **Depois:** atalho "Consultar preço" na Proposta.

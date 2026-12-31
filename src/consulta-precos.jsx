@@ -143,7 +143,7 @@ function CPResultado({ r, cliente, restrito, entendido }) {
         <thead><tr><th>Cliente</th><th>Produto</th><th className="cp-n">Preço sem IPI</th><th className="cp-n">IPI</th><th className="cp-n">Com IPI</th><th className="cp-n">Qtd.</th><th>Data</th><th>Nota fiscal</th><th>Quem vendeu</th></tr></thead>
         <tbody>
           {C.nuncaComprou(r, cliente) ? <tr className="cp-eu"><td className="cp-cli"><small>Cliente pesquisado</small>{cliente.nome}</td><td colSpan={8} className="cp-nunca"><b>Nunca comprou</b></td></tr> : null}
-          {r.linhas.map((l) => <CPLinha key={l.cliente_codigo + '|' + l.codigo + '|' + (l.nf || 'p')} l={l} hoje={hoje}/>)}
+          {r.linhas.map((l) => <CPLinha key={l.cliente_codigo + '|' + l.codigo + '|' + (l.nf || 'p') + '|' + l.preco} l={l} hoje={hoje}/>)}
         </tbody>
       </table></div>
     </Card>

@@ -1,4 +1,4 @@
--- Testes da Consulta de Preços num Postgres LOCAL: stub-local.sql, depois as migrations 20261231090000 e 20261231093000, depois este arquivo.
+-- Testes da Consulta de Preços num Postgres LOCAL: stub-local.sql, depois as migrations 20261231090000, 20261231093000 e 20261231110000, depois este arquivo.
 -- Dados inventados. Qualquer falha vira erro. Nunca rode isto em produção.
 create function espera(p_nome text, p_ok boolean) returns void language plpgsql as $$ begin
   if p_ok is not true then raise exception 'FALHOU: %', p_nome; end if; raise notice 'ok: %', p_nome; end $$;
@@ -43,15 +43,16 @@ select espera('sem carga completa responde sem_carga', consulta_precos_buscar('{
 insert into consulta_precos_sync(terminado_em, ok, completa) values (now(), true, true);
 
 -- lista
-select espera('ordem do maior para o menor preço', (select array_agg(l->>'cliente' order by o) from linhas('{"codigo":"VPER-172"}')) = array['Beta São João','Alfa Elevadores']);
+select espera('ordem do maior para o menor preço', (select array_agg(l->>'cliente' order by o) from linhas('{"codigo":"VPER-172"}')) = array['Beta São João','Alfa Elevadores','Alfa Elevadores']);
 select espera('cliente escolhido vai na primeira linha', (select l->>'cliente' from linhas('{"codigo":"vper 172"}', 1) where o = 1) = 'Alfa Elevadores');
-select espera('uma linha por cliente, com a compra mais recente e a média dos itens da mesma nota',
-  (select (l->>'preco')::numeric = 60 and (l->>'ipi')::numeric = 6 and (l->>'quantidade')::numeric = 4 and l->>'nf' = '2' and l->>'data' = '2026-01-10' from linhas('{"codigo":"VPER-172"}', 1) where o = 1));
+select espera('só a compra mais recente; dois preços na mesma nota viram duas linhas, sem média',
+  (select jsonb_agg(jsonb_build_array(l->'preco', l->'ipi', l->'quantidade', l->'nf', l->'data') order by o) from linhas('{"codigo":"VPER-172"}', 1) where l->>'cliente' = 'Alfa Elevadores')
+    = '[[70.00, 7.00, 2.0000, "2", "2026-01-10"], [50.00, 5.00, 2.0000, "2", "2026-01-10"]]'::jsonb);
 select espera('vendedor vem do pedido quando a nota não diz', (select l->>'vendedor' from linhas('{"codigo":"VPER-172"}', 1) where o = 1) = 'Vendedor Oito');
 select espera('pedido novo sem nota é avisado na linha com preço', (select l->>'pedido_em' from linhas('{"codigo":"VPER-172"}', 1) where o = 1) = '2026-12-01');
 select espera('venda devolvida fica fora', not exists (select 1 from linhas('{"codigo":"VPER-172"}') where l->>'cliente' = 'Gama'));
-select espera('código exato não traz código parecido', (consulta_precos_buscar('{"codigo":"VPER-172","termos":["vper","172"]}')->>'total')::int = 2);
-select espera('busca por nome sem acento traz os dois produtos', (consulta_precos_buscar('{"termos":["roldana"]}')->>'total')::int = 3);
+select espera('código exato não traz código parecido', (consulta_precos_buscar('{"codigo":"VPER-172","termos":["vper","172"]}')->>'total')::int = 3);
+select espera('busca por nome sem acento traz os dois produtos', (consulta_precos_buscar('{"termos":["roldana"]}')->>'total')::int = 4);
 select espera('a resposta nunca traz custo nem fornecedor', consulta_precos_buscar('{"termos":["roldana"]}')::text !~* 'custo|fornecedor|12\.5');
 
 -- equipamentos
@@ -74,7 +75,7 @@ select espera('cliente achado sem acento, também o que nunca comprou', (select 
 select set_config('t.email','dir@x',false);
 select espera('lista restrita vê custo, e sem registro volta vazio', (select fornecedor = 'Fornecedor Y' and custo = 12.5 from consulta_precos_custos(array['VPER-172'])) and (select fornecedor is null and custo is null from consulta_precos_custos(array['VPER-1720'])));
 select consulta_precos_gravar_notas(array[3]::bigint[], '[]');
-select espera('nota cancelada depois some da consulta', (consulta_precos_buscar('{"codigo":"VPER-172"}')->>'total')::int = 1);
+select espera('nota cancelada depois some da consulta', (consulta_precos_buscar('{"codigo":"VPER-172"}')->>'total')::int = 2);
 set role authenticated;
 do $$ begin perform 1 from consulta_precos_itens; raise exception 'FALHOU: tabela aberta'; exception when insufficient_privilege then raise notice 'ok: tabela fechada para a tela'; end $$;
 do $$ begin perform consulta_precos_gravar_notas(array[1]::bigint[], '[]'); raise exception 'FALHOU: tela gravou'; exception when insufficient_privilege then raise notice 'ok: tela não grava'; end $$;
@@ -90,3 +91,13 @@ select espera('elevador com nota entre parênteses', (consulta_precos_tipo(d), c
 select espera('escada só com a largura', consulta_precos_tipo(d) = 'escada' and consulta_precos_medida(d,1) is null and consulta_precos_medida(d,2) = 600 and consulta_precos_medida(d,3) is null)
   from (values ('ESCADA ROLANTE MARCA S9300 COM DEGRAUS DE 600 MM')) x(d);
 select espera('escada de mão e peça não são equipamento', consulta_precos_tipo('ESCADA ALUMINIO 5 DEGRAUS') is null and consulta_precos_tipo('Corrimão de Escada Rolante - 35 graus') is null);
+
+-- duas notas no mesmo dia
+select set_config('t.email','vend@x',false);
+select consulta_precos_gravar_notas(array[20,21,22]::bigint[], '[
+ {"nf_id":20,"seq":1,"numero":"020","emissao":"2026-11-27","cfop":"5.102","papel":"venda","codigo_cliente":4,"cliente":"NC","codigo_produto":60,"codigo":"DP-1","descricao":"Peça dois preços","quantidade":5,"valor_produto":1750},
+ {"nf_id":21,"seq":1,"numero":"021","emissao":"2026-11-27","cfop":"5.102","papel":"venda","codigo_cliente":4,"cliente":"NC","codigo_produto":60,"codigo":"DP-1","descricao":"Peça dois preços","quantidade":10,"valor_produto":4039.80},
+ {"nf_id":22,"seq":1,"numero":"022","emissao":"2026-11-27","cfop":"5.102","papel":"venda","codigo_cliente":4,"cliente":"NC","codigo_produto":60,"codigo":"DP-1","descricao":"Peça dois preços","quantidade":3,"valor_produto":1211.95}
+]');
+select espera('duas notas no mesmo dia: cada preço numa linha, e diferença de centavo não separa',
+  (select jsonb_agg(jsonb_build_array(l->'preco', l->'quantidade', l->'nf') order by o) from linhas('{"codigo":"DP-1"}')) = '[[403.98, 13.0000, "21, 22"], [350.00, 5.0000, "20"]]'::jsonb);
