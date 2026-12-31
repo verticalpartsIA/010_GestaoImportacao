@@ -389,7 +389,11 @@ test.describe('CRM', () => {
     await page.waitForSelector('text=Do lucro ao dinheiro', { timeout: 60_000 });
     await expect(page.locator('body')).toContainText('Compra de mercadoria');
     await expect(page.locator('body')).toContainText('7.654');
-    await expect(page.locator('svg[aria-label^="Saldo dos títulos e variação dos bancos"] rect.av-b').first()).toBeVisible();
+    // Janeiro não tem lançamento (barra de altura zero); fevereiro tem o título e o extrato.
+    await expect(page.locator('svg[aria-label^="Saldo dos títulos e variação dos bancos"]')).toBeVisible();
+    await page.locator('svg[aria-label^="Saldo dos títulos e variação dos bancos"] rect.av-alvo').nth(1).hover();
+    await expect(page.locator('.av-dica')).toContainText('7.654');
+    await page.mouse.move(0, 0);
     await page.locator('svg[aria-label^="Passos da ponte"] rect.av-alvo').last().hover();
     await expect(page.locator('.av-dica')).toContainText('Variação dos bancos');
     expect(erros, erros.join('\n')).toEqual([]);
