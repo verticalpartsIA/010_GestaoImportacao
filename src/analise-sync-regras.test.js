@@ -29,6 +29,12 @@ test('nota junta CFOPs e marca cancelada', async () => {
   assert.deepEqual([n.por_cfop[0].total, n.por_cfop[0].sem_custo], [20, 8]);
 });
 
+test('nota guarda CBS e IBS por CFOP (campos da reforma tributária)', async () => {
+  const R = await carregar();
+  const n = R.nota({ compl: { nIdNF: 2 }, ide: { dEmi: '10/03/2026', tpNF: '1' }, det: [{ prod: { CFOP: '6.102', vTotItem: 1000, vCbs: 9, vIBS: 1 } }, { prod: { CFOP: '6.102', vTotItem: 500, vCbs: 4.5, vIBS: 0.5 } }, { prod: { CFOP: '6.108', vTotItem: 10 } }], total: { ICMSTot: { vNF: 1510 } } });
+  assert.deepEqual([n.por_cfop[0].cbs, n.por_cfop[0].ibs, n.por_cfop[1].cbs, n.por_cfop[1].ibs], [13.5, 1.5, 0, 0]);
+});
+
 test('o período é cortado por trimestre', async () => {
   const R = await carregar();
   assert.deepEqual(R.trimestres('2026-02-15', '2026-04-10'), [{ de: '2026-02-15', ate: '2026-03-31' }, { de: '2026-04-01', ate: '2026-04-10' }]);

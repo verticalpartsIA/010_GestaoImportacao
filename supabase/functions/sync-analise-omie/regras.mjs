@@ -26,17 +26,19 @@ export function lancamentos(extrato) {
 
 const cent = (n) => Math.round(n * 100) / 100;
 /* Um total por CFOP. Custo = unitário × quantidade (nCMCTotal do Omie NÃO é o custo da linha);
-   sem_custo = valor vendido de itens com custo médio zerado. */
+   sem_custo = valor vendido de itens com custo médio zerado. CBS e IBS (reforma tributária) vêm por item
+   em prod.vCbs e prod.vIBS desde 2026; nota anterior a isso fica com zero. */
 export function porCfop(det) {
   const mapa = new Map();
   for (const d of det || []) {
     const p = d.prod || {};
     const cfop = p.CFOP || "";
-    const x = mapa.get(cfop) || { cfop, total: 0, cmc: 0, sem_custo: 0, icms: 0, ipi: 0, pis: 0, cofins: 0 };
+    const x = mapa.get(cfop) || { cfop, total: 0, cmc: 0, sem_custo: 0, icms: 0, ipi: 0, pis: 0, cofins: 0, cbs: 0, ibs: 0 };
     const total = Number(p.vTotItem) || Number(p.vProd) || 0;
     const custo = (Number(p.nCMCUnitario) || 0) * (Number(p.qCom) || 0);
     x.total += total; x.cmc += custo; if (!custo) x.sem_custo += total;
     x.icms += Number(p.vICMS) || 0; x.ipi += Number(p.vIPI) || 0; x.pis += Number(p.vPIS) || 0; x.cofins += Number(p.vCOFINS) || 0;
+    x.cbs += Number(p.vCbs) || 0; x.ibs += Number(p.vIBS ?? p.vIbs) || 0;
     mapa.set(cfop, x);
   }
   return [...mapa.values()].map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === "cfop" ? v : cent(v)])));

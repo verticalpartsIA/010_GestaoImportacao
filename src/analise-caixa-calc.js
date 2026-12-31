@@ -64,7 +64,7 @@
     }
     const linhas = [
       { chave: 'lucro', rotulo: 'Lucro líquido da DRE', valor: t.lucroLiquido },
-      { chave: 'notas', rotulo: 'Tira: receita das notas, líquida de devoluções e impostos (não é título)', valor: -(t.receitaProdutos + t.devolucoes + t.icms + t.ipi + t.pisCofins) },
+      { chave: 'notas', rotulo: 'Tira: receita das notas, líquida de devoluções e impostos (não é título)', valor: -(t.receitaProdutos + t.devolucoes + t.icms + t.ipi + t.pisCofins + (t.cbsIbs || 0)) },
       { chave: 'cmv', rotulo: 'Volta: custo das mercadorias e baixas (não passam por título)', valor: -(t.cmv + t.cmvEstimado + t.baixas) },
       { chave: 'estimativas', rotulo: 'Volta: impostos estimados (IRPJ, CSLL e serviços)', valor: -(t.irpjCsll + t.impostosServico) },
       ...GRUPOS.map(([chave, rotulo]) => ({ chave, rotulo, valor: grupos[chave] })),

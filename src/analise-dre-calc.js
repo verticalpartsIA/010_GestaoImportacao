@@ -9,6 +9,9 @@
   const CFOP_DEVOLUCAO = lista('201 202 203 204 410 411');
   const CFOP_BAIXA = lista('910 911 927');
   const SERVICOS = lista('1.01.02 1.01.82 1.01.84 1.01.85 1.01.86 1.01.87 1.01.88');
+  /* Reforma tributária (LC 214/2025): 2026 é ano de teste (CBS 0,9% e IBS 0,1% destacados, sem recolhimento);
+     a partir de 2027 a CBS é cobrada e PIS e COFINS acabam. Antes disso, CBS e IBS só aparecem como informação. */
+  const CBS_IBS_COBRADO_DESDE = 2027;
 
   const PREMISSAS = { irpjMercadoria: 0.08, csllMercadoria: 0.12, presuncaoServico: 0.32, irpj: 0.15, adicionalIrpj: 0.10, limiteTrimestre: 60000, csll: 0.09, impostosServico: 0.0865 };
 
@@ -40,7 +43,7 @@
   /* Ordem de exibição. `total` = linha calculada. */
   const LINHAS = [
     ['receitaProdutos', 'Receita bruta de produtos'], ['receitaServicos', 'Receita de serviços e locação'], ['receitaBruta', 'Receita bruta', true],
-    ['devolucoes', '(−) Devoluções de vendas'], ['icms', '(−) ICMS'], ['ipi', '(−) IPI'], ['pisCofins', '(−) PIS e COFINS'], ['difal', '(−) ICMS ST e DIFAL'], ['impostosServico', '(−) Impostos sobre serviços (estimado)'], ['receitaLiquida', 'Receita líquida', true],
+    ['devolucoes', '(−) Devoluções de vendas'], ['icms', '(−) ICMS'], ['ipi', '(−) IPI'], ['pisCofins', '(−) PIS e COFINS'], ['difal', '(−) ICMS ST e DIFAL'], ['cbsIbs', '(−) CBS e IBS'], ['impostosServico', '(−) Impostos sobre serviços (estimado)'], ['receitaLiquida', 'Receita líquida', true],
     ['cmv', '(−) Custo das mercadorias vendidas'], ['cmvEstimado', '(−) Custo estimado de itens sem custo'], ['custoServicos', '(−) Custo dos serviços'], ['outrosCustos', '(−) Outros custos'], ['baixas', '(−) Baixas de estoque'], ['lucroBruto', 'Lucro bruto', true],
     ['comissoes', '(−) Comissões'], ['fretes', '(−) Fretes de venda e devolução'], ['multas', '(−) Bonificações e multas'], ['margemContribuicao', 'Margem de contribuição', true],
     ['pessoal', '(−) Pessoal'], ['administrativas', '(−) Administrativas e ocupação'], ['assessorias', '(−) Assessorias'], ['marketing', '(−) Marketing, feiras e comercial'], ['tributos', '(−) Outros tributos'], ['ebitda', 'EBITDA', true],
@@ -49,7 +52,7 @@
   ].map(([chave, rotulo, total]) => ({ chave, rotulo, total: !!total }));
   const SOMAS = {
     receitaBruta: ['receitaProdutos', 'receitaServicos'],
-    receitaLiquida: ['receitaBruta', 'devolucoes', 'icms', 'ipi', 'pisCofins', 'difal', 'impostosServico'],
+    receitaLiquida: ['receitaBruta', 'devolucoes', 'icms', 'ipi', 'pisCofins', 'difal', 'cbsIbs', 'impostosServico'],
     lucroBruto: ['receitaLiquida', 'cmv', 'cmvEstimado', 'custoServicos', 'outrosCustos', 'baixas'],
     margemContribuicao: ['lucroBruto', 'comissoes', 'fretes', 'multas'],
     ebitda: ['margemContribuicao', 'pessoal', 'administrativas', 'assessorias', 'marketing', 'tributos'],
@@ -82,6 +85,10 @@
     const porLinha = Object.fromEntries(LINHAS_NEGOCIO.map((l) => [l, { receita: 0, custo: 0 }]));
     const despesas = {}; // categoria → { valor positivo = gasto, linha }
     let semLinha = 0;
+    /* CBS e IBS por mês: débito das vendas (menos devoluções) e crédito destacado nas notas de entrada próprias
+       (importação, por exemplo). Compra de fornecedor nacional não passa por aqui: o crédito dela não é lido. */
+    const cobrado = Number(ano) >= CBS_IBS_COBRADO_DESDE;
+    const cbsIbsMes = Array.from({ length: 12 }, () => ({ debito: 0, credito: 0 }));
 
     for (const n of notas) {
       const m = mesDe(n.data);
@@ -96,6 +103,9 @@
           if (venda) m.receitaProdutos += num(i.total); else m.devolucoes -= num(i.total);
           m.icms -= s * num(i.icms); m.ipi -= s * num(i.ipi); m.pisCofins -= s * (num(i.pis) + num(i.cofins));
           m.cmv -= s * num(i.cmc);
+          const cbsIbs = num(i.cbs) + num(i.ibs);
+          if (cobrado) m.cbsIbs -= s * cbsIbs;
+          cbsIbsMes[meses.indexOf(m)].debito += s * cbsIbs;
           porLinha[linha].receita += s * num(i.total); porLinha[linha].custo -= s * num(i.cmc);
           if (venda) {
             const x = comCusto[linha] || (comCusto[linha] = { valor: 0, cmc: 0 });
@@ -104,6 +114,8 @@
           }
         } else if (n.tipo_nf === '1' && CFOP_BAIXA.includes(cfop)) {
           m.baixas -= num(i.cmc);
+        } else if (n.tipo_nf === '0') {
+          cbsIbsMes[meses.indexOf(m)].credito += num(i.cbs) + num(i.ibs);
         }
       }
     }
@@ -160,7 +172,14 @@
     meses.forEach((m) => Object.keys(m).forEach((k) => { m[k] = centavos(m[k]); }));
     /* Percentual de custo observado em cada linha (itens com custo), o que vale quando nada é salvo. */
     const percentuaisCusto = Object.fromEntries(Object.entries(CHAVE_CUSTO).map(([linha, chave]) => [chave, comCusto[linha] && comCusto[linha].valor > 0 ? comCusto[linha].cmc / comCusto[linha].valor : null]));
-    return { ano: Number(ano), premissas: p, percentuaisCusto, meses, total, porLinha, despesas, semCusto: centavos(vendidoSemCusto), semLinha: centavos(semLinha) };
+    const cbsIbs = {
+      cobrado,
+      meses: cbsIbsMes.map((x) => ({ debito: centavos(x.debito), credito: centavos(x.credito), saldo: centavos(x.debito - x.credito) })),
+      debito: centavos(cbsIbsMes.reduce((s, x) => s + x.debito, 0)),
+      credito: centavos(cbsIbsMes.reduce((s, x) => s + x.credito, 0)),
+    };
+    cbsIbs.saldo = centavos(cbsIbs.debito - cbsIbs.credito);
+    return { ano: Number(ano), premissas: p, cbsIbs, percentuaisCusto, meses, total, porLinha, despesas, semCusto: centavos(vendidoSemCusto), semLinha: centavos(semLinha) };
   }
 
   /* Meses a mostrar: até o mês de hoje ou o último com valor, para o total bater com as colunas. */
@@ -199,7 +218,7 @@
       .slice(0, quantas);
   }
 
-  const api = { usarPremissas, SERVICOS, calcular, mesesAMostrar, margemPorLinha, equilibrio, maioresVariacoes, LINHAS, CATEGORIAS, PREMISSAS, linhaNegocio, CFOP_VENDA, CFOP_DEVOLUCAO };
+  const api = { CBS_IBS_COBRADO_DESDE, usarPremissas, SERVICOS, calcular, mesesAMostrar, margemPorLinha, equilibrio, maioresVariacoes, LINHAS, CATEGORIAS, PREMISSAS, linhaNegocio, CFOP_VENDA, CFOP_DEVOLUCAO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AnaliseDreCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);
