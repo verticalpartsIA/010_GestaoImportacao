@@ -410,6 +410,24 @@ test.describe('CRM', () => {
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
+  test('Premissas: mostra o padrão e a ligação das categorias', async ({ page }) => {
+    const erros = coletarErros(page);
+    const st = novoEstado(1);
+    st.analise = true;
+    // Dados inventados.
+    st.crm = {
+      analise_sync: [{ ok: true, detalhe: { dre: true }, terminado_em: '2026-03-03T03:00:00Z' }],
+      analise_categorias: [{ codigo: '2.04.01', descricao: 'Categoria inventada' }],
+      analise_premissas: [{ chave: 'irpj', valor: 0.17 }],
+    };
+    await preparar(page, st);
+    await page.goto('/crm/crm-analise/premissas');
+    await page.waitForSelector('text=Alíquotas e percentuais', { timeout: 60_000 });
+    await expect(page.locator('input[aria-label="IRPJ"]')).toHaveValue('17');
+    await expect(page.locator('body')).toContainText('Categoria inventada');
+    expect(erros, erros.join('\n')).toEqual([]);
+  });
+
   test('Automação: leitura paginada, vincular sem recarregar', async ({ page }) => {
     const erros = coletarErros(page);
     const st = novoEstado(1005);

@@ -56,17 +56,37 @@
     throw new Error('A leitura do Omie não terminou. Tente de novo.');
   }
 
+  /* Premissas salvas. Enquanto a tabela não existir, vale o padrão do código (e a aba Premissas avisa). */
+  async function lerPremissas() {
+    const r = await sb().from('analise_premissas').select('chave,valor,atualizado_por,atualizado_em').order('chave');
+    if (r.error) {
+      if (['42P01', 'PGRST205'].includes(r.error.code)) return { linhas: [], semTabela: true };
+      throw new Error(r.error.message);
+    }
+    return { linhas: r.data, semTabela: false };
+  }
+  async function salvarPremissas(valores) {
+    const u = await sb().auth.getUser();
+    const email = (u.data && u.data.user && u.data.user.email) || null;
+    const linhas = Object.entries(valores).map(([chave, valor]) => ({ chave, valor, atualizado_por: email, atualizado_em: new Date().toISOString() }));
+    const r = await sb().from('analise_premissas').upsert(linhas, { onConflict: 'chave' });
+    if (r.error) throw new Error(r.error.message);
+    if (window.VPLog) window.VPLog.registrar({ modulo: 'CRM', acao: 'Salvou as premissas da Análise', alvo_id: 'premissas', detalhe: valores });
+  }
+
   /* A DRE de um ano compara com o anterior, então lê os dois. */
   async function carregarDre(ano) {
     const ini = Math.max(2025, ano - 1) + '-01-01';
     const fim = ano + '-12-31';
-    const [notas, titulos, sync, categorias] = await Promise.all([
+    const [notas, titulos, sync, categorias, premissas] = await Promise.all([
       todas(() => sb().from('analise_notas').select('id,data,tipo_nf,finalidade,categoria,cancelada,inutilizada,denegada,por_cfop').gte('data', ini).lte('data', fim).order('id')),
       todas(() => sb().from('analise_titulos').select('codigo,tipo,categoria,emissao,valor,com_nota').gte('emissao', ini).lte('emissao', fim).order('codigo').order('tipo').order('categoria')),
       todas(() => sb().from('analise_sync').select('terminado_em,ok,erro,detalhe').order('id', { ascending: false })),
       todas(() => sb().from('analise_categorias').select('codigo,descricao').order('codigo')),
+      lerPremissas(),
     ]);
-    return { notas, titulos, categorias, ultimaOk: sync.find((s) => s.ok && s.detalhe && s.detalhe.dre) || null, ultima: sync[0] || null };
+    window.AnaliseDreCalc.usarPremissas(Object.fromEntries(premissas.linhas.map((l) => [l.chave, l.valor])));
+    return { notas, titulos, categorias, premissas, ultimaOk: sync.find((s) => s.ok && s.detalhe && s.detalhe.dre) || null, ultima: sync[0] || null };
   }
 
   /* A ponte do caixa usa os dados da DRE mais o extrato dos mesmos anos. */
@@ -112,5 +132,5 @@
     return { vendas, vendedores, clientes, propostas, atualizadoEm: sync.map((s) => s.atualizado_em).filter(Boolean).sort().pop() || null };
   }
 
-  window.AnaliseStore = { carregarMetas, carregarBordero, carregarDre, carregarCaixa, carregarAuditoria, atualizar };
+  window.AnaliseStore = { salvarPremissas, carregarMetas, carregarBordero, carregarDre, carregarCaixa, carregarAuditoria, atualizar };
 })();

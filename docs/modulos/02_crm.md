@@ -532,6 +532,8 @@ A Análise vira uma tela financeira, só de consulta, vista **somente por Gelson
 
 - **T010 — Metas 2027 (29/12/2026, escrita e testada; não publicada):** `analise-metas.jsx` e `analise-metas-calc.js`, sem banco nem função nova e **sem gravar nada**. Ranking e concentração, vendas por mês, sazonalidade e a simulação de quatro formas de distribuir a meta, com premissas editáveis na tela. **Base diferente da planilha de referência:** pedidos de venda (`crm_vendas`, valor com IPI, regra de Vendas e Metas), porque as notas guardadas não têm vendedor. A curva de rampa observada e a sazonalidade de vários anos da referência não são recalculadas (o histórico de pedidos só cobre 2025 e 2026 por inteiro).
 
+- **T007, parte final — Premissas (29/12/2026, escrita e testada; banco aplicado em 31/12/2026 com "Confirmo"):** `analise-premissas.jsx`; migration `20261229160000_analise_premissas.sql` (aplicada). Alíquotas e percentuais de custo editáveis por Gelson e Diego, valendo para DRE, Margem, Caixa e Auditoria; vazio volta ao padrão. A ligação categoria → linha é **só consulta** nesta versão.
+
 **Analyze (riscos antes do código)**
 1. **Volume e bloqueio do Omie:** dois anos de notas com itens é a maior leitura que o hub fará; cerca de 10 erros seguidos bloqueiam a API para todas as integrações por 30 minutos. A carga vai em etapas, fora do horário comercial.
 2. **A DRE da planilha tem suposições** (regime, empresas do grupo, custo estimado, lançamentos só no extrato não lidos). A tela as herda e as mostra; não as resolve.
