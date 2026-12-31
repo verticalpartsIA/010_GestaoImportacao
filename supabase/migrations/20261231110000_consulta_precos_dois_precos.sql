@@ -1,6 +1,6 @@
 -- Consulta de Preços (4.7): quando o cliente pagou preços diferentes pelo mesmo produto no dia da última compra, mostra cada preço numa linha.
 -- Antes, duas notas do mesmo dia viravam só a última, e dois preços na mesma nota viravam uma média que ninguém cobrou.
--- Só se aplica com o "Confirmo" do Gelson (Art. 14), antes do merge.
+-- Aplicada em 31/12/2026 com o "Confirmo" do Gelson (Art. 14).
 -- Desfazer: recriar consulta_precos_buscar como em 20261231090000_consulta_precos.sql.
 /* A consulta do vendedor. p_filtro vem de interpretar() em src/consulta-precos-calc.js:
    { codigo, termos: [..], tipo, m1: [min,max], m2: [min,max], m3: [min,max] }.

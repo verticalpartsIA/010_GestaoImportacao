@@ -605,7 +605,7 @@ Criada em 30/09/2026 (o item novo do menu abria o Dashboard por causa do cache d
 
 ## 4.7 Consulta de Preços
 
-> **Estado em 31/12/2026:** banco, função e rotina entram um a um com o "Confirmo" do Gelson (Art. 14), e a tela vai ao ar no merge do PR #1603. O que falta está em 4.7.10. Decisões na discussão #1600. Fica como 4.7 (no menu vem antes de Propostas) para não renumerar 4.5 e 4.6, citados em outros módulos, no código e no `CLAUDE.md`: **ver 4.7.10**.
+> **Estado em 31/12/2026:** banco, função e rotina já no ar, um a um, com o "Confirmo" do Gelson (Art. 14); a tela vai ao ar no merge do PR #1603. O que falta está em 4.7.10. Decisões na discussão #1600. Fica como 4.7 (no menu vem antes de Propostas) para não renumerar 4.5 e 4.6, citados em outros módulos, no código e no `CLAUDE.md`: **ver 4.7.10**.
 
 ### 4.7.1 O que é
 O vendedor vai montar uma proposta e quer saber **por quanto vender**: se o cliente já comprou o produto, o preço é o que ele pagou; se nunca comprou, a tela mostra quem já comprou e quanto pagou. Só leitura.
@@ -681,7 +681,7 @@ A tela só chama `consulta_precos_buscar`, `consulta_precos_clientes` e `consult
 | Dado simples faturamento e entrega, então aparece uma venda, com o preço da primeira nota | banco |
 
 ### 4.7.10 Pendências e decisões
-1. **Antes do merge:** conferir no banco que `20261231110000_consulta_precos_dois_precos.sql` está aplicada. Em 31/12/2026 já estavam no ar as outras três migrations, a função e a rotina das 03:30 (testada: 4 páginas em 50 segundos).
+1. **Banco pronto (31/12/2026, Conferido):** as quatro migrations da tela, a função e a rotina das 03:30 estão no ar (rotina testada: 4 páginas em 50 segundos). A `20261231120000_fecha_fornecedor_custo_importacao_varejo.sql` fechou a leitura pela chave pública da tabela de onde vem o custo.
 2. **Fiscal:** confirmar a lista de CFOP.
 3. **Numeração:** pela ordem do menu esta tela seria 4.5. Renumerar muda referências em outros documentos, no código e no `CLAUDE.md`: decisão do Gelson. O `CLAUDE.md` também não lista esta tela ainda (Art. 13).
 4. **Depois:** atalho "Consultar preço" na Proposta.
