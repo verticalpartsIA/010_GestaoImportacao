@@ -6,7 +6,9 @@
 >
 > **Fonte da verdade:** o código e o banco, conferidos em 01/11/2026 (`origin/main` `df8b84e`). **Conferido** = lido no código ou consultado no banco (só SELECT) nesta data; **Herdado** = veio do `CLAUDE.md`, de spec/migration ou do documento de outro módulo e **não** foi reconferido; **Não verificado** = não consegui confirmar. Sem selo vale como Não verificado (Art. 6).
 >
-> **Escopo do módulo:** as **doze** telas do grupo "Fabricação" do menu (`NAV_GROUPS` em `shell.jsx`, nesta ordem): **PCP**, **MES**, **MES · Cadastros**, **Carga Máquina**, **Matérias-Primas**, **Produtos**, **Montagem do Produto**, **Evolução da Fabricação**, **Fabricação Corrimão**, **Fabricação Corte**, **Simulação** e **Relatórios**. Pertencem a elas, sem item de menu: a **Lista de fios** (`/logistica/montagem-produto/lista-de-fios`) e as páginas públicas `/fabricacao-quadro/<token>` e `/fabricacao-oficina/<token>`. **Não** são deste módulo: Almoxarifado, Separação, Expedição e Etiquetas (12); Emissão de NF (5.4); o **Formulário do Quadro de Comando** (4.4, que alimenta o PCP); a **Compras** do varejo (7.9).
+> **Atualização de 31/12/2026** (código e testes; sem consulta ao banco): desde 04/11/2026 o menu "Fabricação" tem **nove** telas; **MES** e **MES · Cadastros** saíram do produto e a **Evolução da Fabricação** virou a Fabricação QC do módulo 14. Os temas 13.2, 13.3 e 13.8 ficam como registro, sem renumerar (outros documentos os citam). Contagens continuam as de 01/11/2026.
+>
+> **Escopo do módulo (em 01/11/2026; hoje valem só as nove telas acima):** as **doze** telas do grupo "Fabricação" do menu (`NAV_GROUPS` em `shell.jsx`, nesta ordem): **PCP**, **MES**, **MES · Cadastros**, **Carga Máquina**, **Matérias-Primas**, **Produtos**, **Montagem do Produto**, **Evolução da Fabricação**, **Fabricação Corrimão**, **Fabricação Corte**, **Simulação** e **Relatórios**. Pertencem a elas, sem item de menu: a **Lista de fios** (`/logistica/montagem-produto/lista-de-fios`) e as páginas públicas `/fabricacao-quadro/<token>` e `/fabricacao-oficina/<token>`. **Não** são deste módulo: Almoxarifado, Separação, Expedição e Etiquetas (12); Emissão de NF (5.4); o **Formulário do Quadro de Comando** (4.4, que alimenta o PCP); a **Compras** do varejo (7.9).
 >
 > **Onde moram arquivos que não têm nome óbvio (Conferido):** as rotas ainda são `/logistica/<rota>` (só o menu foi reagrupado); `Matérias-Primas` e `Produtos` são `cadastro-itens.jsx` (as duas telas no mesmo arquivo, rotas `cadastro-materias-primas` e `cadastro-produtos`, URLs `/cadastros/...`); os painéis dos Relatórios do PCP são `painel-producao-pcp.jsx`, `painel-perdas-pcp.jsx`, `painel-fluxo-pcp.jsx`, `painel-fotos-pcp.jsx`, `relatorios-pcp-extras.jsx` e `relatorios-pcp-custos.jsx`; Corrimão e Corte são **a mesma tela** (`fabricacao-oficina.jsx`, `FO_DESTINOS`) com dados de `fab_*`; a Evolução do Quadro usa `fabricacao_quadro_*` (outro desenho, mais antigo). O cabeçalho de vários arquivos ainda diz "Logística Interna" (comentário desatualizado).
 
@@ -17,7 +19,7 @@
 
 ## Índice
 13. **Fabricação**
-   13.1 PCP (Ordens de Produção, Pedidos para Produzir, Pedidos de Quadro, Planejamento, Controle) · 13.2 MES · 13.3 MES · Cadastros · 13.4 Carga Máquina · 13.5 Matérias-Primas · 13.6 Produtos · 13.7 Montagem do Produto (e Lista de fios) · 13.8 Evolução da Fabricação · 13.9 Fabricação Corrimão · 13.10 Fabricação Corte · 13.11 Simulação · 13.12 Relatórios
+   13.1 PCP (Ordens de Produção, Pedidos para Produzir, Planejamento, Controle; a aba Pedidos de Quadro foi desligada) · 13.2 MES (saiu do produto) · 13.3 MES · Cadastros (saiu do produto) · 13.4 Carga Máquina · 13.5 Matérias-Primas · 13.6 Produtos · 13.7 Montagem do Produto (e Lista de fios) · 13.8 Evolução da Fabricação (hoje Fabricação QC, 14.4) · 13.9 Fabricação Corrimão · 13.10 Fabricação Corte · 13.11 Simulação · 13.12 Relatórios
    &nbsp;&nbsp;&nbsp;Cada tela tem os temas: x.1 O que é · x.2 Rota e arquivos · x.3 Perfil e acesso · x.4 O que a tela mostra · x.5 Botões e controles · x.6 Comportamento · x.7 Dados (lê/grava) · x.8 Regras e armadilhas · x.9 Testes · x.10 Pendências e decisões · x.11 Histórico
    Parte comum de Fabricação (sem número de tela)
    &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Do pedido à fábrica: os três acompanhamentos · PC-3 Rotas, páginas públicas e arquivos · PC-4 Regras de negócio que atravessam as telas · PC-5 Quem faz o quê (alçadas, custo, hora-homem) · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos, eventos, crons e funções · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
@@ -435,7 +437,7 @@ Entregue em 22/10/2026. **Herdado.**
 > **Atualização de 04/11/2026:** o Corte passou a tratar **só cabo de aço e cinta de tração**. O **cabo de manobra** e os cabos modulares (BST) foram para a Separação FAB QC (`14_quadros_comando.md`, 14.3). Existem 23 OPs de corte antigas desses cabos ainda "aguardando", fora da tela (pendência em 14.3.10). **Conferido** (`categoriaCorte` devolve nulo para manobra).
 
 ### 13.10.1 O que é
-Acompanha os itens de **corte** — **Cabos de Aço, Cintas de Tração e Cabos de Manobra** — em 3 etapas (**Separar material, Corte, Qualidade**), com registro de **sobra**. **Conferido** (`FO_DESTINOS`).
+Acompanha os itens de **corte** — **Cabos de Aço e Cintas de Tração** (o Cabo de Manobra saiu em 04/11/2026) — em 3 etapas (**Separar material, Corte, Qualidade**), com registro de **sobra**. **Conferido** (`FO_DESTINOS`).
 
 **Fora do escopo:** Corrimão (13.9); expedir o que foi cortado (12.2).
 
@@ -449,10 +451,10 @@ Alçada `fabricacao-corte` (ver 2, criar 2, editar 2). **Conferido.**
 Cards como 13.9, sempre como `código — descrição comercial`. OPs de corte hoje: **24** (16 aguardando, 3 em produção, 5 concluídas). **Conferido.**
 
 ### 13.10.5 Botões e controles
-Flegar, ocorrência, **registrar sobra**, e, na OP concluída, **Enviar para Expedição** (cabo de aço) ou **Enviar para Quadro de Comando** (cabo de manobra). **Herdado.**
+Flegar, ocorrência, **registrar sobra**, e, na OP concluída, **Enviar para Expedição** (cabo de aço). O botão para Quadro de Comando era do cabo de manobra, que não aparece mais nesta tela. **Herdado**; escopo **Conferido 31/12/2026 (código)**.
 
 ### 13.10.6 Comportamento
-Só entra o que está no dicionário `CORTE_DESCRICOES` (30 códigos) **ou** cuja descrição cita "cabo de aço", "cinta de tração" ou "cabo de manobra/comando". O código efetivo vem de `FabOficinaCalc.codigoDaOrdem` (item ou, na falta, extraído do título): **use sempre essa função**. **Herdado.**
+Só entra o que está no dicionário `CORTE_DESCRICOES` (30 códigos) **ou** cuja descrição cita "cabo de aço" ou "cinta de tração" (o que for de categoria `manobra`, no dicionário ou no texto, **fica fora** desde 04/11/2026; **Conferido 31/12/2026, código**). O código efetivo vem de `FabOficinaCalc.codigoDaOrdem` (item ou, na falta, extraído do título): **use sempre essa função**. **Herdado.**
 
 ### 13.10.7 Dados
 Como 13.9; lê descrição de `pcp_produtos` e `importacao_varejo_produtos`; grava `separacao_destinos` ao encaminhar (0 linhas hoje). **Conferido** (contagem).
@@ -553,6 +555,8 @@ Relatórios e painéis entre 02 e 03/10/2026. **Herdado.**
 **Herda de:** Omie (pedidos de venda, produtos, estrutura, estoque), 4.4 Formulário do Quadro de Comando (pedido de quadro, BOM), 12.3 Separação (itens "Na operação"), 12.1 Almoxarifado (estoque, custo). **Doa para:** 12.2 Expedição e 5.4 Emissão de NF (OP-mãe concluída), Omie (baixa de produção), Central de Notificações (alertas), 12.1 (compra a partir da Necessidade). **Selo:** Herdado.
 
 ## PC-2 Do pedido à fábrica: os três acompanhamentos
+> **Desde 04/11/2026** o MES saiu do produto e a Evolução do Quadro é a **Fabricação QC** (14.4): restam **dois** acompanhamentos (Fabricação QC para quadro; Oficina para corrimão e corte). O parágrafo abaixo é o desenho anterior.
+
 Pedido do Omie (etapa 20) → **PCP** gera OP-mãe + frentes (13.1) → a frente de quadro pode ser acompanhada de **três** maneiras: **MES** (12 etapas, checklist, tempo, NC — 13.2), **Evolução do Quadro** (6 etapas por link — 13.8) ou, para corrimão e corte, **Oficina** (etapas por link — 13.9/13.10). As duas primeiras coexistem para o mesmo quadro; hoje há 24 OPs de quadro e 1 no MES. Concluir a última etapa do MES conclui a OP no PCP; concluir a OP-mãe libera a NF e a Expedição. **Herdado**, contagens **Conferido**.
 
 ## PC-3 Rotas, páginas públicas e arquivos
@@ -592,10 +596,10 @@ Crons deste módulo: `sync-pcp-pedidos-etapa20`, `-abertos`, `-previsao-etapa10`
 `pcp_*` (produtos, estoque, estrutura, ordens, etapas, materiais, checklist, plano, recursos, roteiro, pedidos, itens, previsão, hh_*), `mes_*` (12 tabelas), `fab_*` (5), `fabricacao_quadro_*` (6), `fiacao_*` (4), `chicotes_caixa_topo`, `quadros_comando` e filhas. Contagens em 13.x.7.
 
 ## PC-9 Navegação, cache e testes
-Aba na URL (`useRouteTab`) e item na URL (`useRotaItem`/`useRotaId`); ao criar aba, incluir na lista de válidas e rodar `node scripts/gerar-mapa-rotas.js`. Testes existentes: `pcp-pedido-sla`, `fiacao-quadro-engine`, `quadro-comando-*`, `mes-cadastros-calc`, `fabricacao-quadro-calc/store`, `fabricacao-oficina-calc`, `alerta-pcp-paridade`. **Sem teste:** `pcp.jsx`, `mes.jsx`, relatórios, carga máquina, montagem, simulação. Cache-busting `?v=` obrigatório (Art. 19).
+Aba na URL (`useRouteTab`) e item na URL (`useRotaItem`/`useRotaId`); ao criar aba, incluir na lista de válidas e rodar `node scripts/gerar-mapa-rotas.js`. Testes existentes: `pcp-pedido-sla`, `fiacao-quadro-engine`, `quadro-comando-*`, `mes-cadastros-calc`, `fabricacao-quadro-calc/store`, `fabricacao-oficina-calc`, `alerta-pcp-paridade`. **Sem teste:** `pcp.jsx`, `mes.jsx`, relatórios, carga máquina, montagem, simulação. Cache-busting `?v=` obrigatório (Art. 19). `npm test` em 31/12/2026: **1.747 passaram, 1 falhou** (`gzip-estaticos.test.js`, ambiente sem `node_modules`).
 
 ## PC-10 Menu "?" e tutoriais
-**Não verificado** quais tutoriais cobrem as telas do grupo e se estão atualizados; o `CLAUDE.md` registra o de Matérias-Primas, Produtos e Cadastros Mestres como desatualizados. Tutorial passa pela sessão de tutoriais (Art. 46).
+Em `TUTORIAIS` (`shell.jsx`), das telas deste módulo só Matérias-Primas e Produtos têm tutorial ligado (**Conferido 31/12/2026, código**); se estão atualizados, **Não verificado**: o `CLAUDE.md` registra o de Matérias-Primas, Produtos e Cadastros Mestres como desatualizados. Tutorial passa pela sessão de tutoriais (Art. 46).
 
 ## PC-11 Documentos soltos e destino do que foi concatenado
 Seções do `CLAUDE.md` que tratam do módulo e têm destino aqui (a troca por ponteiro depende da confirmação do Gelson, Art. 13): "PCP — Planejamento e Controle da Produção" (parte de fabricação e relatórios), "MES — Sistema de Execução da Manufatura", "Evolução da Fabricação do Quadro", "PCP › Pedidos para Produzir" (as duas), "Fabricação Corrimão + Corte + envio direto da Separação", "Fabricação Corte — escopo restrito", "Lista de fios do quadro de comando", "Matérias-Primas × Produtos — regra VPMP", "Rastreabilidade — o nº do pedido do Omie é a raiz", "Etiquetas › Chicote do quadro" (→ 12.4) e as seções do Quadro de Comando (BOM, formulário público, chicotes, cabo de manobra — já em 4.4). Specs: `2026-10-19-evolucao-fabricacao-quadro-design.md` e `2026-10-22-fabricacao-corrimao-corte-design.md` (histórico). **Nada foi apagado.**

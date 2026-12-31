@@ -6,7 +6,9 @@
 >
 > **Fonte da verdade:** o código e o banco, conferidos em 01/11/2026 (`origin/main` `f092d2f`). **Conferido** = lido no código ou consultado no banco (só SELECT) nesta data; **Herdado** = veio do `CLAUDE.md`, de uma auditoria ou do documento de outro módulo e **não** foi reconferido; **Não verificado** = não consegui confirmar. Sem selo vale como Não verificado (Art. 6).
 >
-> **Escopo do módulo:** as **quatro** telas do grupo "Entrega & Documentação" do menu (`NAV_GROUPS` em `shell.jsx`): **Central de Documentos**, **Data Book & Termo**, **Entrega Final** e **Repositório Documentos**. Pertencem a elas, sem item de menu: a página pública **Termo de Entrega** (`/termo-entrega/<token>`) e o **painel do Termo** que mora dentro do Dossiê da Obra (`TermoEntregaPanel` em `dossier-obra.jsx`, 9.1) — a regra de ambos é **deste** módulo. **Não** são deste módulo: o **Cronograma de Pagamento da Instalação** (mora em `entrega.jsx`, mas é do 11); a **ART** (9.6); a aba **Documentos** do Dossiê, onde se anexa o arquivo (9.1); **Projeto de Elevadores › Desenhos** (8.1); **Contratos Social** (4.6).
+> **Atualização de 31/12/2026** (código e testes; sem consulta ao banco): desde 01/11 só mudou a forma como a Central busca a documentação do montador (10.1.8) e a numeração da ART no módulo 9 (agora 9.7). Os demais temas e as contagens continuam os de 01/11/2026.
+>
+> **Escopo do módulo:** as **quatro** telas do grupo "Entrega & Documentação" do menu (`NAV_GROUPS` em `shell.jsx`): **Central de Documentos**, **Data Book & Termo**, **Entrega Final** e **Repositório Documentos**. Pertencem a elas, sem item de menu: a página pública **Termo de Entrega** (`/termo-entrega/<token>`) e o **painel do Termo** que mora dentro do Dossiê da Obra (`TermoEntregaPanel` em `dossier-obra.jsx`, 9.1) — a regra de ambos é **deste** módulo. **Não** são deste módulo: o **Cronograma de Pagamento da Instalação** (mora em `entrega.jsx`, mas é do 11); a **ART** (9.7); a aba **Documentos** do Dossiê, onde se anexa o arquivo (9.1); **Projeto de Elevadores › Desenhos** (8.1); **Contratos Social** (4.6).
 >
 > **Onde moram arquivos que não têm nome óbvio (Conferido):** "Data Book & Termo" é `DataBookPage` **dentro de `entrega.jsx`** (arquivo que também guarda `CronogramaPage`, do 11) — não existe `databook.jsx`; "Entrega Final" é `handover-manutencao.jsx` (rota `handover`); "Repositório Documentos" é `repositorio-documentos.jsx`.
 
@@ -70,7 +72,7 @@ Carrega a lista de obras ao abrir e a documentação ao escolher; **não recarre
 - **"Marcar como enviada" sem tratamento de erro:** o clique percorre os Dossiês com `await` e **sem `try/catch`**; se um falha, não há aviso. **Achado, sem correção.** **Conferido.**
 - **"Disponível" é qualquer arquivo do tipo:** a tela não confere validade, versão nem quem anexou; o link "Ver" é o do mais recente, os outros só aparecem pelo nome. **Conferido.**
 - **Catálogo de tipos duplicado de propósito** (comentário no código): `TIPOS_DOC_OBRA` existe no store da Central e em `dossier-obra.jsx`; mudar um sem o outro desalinha a Central e o checklist do Dossiê. **Conferido.**
-- **Muitas consultas pequenas:** a documentação do montador faz uma consulta **por colaborador** (63 colaboradores no cadastro). Hoje roda; cresce com o cadastro. **Conferido.**
+- **Consultas em lote (07/11/2026):** a documentação do montador deixou de fazer uma consulta por colaborador; busca de uma vez os colaboradores das empresas e os documentos deles. **Achado, sem correção:** essas consultas não paginam (o PostgREST corta em 1.000 linhas) e não conferem `error`, então um corte ou uma falha apareceria como documento faltando. **Conferido 31/12/2026 (código).**
 - **A tela promete o que não existe:** o rodapé fala da aba "Equipamentos" e do envio com rastreabilidade ("próxima fase"); nada disso foi construído. **Conferido.**
 
 ### 10.1.9 Testes
@@ -233,11 +235,11 @@ Criado em 28/10/2026 como 4ª tela do grupo, depois da correção de uma fusão 
 ## Parte comum de Entrega & Documentação
 
 ### PC-1 Mapa de ligações
-- **Entra:** Dossiê da Obra (9.1) → a lista de documentos que a Central lê e o painel do Termo; Contrato Instalador e Homologação de Instaladores (grupo RH Operacional) → documentos do montador na Central; Cadastros de empresas instaladoras → `parceiros_*`; ART (9.6) e DataBook anexados → eventos `ART_EMITIDA` / `DATABOOK_MONTADO`.
+- **Entra:** Dossiê da Obra (9.1) → a lista de documentos que a Central lê e o painel do Termo; Contrato Instalador e Homologação de Instaladores (grupo RH Operacional) → documentos do montador na Central; Cadastros de empresas instaladoras → `parceiros_*`; ART (9.7) e DataBook anexados → eventos `ART_EMITIDA` / `DATABOOK_MONTADO`.
 - **Sai:** Termo assinado → documento no Dossiê (checklist ✓); Handover → evento `HANDOVER_CONCLUIDO` e `POS_VENDA_ATIVADO` → motor de Gatilhos (1.4); o Dossiê mostra o cartão do Handover.
 
 ### PC-2 A entrega de ponta a ponta
-Instalação concluída → **ART** (9.6) → **DataBook** (anexo no Dossiê) → **Termo de Entrega** (gerar link → cliente assina → PDF nos documentos) → **Handover** (registrar, checklist, garantia) → **Transferir para a Escamax** (pós-venda). O status do Dossiê (DataBook → Entregue → Manutenção preventiva) é **manual** (9.1). O motor de Gatilhos encadeia os seis eventos nessa ordem (PC-7), mas **o sistema não impõe a ordem**: dá para registrar Handover sem Termo, ou gerar Termo sem DataBook. Na prática, hoje a sequência acontece **fora do site** e as telas pouco são usadas (10.3.8). **Herdado** (CLAUDE.md), conferido no código.
+Instalação concluída → **ART** (9.7) → **DataBook** (anexo no Dossiê) → **Termo de Entrega** (gerar link → cliente assina → PDF nos documentos) → **Handover** (registrar, checklist, garantia) → **Transferir para a Escamax** (pós-venda). O status do Dossiê (DataBook → Entregue → Manutenção preventiva) é **manual** (9.1). O motor de Gatilhos encadeia os seis eventos nessa ordem (PC-7), mas **o sistema não impõe a ordem**: dá para registrar Handover sem Termo, ou gerar Termo sem DataBook. Na prática, hoje a sequência acontece **fora do site** e as telas pouco são usadas (10.3.8). **Herdado** (CLAUDE.md), conferido no código.
 
 ### PC-3 Rotas, página pública e arquivos
 - **Quatro rotas com item de menu**, todas sob `/engenharia/…` (o prefixo vem do grupo "Entrega & Documentação" em `router.js`): `central-documentos`, `databook`, `handover`, `repositorio-documentos`. **Conferido** (`docs/MAPA_DE_ROTAS.md`).
@@ -255,7 +257,7 @@ Quem anexa o arquivo de uma obra faz **sempre** no Dossiê; a Central e o Data B
 
 ### PC-5 Garantia e pós-venda (Escamax)
 - A garantia é um **prazo registrado** (meses × 30 dias) no Handover; **não há aviso de fim de garantia** nem tela de chamados. **Conferido.**
-- "Pós-venda" no site é o evento `POS_VENDA_ATIVADO` e o sinalizador `escamax_transferido`. A Escamax aparece, no restante do sistema, na ART por obra (9.6, onde o Gustavo é da Escamax) e como tipo de recebedor de comissão (5.5). **Não há integração** com um sistema da Escamax: **Conferido** (nenhuma chamada externa no código do Handover).
+- "Pós-venda" no site é o evento `POS_VENDA_ATIVADO` e o sinalizador `escamax_transferido`. A Escamax aparece, no restante do sistema, na ART por obra (9.7, onde o Gustavo é da Escamax) e como tipo de recebedor de comissão (5.5). **Não há integração** com um sistema da Escamax: **Conferido** (nenhuma chamada externa no código do Handover).
 - Se a manutenção preventiva um dia ganhar tela ou sistema próprio, o Handover é o ponto de partida. **Decisão do Gelson** (10.3.10).
 
 ### PC-6 Identidade, alçadas e segurança
@@ -273,10 +275,10 @@ Quem anexa o arquivo de uma obra faz **sempre** no Dossiê; a Central e o Data B
 `dossier_obra` (68; colunas `handover`, `termo_entrega_token`, `termo_entrega`, `doc_instalador_enviado_em/por`), `dossier_documentos` (76), `repositorio_documentos` (0), `parceiros_instaladores` (31), `parceiros_colaboradores` (63), `parceiros_documentos_colaborador` (520), `parceiros_doc_catalogo` (87), `eventos_fluxo` (eventos do fluxo). Contagens **Conferidas** por `count(*)` em 01/11/2026. **Realtime:** nenhum nestas telas.
 
 ### PC-9 Navegação, cache e testes
-Regras de URL, `?v=` e testes: `01_geral.md` PC-9. Específico: a Central guarda a obra escolhida na URL (nome do cliente, passthrough); a Entrega Final guarda o projeto aberto na URL (`useRotaId`); **nenhuma das quatro tem abas**; o Data Book e o Repositório não guardam nada na URL. `node scripts/check-cache-bust.js origin/main`: **ok** em 01/11/2026. `npm test`: **931 passaram, 0 falharam**. e2e: **não rodei**. **Não testei nada com clique real no navegador.** Testes que tocam o módulo: só os 5 do Termo (10.2.9).
+Regras de URL, `?v=` e testes: `01_geral.md` PC-9. Específico: a Central guarda a obra escolhida na URL (nome do cliente, passthrough); a Entrega Final guarda o projeto aberto na URL (`useRotaId`); **nenhuma das quatro tem abas**; o Data Book e o Repositório não guardam nada na URL. `node scripts/check-cache-bust.js origin/main`: **ok** em 01/11/2026. `npm test` em 31/12/2026: **1.747 passaram, 1 falhou** (`gzip-estaticos.test.js`, ambiente sem `node_modules`). e2e: **não rodado**. Sem clique real no navegador nesta atualização. Testes que tocam o módulo: só os 5 do Termo (10.2.9).
 
 ### PC-10 Menu "?" e tutoriais
-**Nenhuma** das quatro telas tem texto no "?" (`HELP_TOPICS`) nem tutorial (não há pasta de Entrega & Documentação em `TreinamentoVP/`). O Copiloto tem texto embutido para `central-documentos`, `databook` e `handover` em `vp-copiloto/index.ts` (e **não** tem para `repositorio-documentos`); a tabela `vp_copiloto_docs` não tem linha de nenhuma das quatro. O texto do Copiloto sobre a Central cita "Vistoria", que **não existe** na tela. **Conferido.** Tutorial não se edita à mão: pedir à sessão de tutoriais.
+**Nenhuma** das quatro telas tem texto no "?" (`HELP_TOPICS`) nem tutorial (não há pasta de Entrega & Documentação em `TreinamentoVP/`). O Copiloto tem texto embutido para `central-documentos`, `databook` e `handover` em `vp-copiloto/index.ts` (e **não** tem para `repositorio-documentos`); a tabela `vp_copiloto_docs` não tem linha de nenhuma das quatro. O texto do Copiloto sobre a Central cita "Vistoria", que **não existe** na tela. **Conferido.** Tutorial não se edita à mão, e desde 26/12/2026 (Art. 46) não se geram tutoriais novos.
 
 ### PC-11 Documentos soltos e destino do que foi concatenado
 | Arquivo / seção | O que é | Destino |

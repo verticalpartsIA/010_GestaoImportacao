@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/08_engenharia_produto.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `4653a17`)
-- **Palavras:** 13412 · **blocos:** 250 · **seções com selo próprio:** 46 de 76
-- **Origem do selo dos blocos:** próprio 94 · da seção 96 · da seção-pai 1 · do cabeçalho 35 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 201 · Herdado 23 · Não verificado 2
+- **Palavras:** 13897 · **blocos:** 254 · **seções com selo próprio:** 49 de 76
+- **Origem do selo dos blocos:** próprio 99 · da seção 100 · da seção-pai 0 · do cabeçalho 30 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
+- **Selo efetivo dos blocos:** Conferido 204 · Herdado 23 · Não verificado 2
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -51,14 +51,14 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 8.3.8 Regras e armadilhas | `docs/modulos/08_engenharia_produto.md#838-regras-e-armadilhas` | 3 | Conferido (uniforme) | 9 | b6 s3 |
 | 8.3.9 Testes | `docs/modulos/08_engenharia_produto.md#839-testes` | 3 | — | 1 | c1 |
 | 8.3.10 Pendências e decisões | `docs/modulos/08_engenharia_produto.md#8310-pendências-e-decisões` | 3 | Conferido (uniforme) | 1 | b1 |
-| Em especificação (04/11/2026) — Chat interno e devolução entre Solicitação, Engenharia e Importação | `docs/modulos/08_engenharia_produto.md#em-especificação-04112026--chat-interno-e-devolução-entre-solicitação-engenharia-e-importação` | 4 | Conferido (selo explícito da seção) | 33 | b4 s29 |
-| Em especificação (09/12/2026) — Gate de Validação de NCM | `docs/modulos/08_engenharia_produto.md#em-especificação-09122026--gate-de-validação-de-ncm` | 4 | — | 1 | p1 |
+| Chat interno e devolução entre Solicitação, Engenharia e Importação (especificado e implementado em 04/11/2026) | `docs/modulos/08_engenharia_produto.md#chat-interno-e-devolução-entre-solicitação-engenharia-e-importação-especificado-e-implementado-em-04112026` | 4 | Conferido (selo explícito da seção) | 33 | b4 s29 |
+| Gate de Validação de NCM na Solicitação (09/12/2026) | `docs/modulos/08_engenharia_produto.md#gate-de-validação-de-ncm-na-solicitação-09122026` | 4 | Conferido (uniforme) | 1 | b1 |
 | 8.3.11 Histórico | `docs/modulos/08_engenharia_produto.md#8311-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 8.4 Ficha Técnica | `docs/modulos/08_engenharia_produto.md#84-ficha-técnica` | 2 | — | 0 | — |
 | 8.4.1 O que é | `docs/modulos/08_engenharia_produto.md#841-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 8.4.2 Rota e arquivos | `docs/modulos/08_engenharia_produto.md#842-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
 | 8.4.3 Perfil e acesso | `docs/modulos/08_engenharia_produto.md#843-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
-| 8.4.4 O que a tela mostra | `docs/modulos/08_engenharia_produto.md#844-o-que-a-tela-mostra` | 3 | — | 4 | c4 |
+| 8.4.4 O que a tela mostra | `docs/modulos/08_engenharia_produto.md#844-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 5 | b1 s4 |
 | 8.4.5 Botões e controles | `docs/modulos/08_engenharia_produto.md#845-botões-e-controles` | 3 | — | 1 | c1 |
 | 8.4.6 Comportamento | `docs/modulos/08_engenharia_produto.md#846-comportamento` | 3 | Conferido (uniforme) | 8 | b3 s5 |
 | 8.4.7 Dados | `docs/modulos/08_engenharia_produto.md#847-dados` | 3 | Conferido (uniforme) | 1 | b1 |
@@ -84,11 +84,11 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-3 Rotas e código sem item de menu | `docs/modulos/08_engenharia_produto.md#pc-3-rotas-e-código-sem-item-de-menu` | 3 | Herdado (misto (vale o mais fraco)) | 3 | b2 s1 |
 | PC-4 Código do produto e SKU | `docs/modulos/08_engenharia_produto.md#pc-4-código-do-produto-e-sku` | 3 | Conferido (uniforme) | 2 | b2 |
 | PC-5 Da Ficha Técnica ao Omie | `docs/modulos/08_engenharia_produto.md#pc-5-da-ficha-técnica-ao-omie` | 3 | Herdado (misto (vale o mais fraco)) | 6 | b2 s4 |
-| PC-6 Identidade, alçadas e segurança | `docs/modulos/08_engenharia_produto.md#pc-6-identidade-alçadas-e-segurança` | 3 | Conferido (uniforme) | 3 | b1 s2 |
-| PC-7 Gatilhos, eventos e funções | `docs/modulos/08_engenharia_produto.md#pc-7-gatilhos-eventos-e-funções` | 3 | Conferido (uniforme) | 3 | b3 |
-| PC-8 Tabelas | `docs/modulos/08_engenharia_produto.md#pc-8-tabelas` | 3 | — | 1 | c1 |
+| PC-6 Identidade, alçadas e segurança | `docs/modulos/08_engenharia_produto.md#pc-6-identidade-alçadas-e-segurança` | 3 | Conferido (uniforme) | 4 | b2 s2 |
+| PC-7 Gatilhos, eventos e funções | `docs/modulos/08_engenharia_produto.md#pc-7-gatilhos-eventos-e-funções` | 3 | Conferido (uniforme) | 4 | b4 |
+| PC-8 Tabelas | `docs/modulos/08_engenharia_produto.md#pc-8-tabelas` | 3 | Conferido (uniforme) | 1 | b1 |
 | PC-9 Navegação, cache e testes | `docs/modulos/08_engenharia_produto.md#pc-9-navegação-cache-e-testes` | 3 | — | 1 | c1 |
 | PC-10 Menu "?" e tutoriais | `docs/modulos/08_engenharia_produto.md#pc-10-menu--e-tutoriais` | 3 | Conferido (uniforme) | 1 | b1 |
 | PC-11 Documentos soltos e destino do que foi concatenado | `docs/modulos/08_engenharia_produto.md#pc-11-documentos-soltos-e-destino-do-que-foi-concatenado` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | PC-12 Benefícios trocados com os outros módulos | `docs/modulos/08_engenharia_produto.md#pc-12-benefícios-trocados-com-os-outros-módulos` | 3 | Herdado (misto (vale o mais fraco)) | 10 | b8 s2 |
-| PC-13 Gate de Validação de NCM (SPECIFY a ANALYZE, 09/12/2026 — nada foi implementado) | `docs/modulos/08_engenharia_produto.md#pc-13-gate-de-validação-de-ncm-specify-a-analyze-09122026--nada-foi-implementado` | 3 | Conferido (uniforme) | 28 | b4 s24 |
+| PC-13 Gate de Validação de NCM (especificado e implementado em 09/12/2026) | `docs/modulos/08_engenharia_produto.md#pc-13-gate-de-validação-de-ncm-especificado-e-implementado-em-09122026` | 3 | Conferido (uniforme) | 28 | b4 s24 |

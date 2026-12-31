@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/04_comercial_pre_venda.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `746db79`)
-- **Palavras:** 25401 · **blocos:** 391 · **seções com selo próprio:** 54 de 97
-- **Origem do selo dos blocos:** próprio 110 · da seção 162 · da seção-pai 10 · do cabeçalho 83 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
-- **Selo efetivo dos blocos:** Conferido 258 · Herdado 69 · Não verificado 38
+- **Palavras:** 26074 · **blocos:** 403 · **seções com selo próprio:** 57 de 97
+- **Origem do selo dos blocos:** próprio 121 · da seção 182 · da seção-pai 25 · do cabeçalho 49 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
+- **Selo efetivo dos blocos:** Conferido 260 · Herdado 67 · Não verificado 50
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -46,7 +46,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 4.3.3 Perfil e acesso | `docs/modulos/04_comercial_pre_venda.md#433-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 4.3.4 O que a tela mostra | `docs/modulos/04_comercial_pre_venda.md#434-o-que-a-tela-mostra` | 3 | — | 3 | c3 |
 | 4.3.5 Botões e controles | `docs/modulos/04_comercial_pre_venda.md#435-botões-e-controles` | 3 | — | 1 | c1 |
-| 4.3.6 Comportamento | `docs/modulos/04_comercial_pre_venda.md#436-comportamento` | 3 | Herdado (misto (vale o mais fraco)) | 8 | b3 s5 |
+| 4.3.6 Comportamento | `docs/modulos/04_comercial_pre_venda.md#436-comportamento` | 3 | Herdado (misto (vale o mais fraco)) | 8 | b4 s4 |
 | 4.3.7 Dados — o que lê e o que grava | `docs/modulos/04_comercial_pre_venda.md#437-dados--o-que-lê-e-o-que-grava` | 3 | — | 3 | c3 |
 | 4.3.8 Regras e armadilhas | `docs/modulos/04_comercial_pre_venda.md#438-regras-e-armadilhas` | 3 | Conferido (uniforme) | 6 | b1 s5 |
 | 4.3.9 Testes | `docs/modulos/04_comercial_pre_venda.md#439-testes` | 3 | — | 1 | c1 |
@@ -70,7 +70,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 4.5.3 Perfil e acesso | `docs/modulos/04_comercial_pre_venda.md#453-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 4.5.4 O que a tela mostra | `docs/modulos/04_comercial_pre_venda.md#454-o-que-a-tela-mostra` | 3 | — | 2 | c2 |
 | 4.5.5 Botões e controles | `docs/modulos/04_comercial_pre_venda.md#455-botões-e-controles` | 3 | — | 5 | c5 |
-| 4.5.6 Comportamento | `docs/modulos/04_comercial_pre_venda.md#456-comportamento` | 3 | Não verificado (misto (vale o mais fraco)) | 13 | b4 s9 |
+| 4.5.6 Comportamento | `docs/modulos/04_comercial_pre_venda.md#456-comportamento` | 3 | Não verificado (misto (vale o mais fraco)) | 13 | b5 s8 |
 | 4.5.7 Dados — o que lê e o que grava | `docs/modulos/04_comercial_pre_venda.md#457-dados--o-que-lê-e-o-que-grava` | 3 | — | 3 | c3 |
 | 4.5.8 Regras e armadilhas | `docs/modulos/04_comercial_pre_venda.md#458-regras-e-armadilhas` | 3 | Conferido (selo explícito da seção) | 12 | b7 s5 |
 | 4.5.9 Testes | `docs/modulos/04_comercial_pre_venda.md#459-testes` | 3 | — | 8 | c8 |
@@ -88,28 +88,28 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 4.6.9 Testes | `docs/modulos/04_comercial_pre_venda.md#469-testes` | 3 | — | 1 | c1 |
 | 4.6.10 Pendências e decisões | `docs/modulos/04_comercial_pre_venda.md#4610-pendências-e-decisões` | 3 | Herdado (uniforme) | 4 | b1 s3 |
 | 4.6.11 Histórico | `docs/modulos/04_comercial_pre_venda.md#4611-histórico` | 3 | — | 1 | c1 |
-| 4.7 Consulta de Preços | `docs/modulos/04_comercial_pre_venda.md#47-consulta-de-preços` | 2 | — | 1 | c1 |
-| 4.7.1 O que é | `docs/modulos/04_comercial_pre_venda.md#471-o-que-é` | 3 | — | 14 | c14 |
-| 4.7.2 Rota e arquivos | `docs/modulos/04_comercial_pre_venda.md#472-rota-e-arquivos` | 3 | — | 3 | c3 |
+| 4.7 Consulta de Preços | `docs/modulos/04_comercial_pre_venda.md#47-consulta-de-preços` | 2 | Conferido (uniforme) | 1 | b1 |
+| 4.7.1 O que é | `docs/modulos/04_comercial_pre_venda.md#471-o-que-é` | 3 | Conferido (uniforme) | 24 | b2 s22 |
+| 4.7.2 Rota e arquivos | `docs/modulos/04_comercial_pre_venda.md#472-rota-e-arquivos` | 3 | — | 3 | p3 |
 | 4.7.3 Perfil e acesso | `docs/modulos/04_comercial_pre_venda.md#473-perfil-e-acesso` | 3 | Conferido (uniforme) | 3 | b1 s2 |
-| 4.7.4 O que a tela mostra | `docs/modulos/04_comercial_pre_venda.md#474-o-que-a-tela-mostra` | 3 | — | 1 | c1 |
-| 4.7.5 Botões e controles | `docs/modulos/04_comercial_pre_venda.md#475-botões-e-controles` | 3 | — | 1 | c1 |
-| 4.7.6 Comportamento | `docs/modulos/04_comercial_pre_venda.md#476-comportamento` | 3 | — | 5 | c5 |
+| 4.7.4 O que a tela mostra | `docs/modulos/04_comercial_pre_venda.md#474-o-que-a-tela-mostra` | 3 | — | 1 | p1 |
+| 4.7.5 Botões e controles | `docs/modulos/04_comercial_pre_venda.md#475-botões-e-controles` | 3 | — | 1 | p1 |
+| 4.7.6 Comportamento | `docs/modulos/04_comercial_pre_venda.md#476-comportamento` | 3 | — | 5 | p5 |
 | 4.7.7 Dados (lê/grava) | `docs/modulos/04_comercial_pre_venda.md#477-dados-lêgrava` | 3 | Não verificado (misto (vale o mais fraco)) | 6 | b3 s3 |
-| 4.7.8 Regras e armadilhas | `docs/modulos/04_comercial_pre_venda.md#478-regras-e-armadilhas` | 3 | Conferido (uniforme) | 10 | b2 s8 |
-| 4.7.9 Testes | `docs/modulos/04_comercial_pre_venda.md#479-testes` | 3 | — | 4 | c4 |
-| 4.7.10 Pendências e decisões | `docs/modulos/04_comercial_pre_venda.md#4710-pendências-e-decisões` | 3 | Conferido (uniforme) | 4 | b1 s3 |
-| 4.7.11 Histórico | `docs/modulos/04_comercial_pre_venda.md#4711-histórico` | 3 | — | 1 | c1 |
+| 4.7.8 Regras e armadilhas | `docs/modulos/04_comercial_pre_venda.md#478-regras-e-armadilhas` | 3 | Não verificado (misto (vale o mais fraco)) | 12 | b5 s7 |
+| 4.7.9 Testes | `docs/modulos/04_comercial_pre_venda.md#479-testes` | 3 | — | 4 | p4 |
+| 4.7.10 Pendências e decisões | `docs/modulos/04_comercial_pre_venda.md#4710-pendências-e-decisões` | 3 | Conferido (uniforme) | 4 | b2 s2 |
+| 4.7.11 Histórico | `docs/modulos/04_comercial_pre_venda.md#4711-histórico` | 3 | — | 1 | p1 |
 | PC-1 Mapa de ligações | `docs/modulos/04_comercial_pre_venda.md#pc-1-mapa-de-ligações` | 2 | Conferido (uniforme) | 2 | b1 s1 |
 | PC-2 Como nasce uma cotação (Nº, dono e linha do tempo) | `docs/modulos/04_comercial_pre_venda.md#pc-2-como-nasce-uma-cotação-nº-dono-e-linha-do-tempo` | 2 | — | 5 | c5 |
 | PC-3 RFQ ao fornecedor: idiomas, letra de revisão e e-mail | `docs/modulos/04_comercial_pre_venda.md#pc-3-rfq-ao-fornecedor-idiomas-letra-de-revisão-e-e-mail` | 2 | Herdado (misto (vale o mais fraco)) | 4 | b2 s2 |
 | PC-4 Trava, destrave e revisões comerciais | `docs/modulos/04_comercial_pre_venda.md#pc-4-trava-destrave-e-revisões-comerciais` | 2 | Herdado (misto (vale o mais fraco)) | 5 | b2 s3 |
-| PC-5 Regras de preço que atravessam as telas | `docs/modulos/04_comercial_pre_venda.md#pc-5-regras-de-preço-que-atravessam-as-telas` | 2 | — | 4 | c4 |
-| PC-6 Identidade, alçadas e segurança | `docs/modulos/04_comercial_pre_venda.md#pc-6-identidade-alçadas-e-segurança` | 2 | Conferido (uniforme) | 6 | b2 s4 |
+| PC-5 Regras de preço que atravessam as telas | `docs/modulos/04_comercial_pre_venda.md#pc-5-regras-de-preço-que-atravessam-as-telas` | 2 | Conferido (uniforme) | 4 | b1 s3 |
+| PC-6 Identidade, alçadas e segurança | `docs/modulos/04_comercial_pre_venda.md#pc-6-identidade-alçadas-e-segurança` | 2 | Não verificado (misto (vale o mais fraco)) | 6 | b2 s4 |
 | PC-7 Gatilhos e rotinas | `docs/modulos/04_comercial_pre_venda.md#pc-7-gatilhos-e-rotinas` | 2 | Conferido (uniforme) | 5 | b3 s2 |
 | PC-8 Tabelas | `docs/modulos/04_comercial_pre_venda.md#pc-8-tabelas` | 2 | Conferido (uniforme) | 2 | b1 s1 |
 | PC-9 Navegação, cache e testes | `docs/modulos/04_comercial_pre_venda.md#pc-9-navegação-cache-e-testes` | 2 | Conferido (uniforme) | 4 | b1 s3 |
-| PC-10 Menu "?" e tutoriais | `docs/modulos/04_comercial_pre_venda.md#pc-10-menu--e-tutoriais` | 2 | Herdado (misto (vale o mais fraco)) | 5 | b2 s3 |
+| PC-10 Menu "?" e tutoriais | `docs/modulos/04_comercial_pre_venda.md#pc-10-menu--e-tutoriais` | 2 | Herdado (misto (vale o mais fraco)) | 5 | b3 s2 |
 | PC-11 Documentos soltos e destino do que foi concatenado | `docs/modulos/04_comercial_pre_venda.md#pc-11-documentos-soltos-e-destino-do-que-foi-concatenado` | 2 | — | 2 | c2 |
 | PC-12 Benefícios trocados com os outros módulos | `docs/modulos/04_comercial_pre_venda.md#pc-12-benefícios-trocados-com-os-outros-módulos` | 2 | Não verificado (misto (vale o mais fraco)) | 16 | b10 s6 |
 | Fluxograma das ligações do módulo | `docs/modulos/04_comercial_pre_venda.md#fluxograma-das-ligações-do-módulo` | 4 | — | 0 | — |

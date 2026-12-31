@@ -1,6 +1,6 @@
 <!-- GERADO por scripts/gerar-rag.js — não edite à mão. Rode: npm run rag -->
 
-**92 telas; 85 citam rota; 2 citam rota que não está em `KNOWN_ROUTES`.**
+**93 telas; 86 citam rota; 2 citam rota que não está em `KNOWN_ROUTES`.**
 
 # Mapa de telas (módulo → tela → rota)
 
@@ -16,9 +16,9 @@
 | `02_crm.md` | 2.1 Leads | `leads` | `/crm/leads` | sim | `docs/modulos/02_crm.md#21-leads` |
 | `02_crm.md` | 2.2 Canais | `crm-canais` | `/crm/crm-canais` | sim | `docs/modulos/02_crm.md#22-canais` |
 | `02_crm.md` | 2.3 Propostas & Conversão | `crm-conversao` | `/crm/crm-conversao` | sim | `docs/modulos/02_crm.md#23-propostas--conversão` |
-| `02_crm.md` | 2.4 Automação | `crm-automacao` | `/crm/crm-automacao` | sim | `docs/modulos/02_crm.md#24-automação` |
+| `02_crm.md` | 2.4 Automação | `crm-conversao` | `/crm/crm-conversao/lead-cliente` | sim | `docs/modulos/02_crm.md#24-automação` |
 | `02_crm.md` | 2.5 Análise | `crm-analise` | `/crm/crm-analise` | sim | `docs/modulos/02_crm.md#25-análise` |
-| `02_crm.md` | 2.6 Vendas e Metas (tela, banco e sincronizadores no ar em 24/12/2026) |  |  | — | `docs/modulos/02_crm.md#26-vendas-e-metas-tela-banco-e-sincronizadores-no-ar-em-24122026` |
+| `02_crm.md` | 2.6 Vendas (antes "Vendas e Metas"; no ar desde 24/12/2026) |  |  | — | `docs/modulos/02_crm.md#26-vendas-antes-vendas-e-metas-no-ar-desde-24122026` |
 | `02_crm.md` | 2.7 Metas (no ar desde 27/12/2026, PRs #1564 e #1565) | `crm-automacao` | `/crm/crm-automacao` | sim | `docs/modulos/02_crm.md#27-metas-no-ar-desde-27122026-prs-1564-e-1565` |
 | `03_cadastros_mestres.md` | 3.1 Clientes | `cadastro-clientes` | `/cadastros/cadastro-clientes` | sim | `docs/modulos/03_cadastros_mestres.md#31-clientes` |
 | `03_cadastros_mestres.md` | 3.2 Fornecedores | `cadastro-fornecedores` | `/cadastros/cadastro-fornecedores` | sim | `docs/modulos/03_cadastros_mestres.md#32-fornecedores` |
@@ -60,7 +60,8 @@
 | `09_obras_instalacao.md` | 9.3 Resultado Vistorias de Obras | `vistorias` | `/engenharia/vistorias` | sim | `docs/modulos/09_obras_instalacao.md#93-resultado-vistorias-de-obras` |
 | `09_obras_instalacao.md` | 9.4 Instalação em Campo | `instalacao` | `/engenharia/instalacao` | sim | `docs/modulos/09_obras_instalacao.md#94-instalação-em-campo` |
 | `09_obras_instalacao.md` | 9.5 Mapa de Obras | `mapa-obras` | `/engenharia/mapa-obras` | sim | `docs/modulos/09_obras_instalacao.md#95-mapa-de-obras` |
-| `09_obras_instalacao.md` | 9.6 ART | `art` | `/engenharia/art` | sim | `docs/modulos/09_obras_instalacao.md#96-art` |
+| `09_obras_instalacao.md` | 9.6 Modelos de Checklist | `checklists-obra` | `/engenharia/checklists-obra` | sim | `docs/modulos/09_obras_instalacao.md#96-modelos-de-checklist` |
+| `09_obras_instalacao.md` | 9.7 ART | `art` | `/engenharia/art` | sim | `docs/modulos/09_obras_instalacao.md#97-art` |
 | `10_entrega_documentacao.md` | 10.1 Central de Documentos | `central-documentos` | `/engenharia/central-documentos` | sim | `docs/modulos/10_entrega_documentacao.md#101-central-de-documentos` |
 | `10_entrega_documentacao.md` | 10.2 Data Book & Termo | `databook` | `/engenharia/databook` | sim | `docs/modulos/10_entrega_documentacao.md#102-data-book--termo` |
 | `10_entrega_documentacao.md` | 10.3 Entrega Final (Handover) | `handover` | `/engenharia/handover` | sim | `docs/modulos/10_entrega_documentacao.md#103-entrega-final-handover` |
