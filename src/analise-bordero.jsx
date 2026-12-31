@@ -29,35 +29,46 @@ function BDMovimentos({ lista, contas, vazio }) {
 /* Barras do ano: três séries na mesma escala; a tabela logo abaixo traz os números. */
 const BD_SERIES = [['emitido', 'Emitido', 'var(--av-acc, #F5C400)'], ['recebido', 'Recebido', 'var(--av-ok, #2E9C74)'], ['pago', 'Pago', 'var(--av-info, #3D74D6)']];
 const BD_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+/* Gráfico do ano: barras crescem ao abrir; o mês sob o mouse (ou com foco do teclado) acende e mostra os três valores. */
 function BDGrafico({ meses }) {
+  const [foco, setFoco] = React.useState(null);
   const L = 760, A = 220, esq = 56, base = 24;
   const max = Math.max(1, ...meses.flatMap((m) => BD_SERIES.map(([k]) => m[k])));
   const passo = (L - esq) / meses.length;
   const barra = Math.min(16, (passo - 12) / 3);
   const alt = (v) => Math.max(0, v) / max * (A - base - 8);
+  const f = foco != null ? meses[foco] : null;
   return (
     <div>
       <div className="av-legenda" style={{ marginBottom: 6 }}>
         {BD_SERIES.map(([k, nome, cor]) => <span key={k}><i style={{ background: cor }}/>{nome}</span>)}
       </div>
-      <svg viewBox={`0 0 ${L} ${A}`} width="100%" role="img" aria-label="Emitido, recebido e pago por mês">
-        {[0, 0.5, 1].map((f) => {
-          const y = A - base - alt(max * f);
-          return <g key={f}><line x1={esq} x2={L} y1={y} y2={y} stroke="currentColor" strokeOpacity="0.12"/>
-            <text x={esq - 6} y={y + 4} textAnchor="end" fontSize="11" fill="currentColor" fillOpacity="0.6">{(max * f / (max >= 1e6 ? 1e6 : 1e3)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} {max >= 1e6 ? 'mi' : 'mil'}</text></g>;
-        })}
-        {meses.map((m, i) => {
-          const x0 = esq + i * passo + (passo - (barra * 3 + 4)) / 2;
-          return <g key={m.mes}>
-            {BD_SERIES.map(([k, nome, cor], s) => (
-              <rect key={k} x={x0 + s * (barra + 2)} y={A - base - alt(m[k])} width={barra} height={alt(m[k])} rx="3" fill={cor}>
-                <title>{`${BD_MESES[Number(m.mes) - 1]} · ${nome}: R$ ${bdBRL(m[k])}`}</title>
-              </rect>
-            ))}
-            <text x={esq + i * passo + passo / 2} y={A - 6} textAnchor="middle" fontSize="11" fill="currentColor" fillOpacity="0.7">{BD_MESES[Number(m.mes) - 1]}</text>
-          </g>;
-        })}
-      </svg>
+      <div className="av-graf">
+        <svg viewBox={`0 0 ${L} ${A}`} width="100%" role="img" aria-label="Emitido, recebido e pago por mês" className={foco != null ? 'av-foco' : ''} onMouseLeave={() => setFoco(null)}>
+          {[0, 0.5, 1].map((fr) => {
+            const y = A - base - alt(max * fr);
+            return <g key={fr}><line x1={esq} x2={L} y1={y} y2={y} stroke="currentColor" strokeOpacity="0.12"/>
+              <text x={esq - 6} y={y + 4} textAnchor="end" fontSize="11" fill="currentColor" fillOpacity="0.6">{(max * fr / (max >= 1e6 ? 1e6 : 1e3)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} {max >= 1e6 ? 'mi' : 'mil'}</text></g>;
+          })}
+          {meses.map((m, i) => {
+            const x0 = esq + i * passo + (passo - (barra * 3 + 4)) / 2;
+            return <g key={m.mes} className={foco === i ? 'av-ativo' : ''}>
+              {foco === i ? <rect x={esq + i * passo + 2} y="4" width={passo - 4} height={A - base - 4} rx="8" fill="currentColor" fillOpacity="0.06"/> : null}
+              {BD_SERIES.map(([k, nome, cor], s) => (
+                <rect key={k} className="av-b" x={x0 + s * (barra + 2)} y={A - base - alt(m[k])} width={barra} height={alt(m[k])} rx="3" fill={cor} style={{ animationDelay: (i * 0.05 + s * 0.04) + 's' }}/>
+              ))}
+              <text x={esq + i * passo + passo / 2} y={A - 6} textAnchor="middle" fontSize="11" fill="currentColor" fillOpacity={foco === i ? 1 : 0.7} fontWeight={foco === i ? 700 : 400}>{BD_MESES[Number(m.mes) - 1]}</text>
+            </g>;
+          })}
+          {meses.map((m, i) => (
+            <rect key={'a' + m.mes} className="av-alvo" x={esq + i * passo} y="0" width={passo} height={A} tabIndex="0"
+              aria-label={`${BD_MESES[Number(m.mes) - 1]}: emitido R$ ${bdBRL(m.emitido)}, recebido R$ ${bdBRL(m.recebido)}, pago R$ ${bdBRL(m.pago)}`}
+              onMouseEnter={() => setFoco(i)} onFocus={() => setFoco(i)} onBlur={() => setFoco(null)}/>
+          ))}
+        </svg>
+        {f ? <window.AVDica x={(esq + foco * passo + passo / 2) / L * 100} y={(A - base - alt(Math.max(f.emitido, f.recebido, f.pago))) / A * 100}
+          titulo={BD_MESES[Number(f.mes) - 1]} linhas={[...BD_SERIES.map(([k, nome, cor]) => [nome, 'R$ ' + bdBRL(f[k]), cor]), ['Entrou menos saiu', 'R$ ' + bdBRL(f.saldo)]]}/> : null}
+      </div>
     </div>
   );
 }
@@ -135,6 +146,7 @@ function AnaliseBordero() {
 
   const tp = t[periodo];
   const serie = (k) => meses.map((m) => m[k]);
+  const rotMes = meses.map((m) => BD_MESES[Number(m.mes) - 1]);
   const pilulas = (opcoes, valor, mudar, rotulo) => (
     <div className="av-pilulas" role="group" aria-label={rotulo}>
       {opcoes.map(([k, nome]) => <button key={k} type="button" aria-pressed={valor === k} onClick={() => mudar(k)}>{nome}</button>)}
@@ -189,10 +201,10 @@ function AnaliseBordero() {
       </p>
 
       <div className="av-kpis">
-        <window.AVKpi rotulo={`Emitido · ${nomes[periodo]}`} valor={window.avCurto(tp.emitido)} sub={`${tp.qtdNotas} ${tp.qtdNotas === 1 ? 'nota' : 'notas'}`} serie={serie('emitido')}/>
-        <window.AVKpi rotulo={`Recebido · ${nomes[periodo]}`} valor={window.avCurto(tp.recebido)} cor="var(--av-ok-t)" corSerie="var(--av-ok)" sub="Entrou nas contas" serie={serie('recebido')}/>
-        <window.AVKpi rotulo={`Pago · ${nomes[periodo]}`} valor={window.avCurto(tp.pago)} cor="var(--av-info-t)" corSerie="var(--av-info)" sub="Saiu das contas" serie={serie('pago')}/>
-        <window.AVKpi rotulo={`Entrou menos saiu · ${nomes[periodo]}`} valor={window.avCurto(tp.saldo)} cor="var(--av-fg)" corSerie="var(--av-fg3)" sub="Não é o saldo do banco" serie={serie('saldo')}/>
+        <window.AVKpi rotulo={`Emitido · ${nomes[periodo]}`} valor={tp.emitido} sub={`${tp.qtdNotas} ${tp.qtdNotas === 1 ? 'nota' : 'notas'}`} serie={serie('emitido')} rotulos={rotMes}/>
+        <window.AVKpi rotulo={`Recebido · ${nomes[periodo]}`} valor={tp.recebido} cor="var(--av-ok-t)" corSerie="var(--av-ok)" sub="Entrou nas contas" serie={serie('recebido')} rotulos={rotMes}/>
+        <window.AVKpi rotulo={`Pago · ${nomes[periodo]}`} valor={tp.pago} cor="var(--av-info-t)" corSerie="var(--av-info)" sub="Saiu das contas" serie={serie('pago')} rotulos={rotMes}/>
+        <window.AVKpi rotulo={`Entrou menos saiu · ${nomes[periodo]}`} valor={tp.saldo} cor="var(--av-fg)" corSerie="var(--av-fg3)" sub="Não é o saldo do banco" serie={serie('saldo')} rotulos={rotMes}/>
       </div>
 
       <div className="av-grade av-grade--2-1">

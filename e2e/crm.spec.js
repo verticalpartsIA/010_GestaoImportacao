@@ -317,7 +317,10 @@ test.describe('CRM', () => {
     await expect(page.locator('body')).toContainText('Cliente Teste');
     await page.getByRole('button', { name: /Compras da semana/ }).click();
     await expect(page.locator('body')).toContainText('Fornecedor Teste');
-    await expect(page.locator('svg[aria-label="Emitido, recebido e pago por mês"] rect')).toHaveCount(9);
+    await expect(page.locator('svg[aria-label="Emitido, recebido e pago por mês"] rect.av-b')).toHaveCount(9);
+    // Com o mouse sobre um mês, a caixinha mostra os três valores.
+    await page.locator('svg[aria-label="Emitido, recebido e pago por mês"] rect.av-alvo').first().hover();
+    await expect(page.locator('.av-dica')).toContainText('Recebido');
     if (process.env.FOTO) await page.screenshot({ path: process.env.FOTO, fullPage: true });
     expect(erros, erros.join('\n')).toEqual([]);
   });
@@ -335,7 +338,9 @@ test.describe('CRM', () => {
     await preparar(page, st);
     await page.goto('/crm/crm-analise/dre/2026');
     await page.waitForSelector('text=DRE 2026', { timeout: 60_000 });
-    await expect(page.locator('svg[aria-label^="Cascata da receita bruta"] rect')).toHaveCount(12);
+    await expect(page.locator('svg[aria-label^="Cascata da receita bruta"] rect.av-b')).toHaveCount(12);
+    await page.locator('svg[aria-label^="Cascata da receita bruta"] rect.av-alvo').first().hover();
+    await expect(page.locator('.av-dica')).toContainText('Resultado');
     await page.getByRole('button', { name: 'Ver a DRE mês a mês' }).click();
     await expect(page.locator('body')).toContainText('12.345');
     await expect(page.locator('body')).toContainText('Lucro líquido');
