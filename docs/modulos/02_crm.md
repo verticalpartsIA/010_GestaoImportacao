@@ -545,6 +545,15 @@ A Análise vira uma tela financeira, só de consulta, vista **somente por Gelson
 4. **Categorias do Omie mal ligadas** (compra como dedução, empréstimo e distribuição de lucros como despesa): a DRE usa a ligação própria de R05/FR07, não a do Omie.
 5. **Dados sensíveis:** nada dos arquivos de referência (valores, nomes) entra no repositório; os testes usam dados inventados.
 
+**Visual de vidro e tela clara (31/12/2026, branch `claude/analise-vidro`, PR em rascunho; vai ao ar só com "Confirmo" no merge).** Proposta aprovada no protótipo "Proposta visual da tela Análise".
+- **Tema:** a página inteira ganha a classe `av` (escuro, padrão) ou `av av--claro`. O botão de eclipse no topo (`AVTema`, rótulo "Mudar para tela clara/escura") troca o tema; a escolha fica guardada **neste navegador** (`localStorage` `analise-tema`), não no usuário. `styles/analise-vidro.css` redefine `--fg1`, `--fg2`, `--fg3`, `--border` dentro de `.av`, então os estilos em linha das sete abas acompanham o tema; cartões, tabelas, abas, campos e botões viram vidro só dentro de `.av` (o resto do hub não muda).
+- **Peças:** `src/analise-vidro.jsx` (carregado antes das abas): `useAnaliseTema`, `AVTema`, `AVKpi` (número grande com minilinha), `AVSpark`, `AVVar` (variação contra o ano anterior), `AVCascata` (cascata, só desenho) e `AVAnel` (margem em anel), mais `avCurto` (39,11 mi, 845 mil).
+- **Borderô:** pílulas Dia/Semana/Mês/Ano mudam os quatro números do topo (Emitido, Recebido, Pago, Entrou menos saiu, com minilinha do ano); gráfico mês a mês em amarelo, verde e azul ao lado do previsto para o próximo dia útil (com barra a receber × a pagar) e dos vencidos; o cartão "Borderô de dd/mm/aaaa" mantém a tabela dos quatro períodos e junta os dez detalhes (entradas, pagamentos, compras, notas, adiantamentos, mês a mês, origem, destino, vencidos) em pílulas, um por vez. Nenhum cálculo mudou (`analise-bordero-calc.js` intocado).
+- **DRE:** quatro números do topo (receita líquida, lucro bruto, EBITDA, lucro líquido, com % da receita líquida, minilinha e variação contra o ano anterior quando ele existe); cascata da receita bruta ao lucro líquido (12 barras, os grupos somam as linhas de `D.LINHAS`) e quatro anéis de margem. A tabela mês a mês continua inteira no cartão "DRE {ano}", aberta pelo botão "Ver a DRE mês a mês". Selos "Com custo estimado" e "IRPJ e CSLL estimados". Nenhum cálculo mudou (`analise-dre-calc.js` intocado).
+- **As outras cinco abas** (Margem e equilíbrio, Caixa, Auditoria, Metas 2027, Premissas) recebem nesta entrega só o vidro e o tema pelo CSS; os gráficos próprios delas (barras e ponteiro, ponte do caixa, alertas, ranking, controles deslizantes) ficam para uma próxima entrega.
+- **Testes:** e2e do Borderô abre o detalhe "Compras da semana" antes de procurar o fornecedor; e2e da DRE confere as 12 barras da cascata, abre a tabela e troca para a tela clara, que continua clara depois de recarregar.
+
+
 ---
 
 ## 2.6 Vendas e Metas (tela, banco e sincronizadores no ar em 24/12/2026)

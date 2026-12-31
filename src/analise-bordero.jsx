@@ -27,7 +27,7 @@ function BDMovimentos({ lista, contas, vazio }) {
 }
 
 /* Barras do ano: três séries na mesma escala; a tabela logo abaixo traz os números. */
-const BD_SERIES = [['emitido', 'Emitido', '#2a78d6'], ['recebido', 'Recebido', '#008300'], ['pago', 'Pago', '#e87ba4']];
+const BD_SERIES = [['emitido', 'Emitido', 'var(--av-acc, #F5C400)'], ['recebido', 'Recebido', 'var(--av-ok, #2E9C74)'], ['pago', 'Pago', 'var(--av-info, #3D74D6)']];
 const BD_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 function BDGrafico({ meses }) {
   const L = 760, A = 220, esq = 56, base = 24;
@@ -37,8 +37,8 @@ function BDGrafico({ meses }) {
   const alt = (v) => Math.max(0, v) / max * (A - base - 8);
   return (
     <div>
-      <div style={{ display: 'flex', gap: 16, fontSize: 12, marginBottom: 6, flexWrap: 'wrap' }}>
-        {BD_SERIES.map(([k, nome, cor]) => <span key={k}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: cor, marginRight: 5 }}/>{nome}</span>)}
+      <div className="av-legenda" style={{ marginBottom: 6 }}>
+        {BD_SERIES.map(([k, nome, cor]) => <span key={k}><i style={{ background: cor }}/>{nome}</span>)}
       </div>
       <svg viewBox={`0 0 ${L} ${A}`} width="100%" role="img" aria-label="Emitido, recebido e pago por mês">
         {[0, 0.5, 1].map((f) => {
@@ -50,7 +50,7 @@ function BDGrafico({ meses }) {
           const x0 = esq + i * passo + (passo - (barra * 3 + 4)) / 2;
           return <g key={m.mes}>
             {BD_SERIES.map(([k, nome, cor], s) => (
-              <rect key={k} x={x0 + s * (barra + 2)} y={A - base - alt(m[k])} width={barra} height={alt(m[k])} rx="2" fill={cor}>
+              <rect key={k} x={x0 + s * (barra + 2)} y={A - base - alt(m[k])} width={barra} height={alt(m[k])} rx="3" fill={cor}>
                 <title>{`${BD_MESES[Number(m.mes) - 1]} · ${nome}: R$ ${bdBRL(m[k])}`}</title>
               </rect>
             ))}
@@ -68,6 +68,8 @@ function AnaliseBordero() {
   const data = /^\d{4}-\d{2}-\d{2}$/.test(naUrl) ? naUrl : C.diaUtilAnterior(bdHoje());
   const [estado, setEstado] = React.useState({ carregando: true, erro: null, base: null });
   const [lendo, setLendo] = React.useState('');
+  const [periodo, setPeriodo] = React.useState('dia');
+  const [detalhe, setDetalhe] = React.useState('entradas');
 
   const carregar = React.useCallback(() => {
     let vivo = true;
@@ -131,77 +133,101 @@ function AnaliseBordero() {
   const adiant = Object.fromEntries(Object.keys(per).map((k) => [k, C.adiantamentos(b.lancamentos, b.contas, per[k])]));
   const meses = C.meses(b.lancamentos, b.notas, b.contas, data);
 
+  const tp = t[periodo];
+  const serie = (k) => meses.map((m) => m[k]);
+  const pilulas = (opcoes, valor, mudar, rotulo) => (
+    <div className="av-pilulas" role="group" aria-label={rotulo}>
+      {opcoes.map(([k, nome]) => <button key={k} type="button" aria-pressed={valor === k} onClick={() => mudar(k)}>{nome}</button>)}
+    </div>
+  );
+  const DETALHES = [
+    ['entradas', `Entradas do dia (${entradas.length})`], ['saidas', `Pagamentos do dia (${saidas.length})`], ['semana', `Pagamentos da semana (${pagos.qtd})`],
+    ['compras', `Compras da semana (${compras.qtd})`], ['notas', `Notas da semana (${notasSemana.length})`], ['adiant', 'Adiantamentos'],
+    ['meses', 'Mês a mês'], ['origem', 'De onde veio'], ['destino', 'Para onde foi'], ['vencidos', `Vencidos (${venc.qtd})`],
+  ];
+  const corpoDetalhe = {
+    entradas: <BDMovimentos lista={entradas} contas={b.nomesConta} vazio="Nenhuma entrada no dia."/>,
+    saidas: <BDMovimentos lista={saidas} contas={b.nomesConta} vazio="Nenhum pagamento no dia."/>,
+    semana: <BDTabela vazio="Nenhum pagamento na semana." cab={[{ t: 'Para quem' }, { t: 'Pagamentos', num: true }, { t: 'Valor (R$)', num: true }]}
+      linhas={pagos.linhas.map((x) => [x.quem, x.qtd, bdBRL(x.valor)]).concat(pagos.qtd ? [[<b>Total pago</b>, pagos.qtd, <b>{bdBRL(pagos.total)}</b>]] : [])}/>,
+    compras: <React.Fragment>
+      <BDTabela vazio="Nenhuma nota de entrada de compra na semana." cab={[{ t: 'Data' }, { t: 'Nota' }, { t: 'Fornecedor' }, { t: 'Valor (R$)', num: true }]}
+        linhas={compras.lista.map((n) => [bdData(n.data), n.numero, n.cliente || '—', bdBRL(n.valor)])}/>
+      <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '8px 0 0' }}>
+        Total {bdBRL(compras.total)}. Notas de entrada pela data de emissão, sem devoluções e remessas. Notas ainda sem entrada concluída no Omie não são lidas.
+      </p>
+    </React.Fragment>,
+    notas: <BDTabela vazio="Nenhuma nota na semana." cab={[{ t: 'Data' }, { t: 'Nota' }, { t: 'Cliente' }, { t: 'Valor (R$)', num: true }]}
+      linhas={notasSemana.map((n) => [bdData(n.data), n.numero, n.cliente || '—', bdBRL(n.valor)])}/>,
+    adiant: <BDTabela cab={[{ t: 'Tipo (R$)' }, { t: 'Dia', num: true }, { t: 'Semana', num: true }, { t: 'Mês', num: true }, { t: 'Ano', num: true }]}
+      linhas={[['De clientes', 'clientes'], ['A fornecedores', 'fornecedores'], ['Para importação', 'importacao']]
+        .map(([nome, k]) => [nome, ...Object.keys(per).map((p) => bdBRL(adiant[p][k]))])}/>,
+    meses: <BDTabela vazio="Sem dados." cab={[{ t: 'Mês' }, { t: 'Emitido', num: true }, { t: 'Recebido', num: true }, { t: 'Pago', num: true }, { t: 'Diferença', num: true }]}
+      linhas={meses.map((m) => [m.mes, bdBRL(m.emitido), bdBRL(m.recebido), bdBRL(m.pago), bdBRL(m.saldo)])}/>,
+    origem: grupos('R'),
+    destino: grupos('P'),
+    vencidos: <React.Fragment>
+      <p style={{ fontSize: 13, margin: '0 0 8px' }}>
+        <b>{bdBRL(venc.total)}</b> em {venc.qtd} títulos; {bdBRL(venc.noAno)} venceram em {data.slice(0, 4)}. Situação na hora da leitura, com vencimento antes do dia escolhido. Abaixo, os 20 maiores.
+      </p>
+      <BDTabela vazio="Nenhum título vencido." cab={[{ t: 'Cliente' }, { t: 'Desde' }, { t: 'Títulos', num: true }, { t: 'Em aberto (R$)', num: true }]}
+        linhas={venc.clientes.slice(0, 20).map((c) => [c.cliente, bdDataLonga(c.desde), c.qtd, bdBRL(c.valor)])}/>
+    </React.Fragment>,
+  };
+  const totalPrev = prev.pagar + prev.receber;
+
   return (
     <React.Fragment>
-      {barra}
+      <div className="row gap-2" style={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+        {barra}
+        {pilulas(Object.keys(per).map((k) => [k, nomes[k]]), periodo, setPeriodo, 'Período dos números do topo')}
+      </div>
       <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '0 0 12px' }}>
-        Omie lido em {new Date(b.ultimaOk.terminado_em).toLocaleString('pt-BR')}. O Omie recebe lançamentos com data retroativa: um dia já lido pode mudar.
+        <span className="av-selo av-selo--ok" style={{ marginRight: 8 }}>Omie lido em {new Date(b.ultimaOk.terminado_em).toLocaleString('pt-BR')}</span>
+        O Omie recebe lançamentos com data retroativa: um dia já lido pode mudar.
         {b.ultima && b.ultima.ok === false ? ' A última tentativa falhou: ' + b.ultima.erro : ''}
       </p>
+
+      <div className="av-kpis">
+        <window.AVKpi rotulo={`Emitido · ${nomes[periodo]}`} valor={window.avCurto(tp.emitido)} sub={`${tp.qtdNotas} ${tp.qtdNotas === 1 ? 'nota' : 'notas'}`} serie={serie('emitido')}/>
+        <window.AVKpi rotulo={`Recebido · ${nomes[periodo]}`} valor={window.avCurto(tp.recebido)} cor="var(--av-ok-t)" corSerie="var(--av-ok)" sub="Entrou nas contas" serie={serie('recebido')}/>
+        <window.AVKpi rotulo={`Pago · ${nomes[periodo]}`} valor={window.avCurto(tp.pago)} cor="var(--av-info-t)" corSerie="var(--av-info)" sub="Saiu das contas" serie={serie('pago')}/>
+        <window.AVKpi rotulo={`Entrou menos saiu · ${nomes[periodo]}`} valor={window.avCurto(tp.saldo)} cor="var(--av-fg)" corSerie="var(--av-fg3)" sub="Não é o saldo do banco" serie={serie('saldo')}/>
+      </div>
+
+      <div className="av-grade av-grade--2-1">
+        <Card title={`Ano ${data.slice(0, 4)}, mês a mês`}>
+          <BDGrafico meses={meses}/>
+        </Card>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <Card title={`${bdDataLonga(prox)}: o que o Omie prevê`}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 6 }}><span>A receber ({prev.qtdReceber})</span><b style={{ color: 'var(--av-ok-t)' }}>{bdBRL(prev.receber)}</b></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 10 }}><span>A pagar ({prev.qtdPagar})</span><b style={{ color: 'var(--av-info-t)' }}>{bdBRL(prev.pagar)}</b></div>
+            <div className="av-barra" aria-hidden="true">
+              <div style={{ width: (totalPrev ? prev.receber / totalPrev * 100 : 50) + '%', background: 'var(--av-ok)' }}/>
+              <div style={{ flex: 1, background: 'var(--av-info)' }}/>
+            </div>
+            {prev.grupos.length ? <div style={{ marginTop: 12 }}><BDTabela cab={[{ t: 'A pagar, por natureza' }, { t: 'R$', num: true }]} linhas={prev.grupos.map((g) => [g.grupo, bdBRL(g.valor)])}/></div> : null}
+            <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '8px 0 0' }}>É a data prevista no Omie, não a confirmação. Feriados não são considerados.</p>
+          </Card>
+          <Card title="Títulos de clientes vencidos" style={{ borderColor: venc.qtd ? 'rgba(255,140,90,.45)' : undefined }}>
+            <div className="av-kpi__val" style={{ color: venc.qtd ? 'var(--av-warn-t)' : 'var(--av-fg)', fontSize: 38 }}>{window.avCurto(venc.total)}</div>
+            <p style={{ fontSize: 13, margin: '6px 0 0', color: 'var(--fg2)' }}>{venc.qtd} títulos de {venc.clientes.length} clientes; {window.avCurto(venc.noAno)} venceram em {data.slice(0, 4)}.</p>
+          </Card>
+        </div>
+      </div>
 
       <Card title={`Borderô de ${bdDataLonga(data)}`} style={{ marginBottom: 16 }}>
         <BDTabela cab={[{ t: 'Período' }, { t: 'Emitido', num: true }, { t: 'Recebido', num: true }, { t: 'Pago', num: true }, { t: 'Entrou menos saiu', num: true }]}
           linhas={Object.keys(per).map((k) => [`${nomes[k]} (${bdData(per[k].de)}${per[k].de === data ? '' : ' a ' + bdData(data)})`,
             `${bdBRL(t[k].emitido)} (${t[k].qtdNotas} ${t[k].qtdNotas === 1 ? 'nota' : 'notas'})`, bdBRL(t[k].recebido), bdBRL(t[k].pago), bdBRL(t[k].saldo)])}/>
-        <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '8px 0 0' }}>
+        <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '8px 0 16px' }}>
           Valores em reais. "Entrou menos saiu" não é o saldo do banco. Emitido: notas de venda, sem entrega futura, remessas, brinde, canceladas e inutilizadas.
         </p>
-      </Card>
-
-      <Card title={`Entradas do dia (${entradas.length})`} style={{ marginBottom: 16 }}>
-        <BDMovimentos lista={entradas} contas={b.nomesConta} vazio="Nenhuma entrada no dia."/>
-      </Card>
-      <Card title={`Pagamentos do dia (${saidas.length})`} style={{ marginBottom: 16 }}>
-        <BDMovimentos lista={saidas} contas={b.nomesConta} vazio="Nenhum pagamento no dia."/>
-      </Card>
-
-      <Card title={`${bdDataLonga(prox)}: o que o Omie prevê`} style={{ marginBottom: 16 }}>
-        <p style={{ fontSize: 14, margin: '0 0 8px' }}>
-          A pagar <b>{bdBRL(prev.pagar)}</b> ({prev.qtdPagar} {prev.qtdPagar === 1 ? 'título' : 'títulos'}) · A receber <b>{bdBRL(prev.receber)}</b> ({prev.qtdReceber} {prev.qtdReceber === 1 ? 'título' : 'títulos'})
-        </p>
-        <BDTabela vazio="Nada previsto para pagar." cab={[{ t: 'A pagar, por natureza' }, { t: 'Valor (R$)', num: true }]} linhas={prev.grupos.map((g) => [g.grupo, bdBRL(g.valor)])}/>
-        <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '8px 0 0' }}>É a data prevista no Omie, não a confirmação. Feriados não são considerados.</p>
-      </Card>
-
-      <Card title={`Pagamentos da semana (${pagos.qtd})`} style={{ marginBottom: 16 }}>
-        <BDTabela vazio="Nenhum pagamento na semana." cab={[{ t: 'Para quem' }, { t: 'Pagamentos', num: true }, { t: 'Valor (R$)', num: true }]}
-          linhas={pagos.linhas.map((x) => [x.quem, x.qtd, bdBRL(x.valor)]).concat(pagos.qtd ? [[<b>Total pago</b>, pagos.qtd, <b>{bdBRL(pagos.total)}</b>]] : [])}/>
-      </Card>
-
-      <Card title={`Compras da semana (${compras.qtd})`} style={{ marginBottom: 16 }}>
-        <BDTabela vazio="Nenhuma nota de entrada de compra na semana." cab={[{ t: 'Data' }, { t: 'Nota' }, { t: 'Fornecedor' }, { t: 'Valor (R$)', num: true }]}
-          linhas={compras.lista.map((n) => [bdData(n.data), n.numero, n.cliente || '—', bdBRL(n.valor)])}/>
-        <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '8px 0 0' }}>
-          Total {bdBRL(compras.total)}. Notas de entrada pela data de emissão, sem devoluções e remessas. Notas ainda sem entrada concluída no Omie não são lidas.
-        </p>
-      </Card>
-
-      <Card title="Adiantamentos (R$)" style={{ marginBottom: 16 }}>
-        <BDTabela cab={[{ t: 'Tipo' }, { t: 'Dia', num: true }, { t: 'Semana', num: true }, { t: 'Mês', num: true }, { t: 'Ano', num: true }]}
-          linhas={[['De clientes', 'clientes'], ['A fornecedores', 'fornecedores'], ['Para importação', 'importacao']]
-            .map(([nome, k]) => [nome, ...Object.keys(per).map((p) => bdBRL(adiant[p][k]))])}/>
-      </Card>
-
-      <Card title={`Notas emitidas na semana (${notasSemana.length})`} style={{ marginBottom: 16 }}>
-        <BDTabela vazio="Nenhuma nota na semana." cab={[{ t: 'Data' }, { t: 'Nota' }, { t: 'Cliente' }, { t: 'Valor (R$)', num: true }]}
-          linhas={notasSemana.map((n) => [bdData(n.data), n.numero, n.cliente || '—', bdBRL(n.valor)])}/>
-      </Card>
-
-      <Card title={`Ano ${data.slice(0, 4)}, mês a mês`} style={{ marginBottom: 16 }}>
-        <BDGrafico meses={meses}/>
-        <BDTabela vazio="Sem dados." cab={[{ t: 'Mês' }, { t: 'Emitido', num: true }, { t: 'Recebido', num: true }, { t: 'Pago', num: true }, { t: 'Diferença', num: true }]}
-          linhas={meses.map((m) => [m.mes, bdBRL(m.emitido), bdBRL(m.recebido), bdBRL(m.pago), bdBRL(m.saldo)])}/>
-      </Card>
-
-      <Card title="De onde veio (R$)" style={{ marginBottom: 16 }}>{grupos('R')}</Card>
-      <Card title="Para onde foi (R$)" style={{ marginBottom: 16 }}>{grupos('P')}</Card>
-
-      <Card title="Títulos de clientes vencidos" style={{ marginBottom: 16 }}>
-        <p style={{ fontSize: 13, margin: '0 0 8px' }}>
-          <b>{bdBRL(venc.total)}</b> em {venc.qtd} títulos; {bdBRL(venc.noAno)} venceram em {data.slice(0, 4)}. Situação na hora da leitura, com vencimento antes do dia escolhido. Abaixo, os 20 maiores.
-        </p>
-        <BDTabela vazio="Nenhum título vencido." cab={[{ t: 'Cliente' }, { t: 'Desde' }, { t: 'Títulos', num: true }, { t: 'Em aberto (R$)', num: true }]}
-          linhas={venc.clientes.slice(0, 20).map((c) => [c.cliente, bdDataLonga(c.desde), c.qtd, bdBRL(c.valor)])}/>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+          {pilulas(DETALHES, detalhe, setDetalhe, 'Detalhe do Borderô')}
+        </div>
+        {corpoDetalhe[detalhe]}
       </Card>
     </React.Fragment>
   );

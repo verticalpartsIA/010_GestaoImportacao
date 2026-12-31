@@ -1,0 +1,80 @@
+/* CRM › Análise: visual de vidro fosco, tela escura (padrão) e clara. Só vale dentro de .av (analise.jsx).
+   As variáveis do app (--fg1, --fg2, --fg3, --border) são redefinidas aqui, então os estilos que já existem
+   nas abas acompanham o tema sem mudar cada arquivo. docs/modulos/02_crm.md, 2.5.12. */
+.av {
+  --av-fg: #F4F4F2; --av-fg2: #D6D7DB; --av-fg3: #AEB1B7;
+  --av-acc: #F5C400; --av-acc-t: #F5C400; --av-ok: #5EC2A0; --av-ok-t: #7FD8B8; --av-info: #7AA7FF; --av-info-t: #9DBDFF;
+  --av-warn: #FF8C5A; --av-warn-t: #FFAD85;
+  --av-glass: rgba(255,255,255,.06); --av-glass-b: rgba(255,255,255,.13); --av-fill: rgba(255,255,255,.10);
+  --av-line: rgba(255,255,255,.10); --av-ghost: rgba(255,255,255,.24); --av-shadow: 0 12px 32px rgba(0,0,0,.35);
+  --av-bg: #0B0D10; --av-glow1: rgba(245,196,0,.18); --av-glow2: rgba(60,120,220,.22);
+  --fg1: var(--av-fg); --fg2: var(--av-fg2); --fg3: var(--av-fg3); --border: var(--av-line); --border-strong: var(--av-glass-b);
+  color: var(--av-fg);
+  background: radial-gradient(900px 600px at 90% -10%, var(--av-glow1), transparent 60%),
+              radial-gradient(800px 700px at -10% 60%, var(--av-glow2), transparent 60%), var(--av-bg);
+  border-radius: 24px; padding: 28px 28px 40px; margin: -8px -4px 0; min-height: calc(100vh - 120px);
+  transition: background-color .6s, color .6s;
+}
+.av.av--claro {
+  --av-fg: #15171A; --av-fg2: #3A3D42; --av-fg3: #55595F;
+  --av-acc-t: #7A5F00; --av-ok: #2E9C74; --av-ok-t: #1E7A58; --av-info: #3D74D6; --av-info-t: #2456B8; --av-warn: #E0703C; --av-warn-t: #A64A1E;
+  --av-glass: rgba(255,255,255,.62); --av-glass-b: rgba(20,20,30,.10); --av-fill: rgba(20,20,30,.08);
+  --av-line: rgba(20,20,30,.10); --av-ghost: rgba(20,20,30,.18); --av-shadow: 0 12px 32px rgba(40,40,60,.12);
+  --av-bg: #F3F1EB; --av-glow1: rgba(245,196,0,.30); --av-glow2: rgba(90,150,240,.20);
+}
+.av .page-head__title { font-size: 48px; }
+.av .page-head__eyebrow { color: var(--av-acc-t); }
+.av .card, .av .av-vidro {
+  background: var(--av-glass); border: 1px solid var(--av-glass-b); border-radius: 20px;
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: var(--av-shadow); color: var(--av-fg);
+}
+.av .card.sharp::before { display: none; }
+.av .card__title { font-size: 22px; text-transform: none; font-weight: 700; letter-spacing: 0; }
+.av table.t { border-collapse: separate; border-spacing: 0; }
+.av table.t thead th { background: transparent; color: var(--av-fg3); border-bottom: 1px solid var(--av-line); }
+.av table.t tbody td { color: var(--av-fg); border-bottom: 1px solid var(--av-line); }
+.av table.t tbody tr:hover { background: var(--av-fill); }
+.av .tabs { border-bottom: 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 5px; border-radius: 999px; background: var(--av-glass); border: 1px solid var(--av-glass-b); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); margin-bottom: 18px; width: fit-content; max-width: 100%; }
+.av .tab { border-radius: 999px; border-bottom: 0; margin: 0; color: var(--av-fg2); min-height: 40px; }
+.av .tab:hover { color: var(--av-fg); background: var(--av-fill); }
+.av .tab.is-active { background: var(--av-acc); color: #111; }
+.av .input { background: var(--av-glass); color: var(--av-fg); border: 1px solid var(--av-glass-b); border-radius: 12px; color-scheme: dark; }
+.av.av--claro .input { color-scheme: light; }
+.av .btn--outline, .av .btn--secondary { background: var(--av-glass); color: var(--av-fg); border: 1px solid var(--av-glass-b); border-radius: 12px; }
+.av .btn--outline:hover, .av .btn--secondary:hover { background: var(--av-fill); border-color: var(--av-acc); }
+.av .btn--primary { border-radius: 12px; }
+.av .badge { border-radius: 999px; }
+
+/* Botão de tela clara e escura: a lua passa na frente do sol (eclipse). */
+.av-tema { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--av-fg3); }
+.av-tg { position: relative; width: 104px; height: 48px; border-radius: 999px; border: 1px solid var(--av-glass-b); background: var(--av-glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), var(--av-shadow); cursor: pointer; padding: 0; }
+.av-tg:focus-visible { outline: 3px solid var(--av-acc); outline-offset: 3px; }
+.av-tg__k { position: absolute; top: 5px; left: 5px; width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(145deg, rgba(255,255,255,.55), rgba(255,255,255,.12)); border: 1px solid rgba(255,255,255,.45); box-shadow: 0 4px 12px rgba(0,0,0,.30); transform: translateX(56px); transition: transform .8s cubic-bezier(.7,0,.2,1); overflow: hidden; }
+.av--claro .av-tg__k { transform: translateX(0); }
+.av-tg__s { position: absolute; left: 9px; top: 9px; width: 20px; height: 20px; border-radius: 50%; background: #F5C400; box-shadow: 0 0 10px 3px rgba(245,196,0,.75); }
+.av-tg__m { position: absolute; left: 9px; top: 9px; width: 20px; height: 20px; border-radius: 50%; background: #14161A; transition: transform .8s cubic-bezier(.7,0,.2,1); }
+.av--claro .av-tg__m { transform: translateX(30px); }
+
+/* Números do topo, pílulas de período, selos e gráficos. */
+.av-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.av-kpi { padding: 20px 22px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.av-kpi__rot { font-size: 12px; color: var(--av-fg3); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.av-kpi__val { font-family: var(--font-display); font-size: 44px; font-weight: 800; line-height: 1; color: var(--av-acc-t); font-variant-numeric: tabular-nums; }
+.av-kpi__sub { font-size: 13px; color: var(--av-fg2); }
+.av-up { color: var(--av-ok-t); font-weight: 700; } .av-down { color: var(--av-warn-t); font-weight: 700; }
+.av-pilulas { display: inline-flex; flex-wrap: wrap; padding: 4px; gap: 2px; border-radius: 22px; background: var(--av-glass); border: 1px solid var(--av-glass-b); }
+.av-pilulas button { font: 600 13px var(--font-sans); color: var(--av-fg2); background: none; border: 0; padding: 8px 14px; border-radius: 999px; min-height: 40px; cursor: pointer; }
+.av-pilulas button[aria-pressed="true"] { background: var(--av-acc); color: #111; font-weight: 700; }
+.av-selo { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; align-self: flex-start; }
+.av-selo--ok { background: rgba(94,194,160,.16); color: var(--av-ok-t); border: 1px solid rgba(94,194,160,.4); }
+.av-selo--est { background: rgba(245,196,0,.14); color: var(--av-acc-t); border: 1px solid rgba(245,196,0,.45); }
+.av-selo--nc { background: rgba(255,140,90,.14); color: var(--av-warn-t); border: 1px solid rgba(255,140,90,.45); }
+.av-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.av-grade--2-1 { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
+@media (max-width: 900px) { .av-grade--2-1 { grid-template-columns: 1fr; } .av { padding: 16px; border-radius: 16px; } }
+.av svg .av-txt { fill: var(--av-fg); } .av svg .av-txt3 { fill: var(--av-fg3); } .av svg .av-linha { stroke: var(--av-line); }
+.av-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--av-fg2); }
+.av-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.av-barra { height: 10px; border-radius: 999px; background: var(--av-fill); overflow: hidden; display: flex; }
+.av-anel-txt { font-family: var(--font-display); font-size: 34px; font-weight: 800; line-height: 1; }
+@media (prefers-reduced-motion: reduce) { .av, .av-tg__k, .av-tg__m { transition: none; } }
