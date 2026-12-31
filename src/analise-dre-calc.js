@@ -160,7 +160,7 @@
     meses.forEach((m) => Object.keys(m).forEach((k) => { m[k] = centavos(m[k]); }));
     /* Percentual de custo observado em cada linha (itens com custo), o que vale quando nada é salvo. */
     const percentuaisCusto = Object.fromEntries(Object.entries(CHAVE_CUSTO).map(([linha, chave]) => [chave, comCusto[linha] && comCusto[linha].valor > 0 ? comCusto[linha].cmc / comCusto[linha].valor : null]));
-    return { ano: Number(ano), percentuaisCusto, meses, total, porLinha, despesas, semCusto: centavos(vendidoSemCusto), semLinha: centavos(semLinha) };
+    return { ano: Number(ano), premissas: p, percentuaisCusto, meses, total, porLinha, despesas, semCusto: centavos(vendidoSemCusto), semLinha: centavos(semLinha) };
   }
 
   /* Meses a mostrar: até o mês de hoje ou o último com valor, para o total bater com as colunas. */

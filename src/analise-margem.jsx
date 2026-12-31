@@ -98,7 +98,7 @@ function AnaliseMargem() {
         {ano === anoAtual ? ' O ano está em andamento.' : ''}
       </p>
       <MgTabela titulo="Margem bruta por linha de negócio" cabecalho={cabecalhoMargem} linhas={linhasMargem}
-        nota={`Receita de vendas menos devoluções, antes dos impostos, menos o custo médio. A linha vem da categoria da nota. Sem rateio de despesas; itens sem custo no Omie usam o percentual da linha, menos em Serviços.`}/>
+        nota={`Receita de vendas menos devoluções, antes dos impostos, menos o custo médio. A linha vem da categoria da nota. Sem rateio de despesas; itens sem custo no Omie usam o percentual salvo em Premissas ou o da linha, menos em Serviços.`}/>
       <MgTabela titulo="Ponto de equilíbrio" cabecalho={['Indicador'].concat(anosVistos.map(String))} linhas={linhasEq}
         nota="Ponto de equilíbrio = despesas fixas ÷ margem de contribuição (%). Despesas fixas: pessoal, administrativas, assessorias, marketing e outros tributos."/>
       {anterior ? (

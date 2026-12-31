@@ -97,6 +97,7 @@ test('premissas salvas substituem o padrão e o vazio volta a ele', () => {
   const servico = [{ emissao: '2026-01-05', categoria: '1.01.84', tipo: 'R', valor: 100 }];
   D.usarPremissas({ impostosServico: 0.1, custoPecas: 0.5, csll: null });
   const r = D.calcular(notas, servico, 2026);
+  assert.equal(r.premissas.impostosServico, 0.1);
   assert.deepEqual([r.total.impostosServico, r.total.cmvEstimado, r.percentuaisCusto.custoPecas], [-10, -50, 0.4]);
   D.usarPremissas({});
   assert.equal(D.calcular(notas, servico, 2026).total.cmvEstimado, -40);
