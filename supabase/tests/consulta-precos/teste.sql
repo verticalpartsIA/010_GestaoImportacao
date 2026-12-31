@@ -1,4 +1,4 @@
--- Testes da Consulta de Preços num Postgres LOCAL: stub-local.sql, depois a migration 20261231090000, depois este arquivo.
+-- Testes da Consulta de Preços num Postgres LOCAL: stub-local.sql, depois as migrations 20261231090000 e 20261231093000, depois este arquivo.
 -- Dados inventados. Qualquer falha vira erro. Nunca rode isto em produção.
 create function espera(p_nome text, p_ok boolean) returns void language plpgsql as $$ begin
   if p_ok is not true then raise exception 'FALHOU: %', p_nome; end if; raise notice 'ok: %', p_nome; end $$;
@@ -81,3 +81,12 @@ do $$ begin perform consulta_precos_gravar_notas(array[1]::bigint[], '[]'); rais
 reset role; set role anon;
 do $$ begin perform consulta_precos_acesso(); raise exception 'FALHOU: anônimo chamou'; exception when insufficient_privilege then raise notice 'ok: anônimo não chama'; end $$;
 reset role;
+
+-- medidas em formatos antigos e incompletos
+select espera('graus por extenso', (consulta_precos_tipo(d), consulta_precos_medida(d,1), consulta_precos_medida(d,2), consulta_precos_medida(d,3)) = ('escada',35,800,4877))
+  from (values ('ESCADA ROLANTE COMERCIAL - 35 GRAUS - 800MM - 4877MM')) x(d);
+select espera('elevador com nota entre parênteses', (consulta_precos_tipo(d), consulta_precos_medida(d,1), consulta_precos_medida(d,2), consulta_precos_medida(d,3)) = ('elevador',2000,4,12))
+  from (values ('Elevador de Carga-CMR-FREIGHT-2000-4 (OPOSTAS)-12')) x(d);
+select espera('escada só com a largura', consulta_precos_tipo(d) = 'escada' and consulta_precos_medida(d,1) is null and consulta_precos_medida(d,2) = 600 and consulta_precos_medida(d,3) is null)
+  from (values ('ESCADA ROLANTE MARCA S9300 COM DEGRAUS DE 600 MM')) x(d);
+select espera('escada de mão e peça não são equipamento', consulta_precos_tipo('ESCADA ALUMINIO 5 DEGRAUS') is null and consulta_precos_tipo('Corrimão de Escada Rolante - 35 graus') is null);

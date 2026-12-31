@@ -61,3 +61,8 @@ test('medidas do equipamento em texto', () => {
   assert.equal(C.medidas({ tipo: 'escada', m1: 35, m2: 1000, m3: 4500 }), '35° · 1.000 mm de largura · 4.500 mm de desnível');
   assert.equal(C.medidas({ tipo: null }), '');
 });
+test('medidas: a que falta na descrição fica de fora', () => {
+  assert.equal(C.medidas({ tipo: 'escada', m1: null, m2: 600, m3: null }), '600 mm de largura');
+  assert.equal(C.medidas({ tipo: 'escada', m1: null, m2: null, m3: null }), '');
+  assert.equal(C.medidas({ tipo: 'elevador', m1: 1000, m2: 1, m3: 3.5 }), '1.000 kg · 1 parada · 3,5 m de percurso');
+});

@@ -1,5 +1,5 @@
 -- Comercial | Pré-venda › Consulta de Preços: cópia das notas de venda do Omie, busca e acesso. docs/modulos/04_comercial_pre_venda.md, 4.7.
--- NÃO APLICADA: exige "Confirmo" do Gelson (Art. 14).
+-- Aplicada em 31/12/2026 com o "Confirmo" do Gelson (Art. 14).
 -- Desfazer: drop function public.consulta_precos_custos(text[]), public.consulta_precos_clientes(text), public.consulta_precos_buscar(jsonb,bigint),
 --   public.consulta_precos_gravar_notas(bigint[],jsonb), public.consulta_precos_acesso();
 --   drop table public.consulta_precos_itens, public.consulta_precos_produtos, public.consulta_precos_acessos, public.consulta_precos_sync;

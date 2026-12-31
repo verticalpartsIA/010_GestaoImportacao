@@ -64,11 +64,11 @@
   }
 
   const br = (n, casas) => Number(n).toLocaleString('pt-BR', casas == null ? {} : { minimumFractionDigits: casas, maximumFractionDigits: casas });
-  /* "2.000 kg · 12 paradas · 35,76 m" ou "35° · 1.000 mm · desnível 4.500 mm"; '' em peça. */
+  /* "2.000 kg · 12 paradas · 35,76 m de percurso" ou "35° · 1.000 mm de largura"; medida que a descrição não traz fica de fora. */
   function medidas(l) {
-    if (l.tipo === 'elevador') return br(l.m1) + ' kg · ' + br(l.m2) + (Number(l.m2) === 1 ? ' parada' : ' paradas') + ' · ' + br(l.m3) + ' m de percurso';
-    if (l.tipo) return br(l.m1) + '° · ' + br(l.m2) + ' mm de largura · ' + br(l.m3) + ' mm de desnível';
-    return '';
+    if (!l.tipo) return '';
+    const u = l.tipo === 'elevador' ? [' kg', Number(l.m2) === 1 ? ' parada' : ' paradas', ' m de percurso'] : ['°', ' mm de largura', ' mm de desnível'];
+    return [l.m1, l.m2, l.m3].map((v, i) => (v == null ? '' : br(v) + u[i])).filter(Boolean).join(' · ');
   }
 
   /* Situação da linha: 'aberto' (vendido, sem nota), 'defasado' ou 'atual'. */

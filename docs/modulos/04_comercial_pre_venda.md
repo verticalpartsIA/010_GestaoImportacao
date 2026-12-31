@@ -605,7 +605,7 @@ Criada em 30/09/2026 (o item novo do menu abria o Dashboard por causa do cache d
 
 ## 4.7 Consulta de Preços
 
-> **Estado em 31/12/2026: construída, ainda não publicada.** Banco, leitura do Omie e rotina esperam o "Confirmo" do Gelson (Art. 14). Decisões na discussão #1600. Fica como 4.7 (no menu vem antes de Propostas) para não renumerar 4.5 e 4.6, citados em outros módulos, no código e no `CLAUDE.md`: **ver 4.7.10**.
+> **Estado em 31/12/2026: construída, ainda não publicada.** Já no ar, com o "Confirmo" do Gelson: tabelas e funções do banco, lista restrita, função `sync-consulta-precos` e primeira leitura completa. Faltam o ajuste das medidas, a rotina diária e a publicação da tela. Decisões na discussão #1600. Fica como 4.7 (no menu vem antes de Propostas) para não renumerar 4.5 e 4.6, citados em outros módulos, no código e no `CLAUDE.md`: **ver 4.7.10**.
 
 ### 4.7.1 O que é
 O vendedor vai montar uma proposta e quer saber **por quanto vender**: se o cliente já comprou o produto, o preço é o que ele pagou; se nunca comprou, a tela mostra quem já comprou e quanto pagou. Só leitura.
@@ -628,7 +628,7 @@ O vendedor vai montar uma proposta e quer saber **por quanto vender**: se o clie
 ### 4.7.2 Rota e arquivos
 - Rota `consulta-precos`, URL `/comercial/consulta-precos?q=<busca>`. Menu: entre Cotações a Fornecedor e Propostas.
 - `src/consulta-precos.jsx` (tela), `src/consulta-precos-calc.js` (regras puras), `src/consulta-precos-store.js` (leitura), `styles/consulta-precos.css`.
-- `supabase/functions/sync-consulta-precos/` (leitura do Omie), migrations `20261231090000_consulta_precos.sql` e `20261231100000_consulta_precos_cron.sql`.
+- `supabase/functions/sync-consulta-precos/` (leitura do Omie), migrations `20261231090000_consulta_precos.sql`, `20261231093000_consulta_precos_medidas.sql` e `20261231100000_consulta_precos_cron.sql`.
 
 ### 4.7.3 Perfil e acesso
 Quem decide é o banco, em `consulta_precos_acesso()`; o menu só segue a resposta.
@@ -650,7 +650,7 @@ Cliente (opcional) e produto; para a lista restrita, o bloco preto "Fornecedor e
 
 ### 4.7.7 Dados (lê/grava)
 A tela só chama `consulta_precos_buscar`, `consulta_precos_clientes` e `consulta_precos_custos`. As tabelas `consulta_precos_itens`, `_produtos`, `_acessos` e `_sync` são fechadas (RLS sem política).
-- **Preço:** item da nota no Omie (`ListarNF`): (`vProd` − `vDesc`) ÷ `qCom`; IPI = `vIPI` ÷ `qCom`. **Conferido** em 10 notas de 2026.
+- **Preço:** item da nota no Omie (`ListarNF`): (`vProd` − `vDesc`) ÷ `qCom`; IPI = `vIPI` ÷ `qCom`. **Conferido** em 10 notas de 2026 e, depois da carga, em 4.633 pedidos faturados desde 2025: 96% batem com o pedido até 1%. No caso aberto entre os demais, a diferença é o frete, que não entra no preço.
 - **Vendedor:** da parcela da nota (`nCodVendedor`) ou, sem parcela, do pedido.
 - **Sem nota:** `crm_vendas` nas etapas 20, 50 e 80 ("Pedido de Venda" no Omie, **Conferido**), fora cancelado, devolvido, pendente e `fora_motivo`.
 - **Preço de cadastro:** `valor_unitario` de `ListarProdutosResumido` (7.278 produtos em 31/12/2026).
@@ -661,13 +661,15 @@ A tela só chama `consulta_precos_buscar`, `consulta_precos_clientes` e `consult
 - **CFOP** (`papelDoCfop`): venda x.101, x.102, x.107 a x.110, x.118, x.119, x.401 a x.405 e exportação 7.101 e 7.102; simples faturamento x.922; entrega x.116 e x.117. O resto fica fora. **Lista proposta a partir das notas de 2025 e 2026; falta o fiscal confirmar.**
 - Entrega só conta quando não há simples faturamento do mesmo produto para o mesmo cliente. Em mais de 20 pares de notas conferidos, o valor das duas é igual.
 - **Nota de teste** (`tpAmb` 2), complementar, de devolução, cancelada, inutilizada e denegada ficam fora.
-- **Medidas do equipamento** saem da descrição: "Elevador … - kg - paradas - percurso" e "Escada/Esteira Rolante - graus - largura - desnível". O segundo número como paradas é a mesma leitura de `contrato-instalador-dossie.js`. As 96 descrições de equipamento vendidas desde 2025 são reconhecidas (**Conferido**). Descrição fora do formato vira peça e só é achada por texto.
+- **Equipamento** é toda descrição que começa com "Elevador", "Escada Rolante" ou "Esteira Rolante". As medidas saem da descrição: "Elevador … - kg - paradas - percurso" e "Escada/Esteira Rolante - graus - largura - desnível", com "°" ou "GRAUS". O segundo número como paradas é a mesma leitura de `contrato-instalador-dossie.js`. Descrição antiga sem alguma medida aparece na busca pelo nome, mas não na busca por aquela medida.
+- **Primeira leitura completa** (31/12/2026, **Conferido**): 207 páginas em 9 minutos, sem recusa do Omie; 11.797 notas de venda e 23.722 itens desde 2017.
+- Industrialização para terceiros (x.124, com retorno em x.902) fica fora: é serviço, não venda do produto. Também depende do fiscal.
 - Venda **devolvida** sai pela marca do pedido em `crm_vendas`, que existe desde 2025. Devolução de venda anterior a 2025 **não** é descontada.
 - Leitura diária relê 45 dias, para achar nota cancelada. Correção mais antiga exige a leitura completa.
 
 ### 4.7.9 Testes
 - **Unidade:** `src/consulta-precos-calc.test.js` e `src/consulta-precos-sync-regras.test.js`.
-- **Banco (Postgres local):** `supabase/tests/consulta-precos/` (32 verificações: acesso, ordem, cliente na primeira linha, venda única, sem nota, devolvida, código exato, medidas, custo fechado ao vendedor).
+- **Banco (Postgres local):** `supabase/tests/consulta-precos/` (36 verificações: acesso, ordem, cliente na primeira linha, venda única, sem nota, devolvida, código exato, medidas, custo fechado ao vendedor).
 - **Navegador:** `e2e/consulta-precos.spec.js`, com o banco simulado; roda no CI.
 
 | Cenário | Onde está o teste |
@@ -678,7 +680,7 @@ A tela só chama `consulta_precos_buscar`, `consulta_precos_clientes` e `consult
 | Dado simples faturamento e entrega, então aparece uma venda, com o preço da primeira nota | banco |
 
 ### 4.7.10 Pendências e decisões
-1. **"Confirmo" do Gelson**, um para cada passo: a migration com a lista restrita; a função `sync-consulta-precos` com a leitura completa (cerca de 20,6 mil notas, 207 páginas, uma de cada vez); a rotina diária; o PR.
+1. **"Confirmo" do Gelson**, um para cada passo que falta: o ajuste das medidas com a rotina diária; o merge deste PR.
 2. **Fiscal:** confirmar a lista de CFOP.
 3. **Numeração:** pela ordem do menu esta tela seria 4.5. Renumerar muda referências em outros documentos, no código e no `CLAUDE.md`: decisão do Gelson. O `CLAUDE.md` também não lista esta tela ainda (Art. 13).
 4. **Depois:** atalho "Consultar preço" na Proposta.
@@ -756,7 +758,7 @@ A tela só chama `consulta_precos_buscar`, `consulta_precos_clientes` e `consult
 - **Gatilhos do banco** (**Conferido**): `trg_formularios_elevador_protege` (Nº, dono); `trg_alertas_formulario_devolvido` (avisa quando o cliente devolve o link); `trg_evt_aviso_fornecedor_respondeu` (avisa o vendedor quando o fornecedor responde pelo link); em `propostas`: `trg_avais_abrir_na_proposta` (aprovada abre os avais), `trg_propostas_guarda_exclusao`, `trg_propostas_token_sync` (mantém `proposta_tokens`), `trg_propostas_vigencia` (aplica a vigência por cotação/tipo) e `vp_valores_guarda`; em `cotacoes_elevador_fornecedor`: `vp_valores_guarda`.
 - **Eventos de fluxo emitidos pelo módulo** (**Conferido** no código): `FORMULARIO_PREENCHIDO`, `COTACAO_ENVIADA_FORNECEDOR`, `FORNECEDOR_RESPONDEU`, `COMPRA_FORNECEDOR_INICIADA`, `COMPRA_FORNECEDOR_CONFIRMADA`, `PROPOSTA_ELABORADA`, `PROPOSTA_ENVIADA`, `PROPOSTA_REENVIADA`, `CLIENTE_RESPONDEU_PROPOSTA`, `VERTICALPARTS_ACEITOU_REVISAO`, `VERTICALPARTS_RECUSOU_REVISAO`. Cada um cria ou fecha etapas da cadeia da cotação (motor do módulo 1, `01_geral.md` PC-1).
 - **Fila `fluxo_pendentes`:** a cascata depois da assinatura da proposta roda no sistema interno (🔒; `01_geral.md` PC-9).
-- **Rotinas agendadas:** `sync-consulta-precos-diario` (4.7, ainda **não** criada). Antes dela, nenhuma específica do módulo (a busca em `cron.job` só achou `decisoes-expirar-orfas-diario`, do módulo 1).
+- **Rotinas agendadas:** `sync-consulta-precos-diario` (4.7). Antes dela, nenhuma específica do módulo (a busca em `cron.job` só achou `decisoes-expirar-orfas-diario`, do módulo 1).
 - **Realtime:** `propostas` (lista e editor escutam) e `cotacoes_elevador_fornecedor` (publicada; nenhuma tela **deste módulo** escuta; a Precificação (módulo 5) também está publicada e a tela **não escuta**, **Conferido** em 31/10/2026: `05_financeiro_precos.md` 5.2.10 item 8).
 
 ## PC-8 Tabelas
@@ -778,7 +780,7 @@ A tela só chama `consulta_precos_buscar`, `consulta_precos_clientes` e `consult
 | `quadros_comando` e filhas | pedido de quadro, paradas, geometria, máquina, componentes, BOM, cortes, cruzamento, checklist | 85 (pedidos), 530 (BOM) |
 | `chicotes_caixa_topo`, `pcp_quadro_variante` | códigos dos chicotes / produto de cada variante | 0 / 6 |
 | `contratos_sociais` | PDFs de contrato social | 1 |
-| `consulta_precos_itens`, `_produtos`, `_acessos`, `_sync` | Consulta de Preços (4.7): itens das notas de venda, cadastro do Omie, lista restrita e leituras | ainda não criadas |
+| `consulta_precos_itens`, `_produtos`, `_acessos`, `_sync` | Consulta de Preços (4.7): itens das notas de venda, cadastro do Omie, lista restrita e leituras | criadas em 31/12/2026 |
 
 ## PC-9 Navegação, cache e testes
 A regra geral (hooks, `setSubsel` + `setRoute`, estado na URL, cache `?v=`, jsx-loader) está em `01_geral.md` PC-9. O que é específico daqui:
