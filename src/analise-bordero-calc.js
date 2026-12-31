@@ -83,11 +83,11 @@
     const grupoDe = natureza === 'R' ? grupoEntrada : grupoSaida;
     const acc = new Map();
     for (const l of lanc) {
-      if (l.natureza !== natureza || !realizado(l) || !doCaixa(l, contas) || !dentro(l.data, per.ano)) continue;
+      if (l.natureza !== natureza || !realizado(l) || !doCaixa(l, contas) || !(dentro(l.data, per.ano) || dentro(l.data, per.semana))) continue;
       const g = grupoDe(l.categoria);
       const linha = acc.get(g) || { grupo: g, semana: 0, mes: 0, ano: 0 };
       const v = natureza === 'R' ? Number(l.valor) : -Number(l.valor);
-      linha.ano += v;
+      if (dentro(l.data, per.ano)) linha.ano += v;
       if (dentro(l.data, per.mes)) linha.mes += v;
       if (dentro(l.data, per.semana)) linha.semana += v;
       acc.set(g, linha);
@@ -148,8 +148,56 @@
     };
   }
 
+  /* Compra: nota de entrada normal, fora devolução (x.2xx) e remessa ou retorno (x.9xx). */
+  function compraConta(n) {
+    if (!n || n.tipo_nf !== '0' || n.cancelada || n.inutilizada || n.denegada) return false;
+    if (n.finalidade && n.finalidade !== '1') return false;
+    const cfops = (n.cfops || []).map((x) => String(x).replace(/\D/g, '').slice(1)).filter(Boolean);
+    return !cfops.length || cfops.some((x) => x[0] !== '2' && x[0] !== '9');
+  }
+  function compras(notas, p) {
+    const lista = notas.filter((n) => compraConta(n) && dentro(n.data, p))
+      .sort((a, b) => a.data.localeCompare(b.data) || Number(b.valor) - Number(a.valor));
+    return { qtd: lista.length, total: centavos(lista.reduce((s, n) => s + Number(n.valor), 0)), lista };
+  }
+
+  /* De clientes: o que entrou no caixa. A fornecedores: a conta de adiantamento do Omie ("Adiantamento de
+     Compra") e o que saiu do caixa em 2.08.01; as linhas 2.08.01 fora do caixa são o espelho do cliente. */
+  function adiantamentos(lanc, contas, p) {
+    const r = { clientes: 0, fornecedores: 0, importacao: 0 };
+    for (const l of lanc) {
+      if (!dentro(l.data, p) || !realizado(l)) continue;
+      const v = Math.abs(Number(l.valor));
+      if (l.origem === 'Adiantamento de Compra') r.fornecedores += v;
+      else if (!doCaixa(l, contas)) continue;
+      else if (l.categoria === '1.04.01' && l.natureza === 'R') r.clientes += v;
+      else if (l.categoria === '2.08.01' && l.natureza === 'P') r.fornecedores += v;
+      else if (l.categoria === '2.08.98' && l.natureza === 'P') r.importacao += v;
+    }
+    return { clientes: centavos(r.clientes), fornecedores: centavos(r.fornecedores), importacao: centavos(r.importacao) };
+  }
+
+  /* Pagamentos do período por quem recebeu; pessoal e lucros só pelo total do grupo. */
+  function pagamentos(lanc, contas, p, maximo = 10) {
+    const acc = new Map();
+    for (const l of lanc) {
+      if (l.natureza !== 'P' || !dentro(l.data, p) || !realizado(l) || !doCaixa(l, contas)) continue;
+      const quem = sigiloso(l.categoria) ? grupoSaida(l.categoria) + ' (agregado)' : l.cliente || 'Sem nome';
+      const x = acc.get(quem) || { quem, qtd: 0, valor: 0 };
+      x.qtd += 1; x.valor = centavos(x.valor - Number(l.valor));
+      acc.set(quem, x);
+    }
+    const todos = [...acc.values()].sort((a, b) => b.valor - a.valor);
+    const resto = todos.slice(maximo);
+    const soma = (lista, k) => centavos(lista.reduce((s, x) => s + x[k], 0));
+    return {
+      linhas: todos.slice(0, maximo).concat(resto.length ? [{ quem: 'Demais pagamentos', qtd: soma(resto, 'qtd'), valor: soma(resto, 'valor') }] : []),
+      qtd: soma(todos, 'qtd'), total: soma(todos, 'valor'),
+    };
+  }
+
   const api = {
-    somaDias, proximoDiaUtil, diaUtilAnterior, periodos, notaConta, grupoEntrada, grupoSaida, sigiloso,
+    compraConta, compras, adiantamentos, pagamentos, somaDias, proximoDiaUtil, diaUtilAnterior, periodos, notaConta, grupoEntrada, grupoSaida, sigiloso,
     totais, porGrupo, movimentos, previsto, meses, vencidos, GRUPOS_ENTRADA, CFOP_FORA,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

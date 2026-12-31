@@ -309,12 +309,15 @@ test.describe('CRM', () => {
       analise_sync: [{ ok: true, de: '2025-01-01', terminado_em: '2026-03-03T03:00:00Z' }],
       analise_contas: [{ codigo: 1, descricao: 'Banco Teste', entra_caixa: true }],
       analise_lancamentos: [{ id: 1, conta: 1, data: '2026-03-02', natureza: 'R', valor: 1234.56, categoria: '1.01.01', cliente: 'Cliente Teste', situacao: 'Conciliado', origem: 'Conta Recebida' }],
-      analise_notas: [], analise_vencidos: [],
+      analise_notas: [{ id: 9, numero: '123', data: '2026-03-02', tipo_nf: '0', finalidade: '1', cliente: 'Fornecedor Teste', cfops: ['1.102'], valor: 500, cancelada: false }], analise_vencidos: [],
     };
     await page.reload();
     await page.waitForSelector('text=Borderô de 02/03/2026', { timeout: 60_000 });
     await expect(page.locator('body')).toContainText('1.234,56');
     await expect(page.locator('body')).toContainText('Cliente Teste');
+    await expect(page.locator('body')).toContainText('Fornecedor Teste');
+    await expect(page.locator('svg[aria-label="Emitido, recebido e pago por mês"] rect')).toHaveCount(9);
+    if (process.env.FOTO) await page.screenshot({ path: process.env.FOTO, fullPage: true });
     expect(erros, erros.join('\n')).toEqual([]);
   });
 
