@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/13_fabricacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `df8b84e`)
-- **Palavras:** 6862 · **blocos:** 226 · **seções com selo próprio:** 144 de 156
-- **Origem do selo dos blocos:** próprio 176 · da seção 21 · da seção-pai 0 · do cabeçalho 5 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 112 · Herdado 81 · Não verificado 9
+- **Palavras:** 7372 · **blocos:** 239 · **seções com selo próprio:** 145 de 156
+- **Origem do selo dos blocos:** próprio 182 · da seção 28 · da seção-pai 0 · do cabeçalho 4 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
+- **Selo efetivo dos blocos:** Conferido 121 · Herdado 81 · Não verificado 12
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -54,7 +54,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 13.3.11 Histórico | `docs/modulos/13_fabricacao.md#13311-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 13.4 Carga Máquina | `docs/modulos/13_fabricacao.md#134-carga-máquina` | 2 | — | 0 | — |
 | 13.4.1 O que é | `docs/modulos/13_fabricacao.md#1341-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
-| 13.4.2 Rota e arquivos | `docs/modulos/13_fabricacao.md#1342-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
+| 13.4.2 Rota e arquivos | `docs/modulos/13_fabricacao.md#1342-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 13.4.3 Perfil e acesso | `docs/modulos/13_fabricacao.md#1343-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.4.4 O que a tela mostra | `docs/modulos/13_fabricacao.md#1344-o-que-a-tela-mostra` | 3 | Herdado (uniforme) | 1 | b1 |
 | 13.4.5 Botões e controles | `docs/modulos/13_fabricacao.md#1345-botões-e-controles` | 3 | Não verificado (uniforme) | 1 | b1 |
@@ -66,7 +66,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 13.4.11 Histórico | `docs/modulos/13_fabricacao.md#13411-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 13.5 Matérias-Primas | `docs/modulos/13_fabricacao.md#135-matérias-primas` | 2 | — | 0 | — |
 | 13.5.1 O que é | `docs/modulos/13_fabricacao.md#1351-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
-| 13.5.2 Rota e arquivos | `docs/modulos/13_fabricacao.md#1352-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
+| 13.5.2 Rota e arquivos | `docs/modulos/13_fabricacao.md#1352-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 13.5.3 Perfil e acesso | `docs/modulos/13_fabricacao.md#1353-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.5.4 O que a tela mostra | `docs/modulos/13_fabricacao.md#1354-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.5.5 Botões e controles | `docs/modulos/13_fabricacao.md#1355-botões-e-controles` | 3 | Conferido (uniforme) | 1 | b1 |
@@ -78,7 +78,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 13.5.11 Histórico | `docs/modulos/13_fabricacao.md#13511-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 13.6 Produtos | `docs/modulos/13_fabricacao.md#136-produtos` | 2 | — | 0 | — |
 | 13.6.1 O que é | `docs/modulos/13_fabricacao.md#1361-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
-| 13.6.2 Rota e arquivos | `docs/modulos/13_fabricacao.md#1362-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
+| 13.6.2 Rota e arquivos | `docs/modulos/13_fabricacao.md#1362-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 13.6.3 Perfil e acesso | `docs/modulos/13_fabricacao.md#1363-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.6.4 O que a tela mostra | `docs/modulos/13_fabricacao.md#1364-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.6.5 Botões e controles | `docs/modulos/13_fabricacao.md#1365-botões-e-controles` | 3 | Conferido (uniforme) | 1 | b1 |
@@ -90,7 +90,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 13.6.11 Histórico | `docs/modulos/13_fabricacao.md#13611-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 13.7 Montagem do Produto | `docs/modulos/13_fabricacao.md#137-montagem-do-produto` | 2 | — | 0 | — |
 | 13.7.1 O que é | `docs/modulos/13_fabricacao.md#1371-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
-| 13.7.2 Rota e arquivos | `docs/modulos/13_fabricacao.md#1372-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
+| 13.7.2 Rota e arquivos | `docs/modulos/13_fabricacao.md#1372-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 13.7.3 Perfil e acesso | `docs/modulos/13_fabricacao.md#1373-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.7.4 O que a tela mostra | `docs/modulos/13_fabricacao.md#1374-o-que-a-tela-mostra` | 3 | Herdado (misto (vale o mais fraco)) | 1 | b1 |
 | 13.7.5 Botões e controles | `docs/modulos/13_fabricacao.md#1375-botões-e-controles` | 3 | Herdado (uniforme) | 1 | b1 |
@@ -138,7 +138,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 13.10.11 Histórico | `docs/modulos/13_fabricacao.md#131011-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 13.11 Simulação | `docs/modulos/13_fabricacao.md#1311-simulação` | 2 | — | 0 | — |
 | 13.11.1 O que é | `docs/modulos/13_fabricacao.md#13111-o-que-é` | 3 | Conferido (uniforme) | 1 | b1 |
-| 13.11.2 Rota e arquivos | `docs/modulos/13_fabricacao.md#13112-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
+| 13.11.2 Rota e arquivos | `docs/modulos/13_fabricacao.md#13112-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 13.11.3 Perfil e acesso | `docs/modulos/13_fabricacao.md#13113-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.11.4 O que a tela mostra | `docs/modulos/13_fabricacao.md#13114-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.11.5 Botões e controles | `docs/modulos/13_fabricacao.md#13115-botões-e-controles` | 3 | Conferido (uniforme) | 1 | b1 |
@@ -168,7 +168,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-6 Identidade, alçadas e segurança | `docs/modulos/13_fabricacao.md#pc-6-identidade-alçadas-e-segurança` | 2 | Conferido (uniforme) | 3 | b1 s2 |
 | PC-7 Gatilhos, eventos, crons e funções | `docs/modulos/13_fabricacao.md#pc-7-gatilhos-eventos-crons-e-funções` | 2 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |
 | PC-8 Tabelas | `docs/modulos/13_fabricacao.md#pc-8-tabelas` | 2 | — | 1 | c1 |
-| PC-9 Navegação, cache e testes | `docs/modulos/13_fabricacao.md#pc-9-navegação-cache-e-testes` | 2 | — | 1 | c1 |
+| PC-9 Navegação, cache e testes | `docs/modulos/13_fabricacao.md#pc-9-navegação-cache-e-testes` | 2 | Não verificado (misto (vale o mais fraco)) | 8 | b6 s2 |
 | PC-10 Menu "?" e tutoriais | `docs/modulos/13_fabricacao.md#pc-10-menu--e-tutoriais` | 2 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |
 | PC-11 Documentos soltos e destino do que foi concatenado | `docs/modulos/13_fabricacao.md#pc-11-documentos-soltos-e-destino-do-que-foi-concatenado` | 2 | — | 1 | c1 |
 | PC-12 Benefícios trocados com os outros módulos | `docs/modulos/13_fabricacao.md#pc-12-benefícios-trocados-com-os-outros-módulos` | 2 | Herdado (misto (vale o mais fraco)) | 3 | b3 |

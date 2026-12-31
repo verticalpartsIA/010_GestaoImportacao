@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/14_quadros_comando.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 04/11/2026 (origin/main `43baa55`)
-- **Palavras:** 9189 · **blocos:** 160 · **seções com selo próprio:** 71 de 84
-- **Origem do selo dos blocos:** próprio 88 · da seção 27 · da seção-pai 0 · do cabeçalho 23 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 22
-- **Selo efetivo dos blocos:** Conferido 125 · Herdado 8 · Não verificado 5
+- **Palavras:** 9342 · **blocos:** 163 · **seções com selo próprio:** 71 de 84
+- **Origem do selo dos blocos:** próprio 89 · da seção 28 · da seção-pai 0 · do cabeçalho 23 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 23
+- **Selo efetivo dos blocos:** Conferido 127 · Herdado 8 · Não verificado 5
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -66,7 +66,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 14.4.11 Histórico | `docs/modulos/14_quadros_comando.md#14411-histórico` | 3 | Herdado (misto (vale o mais fraco)) | 1 | b1 |
 | 14.5 Calculadora de Cabos | `docs/modulos/14_quadros_comando.md#145-calculadora-de-cabos` | 2 | — | 0 | — |
 | 14.5.1 O que é | `docs/modulos/14_quadros_comando.md#1451-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
-| 14.5.2 Rota e arquivos | `docs/modulos/14_quadros_comando.md#1452-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
+| 14.5.2 Rota e arquivos | `docs/modulos/14_quadros_comando.md#1452-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 14.5.3 Perfil e acesso | `docs/modulos/14_quadros_comando.md#1453-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 14.5.4 O que a tela mostra | `docs/modulos/14_quadros_comando.md#1454-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 1 | b1 |
 | 14.5.5 Botões e controles | `docs/modulos/14_quadros_comando.md#1455-botões-e-controles` | 3 | Conferido (uniforme) | 1 | b1 |
@@ -79,7 +79,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 14.6 Formulários Respondidos | `docs/modulos/14_quadros_comando.md#146-formulários-respondidos` | 2 | — | 0 | — |
 | 14.6.1 O que é | `docs/modulos/14_quadros_comando.md#1461-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 14.6.2 Rota e arquivos | `docs/modulos/14_quadros_comando.md#1462-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
-| 14.6.3 Perfil e acesso | `docs/modulos/14_quadros_comando.md#1463-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
+| 14.6.3 Perfil e acesso | `docs/modulos/14_quadros_comando.md#1463-perfil-e-acesso` | 3 | Conferido (uniforme) | 2 | b2 |
 | 14.6.4 O que a tela mostra | `docs/modulos/14_quadros_comando.md#1464-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 1 | b1 |
 | 14.6.5 Botões e controles | `docs/modulos/14_quadros_comando.md#1465-botões-e-controles` | 3 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |
 | 14.6.6 Comportamento | `docs/modulos/14_quadros_comando.md#1466-comportamento` | 3 | Conferido (uniforme) | 1 | b1 |

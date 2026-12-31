@@ -11,6 +11,8 @@
 - Cada tela filha (1.1, 1.2…) tem os **mesmos temas, na mesma ordem** (1.x.1 O que é · 1.x.2 Rota e arquivos · 1.x.3 Perfil/acesso · 1.x.4 O que a tela mostra · 1.x.5 Botões e controles · 1.x.6 Comportamento · 1.x.7 Dados (lê/grava) · 1.x.8 Regras e armadilhas · 1.x.9 Testes · 1.x.10 Pendências e decisões · 1.x.11 Histórico). Mudou algo na tela? Escreva no tema dela.
 - Uma regra vale em **um lugar só**. Se aparece em dois, um deles aponta para o outro.
 
+> **31/12/2026:** os grupos do menu Logística Interna, Fabricação e Quadros de Comando viraram "Logística e Produção" (`13_fabricacao.md`, PC-9). A numeração dos módulos não mudou.
+
 ## Índice
 1. **Geral**
    1.1 Dashboard

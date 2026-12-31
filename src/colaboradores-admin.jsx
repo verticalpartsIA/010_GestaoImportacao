@@ -201,7 +201,7 @@ function PainelAlocacaoModulos({ colaborador, onVoltar }) {
           {S.GRUPOS_MODULO.map((g) => (
             <label key={g} className="row gap-2" style={{ alignItems: 'center', padding: '4px 0' }}>
               <input type="checkbox" checked={grupos.has(g)} onChange={(e) => alternarGrupo(g, e.target.checked)}/>
-              <span className="small">{g}</span>
+              <span className="small">{g}{(window.MenuAcesso.QUEM_VE || {})[g] ? <span className="muted"> (no menu: Logística e Produção)</span> : null}</span>
             </label>
           ))}
         </div>

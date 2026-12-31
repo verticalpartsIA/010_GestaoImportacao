@@ -114,7 +114,7 @@ function ListaFiosView({ setPai }) {
     <div className="page fade-in">
       <div className="page-head">
         <div className="page-head__l">
-          <div className="page-head__eyebrow"><span className="vp-rule"/>Fabricação · Montagem do Produto</div>
+          <div className="page-head__eyebrow"><span className="vp-rule"/>Logística e Produção · Produtos e Estrutura</div>
           <h1 className="page-head__title">Lista de fios do quadro de comando</h1>
           <p className="page-head__sub">Uma lista única para todas as variantes. Só a bitola grossa muda com a potência/tensão. A Engenharia edita; a Produção usa na separação da OP.</p>
         </div>

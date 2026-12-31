@@ -90,7 +90,7 @@ function SimulacaoProducaoPage({ setRoute, setSubsel }) {
     <div className="page fade-in">
       <div className="page-head">
         <div className="page-head__l">
-          <div className="page-head__eyebrow"><span className="vp-rule"/>Logística Interna · Simulação</div>
+          <div className="page-head__eyebrow"><span className="vp-rule"/>Logística e Produção · Produtos e Estrutura</div>
           <h1 className="page-head__title">Simulação de Produção</h1>
           <p className="page-head__sub">Escolha o produto e a quantidade: veja o que consome, quanto custa a matéria-prima e o que falta no estoque.</p>
         </div>
@@ -141,7 +141,7 @@ function SimulacaoProducaoPage({ setRoute, setSubsel }) {
             </table>
           </div>
           <div style={{ marginTop: 10 }}>
-            <button className="pcp-cod" onClick={() => window.pcpIrPara?.({ setRoute, setSubsel }, 'montagem-produto', 'vp_pcp_pai', produto)}>Ver estrutura na Montagem do Produto →</button>
+            <button className="pcp-cod" onClick={() => window.pcpIrPara?.({ setRoute, setSubsel }, 'montagem-produto', 'vp_pcp_pai', produto)}>Ver em Estrutura e custo →</button>
           </div>
         </>)}
       </>)}

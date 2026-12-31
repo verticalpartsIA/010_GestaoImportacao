@@ -475,7 +475,9 @@ function App() {
         onToggle={() => setCollapsed(c => !c)}/>
       <Header route={route} role={role} setRole={setRole} onSearch={(r) => setRoute(r)} onNavigate={(r, sub) => { setSubsel(sub ?? null); setRoute(r); }}/>
       <main className="main" key={route}>
-        {renderPage()}
+        {window.MenuAcesso.ABAS_PRODUTOS_ESTRUTURA.some((a) => a.rotas.includes(route))
+          ? <window.ProdutosEstruturaTela route={route} setRoute={setRoute} setSubsel={setSubsel}>{renderPage()}</window.ProdutosEstruturaTela>
+          : renderPage()}
       </main>
 
       <ToastViewport/>

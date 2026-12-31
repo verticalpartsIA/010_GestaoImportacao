@@ -12,6 +12,8 @@
 >
 > **Onde moram arquivos que não têm nome óbvio (Conferido):** o Almoxarifado é `almoxarifado.jsx` (1.220 linhas) **mais** `almoxarifado-compras.jsx` (aba Pedidos de compra), `ajustes-estoque.jsx` (aba Ajustes), `reposicao-pcp.jsx` (Reposição), `necessidade-pcp.jsx` (Necessidade) e `compra-pcp.jsx` (janela "Enviar compra ao Omie", usada pelas duas anteriores); as regras puras estão em `reposicao-calc.js` e `necessidade-calc.js`. A Separação é `separacao.jsx` (460) e a TV é `separacao-tv.jsx` (259, página própria `separacao-tv.html`). Etiquetas: `etiquetas.jsx` (1.390), `etiquetas-calc.js` (1.108, modelos e ZPL), `etiquetas-store.js`, `etiquetas-impressoras.js`.
 
+> **Atualização de 31/12/2026:** no menu, as quatro telas passaram para o grupo **"Logística e Produção"**, junto com Fabricação e Quadros de Comando. Telas, rotas e alçadas não mudaram; a arrumação do menu, quem vê cada item e as abas estão em `13_fabricacao.md` PC-9. **Conferido** (código e teste, 31/12/2026).
+
 ## Como esta numeração funciona
 - A regra de numeração (móvel, como cláusula de contrato) e os 11 temas de cada tela moram **uma vez só**, em `docs/modulos/01_geral.md`. Aqui vale a mesma: módulo = **12**; telas filhas = **12.1 a 12.4**, na ordem do menu; o conteúdo comum fica na **Parte comum**, sem número de tela.
 - **Tudo o que é aba, janela ou página pública de uma tela pertence a ela.** No 12.1 estão as sete abas do Almoxarifado; no 12.3, as abas Pedidos a separar e Painel TV e a página da TV.

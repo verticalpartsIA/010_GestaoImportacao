@@ -1,5 +1,6 @@
 /* ============================================================
-   cadastro-itens.jsx — Cadastros Mestres · Matérias-Primas e Produtos.
+   cadastro-itens.jsx — Logística e Produção · Produtos e Estrutura › aba "Itens" (Produtos e Matérias-Primas).
+   As duas rotas antigas continuam; na tela viraram um filtro, que leva a busca digitada junto (31/12/2026).
    Lê pcp_produtos (espelho do cadastro do Omie). Matéria-Prima = código VPMP
    (insumo que só é consumido, nunca vendido); Produtos = todo o resto, com o papel
    de cada item: Fabricado (tem estrutura) ou Mercadoria de estoque (vendida e/ou componente).
@@ -64,7 +65,7 @@ function CadastroItensPage({ tipo, setRoute, setSubsel }) {
     <div className="page fade-in">
       <div className="page-head">
         <div className="page-head__l">
-          <div className="page-head__eyebrow"><span className="vp-rule"/>Cadastros Mestres</div>
+          <div className="page-head__eyebrow"><span className="vp-rule"/>Logística e Produção · Produtos e Estrutura</div>
           <h1 className="page-head__title">{titulo}</h1>
           <p className="page-head__sub">
             {ehMP ? 'Insumos VPMP ativos, só consumidos na fabricação' : 'Produtos fabricados e mercadorias de estoque ativos'} — origem: Omie.
@@ -72,6 +73,12 @@ function CadastroItensPage({ tipo, setRoute, setSubsel }) {
         </div>
       </div>
       <div className="pcp-toolbar" style={{ display: 'flex', gap: 8, margin: '0 0 12px', flexWrap: 'wrap' }}>
+        <div className="seg" role="group" aria-label="Tipo de item">
+          {[['cadastro-produtos', 'Produtos', !ehMP], ['cadastro-materias-primas', 'Matérias-primas', ehMP]].map(([rota, nome, ativo]) => (
+            <button key={rota} type="button" className={ativo ? 'is-active' : ''} aria-pressed={ativo}
+              onClick={() => { if (!ativo) pcpIrPara({ setRoute, setSubsel }, rota, 'vp_pcp_busca', busca); }}>{nome}</button>
+          ))}
+        </div>
         <input className="input" placeholder="Buscar código ou descrição…" value={busca}
           onChange={e => setBusca(e.target.value)} style={{ minWidth: 260 }}/>
         <select className="input" value={familia} onChange={e => setFamilia(e.target.value)}>
@@ -98,7 +105,7 @@ function CadastroItensPage({ tipo, setRoute, setSubsel }) {
               {ordemLinhas.map(l => (
                 <tr key={l.codigo}>
                   <td>{pais.has(l.codigo)
-                    ? <button className="pcp-cod" title="Abrir na Montagem do Produto" onClick={() => pcpIrPara({ setRoute, setSubsel }, 'montagem-produto', 'vp_pcp_pai', l.codigo)}>{l.codigo}</button>
+                    ? <button className="pcp-cod" title="Abrir em Estrutura e custo" onClick={() => pcpIrPara({ setRoute, setSubsel }, 'montagem-produto', 'vp_pcp_pai', l.codigo)}>{l.codigo}</button>
                     : <b style={{ fontWeight: 500 }}>{l.codigo}</b>}</td>
                   <td>{l.descricao}</td>
                   <td>{l.familia || '—'}</td>

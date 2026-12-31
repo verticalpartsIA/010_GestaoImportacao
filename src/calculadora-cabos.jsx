@@ -37,7 +37,7 @@ function CalculadoraCabosPage() {
     <div className="page">
       <div className="page-head">
         <div className="page-head__l">
-          <div className="page-head__eyebrow"><span className="vp-rule" />Quadros de Comando · Calculadora de Cabos</div>
+          <div className="page-head__eyebrow"><span className="vp-rule" />Logística e Produção · Produtos e Estrutura</div>
           <h1 className="page-head__title">Calculadora de Cabos</h1>
           <p className="page-head__sub">Cabo de manobra do elevador: informe o poço e o tipo de casa de máquinas. O resultado muda enquanto você digita. Nada é gravado.</p>
         </div>

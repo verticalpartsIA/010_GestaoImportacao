@@ -5,15 +5,15 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/01_geral.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fd5cf97`)
-- **Palavras:** 26237 · **blocos:** 523 · **seções com selo próprio:** 20 de 75
-- **Origem do selo dos blocos:** próprio 48 · da seção 165 · da seção-pai 0 · do cabeçalho 266 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 44
+- **Palavras:** 26262 · **blocos:** 524 · **seções com selo próprio:** 20 de 75
+- **Origem do selo dos blocos:** próprio 48 · da seção 165 · da seção-pai 0 · do cabeçalho 266 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 45
 - **Selo efetivo dos blocos:** Conferido 407 · Herdado 6 · Não verificado 66
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
 | Seção | Âncora | Nível | Selo da seção | Blocos | Blocos por origem do selo |
 |---|---|---|---|---|---|
-| Como esta numeração funciona (regra do Gelson, 31/10/2026) | `docs/modulos/01_geral.md#como-esta-numeração-funciona-regra-do-gelson-31102026` | 2 | meta | 5 | m5 |
+| Como esta numeração funciona (regra do Gelson, 31/10/2026) | `docs/modulos/01_geral.md#como-esta-numeração-funciona-regra-do-gelson-31102026` | 2 | meta | 6 | m6 |
 | Índice | `docs/modulos/01_geral.md#índice` | 2 | meta | 2 | m2 |
 | Glossário (módulo Geral) | `docs/modulos/01_geral.md#glossário-módulo-geral` | 2 | meta | 35 | m35 |
 | 1.1 Dashboard | `docs/modulos/01_geral.md#11-dashboard` | 2 | — | 0 | — |
