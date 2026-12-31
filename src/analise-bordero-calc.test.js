@@ -91,3 +91,25 @@ test('vencidos agrupa por cliente e ignora o que vence na data ou depois', () =>
   ], '2026-03-02');
   assert.deepEqual([v.total, v.qtd, v.noAno, v.clientes[0].desde], [15, 2, 5, '2025-05-01']);
 });
+
+test('compras contam só nota de entrada que é compra', () => {
+  const n = (cfop, extra = {}) => ({ tipo_nf: '0', finalidade: '1', cfops: [cfop], valor: 10, data: '2026-03-02', numero: cfop, ...extra });
+  const r = C.compras([n('1.102'), n('3.101'), n('2.202'), n('1.949'), n('1.102', { cancelada: true }), n('1.102', { tipo_nf: '1' })], { de: '2026-03-01', ate: '2026-03-31' });
+  assert.deepEqual([r.qtd, r.total], [2, 20]);
+});
+
+test('adiantamentos separam clientes, fornecedores e importação sem contar o espelho', () => {
+  const l = (categoria, natureza, valor, conta, origem) => ({ data: '2026-03-02', categoria, natureza, valor, conta, origem, situacao: 'Conciliado' });
+  const r = C.adiantamentos([
+    l('1.04.01', 'R', 100, 1, 'Conta Recebida'), l('2.08.01', 'P', -100, 2, 'Adiantamento de Venda'),
+    l('1.04.01', 'R', 30, 2, 'Adiantamento de Compra'), l('2.08.98', 'P', -50, 1, 'Conta Paga'),
+  ], { 1: true, 2: false }, { de: '2026-03-01', ate: '2026-03-31' });
+  assert.deepEqual(r, { clientes: 100, fornecedores: 30, importacao: 50 });
+});
+
+test('pagamentos agrupam por quem recebeu, agregam pessoal e juntam o resto', () => {
+  const l = (cliente, categoria, valor) => ({ data: '2026-03-02', natureza: 'P', cliente, categoria, valor, conta: 1, situacao: 'Conciliado' });
+  const r = C.pagamentos([l('A', '2.04.01', -30), l('A', '2.04.01', -5), l(null, '2.03.01', -20), l(null, '2.03.02', -1), l('B', '2.04.01', -2)], { 1: true }, { de: '2026-03-01', ate: '2026-03-31' }, 2);
+  assert.deepEqual(r.linhas.map((x) => [x.quem, x.qtd, x.valor]), [['A', 2, 35], ['Pessoal (agregado)', 2, 21], ['Demais pagamentos', 1, 2]]);
+  assert.deepEqual([r.qtd, r.total], [5, 58]);
+});

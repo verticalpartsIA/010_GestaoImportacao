@@ -26,6 +26,42 @@ function BDMovimentos({ lista, contas, vazio }) {
       contas[l.conta] || l.conta, bdBRL(Math.abs(l.valor)), l.situacao === 'Conciliado' ? 'Sim' : 'Não'])}/>;
 }
 
+/* Barras do ano: três séries na mesma escala; a tabela logo abaixo traz os números. */
+const BD_SERIES = [['emitido', 'Emitido', '#2a78d6'], ['recebido', 'Recebido', '#008300'], ['pago', 'Pago', '#e87ba4']];
+const BD_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function BDGrafico({ meses }) {
+  const L = 760, A = 220, esq = 56, base = 24;
+  const max = Math.max(1, ...meses.flatMap((m) => BD_SERIES.map(([k]) => m[k])));
+  const passo = (L - esq) / meses.length;
+  const barra = Math.min(16, (passo - 12) / 3);
+  const alt = (v) => Math.max(0, v) / max * (A - base - 8);
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: 16, fontSize: 12, marginBottom: 6, flexWrap: 'wrap' }}>
+        {BD_SERIES.map(([k, nome, cor]) => <span key={k}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: cor, marginRight: 5 }}/>{nome}</span>)}
+      </div>
+      <svg viewBox={`0 0 ${L} ${A}`} width="100%" role="img" aria-label="Emitido, recebido e pago por mês">
+        {[0, 0.5, 1].map((f) => {
+          const y = A - base - alt(max * f);
+          return <g key={f}><line x1={esq} x2={L} y1={y} y2={y} stroke="currentColor" strokeOpacity="0.12"/>
+            <text x={esq - 6} y={y + 4} textAnchor="end" fontSize="11" fill="currentColor" fillOpacity="0.6">{(max * f / (max >= 1e6 ? 1e6 : 1e3)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} {max >= 1e6 ? 'mi' : 'mil'}</text></g>;
+        })}
+        {meses.map((m, i) => {
+          const x0 = esq + i * passo + (passo - (barra * 3 + 4)) / 2;
+          return <g key={m.mes}>
+            {BD_SERIES.map(([k, nome, cor], s) => (
+              <rect key={k} x={x0 + s * (barra + 2)} y={A - base - alt(m[k])} width={barra} height={alt(m[k])} rx="2" fill={cor}>
+                <title>{`${BD_MESES[Number(m.mes) - 1]} · ${nome}: R$ ${bdBRL(m[k])}`}</title>
+              </rect>
+            ))}
+            <text x={esq + i * passo + passo / 2} y={A - 6} textAnchor="middle" fontSize="11" fill="currentColor" fillOpacity="0.7">{BD_MESES[Number(m.mes) - 1]}</text>
+          </g>;
+        })}
+      </svg>
+    </div>
+  );
+}
+
 function AnaliseBordero() {
   const C = window.AnaliseBorderoCalc;
   const [naUrl, setNaUrl] = window.useRotaItem('crm-analise', 'bordero');
@@ -90,6 +126,10 @@ function AnaliseBordero() {
   const grupos = (nat) => <BDTabela vazio="Nada no ano." cab={[{ t: nat === 'R' ? 'De onde veio' : 'Para onde foi' }, { t: 'Semana', num: true }, { t: 'Mês', num: true }, { t: 'Ano', num: true }]}
     linhas={C.porGrupo(b.lancamentos, b.contas, data, nat).map((g) => [g.grupo, bdBRL(g.semana), bdBRL(g.mes), bdBRL(g.ano)])}/>;
   const nomes = { dia: 'Dia', semana: 'Semana', mes: 'Mês', ano: 'Ano' };
+  const pagos = C.pagamentos(b.lancamentos, b.contas, per.semana);
+  const compras = C.compras(b.notas, per.semana);
+  const adiant = Object.fromEntries(Object.keys(per).map((k) => [k, C.adiantamentos(b.lancamentos, b.contas, per[k])]));
+  const meses = C.meses(b.lancamentos, b.notas, b.contas, data);
 
   return (
     <React.Fragment>
@@ -123,14 +163,34 @@ function AnaliseBordero() {
         <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '8px 0 0' }}>É a data prevista no Omie, não a confirmação. Feriados não são considerados.</p>
       </Card>
 
+      <Card title={`Pagamentos da semana (${pagos.qtd})`} style={{ marginBottom: 16 }}>
+        <BDTabela vazio="Nenhum pagamento na semana." cab={[{ t: 'Para quem' }, { t: 'Pagamentos', num: true }, { t: 'Valor (R$)', num: true }]}
+          linhas={pagos.linhas.map((x) => [x.quem, x.qtd, bdBRL(x.valor)]).concat(pagos.qtd ? [[<b>Total pago</b>, pagos.qtd, <b>{bdBRL(pagos.total)}</b>]] : [])}/>
+      </Card>
+
+      <Card title={`Compras da semana (${compras.qtd})`} style={{ marginBottom: 16 }}>
+        <BDTabela vazio="Nenhuma nota de entrada de compra na semana." cab={[{ t: 'Data' }, { t: 'Nota' }, { t: 'Fornecedor' }, { t: 'Valor (R$)', num: true }]}
+          linhas={compras.lista.map((n) => [bdData(n.data), n.numero, n.cliente || '—', bdBRL(n.valor)])}/>
+        <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '8px 0 0' }}>
+          Total {bdBRL(compras.total)}. Notas de entrada pela data de emissão, sem devoluções e remessas. Notas ainda sem entrada concluída no Omie não são lidas.
+        </p>
+      </Card>
+
+      <Card title="Adiantamentos (R$)" style={{ marginBottom: 16 }}>
+        <BDTabela cab={[{ t: 'Tipo' }, { t: 'Dia', num: true }, { t: 'Semana', num: true }, { t: 'Mês', num: true }, { t: 'Ano', num: true }]}
+          linhas={[['De clientes', 'clientes'], ['A fornecedores', 'fornecedores'], ['Para importação', 'importacao']]
+            .map(([nome, k]) => [nome, ...Object.keys(per).map((p) => bdBRL(adiant[p][k]))])}/>
+      </Card>
+
       <Card title={`Notas emitidas na semana (${notasSemana.length})`} style={{ marginBottom: 16 }}>
         <BDTabela vazio="Nenhuma nota na semana." cab={[{ t: 'Data' }, { t: 'Nota' }, { t: 'Cliente' }, { t: 'Valor (R$)', num: true }]}
           linhas={notasSemana.map((n) => [bdData(n.data), n.numero, n.cliente || '—', bdBRL(n.valor)])}/>
       </Card>
 
       <Card title={`Ano ${data.slice(0, 4)}, mês a mês`} style={{ marginBottom: 16 }}>
+        <BDGrafico meses={meses}/>
         <BDTabela vazio="Sem dados." cab={[{ t: 'Mês' }, { t: 'Emitido', num: true }, { t: 'Recebido', num: true }, { t: 'Pago', num: true }, { t: 'Diferença', num: true }]}
-          linhas={C.meses(b.lancamentos, b.notas, b.contas, data).map((m) => [m.mes, bdBRL(m.emitido), bdBRL(m.recebido), bdBRL(m.pago), bdBRL(m.saldo)])}/>
+          linhas={meses.map((m) => [m.mes, bdBRL(m.emitido), bdBRL(m.recebido), bdBRL(m.pago), bdBRL(m.saldo)])}/>
       </Card>
 
       <Card title="De onde veio (R$)" style={{ marginBottom: 16 }}>{grupos('R')}</Card>
