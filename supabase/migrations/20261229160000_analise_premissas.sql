@@ -1,5 +1,5 @@
 -- CRM › Análise › Premissas: alíquotas e percentuais editáveis. docs/modulos/02_crm.md, 2.5.12.
--- NÃO APLICADA: exige "Confirmo" do Gelson (Art. 14).
+-- Aplicada em 31/12/2026 com "Confirmo" do Gelson (Art. 14).
 -- Desfazer: drop table public.analise_premissas;
 create table if not exists public.analise_premissas (
   chave text primary key,
