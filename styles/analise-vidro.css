@@ -9,6 +9,7 @@
   --av-line: rgba(255,255,255,.10); --av-ghost: rgba(255,255,255,.24); --av-shadow: 0 12px 32px rgba(0,0,0,.35);
   --av-bg: #0B0D10; --av-glow1: rgba(245,196,0,.18); --av-glow2: rgba(60,120,220,.22);
   --fg1: var(--av-fg); --fg2: var(--av-fg2); --fg3: var(--av-fg3); --border: var(--av-line); --border-strong: var(--av-glass-b);
+  --vp-gray-50: var(--av-fill); --vp-gray-100: var(--av-fill);
   color: var(--av-fg);
   background: radial-gradient(900px 600px at 90% -10%, var(--av-glow1), transparent 60%),
               radial-gradient(800px 700px at -10% 60%, var(--av-glow2), transparent 60%), var(--av-bg);
@@ -30,10 +31,20 @@
 }
 .av .card.sharp::before { display: none; }
 .av .card__title { font-size: 22px; text-transform: none; font-weight: 700; letter-spacing: 0; }
+/* Tabelas: a caixa .table-wrap do app é branca; dentro da Análise ela fica de vidro, nos dois temas. */
+.av .table-wrap { background: transparent; border: 1px solid var(--av-line); border-radius: 14px; box-shadow: none; }
+.av table.t, .av table.t thead, .av table.t tbody, .av table.t tr, .av table.t td { background: transparent; }
+.av table.t tbody tr:nth-child(even) td { background: rgba(255,255,255,.025); }
+.av.av--claro table.t tbody tr:nth-child(even) td { background: rgba(20,20,30,.025); }
+.av table.t tbody td b, .av table.t tbody td strong { color: var(--av-fg); }
+.av select.input option { background: var(--av-bg); color: var(--av-fg); }
+.av .input::placeholder { color: var(--av-fg3); }
+.av .input:disabled { opacity: .55; }
 .av table.t { border-collapse: separate; border-spacing: 0; }
 .av table.t thead th { background: transparent; color: var(--av-fg3); border-bottom: 1px solid var(--av-line); }
 .av table.t tbody td { color: var(--av-fg); border-bottom: 1px solid var(--av-line); }
-.av table.t tbody tr:hover { background: var(--av-fill); }
+.av table.t tbody tr:hover td, .av.av--claro table.t tbody tr:hover td { background: var(--av-fill); }
+.av table.t tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 0 var(--av-acc); }
 .av .tabs { border-bottom: 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 5px; border-radius: 999px; background: var(--av-glass); border: 1px solid var(--av-glass-b); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); margin-bottom: 18px; width: fit-content; max-width: 100%; }
 .av .tab { border-radius: 999px; border-bottom: 0; margin: 0; color: var(--av-fg2); min-height: 40px; }
 .av .tab:hover { color: var(--av-fg); background: var(--av-fill); }
