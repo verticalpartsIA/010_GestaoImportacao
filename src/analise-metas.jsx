@@ -83,6 +83,50 @@ function AnaliseMetas() {
         {b.atualizadoEm ? ' Vendas atualizadas em ' + new Date(b.atualizadoEm).toLocaleString('pt-BR') + '.' : ''}
       </p>
 
+      {(() => {
+        const vend = new Map(b.vendedores.map((v) => [Number(v.codigo), v]));
+        const fotoDe = (cod) => {
+          const v = vend.get(Number(cod));
+          const cols = b.colaboradores || [];
+          const col = v && (cols.find((c) => v.email && String(c.email || '').toLowerCase() === String(v.email).toLowerCase())
+            || cols.find((c) => String(c.nome || '').toLowerCase() === String(v.nome || '').toLowerCase()));
+          return col ? col.avatar_url : null;
+        };
+        const top = r.linhas.slice(0, 6);
+        const maior = Math.max(1, ...top.map((l) => l.total));
+        return (
+          <React.Fragment>
+            <div className="av-kpis">
+              <window.AVKpi rotulo={`Vendas da equipe · ${ano}`} valor={r.total} sub="Pedidos de venda, com IPI"/>
+              <window.AVKpi rotulo="Primeiro vendedor" valor={mtPct(r.primeiro)} cor="var(--av-fg)" sub="Do total do ano"/>
+              <window.AVKpi rotulo="Três primeiros" valor={mtPct(r.tresPrimeiros)} cor="var(--av-info-t)" sub="Do total do ano"/>
+              <window.AVKpi rotulo="Meta da equipe para 2027" valor={sim.meta} cor="var(--av-ok-t)" sub={`Com as premissas abaixo; realizado ${MT_BASE}: ${window.avCurto(sim.realizado)}`}/>
+            </div>
+            <div className="av-grade av-grade--2-1">
+              <Card title={`Quem mais vendeu em ${ano}`}>
+                <div className="av-rank">
+                  {top.map((l, i) => (
+                    <div key={l.codigo || 'sem'} className="av-rank__l" style={{ animationDelay: (i * 0.08) + 's' }} title={`${l.nome}: R$ ${mtNum(l.total)}, ${l.pedidos} pedidos, ${l.clientes} clientes`}>
+                      <span className="av-rank__n">{i + 1}</span>
+                      <window.AVRosto nome={l.nome} foto={l.codigo ? fotoDe(l.codigo) : null} tam={i === 0 ? 56 : 44}/>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.nome}</div>
+                        <div className="av-rank__b"><div style={{ width: (l.total / maior * 100) + '%', animationDelay: (0.2 + i * 0.08) + 's' }}/></div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}><b style={{ fontVariantNumeric: 'tabular-nums' }}>{window.avCurto(l.total)}</b><div style={{ fontSize: 12, color: 'var(--av-fg3)' }}>{mtPct(l.parte)}</div></div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+              <Card title="Sazonalidade">
+                <window.AVCalor titulo="Peso de cada mês nas vendas do ano" colunas={MT_MESES}
+                  linhas={saz.porAno.map((a) => ({ rotulo: String(a.ano), valores: a.pesos })).concat([{ rotulo: 'Sugerido', valores: saz.sugerido, forte: true }])}/>
+                <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '10px 0 0' }}>Quanto mais forte o amarelo, maior o peso do mês nas vendas do ano.</p>
+              </Card>
+            </div>
+          </React.Fragment>
+        );
+      })()}
       <MtTabela titulo="Ranking de vendedores"
         resumo={`Total ${mtNum(r.total)}. 1º vendedor: ${mtPct(r.primeiro)}. Três primeiros: ${mtPct(r.tresPrimeiros)}. Dez maiores clientes: ${mtPct(r.dezClientes)}.`}
         cabecalho={['Vendedor', 'Vendas (R$)', '% do total', '% acumulado', 'Pedidos', 'Ticket médio', 'Clientes', 'Vendas ao grupo']}

@@ -97,6 +97,42 @@ function AnaliseMargem() {
         {b.ultima && b.ultima.ok === false ? ' A última tentativa falhou: ' + b.ultima.erro : ''}
         {ano === anoAtual ? ' O ano está em andamento.' : ''}
       </p>
+      {(() => {
+        const e = eqs[eqs.length - 1], ea = eqs.length > 1 ? eqs[0] : null;
+        const mcp = e.receitaLiquida ? e.margemContribuicao / e.receitaLiquida * 100 : 0;
+        const folga = e.ponto == null || !e.receitaLiquida ? null : (e.receitaLiquida - e.ponto) / e.receitaLiquida * 100;
+        const m = margens[margens.length - 1].filter((x) => x.linha !== 'Total' && (x.receita || x.custo));
+        return (
+          <React.Fragment>
+            <div className="av-kpis">
+              <window.AVKpi rotulo={`Margem de contribuição · ${ano}`} valor={`${mcp.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`} sub={'R$ ' + mgNum(e.margemContribuicao)}/>
+              <window.AVKpi rotulo="Ponto de equilíbrio" valor={e.ponto == null ? '—' : e.ponto} sub={e.ponto == null ? 'Sem margem de contribuição positiva' : 'Receita líquida no ano'}/>
+              <window.AVKpi rotulo="Despesas fixas" valor={e.despesasFixas} cor="var(--av-info-t)" sub={ea ? <window.AVVar atual={e.despesasFixas} anterior={ea.despesasFixas} texto={'contra ' + (ano - 1)} inverter/> : 'Pessoal, administrativas e outras'}/>
+              <window.AVKpi rotulo="Receita líquida" valor={e.receitaLiquida} cor="var(--av-ok-t)" sub={ea ? <window.AVVar atual={e.receitaLiquida} anterior={ea.receitaLiquida} texto={'contra ' + (ano - 1)}/> : 'No ano'}/>
+            </div>
+            <div className="av-grade av-grade--2-1">
+              <Card title={`Margem bruta por linha, ${ano}`}>
+                {m.length ? <window.AVBarrasH titulo={`Margem bruta por linha de negócio em ${ano}`}
+                  fmt={(v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'}
+                  itens={m.map((x, i) => ({ rotulo: x.linha, valor: x.receita ? x.margem / x.receita * 100 : 0,
+                    cor: ['var(--av-acc)', 'var(--av-ok)', 'var(--av-info)', 'var(--av-fg2)'][i % 4],
+                    dica: [['Receita', 'R$ ' + mgNum(x.receita)], ['Custo', 'R$ ' + mgNum(x.custo)], ['Margem', 'R$ ' + mgNum(x.margem)]] }))}/>
+                  : <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>Sem vendas no ano.</p>}
+              </Card>
+              <Card title="Acima do ponto de equilíbrio">
+                {folga == null ? <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>Sem margem de contribuição positiva, não há ponto de equilíbrio.</p>
+                  : <window.AVMedidor pct={folga} rotulo="da receita líquida está acima do ponto" sub={folga < 0 ? 'A receita ainda não chegou ao ponto de equilíbrio.' : null}/>}
+              </Card>
+            </div>
+            {anterior && variacoes.length ? (
+              <Card title={`O que mais mexeu no lucro, ${ano} contra ${ano - 1}`} style={{ marginBottom: 16 }}>
+                <window.AVBarrasH titulo={`Linhas da DRE que mais mudaram de ${ano - 1} para ${ano}`} itens={variacoes.map((v) => ({ rotulo: rotulos.get(v.chave), valor: v.valor }))}/>
+                <div className="av-legenda" style={{ marginTop: 6 }}><span><i style={{ background: 'var(--av-ok)' }}/>Ajudou o lucro</span><span><i style={{ background: 'var(--av-warn)' }}/>Atrapalhou</span></div>
+              </Card>
+            ) : null}
+          </React.Fragment>
+        );
+      })()}
       <MgTabela titulo="Margem bruta por linha de negócio" cabecalho={cabecalhoMargem} linhas={linhasMargem}
         nota={`Receita de vendas menos devoluções, antes dos impostos, menos o custo médio. A linha vem da categoria da nota. Sem rateio de despesas; itens sem custo no Omie usam o percentual salvo em Premissas ou o da linha, menos em Serviços.`}/>
       <MgTabela titulo="Ponto de equilíbrio" cabecalho={['Indicador'].concat(anosVistos.map(String))} linhas={linhasEq}
