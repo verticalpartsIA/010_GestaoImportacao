@@ -64,7 +64,7 @@ function AnaliseDre() {
               {anterior ? <React.Fragment><th style={td}>Total {ano - 1}</th><th style={td}>Diferença</th></React.Fragment> : null}
             </tr></thead>
             <tbody>
-              {D.LINHAS.map((l) => (
+              {D.LINHAS.filter((l) => l.chave !== 'cbsIbs' || atual.cbsIbs.cobrado).map((l) => (
                 <tr key={l.chave} style={{ cursor: 'default', fontWeight: l.total ? 700 : 400 }}>
                   <td style={{ whiteSpace: 'nowrap' }}>{l.rotulo}</td>
                   {atual.meses.slice(0, nMeses).map((m, i) => <td key={i} style={td}>{dreNum(m[l.chave])}</td>)}
@@ -78,6 +78,35 @@ function AnaliseDre() {
         </div>
         <p style={{ fontSize: 13, margin: '10px 0 0' }}>
           {MARGENS.map(([chave, rotulo]) => `${rotulo}: ${drePct(atual.total[chave], atual.total.receitaLiquida)}`).join(' · ')}
+        </p>
+      </Card>
+
+      <Card title={`CBS e IBS ${ano} (reforma tributária, R$ sem centavos)`} style={{ marginBottom: 16 }}>
+        <p style={{ fontSize: 13, margin: '0 0 10px' }}>
+          {atual.cbsIbs.cobrado
+            ? 'A CBS e o IBS das notas entram na DRE, na linha "(−) CBS e IBS". PIS e COFINS deixam de existir.'
+            : `Ano de teste: a CBS (0,9%) e o IBS (0,1%) vêm destacados nas notas, mas não são recolhidos e não entram no resultado. A partir de ${D.CBS_IBS_COBRADO_DESDE} entram na DRE.`}
+        </p>
+        <div className="table-wrap">
+          <table className="t">
+            <thead><tr>
+              <th>Linha</th>
+              {DRE_MESES.slice(0, nMeses).map((m) => <th key={m} style={td}>{m}</th>)}
+              <th style={td}>Total</th>
+            </tr></thead>
+            <tbody>
+              {[['debito', 'Destacado nas vendas, menos devoluções'], ['credito', '(−) Crédito nas notas de entrada próprias'], ['saldo', 'Saldo (a recolher, se positivo)']].map(([k, rotulo]) => (
+                <tr key={k} style={{ cursor: 'default', fontWeight: k === 'saldo' ? 700 : 400 }}>
+                  <td style={{ whiteSpace: 'nowrap' }}>{rotulo}</td>
+                  {atual.cbsIbs.meses.slice(0, nMeses).map((m, i) => <td key={i} style={td}>{dreNum(k === 'credito' ? -m[k] : m[k])}</td>)}
+                  <td style={td}>{dreNum(k === 'credito' ? -atual.cbsIbs[k] : atual.cbsIbs[k])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '10px 0 0' }}>
+          O crédito lido vem só das notas que a própria empresa emite na entrada, como a importação. O crédito das compras de fornecedores nacionais não é lido, então o saldo real a recolher tende a ser menor. A alíquota e a regra de crédito para a empresa ainda precisam ser confirmadas pela contabilidade.
         </p>
       </Card>
 

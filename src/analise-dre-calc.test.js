@@ -102,3 +102,23 @@ test('premissas salvas substituem o padrão e o vazio volta a ele', () => {
   D.usarPremissas({});
   assert.equal(D.calcular(notas, servico, 2026).total.cmvEstimado, -40);
 });
+
+test('CBS e IBS: em 2026 só informam; a partir de 2027 entram na receita líquida, com crédito da importação à parte', () => {
+  const venda = (data) => nota(data, [item('5.102', 1000, { pis: 6.5, cofins: 30, cbs: 9, ibs: 1 })]);
+  const devol = (data) => nota(data, [item('1.202', 100, { cbs: 0.9, ibs: 0.1 })], { tipo_nf: '0', finalidade: '4' });
+  const importacao = (data) => nota(data, [item('3.102', 500, { cbs: 4.5, ibs: 0.5 })], { tipo_nf: '0', finalidade: '1' });
+  const r26 = D.calcular([venda('2026-03-10'), devol('2026-03-11'), importacao('2026-03-12')], [], 2026);
+  assert.equal(r26.total.cbsIbs, 0);
+  assert.equal(r26.total.receitaLiquida, 1000 - 100 - 36.5);
+  assert.deepEqual([r26.cbsIbs.cobrado, r26.cbsIbs.debito, r26.cbsIbs.credito, r26.cbsIbs.saldo], [false, 9, 5, 4]);
+  assert.deepEqual(r26.cbsIbs.meses[2], { debito: 9, credito: 5, saldo: 4 });
+  const r27 = D.calcular([venda('2027-01-10'), devol('2027-01-11'), importacao('2027-01-12')], [], 2027);
+  assert.equal(r27.meses[0].cbsIbs, -9);
+  assert.equal(r27.total.receitaLiquida, 1000 - 100 - 36.5 - 9);
+  assert.equal(r27.cbsIbs.cobrado, true);
+});
+
+test('nota sem CBS e IBS (antes de 2026) não quebra o cálculo', () => {
+  const r = D.calcular([nota('2025-05-10', [{ cfop: '5.102', total: 100, cmc: 0, sem_custo: 0, icms: 0, ipi: 0, pis: 0, cofins: 0 }])], [], 2025);
+  assert.deepEqual([r.total.cbsIbs, r.cbsIbs.debito], [0, 0]);
+});
