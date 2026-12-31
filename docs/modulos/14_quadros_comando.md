@@ -12,6 +12,8 @@
 >
 > **Já documentado em outro lugar (não se repete, aponta):** o pedido do Omie e a fila `pcp_pedidos` (13, PC-2 e 12, PC-2); o motor de BOM e o formulário técnico do quadro (4.1 e 4.4); a Separação geral do almoxarifado (12.3); a tabela de alçadas e a identidade (15, PC-2).
 
+> **Atualização de 31/12/2026:** no menu, o grupo "Quadros de Comando" virou parte de **"Logística e Produção"**; a **Calculadora de Cabos** (14.5) é uma aba de Produtos e Estrutura e **Formulários Respondidos** (14.6) foi para **Comercial | Pré-venda**. O módulo e este documento continuam os mesmos, e nenhum endereço ou link público mudou; a arrumação do menu, quem vê cada item e as abas estão em `13_fabricacao.md` PC-9. **Conferido** (código e teste, 31/12/2026).
+
 ## Como esta numeração funciona
 - A regra de numeração (móvel, como cláusula de contrato) e os 11 temas de cada tela moram **uma vez só**, em `docs/modulos/01_geral.md`. Aqui vale a mesma: módulo = **14**; telas filhas = **14.1 a 14.6**, na ordem do menu; o conteúdo comum fica na **Parte comum**, sem número de tela.
 - **Tudo o que é aba, janela ou página pública de uma tela pertence a ela.** A página pública que o operador abre (`fabricacao-quadro.html`) está no 14.4.
@@ -235,6 +237,8 @@ Calculadora do **comprimento do cabo de manobra** do elevador, trazida pelo Gels
 **Fora do escopo:** gravar o resultado em OP, pedido ou BOM; outros cabos (cabo de aço, cinta): o nome "Calculadora de Cabos" deixa o lugar para eles, hoje só existe o cabo de manobra; outros usos além do cabo de manobra do BOM (ver 14.5.8).
 
 ### 14.5.2 Rota e arquivos
+> **31/12/2026:** é a aba **Calculadora de cabos** de Produtos e Estrutura (13, PC-9). Quem só tem o grupo Quadros de Comando continua vendo o item "Calculadora de Cabos" no menu.
+
 Rota `quadros-calculadora-cabos`; URL `/quadros-de-comando/quadros-calculadora-cabos/mrl` ou `/mr` (o tipo de elevador mora na URL: recarregar e compartilhar o link mantém a escolha; `mrl` é o padrão). Tela `calculadora-cabos.jsx` (`CalculadoraCabosPage`); conta pura em `calculadora-cabo-manobra-calc.js` (`window.CaboManobraCalc`), com teste em `calculadora-cabo-manobra-calc.test.js` (6). Menu, título e caminho em `shell.jsx` e `app.jsx`; rota em `router.js`. **Conferido.**
 
 ### 14.5.3 Perfil e acesso
@@ -279,6 +283,8 @@ Lista dos **clientes que responderam o link público de orçamento do quadro de 
 Rota `quadros-formularios-respondidos`; URL `/quadros-de-comando/quadros-formularios-respondidos`; item **Formulários Respondidos** no fim do menu do módulo. Tela `formularios-respondidos.jsx` (`FormulariosRespondidosPage`); banco em `supabase/migrations/20261110200000_qc_id_tag_pv_omie.sql`; regras do texto legível em `qc-respostas-calc.js` (`montarResumo`, a mesma do PDF e do link); PDF em `pdf-bundle/qc-respostas-reactpdf.entry.js` (`npm run build:pdf:qc`). Menu/título em `shell.jsx` e `app.jsx`; rota em `router.js`; alçada em `colaboradores-admin-store.js`. **Conferido.**
 
 ### 14.6.3 Perfil e acesso
+> **31/12/2026:** no menu, o item fica só em **Comercial | Pré-venda** (o `gruposExtras` do texto abaixo deixou de existir). Quem tem Logística Interna, Fabricação ou Quadros de Comando sem Comercial abre pela busca (Ctrl K) ou pelo endereço (13, PC-9). As alçadas não mudaram. **Conferido** (código e teste).
+
 Quem vê o grupo "Quadros de Comando" no menu abre a tela. **Desde 23/11/2026 (pedido do Gelson) quem tem o grupo "Comercial | Pré-venda" alocado também vê este item** — só ele, o resto do grupo continua escondido (`gruposExtras` no item de `NAV_GROUPS`, `shell.jsx`); os vendedores leem, mas ligar/desligar o pedido segue exigindo a alçada `editar`. **Conferido** em 23/11/2026 (código e menu aberto no navegador com a alocação simulada). Módulo `quadros-formularios-respondidos` no catálogo de alçadas (ações padrão); **ligar/desligar o pedido à mão exige a ação `editar`** (conferida no banco, Administrador passa). A leitura de `quadros_comando` hoje é aberta à chave pública (Art. 25: trava de tela é organização, não segurança). **Conferido** (código).
 
 ### 14.6.4 O que a tela mostra

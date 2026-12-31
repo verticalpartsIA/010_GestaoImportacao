@@ -51,6 +51,8 @@ const NAV_GROUPS = [
     { id: "consulta-precos", label: "Consulta de Preços", icon: "search" },
     { id: "propostas", label: "Propostas", icon: "proposal" },
     { id: "contratos-sociais", label: "Contratos Social", icon: "fileText" },
+    /* 31/12/2026: veio do antigo grupo Quadros de Comando (é pedido de orçamento). Quem só tem Logística/Fabricação acha pela busca (Ctrl K). */
+    { id: "quadros-formularios-respondidos", label: "Formulários Respondidos", icon: "fileText" },
   ]},
   { label: "Financeiro & Preços", items: [
     { id: "cadastro-custos", label: "Atualização de Custos", icon: "calculator" },
@@ -142,39 +144,25 @@ const NAV_GROUPS = [
        Produtos (18/10) — mudar a URL seria decisão à parte. */
     { id: "cronograma", label: "Cronograma de Pagamento da Instalação", icon: "clock" },
   ]},
-  /* Placeholders sem rota própria (Expedição/Logística) ocultados — item
-     visível deve significar "posso entrar e fazer algo" (Achado 12). */
-  { label: "Logística Interna", items: [
-    { id: "almoxarifado", label: "Almoxarifado", icon: "package" },
-    { id: "expedicao", label: "Expedição", icon: "truck" },
-    { id: "separacao", label: "Separação", icon: "layers" },
-    { id: "etiquetas", label: "Etiquetas", icon: "fileText" },
-  ]},
-  /* Fabricação (17/10/2026): só reagrupa no menu o que já era PCP/MES. As rotas e URLs continuam /logistica/<rota> (mudar a URL é outra decisão). */
-  { label: "Fabricação", items: [
-    { id: "pcp", label: "PCP", icon: "calendar" },
-    { id: "carga-maquina", label: "Carga Máquina", icon: "calculator" },
-    /* 18/10/2026: Matérias-Primas (só VPMP) e Produtos saíram de Cadastros Mestres — quem consome é a Fabricação. Rotas/URLs/alçadas não mudaram. */
-    { id: "cadastro-materias-primas", label: "Matérias-Primas", icon: "layers" },
-    { id: "cadastro-produtos", label: "Produtos", icon: "package" },
-    { id: "montagem-produto", label: "Montagem do Produto", icon: "layers" },
-    { id: "fabricacao-corrimao", label: "Fabricação Corrimão", icon: "history" },
-    { id: "fabricacao-corte", label: "Fabricação Corte", icon: "history" },
-    { id: "simulacao-producao", label: "Simulação", icon: "history" },
-    { id: "relatorios-pcp", label: "Relatórios", icon: "fileText" },
-  ]},
-  /* Quadros de Comando (04/11/2026, pedido do Gelson): módulo 14 — nasce VAZIO ("Em breve"), sem telas nem rotas.
-     O conteúdo entra aos poucos, ponto a ponto. Administração passa a ser o 15 (ver docs/modulos). */
-  { label: "Quadros de Comando", items: [
-    { id: "quadros-pedidos", label: "Pedidos com Quadro", icon: "layers" },
-    { id: "quadros-separacao", label: "Separação PV QC", icon: "package" },
-    { id: "quadros-separacao-fab", label: "Separação FAB QC", icon: "package" },
-    /* 04/11/2026: a antiga "Evolução da Fabricação" (grupo Fabricação) mudou para cá com o nome "Fabricação QC". O id da rota continua
-       evolucao-fabricacao, então links antigos (/logistica/evolucao-fabricacao) seguem abrindo. */
-    { id: "evolucao-fabricacao", label: "Fabricação QC", icon: "history" },
-    { id: "quadros-calculadora-cabos", label: "Calculadora de Cabos", icon: "bolt" },
-    /* 23/11/2026 (pedido do Gelson): os vendedores ("Comercial | Pré-venda" alocado) também veem este item, sem abrir o resto do grupo. */
-    { id: "quadros-formularios-respondidos", label: "Formulários Respondidos", icon: "fileText", gruposExtras: ["Comercial | Pré-venda"] },
+  /* Logística e Produção (31/12/2026, pedido do Gelson; docs/modulos/13_fabricacao.md PC-9): junta os antigos grupos Logística
+     Interna, Fabricação e Quadros de Comando, na ordem em que o pedido anda. Rotas, URLs, alçadas e alocações NÃO mudaram: `origem`
+     é o grupo antigo da tela e decide quem a vê (menu-acesso-calc.js). Fora do menu, mas ainda na busca (Ctrl K) e pelo endereço:
+     Carga Máquina (sem roteiro cadastrado). */
+  { label: "Logística e Produção", items: [
+    { id: "quadros-pedidos", label: "Pedidos com Quadro", icon: "layers", origem: "Quadros de Comando" },
+    { id: "separacao", label: "Separação", icon: "layers", origem: "Logística Interna" },
+    { id: "quadros-separacao", label: "Separação PV QC", icon: "package", origem: "Quadros de Comando" },
+    { id: "quadros-separacao-fab", label: "Separação FAB QC", icon: "package", origem: "Quadros de Comando" },
+    { id: "pcp", label: "PCP", icon: "calendar", origem: "Fabricação" },
+    { id: "evolucao-fabricacao", label: "Fabricação QC", icon: "history", origem: "Quadros de Comando" },
+    { id: "fabricacao-corrimao", label: "Fabricação Corrimão", icon: "history", origem: "Fabricação" },
+    { id: "fabricacao-corte", label: "Fabricação Corte", icon: "history", origem: "Fabricação" },
+    { id: "expedicao", label: "Expedição", icon: "truck", origem: "Logística Interna" },
+    { id: "etiquetas", label: "Etiquetas", icon: "fileText", origem: "Logística Interna" },
+    { id: "almoxarifado", label: "Almoxarifado", icon: "package", origem: "Logística Interna" },
+    /* Tela única com abas: Itens (Produtos e Matérias-Primas), Estrutura e custo, Simulação, Calculadora de cabos. */
+    { id: "cadastro-produtos", label: "Produtos e Estrutura", icon: "package", abas: window.MenuAcesso.ABAS_PRODUTOS_ESTRUTURA },
+    { id: "relatorios-pcp", label: "Relatórios", icon: "fileText", origem: "Fabricação" },
   ]},
   { label: "Administração", items: [
     { id: "logs", label: "Logs de Atividade", icon: "history", restrict: ["admin"] },
@@ -303,10 +291,8 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
      nav básico e sempre aparece, independente de alocação. */
   const gruposAlocados = (window.__VP_USER || {}).gruposAlocados;
   const filtrarPorAlocacao = Array.isArray(gruposAlocados) && gruposAlocados.length > 0;
-  /* Quem já tinha "Logística Interna" alocada continua vendo o grupo novo (o PCP/MES saiu de lá). */
-  const GRUPO_ALIAS = { "Fabricação": ["Logística Interna"], "Quadros de Comando": ["Fabricação", "Logística Interna"] };
-  const grupoAlocadoInteiro = (group) => !filtrarPorAlocacao || group.label === "Geral" || group.empty || gruposAlocados.includes(group.label) || (GRUPO_ALIAS[group.label] || []).some((a) => gruposAlocados.includes(a));
-  /* Item com `gruposExtras` aparece também para quem tem um desses grupos, mesmo sem o grupo do item (só ele, não o grupo inteiro).
+  const grupoAlocadoInteiro = (group) => !filtrarPorAlocacao || group.label === "Geral" || group.empty || gruposAlocados.includes(group.label);
+  /* Item com `origem` ou `abas` (grupo "Logística e Produção"): quem o vê é decidido em menu-acesso-calc.js, pelos grupos antigos.
      "crm-metas" (25/12/2026, issue #1539) é a exceção: a alocação de módulo não importa, só o acesso real do banco (`podeCrmMetas`). */
   const itemPorAlocacao = (group, item) => item.id === "crm-metas"
     ? podeCrmMetas
@@ -316,7 +302,7 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
     ? podeAnalise
     : item.id === "consulta-precos"
     ? podeConsultaPrecos
-    : grupoAlocadoInteiro(group) || (item.gruposExtras || []).some((g) => gruposAlocados.includes(g));
+    : window.MenuAcesso.itemLiberado(item, gruposAlocados) ?? grupoAlocadoInteiro(group);
   const grupoVisivel = (group) => grupoAlocadoInteiro(group) || group.items.some((i) => itemPorAlocacao(group, i));
   /* Módulos recolhidos individualmente (clique no título) — persiste por navegador. */
   const [collapsedGroups, setCollapsedGroups] = React.useState(() => {
@@ -348,7 +334,10 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
   const version = window.__VP_VERSION;
   const versionLabel = version && formatBuildTime(version.buildTime);
   /* Lista da busca = a MESMA filtragem que desenha o menu (perfil + alocação): não mostra tela que a pessoa não vê. */
-  const gruposBusca = NAV_GROUPS.filter((g) => grupoVisivel(g)).map((g) => ({ label: g.label, items: g.items.filter((i) => filterVisible(i) && itemPorAlocacao(g, i)) }));
+  const gruposBusca = NAV_GROUPS.filter((g) => grupoVisivel(g)).map((g) => ({ label: g.label, items: window.MenuAcesso.itensDaBusca(g.items.filter((i) => filterVisible(i) && itemPorAlocacao(g, i)), gruposAlocados) }));
+  /* Telas que saíram do menu em 31/12/2026: quem já as via continua achando pela busca. */
+  const foraDoMenu = window.MenuAcesso.soNaBusca(gruposAlocados, gruposBusca.flatMap((g) => g.items.map((i) => i.id)));
+  if (foraDoMenu.length) gruposBusca.push({ label: "Fora do menu", items: foraDoMenu });
   return (
     <aside className="sidebar">
       <div className="sidebar__brand">
@@ -368,7 +357,7 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
         onEscolher={(r) => { setBuscaAberta(false); setRoute(r.id); }}/> : null}
       <div className="sidebar__scroll">
         {NAV_GROUPS.filter((group) => grupoVisivel(group)).map((group) => {
-          const items = group.items.filter((i) => filterVisible(i) && itemPorAlocacao(group, i));
+          const items = group.items.filter((i) => filterVisible(i) && itemPorAlocacao(group, i)).map((i) => window.MenuAcesso.apresentar(i, gruposAlocados));
           /* Seção com `empty: true` é placeholder proposital sem nenhum item —
              mostra o label mesmo assim. Seção comum sem itens visíveis
              (todos ocultados pela role atual) continua oculta por completo. */
@@ -430,10 +419,10 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
                 }
                 return (
                   <button type="button" key={item.id}
-                    className={"nav-item " + (item.indent ? "nav-item--indent " : "") + (route === item.id ? "is-active" : "")}
+                    className={"nav-item " + (item.indent ? "nav-item--indent " : "") + (window.MenuAcesso.itemAtivo(item, route) ? "is-active" : "")}
                     style={item.indent ? { paddingLeft: 34 } : undefined}
-                    onClick={() => setRoute(item.id)}
-                    aria-current={route === item.id ? "page" : undefined}
+                    onClick={() => setRoute(item.destino || item.id)}
+                    aria-current={window.MenuAcesso.itemAtivo(item, route) ? "page" : undefined}
                     data-tooltip={item.label}>
                     <span className="nav-item__icon">{ItemIcon}</span>
                     <span className="nav-item__label">{item.label}</span>
@@ -583,6 +572,14 @@ const BREADCRUMB_MAP = {
 // da roteirização, issue #279) sem duplicar este mapa.
 window.BREADCRUMB_MAP = BREADCRUMB_MAP;
 
+/* Nome do grupo mostrado no topo da tela, quando difere de `module` (que decide o 1º segmento da URL e por isso não muda). */
+function grupoExibido(route, bc) {
+  const g = NAV_GROUPS.find((x) => x.label === "Logística e Produção");
+  if (route === "carga-maquina" || g.items.some((i) => window.MenuAcesso.itemAtivo(i, route))) return g.label;
+  if (route === "quadros-formularios-respondidos") return "Comercial";
+  return bc.module;
+}
+
 /* Rota "home" de cada módulo do breadcrumb — usada pra tornar o segmento
    do meio clicável (ex.: clicar em "Engenharia" volta pro landing da Engenharia). */
 const MODULE_HOME = {
@@ -595,6 +592,7 @@ const MODULE_HOME = {
   "Engenharia": "eng-projeto-elevadores", // o antigo hub "engenharia" saiu do menu (30/10/2026, nenhum dado em `projetos`)
   "RH Operacional": "rh-homologacao",
   "Logística": "compras",
+  "Logística e Produção": "quadros-pedidos",
   "Importação": "gi-painel",
   "Obras & Instalação": "status-obras",
   "Entrega & Documentação": "central-documentos",
@@ -849,16 +847,17 @@ function Header({ route, role, setRole, onSearch, onNavigate }) {
   const bc = BREADCRUMB_MAP[route] || BREADCRUMB_MAP.dashboard;
   const dadosVisao = window.DashboardVisaoStore ? window.DashboardVisaoStore.useVisao() : null;
   const podeTrocarVisao = !dadosVisao || dadosVisao.semDados || dadosVisao.ehAdmin;
-  const moduleHome = MODULE_HOME[bc.module];
+  const grupo = grupoExibido(route, bc);
+  const moduleHome = MODULE_HOME[grupo];
   return (
     <header className="header">
       <div className="breadcrumb">
         <button type="button" className="breadcrumb__link" onClick={() => onNavigate("dashboard")}>vp-gestao</button>
         <span className="sep">/</span>
         {moduleHome && moduleHome !== route ? (
-          <button type="button" className="breadcrumb__link" onClick={() => onNavigate(moduleHome)}>{bc.module}</button>
+          <button type="button" className="breadcrumb__link" onClick={() => onNavigate(moduleHome)}>{grupo}</button>
         ) : (
-          <span>{bc.module}</span>
+          <span>{grupo}</span>
         )}
         <span className="sep">/</span>
         <span className="cur">{bc.page}</span>

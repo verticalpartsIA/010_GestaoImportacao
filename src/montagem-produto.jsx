@@ -152,7 +152,7 @@ function MontagemProdutoPage({ setRoute, setSubsel }) {
     <div className="page fade-in">
       <div className="page-head">
         <div className="page-head__l">
-          <div className="page-head__eyebrow"><span className="vp-rule"/>Logística Interna · Montagem do Produto</div>
+          <div className="page-head__eyebrow"><span className="vp-rule"/>Logística e Produção · Produtos e Estrutura</div>
           <h1 className="page-head__title">Montagem do Produto (Estrutura e Custo)</h1>
           <p className="page-head__sub">Escolha o produto: a estrutura é carregada, cada item herda seu custo e o total é somado. Itens inseridos aqui ficam só no PCP.</p>
         </div>

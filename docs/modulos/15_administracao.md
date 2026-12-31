@@ -95,7 +95,7 @@ A tela de administração do site, com **seis abas**: **Administração** (pesso
 Rota `configuracoes`; URL `/admin/configuracoes/<aba>` (a aba vai no 2º segmento e é regravada com `replace`; padrão `usuarios`). A aba Administração guarda o item no 3º segmento (`useRotaItem('configuracoes', 'administracao')`). **A tela mora em `financeiro.jsx`** (arquivo do Financeiro, 5), por razão histórica; o módulo dono é este. **Conferido.**
 
 ### 15.2.3 Perfil e acesso
-Item de menu com `restrict: ["admin"]`. **Não verificado** se a página bloqueia outro perfil que abra a URL. Alocação de módulos por grupo do menu (`MODULOS_POR_GRUPO_SIDEBAR`) está em `colaboradores-admin-store.js` e filtra o menu. **Conferido** (código).
+Item de menu com `restrict: ["admin"]`. **Não verificado** se a página bloqueia outro perfil que abra a URL. Alocação de módulos por grupo do menu (`MODULOS_POR_GRUPO_SIDEBAR`) está em `colaboradores-admin-store.js` e filtra o menu. **Conferido** (código). **31/12/2026:** Logística Interna, Fabricação e Quadros de Comando continuam sendo três alocações, mas aparecem no menu como um grupo só, "Logística e Produção"; a lista de grupos da pessoa mostra essa observação ao lado de cada um (13, PC-9). **Conferido** (código).
 
 ### 15.2.4 O que a tela mostra
 - **Administração:** colaboradores por departamento (foto real, nome, cargo, líder) e as alçadas de cada pessoa. **Somente leitura** desde 09/10/2026; aviso na tela aponta o vpsistema.com/administracao. **Dado real** (`colaboradores_vpsistema`, 51; `alcadas_capacidade`, 1.834).

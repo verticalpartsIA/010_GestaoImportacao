@@ -5,8 +5,8 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/12_logistica_interna.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `307ee15`)
-- **Palavras:** 5395 · **blocos:** 136 · **seções com selo próprio:** 54 de 60
-- **Origem do selo dos blocos:** próprio 100 · da seção 11 · da seção-pai 0 · do cabeçalho 3 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 22
+- **Palavras:** 5444 · **blocos:** 137 · **seções com selo próprio:** 54 de 60
+- **Origem do selo dos blocos:** próprio 100 · da seção 11 · da seção-pai 0 · do cabeçalho 3 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 23
 - **Selo efetivo dos blocos:** Conferido 52 · Herdado 55 · Não verificado 7
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.

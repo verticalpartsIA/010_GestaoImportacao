@@ -14,7 +14,7 @@
 - O 1º segmento (**módulo**) vem do `BREADCRUMB_MAP` do `shell.jsx` via `MODULE_SLUG` do `router.js`; só o 2º segmento (a rota) decide o que abre.
 - A **aba padrão** deixa a URL limpa (sem o último segmento). Aba inválida na URL cai na padrão.
 - Abas entram na URL com `window.useRouteTab(rota, padrão, [válidas], comId?)` (em `router.js`).
-- Rotas no roteador: **97** · itens de menu: **82** · telas com abas na URL: **22**.
+- Rotas no roteador: **97** · itens de menu: **77** · telas com abas na URL: **22**.
 
 ## Verificações automáticas
 
@@ -60,6 +60,7 @@
 | Consulta de Preços | `consulta-precos` | `/comercial/consulta-precos` | — | — |
 | Propostas | `propostas` | `/comercial/propostas` | — | — |
 | Contratos Social | `contratos-sociais` | `/comercial/contratos-sociais` | — | — |
+| Formulários Respondidos | `quadros-formularios-respondidos` | `/quadros-de-comando/quadros-formularios-respondidos` | — | — |
 
 ### Financeiro & Preços
 
@@ -133,39 +134,23 @@
 | Pagamentos a Instaladores | `pagamentos-instalador` | `/adm-financeiro/pagamentos-instalador[/<aba>]` | **parcelas**, acordos, recibos | — |
 | Cronograma de Pagamento da Instalação | `cronograma` | `/engenharia/cronograma` | — | — |
 
-### Logística Interna
-
-| Item do menu | Rota | Endereço | Abas (padrão em **negrito**) | Detalhe por id |
-|---|---|---|---|---|
-| Almoxarifado | `almoxarifado` | `/logistica/almoxarifado[/<aba>]` | **estoque**, estrutura, custos, reposicao, necessidade, ajustes, pedidos | — |
-| Expedição | `expedicao` | `/logistica/expedicao` | — | — |
-| Separação | `separacao` | `/logistica/separacao[/<aba>]` | **pedidos**, tv | — |
-| Etiquetas | `etiquetas` | `/logistica/etiquetas[/<aba>]` | **gerar**, modelos, historico | — |
-
-### Fabricação
-
-| Item do menu | Rota | Endereço | Abas (padrão em **negrito**) | Detalhe por id |
-|---|---|---|---|---|
-| PCP | `pcp` | `/logistica/pcp[/<aba>]` | **ordens**, fila, planejamento, controle | — |
-| Carga Máquina | `carga-maquina` | `/logistica/carga-maquina[/<aba>]` | **capacidade**, maquinas, roteiro, recursos | — |
-| Matérias-Primas | `cadastro-materias-primas` | `/geral/cadastro-materias-primas` | — | — |
-| Produtos | `cadastro-produtos` | `/geral/cadastro-produtos` | — | — |
-| Montagem do Produto | `montagem-produto` | `/logistica/montagem-produto` | — | — |
-| Fabricação Corrimão | `fabricacao-corrimao` | `/logistica/fabricacao-corrimao` | — | — |
-| Fabricação Corte | `fabricacao-corte` | `/logistica/fabricacao-corte` | — | — |
-| Simulação | `simulacao-producao` | `/logistica/simulacao-producao` | — | — |
-| Relatórios | `relatorios-pcp` | `/logistica/relatorios-pcp[/<aba>]` | **painel**, pedidos, precos, producao, perdas, estoque, fluxo, clientes, fotos | — |
-
-### Quadros de Comando
+### Logística e Produção
 
 | Item do menu | Rota | Endereço | Abas (padrão em **negrito**) | Detalhe por id |
 |---|---|---|---|---|
 | Pedidos com Quadro | `quadros-pedidos` | `/quadros-de-comando/quadros-pedidos[/<aba>]` | **ativos**, arquivados | — |
+| Separação | `separacao` | `/logistica/separacao[/<aba>]` | **pedidos**, tv | — |
 | Separação PV QC | `quadros-separacao` | `/quadros-de-comando/quadros-separacao` | — | — |
 | Separação FAB QC | `quadros-separacao-fab` | `/quadros-de-comando/quadros-separacao-fab` | — | — |
+| PCP | `pcp` | `/logistica/pcp[/<aba>]` | **ordens**, fila, planejamento, controle | — |
 | Fabricação QC | `evolucao-fabricacao` | `/quadros-de-comando/evolucao-fabricacao` | — | — |
-| Calculadora de Cabos | `quadros-calculadora-cabos` | `/quadros-de-comando/quadros-calculadora-cabos[/<aba>]` | **mrl**, mr | — |
-| Formulários Respondidos | `quadros-formularios-respondidos` | `/quadros-de-comando/quadros-formularios-respondidos` | — | — |
+| Fabricação Corrimão | `fabricacao-corrimao` | `/logistica/fabricacao-corrimao` | — | — |
+| Fabricação Corte | `fabricacao-corte` | `/logistica/fabricacao-corte` | — | — |
+| Expedição | `expedicao` | `/logistica/expedicao` | — | — |
+| Etiquetas | `etiquetas` | `/logistica/etiquetas[/<aba>]` | **gerar**, modelos, historico | — |
+| Almoxarifado | `almoxarifado` | `/logistica/almoxarifado[/<aba>]` | **estoque**, estrutura, custos, reposicao, necessidade, ajustes, pedidos | — |
+| Produtos e Estrutura | `cadastro-produtos` | `/geral/cadastro-produtos` | — | — |
+| Relatórios | `relatorios-pcp` | `/logistica/relatorios-pcp[/<aba>]` | **painel**, pedidos, precos, producao, perdas, estoque, fluxo, clientes, fotos | — |
 
 ### Administração
 
@@ -186,6 +171,7 @@
 | `cotacao-quadro-comando` | `/comercial/cotacao-quadro-comando` | — | — | — |
 | `cotacao-fornecedor-detail` | `/comercial/cotacao-fornecedor-detail/<id>[/<aba>]` | **detalhes**, tratativas, imagens, documentos | id na URL (busca no banco) | volta para `cotacoes-fornecedor` |
 | `proposta-editor` | `/comercial/proposta-editor/<id>` | — | id na URL (envelope) | — |
+| `cadastro-materias-primas` | `/geral/cadastro-materias-primas` | — | — | — |
 | `contrato-editor` | `/juridico/contrato-editor/<id>` | — | id na URL (busca no banco) | volta para `juridico` |
 | `importacao-detail` | `/gestao-importacao/importacao-detail/<id>` | — | id na URL (busca no banco) | volta para `importacao` |
 | `importacao-rastreamento` | `/gestao-importacao/importacao-rastreamento` | — | — | — |
@@ -193,6 +179,10 @@
 | `ncm-kanban` | `/engenharia/ncm-kanban` | — | — | — |
 | `ncm-detail` | `/engenharia/ncm-detail/<id>` | — | id na URL (busca no banco) | volta para `ncm-kanban` |
 | `dossier-obra` | `/engenharia/dossier-obra/<id>` | — | id na URL (passthrough) | — |
+| `carga-maquina` | `/logistica/carga-maquina` | **capacidade**, maquinas, roteiro, recursos | — | — |
+| `montagem-produto` | `/logistica/montagem-produto` | — | — | — |
+| `simulacao-producao` | `/logistica/simulacao-producao` | — | — | — |
+| `quadros-calculadora-cabos` | `/quadros-de-comando/quadros-calculadora-cabos` | **mrl**, mr | — | — |
 
 ## Botões que levam a outra tela
 

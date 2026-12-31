@@ -12,6 +12,8 @@
 >
 > **Onde moram arquivos que não têm nome óbvio (Conferido):** as rotas ainda são `/logistica/<rota>` (só o menu foi reagrupado); `Matérias-Primas` e `Produtos` são `cadastro-itens.jsx` (as duas telas no mesmo arquivo, rotas `cadastro-materias-primas` e `cadastro-produtos`, URLs `/cadastros/...`); os painéis dos Relatórios do PCP são `painel-producao-pcp.jsx`, `painel-perdas-pcp.jsx`, `painel-fluxo-pcp.jsx`, `painel-fotos-pcp.jsx`, `relatorios-pcp-extras.jsx` e `relatorios-pcp-custos.jsx`; Corrimão e Corte são **a mesma tela** (`fabricacao-oficina.jsx`, `FO_DESTINOS`) com dados de `fab_*`; a Evolução do Quadro usa `fabricacao_quadro_*` (outro desenho, mais antigo). O cabeçalho de vários arquivos ainda diz "Logística Interna" (comentário desatualizado).
 
+> **Atualização de 31/12/2026 (menu "Logística e Produção"):** os grupos do menu Logística Interna, Fabricação e Quadros de Comando viraram **um só**, com 13 itens. Matérias-Primas, Produtos, Montagem do Produto, Simulação e a Calculadora de Cabos (14.5) são hoje **abas da tela única "Produtos e Estrutura"**; Carga Máquina saiu do menu. Nenhum endereço, alçada ou dado mudou. Regras em PC-9. Onde este documento diz "grupo Fabricação do menu", vale **até esta data**. **Conferido** (código e teste).
+
 ## Como esta numeração funciona
 - A regra de numeração (móvel, como cláusula de contrato) e os 11 temas de cada tela moram **uma vez só**, em `docs/modulos/01_geral.md`. Aqui vale a mesma: módulo = **13**; telas filhas = **13.1 a 13.12**, na ordem do menu; o conteúdo comum fica na **Parte comum**, sem número de tela.
 - **Tudo o que é aba, janela ou página pública de uma tela pertence a ela.** Por exemplo, as cinco abas do PCP estão no 13.1 e a Lista de fios está no 13.7.
@@ -197,6 +199,8 @@ Cadastro dos **recursos produtivos** (mão de obra e máquinas) e a **capacidade
 **Fora do escopo:** apontar horas (13.1).
 
 ### 13.4.2 Rota e arquivos
+> **31/12/2026:** saiu do menu até existir roteiro cadastrado; abre pela busca (Ctrl K) ou pelo endereço (PC-9).
+
 Rota `carga-maquina`; abas `capacidade` (padrão), `maquinas`, `roteiro`, `recursos`. **Conferido.**
 
 ### 13.4.3 Perfil e acesso
@@ -236,6 +240,8 @@ Lista **somente leitura** dos itens de código `VPMP…` (insumo que só é cons
 **Fora do escopo:** editar (a origem é o Omie; custo manual em 12.1 › Custos).
 
 ### 13.5.2 Rota e arquivos
+> **31/12/2026:** é o filtro **Matérias-primas** da aba **Itens** de Produtos e Estrutura (PC-9). Arquivos da tela única: `cadastro-itens.jsx`, `produtos-estrutura.jsx` e `menu-acesso-calc.js`.
+
 Rota `cadastro-materias-primas`; URL `/cadastros/cadastro-materias-primas` (a URL antiga foi mantida). Componente `CadastroMateriasPrimasPage`. **Conferido.**
 
 ### 13.5.3 Perfil e acesso
@@ -275,6 +281,8 @@ Lista **somente leitura** de todo item que **não** é `VPMP`, com a coluna **Pa
 **Fora do escopo:** editar; Ficha Técnica (8.4); catálogo de importação (7.9).
 
 ### 13.6.2 Rota e arquivos
+> **31/12/2026:** é o filtro **Produtos** da aba **Itens** de Produtos e Estrutura, o que abre pelo menu (PC-9).
+
 Rota `cadastro-produtos`; URL `/cadastros/cadastro-produtos`; `CadastroProdutosPage`. **Conferido.**
 
 ### 13.6.3 Perfil e acesso
@@ -314,6 +322,8 @@ Escolhe-se um produto (ex.: quadro de comando); mostra a **estrutura** (BOM) e o
 **Fora do escopo:** editar a estrutura que vem do Omie (12.1 › Estrutura).
 
 ### 13.7.2 Rota e arquivos
+> **31/12/2026:** é a aba **Estrutura e custo** de Produtos e Estrutura; a Lista de fios continua no botão da tela (PC-9).
+
 Rota `montagem-produto`; URL `/logistica/montagem-produto/<código>` (`useRotaId`); a Lista de fios usa o valor reservado `lista-de-fios` no 2º segmento. **Conferido** (parte).
 
 ### 13.7.3 Perfil e acesso
@@ -481,6 +491,8 @@ Criada em 22/10/2026; escopo restrito em 30/10/2026; destinos em 26/10/2026. **H
 Escolhe produto e quantidade; mostra o que 1 e N unidades consomem, o custo da matéria-prima e o que **falta comprar** contra o estoque. **Conferido** em `simulacao-producao.jsx` (152 linhas).
 
 ### 13.11.2 Rota e arquivos
+> **31/12/2026:** é a aba **Simulação** de Produtos e Estrutura (PC-9).
+
 Rota `simulacao-producao`; `SimulacaoProducaoPage`. **Conferido.**
 
 ### 13.11.3 Perfil e acesso
@@ -596,6 +608,14 @@ Crons deste módulo: `sync-pcp-pedidos-etapa20`, `-abertos`, `-previsao-etapa10`
 `pcp_*` (produtos, estoque, estrutura, ordens, etapas, materiais, checklist, plano, recursos, roteiro, pedidos, itens, previsão, hh_*), `mes_*` (12 tabelas), `fab_*` (5), `fabricacao_quadro_*` (6), `fiacao_*` (4), `chicotes_caixa_topo`, `quadros_comando` e filhas. Contagens em 13.x.7.
 
 ## PC-9 Navegação, cache e testes
+**Menu "Logística e Produção" (31/12/2026, etapa 1 da limpeza do menu; spec em `docs/superpowers/specs/2026-12-31-menu-logistica-producao.md`).** Fonte única desta regra; 12, 14, 04 e 15 apontam para cá.
+- **Itens, na ordem em que o pedido anda:** Pedidos com Quadro, Separação, Separação PV QC, Separação FAB QC, PCP, Fabricação QC, Fabricação Corrimão, Fabricação Corte, Expedição, Etiquetas, Almoxarifado, Produtos e Estrutura, Relatórios. **Conferido** (`NAV_GROUPS` em `shell.jsx`).
+- **Produtos e Estrutura** é uma barra de abas (`produtos-estrutura.jsx`, `ProdutosEstruturaTela`) sobre as telas de sempre: **Itens** (`cadastro-produtos` e `cadastro-materias-primas`, com o filtro Produtos / Matérias-primas, que leva a busca digitada junto), **Estrutura e custo** (`montagem-produto`, com a Lista de fios), **Simulação** (`simulacao-producao`) e **Calculadora de cabos** (`quadros-calculadora-cabos`). Cada aba **é** a rota antiga: link salvo, F5, Voltar e os atalhos do PCP não mudaram. **Conferido.**
+- **Quem vê:** a alocação da pessoa continua gravada com os nomes antigos (`colaborador_alocacoes`: Logística Interna, Fabricação, Quadros de Comando). Cada item guarda em `origem` o grupo antigo, e `menu-acesso-calc.js` (`window.MenuAcesso`, `QUEM_VE`) aplica a mesma regra de antes: Logística Interna vê tudo; Fabricação vê Fabricação e Quadros; Quadros de Comando vê só as telas de quadro. Quem só vê uma aba enxerga o item com o nome dela ("Calculadora de Cabos") e sem barra de abas. **Item novo neste grupo precisa de `origem`**, senão ninguém com alocação o vê. **Conferido** (teste).
+- **Fora do menu, mas ainda na busca (Ctrl K) de quem já via e pelo endereço:** Carga Máquina (sem roteiro cadastrado; volta ao menu quando houver) e, para quem não tem Comercial | Pré-venda, Formulários Respondidos (14.6). Os nomes antigos das abas também são achados na busca. **Conferido.**
+- **O nome do módulo na URL não mudou:** `BREADCRUMB_MAP.module` decide o 1º segmento; o que aparece no topo da tela vem de `grupoExibido` (`shell.jsx`). **Conferido.**
+- **Testes:** `menu-acesso-calc.test.js` compara o antes e o depois em todas as combinações de grupos; `e2e/menu-logistica-producao.spec.js` clica nos 13 itens e nas 4 abas (computador e celular) e abre os links antigos no navegador do CI, com o banco simulado. **Não verificado:** com dados e logins reais.
+
 Aba na URL (`useRouteTab`) e item na URL (`useRotaItem`/`useRotaId`); ao criar aba, incluir na lista de válidas e rodar `node scripts/gerar-mapa-rotas.js`. Testes existentes: `pcp-pedido-sla`, `fiacao-quadro-engine`, `quadro-comando-*`, `mes-cadastros-calc`, `fabricacao-quadro-calc/store`, `fabricacao-oficina-calc`, `alerta-pcp-paridade`. **Sem teste:** `pcp.jsx`, `mes.jsx`, relatórios, carga máquina, montagem, simulação. Cache-busting `?v=` obrigatório (Art. 19). `npm test` em 31/12/2026: **1.747 passaram, 1 falhou** (`gzip-estaticos.test.js`, ambiente sem `node_modules`).
 
 ## PC-10 Menu "?" e tutoriais

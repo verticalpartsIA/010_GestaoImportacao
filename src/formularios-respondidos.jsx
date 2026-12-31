@@ -237,7 +237,7 @@ function FormulariosRespondidosPage() {
     <div className="page fade-in">
       <div className="page-head">
         <div className="page-head__l">
-          <div className="page-head__eyebrow"><span className="vp-rule"/>Quadros de Comando · Formulários Respondidos</div>
+          <div className="page-head__eyebrow"><span className="vp-rule"/>Comercial | Pré-venda · Formulários Respondidos</div>
           <h1 className="page-head__title">Formulários Respondidos</h1>
           <p className="page-head__sub">Respostas que os clientes enviaram pelo link público de orçamento do quadro de comando. Clique numa linha para ver tudo o que ele preencheu.</p>
         </div>

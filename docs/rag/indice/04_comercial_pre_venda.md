@@ -5,8 +5,8 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/04_comercial_pre_venda.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `746db79`)
-- **Palavras:** 26074 · **blocos:** 403 · **seções com selo próprio:** 57 de 97
-- **Origem do selo dos blocos:** próprio 121 · da seção 182 · da seção-pai 25 · do cabeçalho 49 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 26
+- **Palavras:** 26113 · **blocos:** 404 · **seções com selo próprio:** 57 de 97
+- **Origem do selo dos blocos:** próprio 121 · da seção 182 · da seção-pai 25 · do cabeçalho 49 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 27
 - **Selo efetivo dos blocos:** Conferido 260 · Herdado 67 · Não verificado 50
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.

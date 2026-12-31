@@ -81,3 +81,7 @@ table.t.pcp-grid tbody tr:hover td.pcp-col-hot { background: color-mix(in srgb, 
 .pcp-rolagem::-webkit-scrollbar-track { background: var(--vp-gray-100, #eceef1); }
 .pcp-rolagem::-webkit-scrollbar-thumb { background: var(--vp-gray-400, #9aa0a6); border-radius: 8px; border: 3px solid var(--vp-gray-100, #eceef1); }
 .pcp-rolagem::-webkit-scrollbar-thumb:hover { background: var(--fg3, #6b7280); }
+
+/* Abas da tela "Produtos e Estrutura" (produtos-estrutura.jsx): alinhadas à margem da página; no celular rolam de lado. */
+.pe-abas { padding: 12px var(--page-px, 32px) 0; max-width: 1600px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.pe-abas .tab { flex: 0 0 auto; white-space: nowrap; }
