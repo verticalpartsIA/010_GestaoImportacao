@@ -130,6 +130,8 @@ Esta Constituição é a lei do projeto. Toda sessão do Claude, inclusive as qu
 - A numeração dos documentos é móvel, como cláusula de contrato (módulo = N, telas filhas = N.1, N.2…); quem acrescenta item reescreve índice e glossário do documento.
 
 ### Índice deste arquivo
+
+> **Nota de 31/12/2026:** os pedidos deste arquivo para "regenerar" ou "atualizar tutorial" ficam **superados pelo Art. 46** (emenda de 26/12/2026): tutoriais foram descontinuados; o que se mantém em dia é o documento do módulo.
 - **A. Leis e travas permanentes:** a **Constituição** (Títulos I a IX, 52 artigos),  áreas blindadas (Cadastros Mestres, E-mail/Inbox, Ver documento, Containers, Mão de obra, Assinatura digital, PDF assinado), trava por "Confirmo" (Atualização de Custos).
 - **B. Mapa dos 15 módulos** (abaixo) e os ponteiros dos módulos já migrados (Geral, CRM, Cadastros Mestres, Comercial | Pré-venda, Financeiro & Preços, Contratos & Jurídico, Suprimentos & Importação, Engenharia & Produto, Obras & Instalação, Entrega & Documentação, Parceiros & Instaladores, Logística Interna, Fabricação, Quadros de Comando e Administração), mais o documento dos serviços (16, Central de Avisos).
 - **C. Procedimentos:** acessos, cache-busting, stack e testes, `pdf-bundle/`, fluxo de trabalho, método (SDD), pendências.
@@ -157,19 +159,19 @@ Esta Constituição é a lei do projeto. Toda sessão do Claude, inclusive as qu
 | Nº | Módulo | Documento | Situação |
 |---|---|---|---|
 | 1 | Geral (Dashboard, Notificações, Central de Decisões, Prazos & Pendências, Inbox) | `docs/modulos/01_geral.md` | **Real** (fonte da verdade, aprovado em 31/10/2026) — o `CLAUDE.md` só aponta |
-| 2 | CRM (Leads, Canais, Conversão, Automação, Análise) | `docs/modulos/02_crm.md` | **Real** (fonte da verdade, aprovado em 31/10/2026) — o `CLAUDE.md` só aponta |
+| 2 | CRM (Leads, Canais, Conversão, Automação, Análise) **[+ 31/12/2026: hoje Leads, Vendas, Canais, Propostas & Conversão, Metas e Análise; a Automação virou uma aba]** | `docs/modulos/02_crm.md` | **Real** (fonte da verdade, aprovado em 31/10/2026) — o `CLAUDE.md` só aponta |
 | 3 | Cadastros Mestres (Clientes, Fornecedores) | `docs/modulos/03_cadastros_mestres.md` | **Real** (fonte da verdade, aprovado em 31/10/2026) — o `CLAUDE.md` só aponta; a área blindada de exclusão (lei) continua aqui |
-| 4 | Comercial \| Pré-venda (Formulários, Controle de Cotações, Cotações a Fornecedor, Cotação Quadro de Comando, Propostas, Contratos Social) | `docs/modulos/04_comercial_pre_venda.md` | **Real** (fonte da verdade, aprovado em 31/10/2026) — o `CLAUDE.md` só aponta |
+| 4 | Comercial \| Pré-venda (Formulários, Controle de Cotações, Cotações a Fornecedor, Cotação Quadro de Comando, Propostas, Contratos Social) **[+ 31/12/2026: Consulta de Preços, 4.7]** | `docs/modulos/04_comercial_pre_venda.md` | **Real** (fonte da verdade, aprovado em 31/10/2026) — o `CLAUDE.md` só aponta |
 | 5 | Financeiro & Preços (Atualização de Custos, Precificação, Aval Financeiro, Emissão de NF, Boletos Avisos, Comissões) | `docs/modulos/05_financeiro_precos.md` | **Real** (fonte da verdade, aprovado em 31/10/2026) — o `CLAUDE.md` só aponta; as áreas blindadas e a trava por "Confirmo" ficam aqui |
 | 6 | Contratos & Jurídico | `docs/modulos/06_contratos_juridico.md` | **Real** (fonte da verdade, aprovado em 31/10/2026) — o `CLAUDE.md` só aponta; a área blindada de Assinatura digital e a regra do PDF assinado ficam aqui; o Contrato Instalador é do módulo 11 |
-| 7 | Suprimentos & Importação | `docs/modulos/07_suprimentos_importacao.md` | **Real** (fonte da verdade, aprovado em 31/10/2026) — o `CLAUDE.md` só aponta; as seções mistas ficam aqui |
+| 7 | Suprimentos & Importação **[+ 31/12/2026: Embarques Aéreo, 7.12]** | `docs/modulos/07_suprimentos_importacao.md` | **Real** (fonte da verdade, aprovado em 31/10/2026) — o `CLAUDE.md` só aponta; as seções mistas ficam aqui |
 | 8 | Engenharia & Produto (Projeto de Elevadores, Projeto de Equipamento, Solicitações de Produto, Ficha Técnica, Linha do Tempo da Cotação) | `docs/modulos/08_engenharia_produto.md` | **Real** (fonte da verdade, aprovado em 01/11/2026) — o `CLAUDE.md` só aponta; a área blindada de Assinatura digital e a regra do PDF assinado (módulo 6) continuam aqui |
-| 9 | Obras & Instalação (Dossiês de Obras, Vistorias de Obras, Resultado Vistorias de Obras, Instalação em Campo, Mapa de Obras, ART) | `docs/modulos/09_obras_instalacao.md` | **Real** (fonte da verdade, aprovado em 01/11/2026) — o `CLAUDE.md` só aponta; o Cronograma de Pagamento da Instalação e o Contrato Instalador são do módulo 11 |
+| 9 | Obras & Instalação (Dossiês de Obras, Vistorias de Obras, Resultado Vistorias de Obras, Instalação em Campo, Mapa de Obras, ART) **[+ 31/12/2026: Modelos de Checklist, 9.6; a ART passou a 9.7]** | `docs/modulos/09_obras_instalacao.md` | **Real** (fonte da verdade, aprovado em 01/11/2026) — o `CLAUDE.md` só aponta; o Cronograma de Pagamento da Instalação e o Contrato Instalador são do módulo 11 |
 | 10 | Entrega & Documentação (Central de Documentos, Data Book & Termo, Entrega Final, Repositório Documentos) | `docs/modulos/10_entrega_documentacao.md` | **Real** (fonte da verdade, aprovado em 01/11/2026) — o `CLAUDE.md` só aponta; o Cronograma de Pagamento da Instalação é do módulo 11 |
 | 11 | Parceiros & Instaladores (Empresas Instaladoras, Homologação de Instaladores, Contrato Instalador, Pagamentos a Instaladores, Cronograma de Pagamento da Instalação) | `docs/modulos/11_parceiros_instaladores.md` | **Real** (fonte da verdade, aprovado em 01/11/2026) — o `CLAUDE.md` só aponta |
 | 12 | Logística Interna (Almoxarifado, Expedição, Separação, Etiquetas) | `docs/modulos/12_logistica_interna.md` | **Real** (fonte da verdade, aprovado em 01/11/2026) — o `CLAUDE.md` só aponta; PCP, MES e Fabricação Corrimão/Corte são do módulo 13 |
 | 13 | Fabricação (PCP, Carga Máquina, Matérias-Primas, Produtos, Montagem do Produto, Evolução da Fabricação, Fabricação Corrimão, Fabricação Corte, Simulação, Relatórios; o MES e o MES · Cadastros saíram do produto em 04/11/2026 e a Evolução da Fabricação foi para o módulo 14) | `docs/modulos/13_fabricacao.md` | **Real** (fonte da verdade, aprovado em 01/11/2026) — o `CLAUDE.md` só aponta |
-| 14 | Quadros de Comando (Pedidos com Quadro, Separação PV QC, Separação FAB QC, Fabricação QC) | `docs/modulos/14_quadros_comando.md` | **Real** (fonte da verdade, criado em 04/11/2026; **em construção**: a entrada automática do Omie ainda não existe) — o `CLAUDE.md` só aponta; tudo de quadro de comando mora ali, salvo as Etiquetas (12.4) |
+| 14 | Quadros de Comando (Pedidos com Quadro, Separação PV QC, Separação FAB QC, Fabricação QC) **[+ 31/12/2026: Calculadora de Cabos, 14.5, e Formulários Respondidos, 14.6]** | `docs/modulos/14_quadros_comando.md` | **Real** (fonte da verdade, criado em 04/11/2026; **em construção**: a entrada automática do Omie ainda não existe) — o `CLAUDE.md` só aponta; tudo de quadro de comando mora ali, salvo as Etiquetas (12.4) |
 | 15 | Administração (Logs de Atividade, Configurações do Sistema) | `docs/modulos/15_administracao.md` | **Real** (fonte da verdade, aprovado em 01/11/2026) — o `CLAUDE.md` só aponta; a segurança real (#571), o inventário de Edge Functions, crons e buckets moram lá |
 | 16 | Serviços — Central de Avisos (WhatsApp, gi-avisos, Copiloto VP, Telegram, vpsistema, E-mail) | `docs/modulos/16_servicos.md` | **Real** (fonte da verdade, aprovado em 01/11/2026) — o `CLAUDE.md` só aponta; não é um item do menu: reúne os serviços usados por vários módulos; a lei blindada do e-mail continua neste arquivo e no `01_geral.md` 1.5 |
 Os nomes de arquivo dos módulos 4 a 15 são sugestão, a confirmar quando cada documento for criado; "hoje" lista o que está espalhado neste arquivo.
@@ -191,6 +193,7 @@ Os nomes de arquivo dos módulos 4 a 15 são sugestão, a confirmar quando cada 
 
 **Aqui não se escreve mais nada sobre o CRM e suas telas filhas.** Quem for trabalhar nelas **lê, entende e atende** o documento do módulo:
 - **2.1 Leads** (lista, Kanban, Detalhe do Lead e as janelas Novo/Editar, Lead criado e Excluir) · **2.2 Canais** · **2.3 Conversão** · **2.4 Automação** · **2.5 Análise** · e a **Parte comum** (PC-1 a PC-12: captura do site e do formulário público, regra Convertido → Cliente, consulta do Omie, leitura de leads, segurança, gatilhos, tabelas, tutoriais, documentos concatenados e benefícios trocados com os outros módulos).
+- **Acréscimo de 31/12/2026:** o módulo tem hoje **2.1 Leads** · **2.2 Canais** · **2.3 Propostas & Conversão** (a Automação virou a aba "Lead → Cliente") · **2.5 Análise** · **2.6 Vendas** · **2.7 Metas**. O detalhe e a numeração são os de `02_crm.md`.
 - Mudança, regra ou decisão nova do CRM entra **lá**, no tema certo, e a mesma sessão reescreve o Índice e o Glossário daquele documento. Se o código e o documento divergirem, avise o Gelson e pergunte qual vale.
 - Retiradas daqui em 31/10/2026 e absorvidas no documento: as seções "Módulo Comercial · Leads (26/09/2026)" e "CRM — mapeamento, diagnóstico e correções (30–31/10/2026)" (continuam no histórico do Git; ver PC-11). Histórico de entrega (PR, squash, versões `?v=`) não se repete aqui: o Git guarda.
 
@@ -198,6 +201,7 @@ Os nomes de arquivo dos módulos 4 a 15 são sugestão, a confirmar quando cada 
 
 **Aqui não se escreve mais nada sobre Clientes e Fornecedores.** Quem for trabalhar neles **lê, entende e atende** o documento do módulo:
 - **3.1 Clientes** (lista, formulário Novo/Editar, lixeira e modal Histórico) · **3.2 Fornecedores** (lista, formulário, lixeira, Avaliações e NPS) · e a **Parte comum** (PC-1 a PC-12: mapa de ligações, como nasce um cadastro, consulta de CNPJ "Omie primeiro", CPF/CNPJ e documento único, nunca excluir com transação, segurança, gatilhos, tabelas, tutoriais, documentos concatenados e benefícios trocados com os outros módulos).
+- **Acréscimo de 31/12/2026:** a tela de Clientes foi refeita e **não tem mais "Novo cliente"**; vale o que está em `03_cadastros_mestres.md` 3.1.
 - Mudança, regra ou decisão nova de Cadastros entra **lá**, no tema certo, e a mesma sessão reescreve o Índice e o Glossário daquele documento. Se o código e o documento divergirem, avise o Gelson e pergunte qual vale.
 - Ficam **neste arquivo** só a lei (Art. 16 e a Área Blindada logo abaixo) e as seções mistas, que ganharam uma nota "→ parte já migrada para Cadastros Mestres". Matérias-Primas e Produtos (hoje no grupo Fabricação), Empresas Instaladoras, Atualização de Custos e Catálogo Siscomex **não** são deste módulo. Histórico de entrega (PR, squash, versões `?v=`) não se repete aqui: o Git guarda.
 
@@ -205,7 +209,9 @@ Os nomes de arquivo dos módulos 4 a 15 são sugestão, a confirmar quando cada 
 
 **Aqui não se escreve mais nada sobre o Comercial | Pré-venda.** Quem for trabalhar nele **lê, entende e atende** o documento do módulo. É por aqui que as cotações **nascem** (o Nº da cotação é a chave de todos os módulos seguintes):
 - **4.1 Formulários** (hub, Formulário de Equipamento, Quadro de Comando e páginas públicas) · **4.2 Controle de Cotações** · **4.3 Cotações a Fornecedor** (detalhe, Tratativas, Imagens, Documentos e portal do fornecedor) · **4.4 Cotação Quadro de Comando** · **4.5 Propostas** (lista, editor e envio) · **4.6 Contratos Social** · e a **Parte comum** (PC-1 a PC-12: mapa de ligações, como nasce uma cotação, RFQ, trava e revisões, regras de preço, segurança, gatilhos, tabelas, tutoriais, documentos concatenados e benefícios trocados).
+- **Acréscimo de 31/12/2026:** **4.7 Consulta de Preços** (preço de venda já praticado, no menu entre Cotações a Fornecedor e Propostas).
 - **🔒 Boletos Avisos (5.5) é tela restrita por regra do Gelson (11/11/2026):** só **Gelson, Diego e Juliana** veem e usam, **nem outro Administrador**, e a trava vale **no banco** (`boletos_avisos_pode()`), não só no menu. Quem for "abrir para mais gente", mexer na lista de e-mails ou usar a `send-email` para esses avisos **para antes de editar** e pede confirmação ao Gelson. O envio automático nasce **desligado** e só liga por ele.
+  - **Nota de 31/12/2026 (a regra acima continua registrada como foi dada em 11/11):** em 17/11/2026, a pedido do Gelson, o acesso foi ampliado pela grade de Alçadas (`boletos-avisos`): `ver` abre a tela; `atualizar` permite só atualizar do Omie; `tratar` permite só responder o cliente. Administrador sem alçada continua sem acesso, e enviar aviso, ligar o envio e o modo teste seguem só com os três. O envio automático está **ligado desde 12/11/2026** e o alerta de atraso vai para **Joice e Maximira** (desde 17/11), não mais para a Juliana. Detalhe em `05_financeiro_precos.md` 5.5.
 - Mudança, regra ou decisão nova do módulo entra **lá**, no tema certo, e a mesma sessão reescreve o Índice e o Glossário. Se o código e o documento divergirem, avise o Gelson e pergunte qual vale.
 - Ficam **neste arquivo**, por enquanto, as seções antigas do módulo (cada uma ganhou uma nota "→ parte já migrada") até o Gelson aprovar o documento; as seções **mistas** (outros módulos) nunca se apagam. As áreas blindadas de E-mail/Inbox, Assinatura digital e "Ver documento" continuam valendo e **não** são afetadas. Histórico de entrega (PR, squash, versões `?v=`) não se repete aqui: o Git guarda.
 
@@ -228,6 +234,7 @@ Os nomes de arquivo dos módulos 4 a 15 são sugestão, a confirmar quando cada 
 
 **Aqui não se escreve mais nada sobre Suprimentos & Importação.** Quem for trabalhar nele **lê, entende e atende** o documento do módulo:
 - **7.1 Painel** · **7.2 P.I.** · **7.3 RFQ** · **7.4 IMS** · **7.5 Embarques** · **7.6 Rastreio Marítimo** (Detalhe e Mapa de navios) · **7.7 Análise de Preços** · **7.8 Catálogo Siscomex** · **7.9 Importação Varejo** · **7.10 Cotações de Varejo** · **7.11 Pedidos** · e a **Parte comum** (PC-1 a PC-12: mapa de ligações, fluxo da cotação ao embarque, Nº da cotação equipamento × varejo, estoque e sugestão de compra, moeda e câmbio, segurança, rotinas, tabelas, tutoriais, documentos concatenados e benefícios trocados).
+- **Acréscimo de 31/12/2026:** **7.12 Embarques Aéreo**.
 - Mudança, regra ou decisão nova do módulo entra **lá**, no tema certo, e a mesma sessão reescreve o Índice e o Glossário. Se o código e o documento divergirem, avise o Gelson e pergunte qual vale.
 - Ficam **neste arquivo**, por enquanto, as seções antigas só do módulo (cada uma ganhou a nota "→ parte já migrada") até o Gelson aprovar o documento e decidir retirá-las; as seções **mistas** (Edge Functions, Estoque, Auditoria de amarrações, Realtime) nunca se apagam. O Inbox e o envio de e-mail continuam área blindada. Histórico de entrega (PR, squash, versões `?v=`) não se repete aqui: o Git guarda.
 
@@ -243,6 +250,7 @@ Os nomes de arquivo dos módulos 4 a 15 são sugestão, a confirmar quando cada 
 
 **Aqui não se escreve mais nada sobre Obras & Instalação.** Quem for trabalhar nele **lê, entende e atende** o documento do módulo:
 - **9.1 Dossiês de Obras** (lista e Dossiê da Obra com nove abas; Diário de Obra e Status da Obra públicos) · **9.2 Vistorias de Obras** (Questionários, Despacho, Calendário e a execução no celular) · **9.3 Resultado Vistorias de Obras** · **9.4 Instalação em Campo** · **9.5 Mapa de Obras** (Mapa e Evolução dos Equipamentos) · **9.6 ART** · e a **Parte comum** (PC-1 a PC-12: mapa de ligações, o fluxo da obra, rotas e páginas públicas, código da obra, cobrança e pausa, segurança, gatilhos e crons, tabelas, tutoriais, documentos concatenados e benefícios trocados).
+- **Acréscimo de 31/12/2026:** **9.6 Modelos de Checklist** (tela nova) e a **ART passou a ser a 9.7**.
 - Mudança, regra ou decisão nova do módulo entra **lá**, no tema certo, e a mesma sessão reescreve o Índice e o Glossário. Se o código e o documento divergirem, avise o Gelson e pergunte qual vale.
 - O Cronograma de Pagamento da Instalação, Pagamentos a Instaladores, Contrato Instalador e Homologação são do módulo 11; Central de Documentos, Data Book e Entrega Final, do 10.
 - Ficam **neste arquivo**, por enquanto, as seções antigas do módulo (cada uma ganhou a nota "→ parte já migrada") até o Gelson decidir retirá-las; as seções **mistas** nunca se apagam. Histórico de entrega (PR, squash, versões `?v=`) não se repete aqui: o Git guarda.
@@ -284,6 +292,7 @@ Os nomes de arquivo dos módulos 4 a 15 são sugestão, a confirmar quando cada 
 
 **Aqui não se escreve mais nada sobre Quadros de Comando.** Regra do Gelson (04/11/2026): nada de quadro de comando mora fora deste módulo, **salvo as Etiquetas**. Quem for trabalhar nele **lê, entende e atende** o documento do módulo:
 - **14.1 Pedidos com Quadro** · **14.2 Separação PV QC** · **14.3 Separação FAB QC** · **14.4 Fabricação QC** (a antiga Evolução da Fabricação) · e a **Parte comum** (PC-1 a PC-12: fios desligados, do Omie à fábrica, rotas, regras de classificação do item, alçadas, segurança, rotinas, tabelas, testes, tutoriais, documentos concatenados e benefícios trocados).
+- **Acréscimo de 31/12/2026:** **14.5 Calculadora de Cabos** · **14.6 Formulários Respondidos**.
 - Mudança, regra ou decisão nova do módulo entra **lá**, no tema certo, e a mesma sessão reescreve o Índice e o Glossário. Se o código e o documento divergirem, avise o Gelson e pergunte qual vale.
 - **Fios desligados em 04/11/2026** (nada foi apagado): o Formulário do Quadro de Comando ficou **ilhado** (sem item de menu; segue valendo o que está em `04_comercial_pre_venda.md`); o **MES** saiu do produto (arquivos e tabelas `mes_*` ficam até haver "Confirmo" para apagar); no PCP saíram a aba e o botão de Pedidos de Quadro; na Separação saiu o botão Quadro de Comando; o Corte ficou só com cabo de aço e cinta de tração.
 - **Em construção:** a entrada automática do Omie (o pedido chegar à etapa 20 e criar sozinho as OPs de quadro) **não existe**; hoje a OP nasce pelo "Gerar OPs" do PCP (`13_fabricacao.md` 13.1). As Etiquetas já não leem `mes_ordens` (religadas em 04/11/2026; a série é digitada na tela); ainda leem `quadros_comando` do Formulário ilhado.
@@ -624,6 +633,8 @@ Primeiro uso de Supabase Realtime no projeto (PR #417, merge squash `caf9a7a`, i
 
 ## Copiloto VP — contexto da tela "Solicitação de Produto" (28/09/2026)
 
+> **Nota de 31/12/2026:** o Copiloto em uso (VPS) **não lê** `vp_copiloto_docs`; atualizar o texto nessa tabela não muda o que ele responde (`16_servicos.md`; issue #1334).
+
 > **→ Copiloto (serviço):** `docs/modulos/16_servicos.md` S3 (01/11/2026). Conferido: o Copiloto em uso é o da VPS, que **não** lê `vp_copiloto_docs`; a Edge Function `vp-copiloto` foi removida em 01/11/2026 (não tinha chamador).
 >
 > **→ Parte já migrada para Engenharia & Produto.** O conteúdo desta seção está concatenado em `docs/modulos/08_engenharia_produto.md` (ver o Índice e a Parte comum, PC-11). Até a aprovação do documento, o texto abaixo permanece como estava.
@@ -654,6 +665,8 @@ Resultado final, confirmado via `ListarCaractProduto` real e o toast da própria
 - Não testado com clique real no navegador nesta sessão — CDNs instáveis no sandbox (ver seção "Playwright" em Stack/como testar localmente); validado por transform via `@babel/standalone` (sem erro de sintaxe) e migration confirmada aplicada em produção via `information_schema.columns`.
 
 ## Alçadas — Envio de Proposta: CEO só decide quando a margem sai da regra de 15% (28/09/2026, PR #473, squash `b4bf0de`, issue fechada #474) [gate já em 01_geral.md · regra → módulo 4]
+
+> **Nota de 31/12/2026:** a regra "CEO quando a margem efetiva fica abaixo de 15% ou é desconhecida", citada nesta seção, **saiu em 13/11/2026** (decisão do Gelson, registrada em `docs/modulos/05_financeiro_precos.md`). Hoje o CEO não é exigido por margem (`DecisoesStore.precisaAprovacaoCeo` devolve sempre `precisa: false`; conferido no código). O teto de custo ficou sem quem o grave: issue #1612.
 
 > **→ Parte já migrada para Financeiro & Preços.** O trecho do módulo 5 desta seção está em `docs/modulos/05_financeiro_precos.md` (PC-11); o resto segue aqui até o módulo dono ter documento.
 
@@ -921,6 +934,8 @@ Usuário pediu pra investigar quem vendeu `VPMP-586`/produtos `VPB` (fornecedor 
 
 ## Avais Financeiro e Jurídico — processo real: manuais, depois do sinal; disparam a compra (29/09/2026) [gates já em 01_geral.md · regra → módulos 5 e 6]
 
+> **Nota de 31/12/2026:** a regra "CEO quando a margem efetiva fica abaixo de 15% ou é desconhecida", citada nesta seção, **saiu em 13/11/2026** (decisão do Gelson, registrada em `docs/modulos/05_financeiro_precos.md`). Hoje o CEO não é exigido por margem (`DecisoesStore.precisaAprovacaoCeo` devolve sempre `precisa: false`; conferido no código). O teto de custo ficou sem quem o grave: issue #1612.
+
 > **→ Parte já migrada para Financeiro & Preços.** O trecho do módulo 5 desta seção está em `docs/modulos/05_financeiro_precos.md` (PC-11); o resto segue aqui até o módulo dono ter documento.
 
 > **→ Parte já migrada.** Os gates aparecem em `docs/modulos/01_geral.md` §1.3.8 e §1.4.8. A regra dos avais será absorvida nos módulos 5 e 6.
@@ -939,6 +954,8 @@ Usuário corrigiu a leitura do fluxo: **"O Aval Financeiro é um evento à parte
 - `index.html`: aval-financeiro-store 9→10, aval-financeiro.jsx 2→3, financeiro.jsx 36→37, gatilhos-engine 12→13, dashboard-metrics-gantt +1, contrato-venda-store +1. `assinar.html`: gatilhos-engine 11→12, contrato-venda-store +1.
 
 ## Avais — 2ª rodada: abrem juntos na Proposta, compra = 2 avais, CEO só < 15%, notificações (29/09/2026) [gates já em 01_geral.md · regra → módulos 5 e 6]
+
+> **Nota de 31/12/2026:** a regra "CEO quando a margem efetiva fica abaixo de 15% ou é desconhecida", citada nesta seção, **saiu em 13/11/2026** (decisão do Gelson, registrada em `docs/modulos/05_financeiro_precos.md`). Hoje o CEO não é exigido por margem (`DecisoesStore.precisaAprovacaoCeo` devolve sempre `precisa: false`; conferido no código). O teto de custo ficou sem quem o grave: issue #1612.
 
 > **→ Parte já migrada para Financeiro & Preços.** O trecho do módulo 5 desta seção está em `docs/modulos/05_financeiro_precos.md` (PC-11); o resto segue aqui até o módulo dono ter documento.
 
@@ -1217,6 +1234,8 @@ Pedido do usuário (cotação 985: 3 equipamentos, o `VPEL-EL0985-3` custa US$ 1
 
 ## Precificação — método da planilha é o ÚNICO método; passageiros = kg ÷ 75 (10/10/2026)
 
+> **Nota de 31/12/2026:** o Copiloto em uso (VPS) **não lê** `vp_copiloto_docs`; atualizar o texto nessa tabela não muda o que ele responde (`16_servicos.md`; issue #1334).
+
 > **→ Parte já migrada para Financeiro & Preços.** O trecho do módulo 5 desta seção está em `docs/modulos/05_financeiro_precos.md` (PC-11); o resto segue aqui até o módulo dono ter documento.
 
 A planilha do Financeiro ("JA - COTAÇÃO N° 963 - 27 EL", aba FIN-ELEVADOR) é a **fonte da verdade** do cálculo. O motor `calcularPlanilha` (`precificacao-elevador-engine.js` v10) a reproduz ao centavo (teste golden 963: preço R$ 8.961.402,51, lucro R$ 2.629.480,45); a 963 no site fecha em R$ 8.961.402,72 / R$ 2.629.480,53 (a diferença de centavos é o DIFAL calculado sobre o preço).
@@ -1383,6 +1402,8 @@ Pedido do usuário: em `/logistica/pcp/fila`, um item do pedido (ex.: `VPEL-702b
 
 ## Fabricação Corrimão + Fabricação Corte + envio direto da Separação (22/10/2026, branch `claude/pensive-euler-5zwvdo`, ainda sem PR)
 
+> **Nota de 31/12/2026:** desde 04/11/2026 a Separação **não tem mais o destino "Quadro de Comando"** e o **cabo de manobra saiu do Corte** (`13_fabricacao.md` e `14_quadros_comando.md`). Os textos abaixo que dizem o contrário são histórico.
+
 > **→ Parte já migrada para Fabricação.** O conteúdo desta seção (ou o trecho de fabricação dela) está concatenado em `docs/modulos/13_fabricacao.md` (ver o Índice e a Parte comum, PC-11). Até a aprovação do documento, o texto abaixo permanece como estava.
 
 Pedido do usuário: o item que a Separação põe "Na operação" (corrimão ou corte) precisa virar OP na hora e ter tela de acompanhamento própria, igual à Evolução da Fabricação do quadro. Spec/Plan/Tasks/Analyze em `docs/superpowers/specs/2026-10-22-fabricacao-corrimao-corte-design.md`. **Migration `20261022120000_fabricacao_corrimao_corte.sql` JÁ aplicada em produção** (com "CONFIRMO" do usuário; conferido: 9 etapas, 5 funções, anon sem acesso às tabelas).
@@ -1455,6 +1476,8 @@ Spec em `docs/superpowers/specs/2026-10-28-formulario-quadro-publico-v2.md`. Ped
 
 ## Quadro de Comando — fases padrão 3, chicotes VPEL automáticos e fio até a UA (28–29/10/2026, PRs #1127, #1128, #1129, #1133)
 
+> **Nota de 31/12/2026:** o Copiloto em uso (VPS) **não lê** `vp_copiloto_docs`; atualizar o texto nessa tabela não muda o que ele responde (`16_servicos.md`; issue #1334).
+
 > **→ Parte já migrada para Comercial | Pré-venda.** O conteúdo desta seção está concatenado em `docs/modulos/04_comercial_pre_venda.md` (ver o Índice e a Parte comum, PC-11). Até a aprovação do documento, o texto abaixo permanece como estava.
 
 - **Fases = 3 sempre (#1127):** "Número de fases" deixou de ser obrigatório (`validarFormulario` em `quadro-comando.jsx`); vazio vale 3, o seletor abre em Trifásico e `salvarMaquina` grava `fases: '3'` quando vazio. Os 15 quadros com `fases` vazio foram atualizados para `'3'` no banco (autorizado com CONFIRMO). **A Edge Function `capturar-lead-quadro-comando` ainda não grava `fases`** (quadro do link público nasce vazio; a tela trata como 3) — redeploy só com CONFIRMO e teste numa cópia.
@@ -1526,6 +1549,8 @@ Diagnóstico read-only (12 fios rompidos, 7 em curto) e plano em `docs/superpowe
 
 ## Método de trabalho (regra do Gelson, 24/10/2026) — este CLAUDE.md é a CONSTITUIÇÃO
 
+> **Nota de 31/12/2026:** os pedidos deste arquivo para "regenerar" ou "atualizar tutorial" ficam **superados pelo Art. 46** (emenda de 26/12/2026): tutoriais foram descontinuados; o que se mantém em dia é o documento do módulo.
+
 > **Substituído pelo Título VI da Constituição (acima)**, que traz o mesmo método com os artigos 37 a 40. Mantido aqui como histórico; em conflito, vale a Constituição.
 
 Para trabalho novo de produto/telas/banco: **SPECIFY → CLARIFY → PLAN → TASKS → ANALYZE → IMPLEMENT**. Este arquivo é a constituição (regras permanentes e limites); os demais passos vão em `docs/superpowers/specs/<data>-<assunto>.md` (um arquivo por assunto, não arquivos soltos). Não se implementa antes de Specify/Clarify; migration/cron/deploy só com "CONFIRMO" dele depois de descrever o que será aplicado. Correção pequena e óbvia não precisa do ciclo inteiro.
@@ -1567,6 +1592,8 @@ Primeiro assunto feito no método novo (Constituição = este arquivo → Specif
 - **Em aberto (decisão do Gelson):** unificar o NPS novo com `fornecedores_avaliacoes` do cadastro; pedir à sessão da VPS um modo sem memória para a IA (hoje `novaConversa` reinicia a bolinha — trocar `COPILOTO_MODE`); guardar a ficha técnica colada por produto (precisa migration); Excel de verdade (hoje é CSV); salvar item a item no servidor no portal (precisa mexer na RPC). Tutoriais de P.I./RFQ/Cotações de Varejo/Cadastro de Fornecedores ficaram desatualizados — a sessão de tutoriais regenera.
 
 ## Fabricação Corte — escopo restrito + código com descrição comercial (30/10/2026, PR #1171, squash `6a67666`)
+
+> **Nota de 31/12/2026:** desde 04/11/2026 o Corte trata **só cabo de aço e cinta de tração**; o cabo de manobra e os cabos BST citados abaixo saíram (`13_fabricacao.md` 13.10).
 
 > **→ Parte já migrada para Fabricação.** O conteúdo desta seção (ou o trecho de fabricação dela) está concatenado em `docs/modulos/13_fabricacao.md` (ver o Índice e a Parte comum, PC-11). Até a aprovação do documento, o texto abaixo permanece como estava.
 
@@ -1968,6 +1995,8 @@ Investigação "Decidir comprar desabilitado" na cotação 955: **não havia fio
 Em `/comercial/controle-cotacoes` cada cotação do Formulário digital (origem "Formulário"; planilha legada não tem) ganhou o botão **Tratativas** ao lado de "Abrir no Formulário". Lê `CotacaoElevadorFornecedorStore.listarPorFormulario(r.id)`: **sem fornecedor** → aviso "ainda não foi enviada a nenhum fornecedor"; **1** → vai direto a `/comercial/cotacao-fornecedor-detail/<id>/tratativas`; **2+** → modal para escolher o fornecedor. Navegação por `pushState`+`popstate` (a aba vem da URL). O clique na linha continua abrindo a cadeia de gatilhos (modal "Tratativas — Cotação Nº") — são coisas diferentes; o botão novo é a conversa com o fornecedor. Não era um filtro (os botões de status seguem iguais). `controle-cotacoes.jsx` v7→v8. Validado só por Babel; sem clique real.
 
 ## Aval Engenharia — terceiro aval da compra: assinatura do Projeto de Instalação, por cotação (08/10/2026) [nó já em 01_geral.md · regra → módulos 5 e 9]
+
+> **Nota de 31/12/2026:** a regra "CEO quando a margem efetiva fica abaixo de 15% ou é desconhecida", citada nesta seção, **saiu em 13/11/2026** (decisão do Gelson, registrada em `docs/modulos/05_financeiro_precos.md`). Hoje o CEO não é exigido por margem (`DecisoesStore.precisaAprovacaoCeo` devolve sempre `precisa: false`; conferido no código). O teto de custo ficou sem quem o grave: issue #1612.
 
 > **→ Parte já migrada para Engenharia & Produto.** O trecho do módulo 8 desta seção está em `docs/modulos/08_engenharia_produto.md` (PC-11); o resto segue aqui até o módulo dono ter documento.
 
