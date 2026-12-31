@@ -58,6 +58,7 @@ const ROUTE_TITLE = {
   "contratos-sociais": "Contratos Social",
   "cotacoes-fornecedor": "Cotações a Fornecedor",
   "cotacao-fornecedor-detail": "Detalhe de Cotação a Fornecedor",
+  "consulta-precos": "Consulta de Preços",
   precificacao: "Precificação",
   propostas: "Propostas Comerciais",
   "proposta-editor": "Editor de Proposta",
@@ -387,6 +388,7 @@ function App() {
       case "linha-do-tempo": return <window.LinhaDoTempoPage subsel={subsel}/>;
       case "cotacoes-fornecedor": return <CotacoesFornecedorPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "cotacao-fornecedor-detail": return <CotacaoFornecedorDetalhe cot={subsel} setRoute={setRoute}/>;
+      case "consulta-precos": return <ConsultaPrecosPage/>;
       case "precificacao": return <PrecificacaoPage setRoute={setRoute} setSubsel={setSubsel} subsel={subsel}/>;
       case "propostas": return <PropostasPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "proposta-editor": return <PropostaEditor setRoute={setRoute} subsel={subsel}/>;

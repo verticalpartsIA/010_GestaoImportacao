@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="/styles/crm-leads-fila.css?v=3">
   <link rel="stylesheet" href="/styles/cadastro-clientes.css?v=2">
   <link rel="stylesheet" href="/styles/crm-metas-painel.css?v=1">
+  <link rel="stylesheet" href="/styles/consulta-precos.css?v=1">
   <link rel="stylesheet" href="/styles/modules.css?v=3">
   <link rel="stylesheet" href="/styles/instaladores-planilha.css?v=1">
   <link rel="stylesheet" href="/styles/inbox-gmail.css?v=5">
@@ -129,7 +130,7 @@
   <!-- Roteamento por URL (Fase 1 da roteirização, issue #279) — carrega
        depois do guard de SSO (mexe só na query string, nunca no pathname)
        e antes de shell.jsx/app.jsx, que o consomem. -->
-  <script src="/src/router.js?v=49"></script>
+  <script src="/src/router.js?v=50"></script>
   <script src="/src/brasil-uf.js?v=1"></script>
   <script src="/src/crm-metas-calc.js?v=12"></script>
   <script src="/src/crm-metas-store.js?v=10"></script>
@@ -149,6 +150,9 @@
   <script src="/src/crm-propostas-store.js?v=4"></script>
   <script src="/src/crm-metas-painel-calc.js?v=4"></script>
   <script src="/src/crm-metas-painel-store.js?v=3"></script>
+  <!-- Consulta de Preços (4.7): antes do shell.jsx, que usa o acesso no menu. -->
+  <script src="/src/consulta-precos-calc.js?v=1"></script>
+  <script src="/src/consulta-precos-store.js?v=1"></script>
 
   <script src="/src/notificacoes-processamento.js?v=6"></script>
   <script src="/src/notificacoes-lidas-store.js?v=3"></script>
@@ -156,7 +160,7 @@
   <!-- Administração — espelho de colaboradores (vpsistema) + alocação de
        módulos do VP Gestão. Carrega cedo pra enriquecer window.__VP_USER
        (foto + grupos alocados) assim que a identidade SSO chegar. -->
-  <script src="/src/colaboradores-admin-store.js?v=78"></script>
+  <script src="/src/colaboradores-admin-store.js?v=79"></script>
 
   <!-- Registro central de atividades (auditoria global) -->
   <script src="/src/vp-log.js?v=4"></script>
@@ -224,9 +228,10 @@
   <script type="text/vp-jsx" src="/src/toast.jsx?v=6"></script>
   <script type="text/vp-jsx" src="/src/ajuda-suporte.jsx?v=3"></script>
   <script type="text/vp-jsx" src="/src/sidebar-busca.jsx?v=1"></script>
-  <script type="text/vp-jsx" src="/src/shell.jsx?v=157"></script>
+  <script type="text/vp-jsx" src="/src/shell.jsx?v=158"></script>
   <script type="text/vp-jsx" src="/src/dashboard.jsx?v=30"></script>
   <script type="text/vp-jsx" src="/src/comercial.jsx?v=53"></script>
+  <script type="text/vp-jsx" src="/src/consulta-precos.jsx?v=1"></script>
   <script type="text/vp-jsx" src="/src/crm-leads-fila.jsx?v=5"></script>
   <script type="text/vp-jsx" src="/src/crm-leads-visoes.jsx?v=3"></script>
   <script type="text/vp-jsx" src="/src/crm-leads-responsavel.jsx?v=1"></script>
@@ -608,6 +613,6 @@
   <script type="text/vp-jsx" src="/src/vp-copiloto.jsx?v=14"></script>
 
   <!-- Main app last -->
-  <script type="text/vp-jsx" src="/src/app.jsx?v=128"></script>
+  <script type="text/vp-jsx" src="/src/app.jsx?v=129"></script>
 </body>
 </html>

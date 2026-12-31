@@ -1,6 +1,6 @@
 <!-- GERADO por scripts/gerar-rag.js — não edite à mão. Rode: npm run rag -->
 
-**91 telas; 84 citam rota; 2 citam rota que não está em `KNOWN_ROUTES`.**
+**92 telas; 85 citam rota; 2 citam rota que não está em `KNOWN_ROUTES`.**
 
 # Mapa de telas (módulo → tela → rota)
 
@@ -28,6 +28,7 @@
 | `04_comercial_pre_venda.md` | 4.4 Cotação Quadro de Comando | `cotacao-quadro-comando` | `/comercial/cotacao-quadro-comando` | sim | `docs/modulos/04_comercial_pre_venda.md#44-cotação-quadro-de-comando` |
 | `04_comercial_pre_venda.md` | 4.5 Propostas | `propostas` | `/comercial/propostas` | sim | `docs/modulos/04_comercial_pre_venda.md#45-propostas` |
 | `04_comercial_pre_venda.md` | 4.6 Contratos Social | `contratos-sociais` | `/comercial/contratos-sociais` | sim | `docs/modulos/04_comercial_pre_venda.md#46-contratos-social` |
+| `04_comercial_pre_venda.md` | 4.7 Consulta de Preços | `consulta-precos` | `/comercial/consulta-precos` | sim | `docs/modulos/04_comercial_pre_venda.md#47-consulta-de-preços` |
 | `05_financeiro_precos.md` | 5.1 Atualização de Custos | `cadastro-custos` | `/cadastros/cadastro-custos` | sim | `docs/modulos/05_financeiro_precos.md#51-atualização-de-custos` |
 | `05_financeiro_precos.md` | 5.2 Precificação | `precificacao` | `/comercial/precificacao` | sim | `docs/modulos/05_financeiro_precos.md#52-precificação` |
 | `05_financeiro_precos.md` | 5.3 Aval Financeiro | `aval-financeiro` | `/adm-financeiro/aval-financeiro` | sim | `docs/modulos/05_financeiro_precos.md#53-aval-financeiro` |

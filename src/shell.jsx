@@ -47,6 +47,8 @@ const NAV_GROUPS = [
     { id: "formularios", label: "Formulários", icon: "layers" },
     { id: "controle-cotacoes", label: "Controle de Cotações", icon: "history" },
     { id: "cotacoes-fornecedor", label: "Cotações a Fornecedor", icon: "globe" },
+    /* Visibilidade pelo banco (consulta_precos_acesso()), como "Análise": quem não tem a alçada nem a lista restrita não vê o item. */
+    { id: "consulta-precos", label: "Consulta de Preços", icon: "search" },
     { id: "propostas", label: "Propostas", icon: "proposal" },
     { id: "contratos-sociais", label: "Contratos Social", icon: "fileText" },
   ]},
@@ -235,6 +237,15 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
     window.addEventListener('vpprd:user', checar);
     return () => { vivo = false; window.removeEventListener('vpprd:user', checar); };
   }, [emailLogado]);
+  /* Consulta de Preços: alçada consulta-precos.ver ou lista restrita, decidido no banco; ignora alocação de módulo e perfil. */
+  const [podeConsultaPrecos, setPodeConsultaPrecos] = React.useState(false);
+  React.useEffect(() => {
+    let vivo = true;
+    const checar = () => { if (window.ConsultaPrecosStore) window.ConsultaPrecosStore.acesso().then((a) => { if (vivo) setPodeConsultaPrecos(Boolean(a)); }); };
+    checar();
+    window.addEventListener('vpprd:user', checar);
+    return () => { vivo = false; window.removeEventListener('vpprd:user', checar); };
+  }, [emailLogado]);
   const filterVisible = (item) => item.id === "boletos-avisos"
     ? (item.emails.includes(emailLogado) || podeBoletos)
     : item.id === "crm-metas"
@@ -243,6 +254,8 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
     ? crmModo === "gestao"
     : item.id === "crm-analise"
     ? podeAnalise
+    : item.id === "consulta-precos"
+    ? podeConsultaPrecos
     : ((!item.restrict || item.restrict.includes(role)) && (!item.emails || item.emails.includes(emailLogado)));
   /* Badge de decisões pendentes — o dado já existia em DecisoesStore
      (listarPendentesParaMim, usado por decisoes.jsx), só nunca tinha sido
@@ -301,6 +314,8 @@ function Sidebar({ route, setRoute, role, collapsed, onToggle }) {
     ? crmModo === "gestao"
     : item.id === "crm-analise"
     ? podeAnalise
+    : item.id === "consulta-precos"
+    ? podeConsultaPrecos
     : grupoAlocadoInteiro(group) || (item.gruposExtras || []).some((g) => gruposAlocados.includes(g));
   const grupoVisivel = (group) => grupoAlocadoInteiro(group) || group.items.some((i) => itemPorAlocacao(group, i));
   /* Módulos recolhidos individualmente (clique no título) — persiste por navegador. */
@@ -485,6 +500,7 @@ const BREADCRUMB_MAP = {
   "contratos-sociais": { module: "Comercial", page: "Contratos Social", icon: "fileText" },
   "cotacoes-fornecedor": { module: "Financeiro", page: "Cotações a Fornecedor", icon: "globe" },
   "cotacao-fornecedor-detail": { module: "Comercial", page: "Detalhe de Cotação", icon: "globe" },
+  "consulta-precos": { module: "Comercial", page: "Consulta de Preços", icon: "search" },
   precificacao:  { module: "Comercial", page: "Precificação", icon: "calculator" },
   propostas:     { module: "Comercial", page: "Propostas", icon: "proposal" },
   "proposta-editor": { module: "Comercial", page: "Editor de Proposta", icon: "proposal" },
