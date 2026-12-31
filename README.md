@@ -109,19 +109,19 @@ Por isso, uma IA ou pessoa que analise apenas os itens do menu terá uma visão 
 | Nº | Módulo | O que cobre | Documento (fonte da verdade) |
 |---|---|---|---|
 | 1 | Geral | Painel de controle: dashboard, notificações, decisões, prazos e pendências, inbox | [`01_geral.md`](docs/modulos/01_geral.md) |
-| 2 | CRM | Leads e funil comercial | [`02_crm.md`](docs/modulos/02_crm.md) |
+| 2 | CRM | Leads, canais, propostas & conversão, vendas e metas, e análise financeira (acesso restrito) | [`02_crm.md`](docs/modulos/02_crm.md) |
 | 3 | Cadastros Mestres | Clientes e fornecedores | [`03_cadastros_mestres.md`](docs/modulos/03_cadastros_mestres.md) |
-| 4 | Comercial \| Pré-venda | Formulários, cotações a fornecedor, propostas (é aqui que nasce o Nº da cotação) | [`04_comercial_pre_venda.md`](docs/modulos/04_comercial_pre_venda.md) |
-| 5 | Financeiro & Preços | Custos, precificação, avais, emissão de NF, comissões | [`05_financeiro_precos.md`](docs/modulos/05_financeiro_precos.md) |
+| 4 | Comercial \| Pré-venda | Formulários, cotações a fornecedor, consulta de preços, propostas e contratos sociais (é aqui que nasce o Nº da cotação) | [`04_comercial_pre_venda.md`](docs/modulos/04_comercial_pre_venda.md) |
+| 5 | Financeiro & Preços | Custos, precificação, avais, emissão de NF, avisos de boletos, comissões | [`05_financeiro_precos.md`](docs/modulos/05_financeiro_precos.md) |
 | 6 | Contratos & Jurídico | Contrato de venda, aval jurídico, minutas e assinatura digital | [`06_contratos_juridico.md`](docs/modulos/06_contratos_juridico.md) |
-| 7 | Suprimentos & Importação | P.I., RFQ, IMS, embarques, rastreio marítimo, importação de varejo | [`07_suprimentos_importacao.md`](docs/modulos/07_suprimentos_importacao.md) |
+| 7 | Suprimentos & Importação | P.I., RFQ, IMS, embarques marítimos e aéreos, rastreio marítimo, importação e cotações de varejo, pedidos de compra | [`07_suprimentos_importacao.md`](docs/modulos/07_suprimentos_importacao.md) |
 | 8 | Engenharia & Produto | Projeto, ficha técnica, solicitações de produto | [`08_engenharia_produto.md`](docs/modulos/08_engenharia_produto.md) |
-| 9 | Obras & Instalação | Dossiê da obra, vistorias, instalação em campo, mapa de obras, ART | [`09_obras_instalacao.md`](docs/modulos/09_obras_instalacao.md) |
+| 9 | Obras & Instalação | Dossiê da obra, vistorias, instalação em campo, mapa de obras, modelos de checklist, ART | [`09_obras_instalacao.md`](docs/modulos/09_obras_instalacao.md) |
 | 10 | Entrega & Documentação | Central de documentos, data book, termo e entrega final | [`10_entrega_documentacao.md`](docs/modulos/10_entrega_documentacao.md) |
 | 11 | Parceiros & Instaladores | Empresas instaladoras, homologação, contrato e pagamentos do instalador | [`11_parceiros_instaladores.md`](docs/modulos/11_parceiros_instaladores.md) |
 | 12 | Logística Interna | Almoxarifado, expedição, separação, etiquetas | [`12_logistica_interna.md`](docs/modulos/12_logistica_interna.md) |
 | 13 | Fabricação | PCP, carga de máquina, matérias-primas e produtos, corrimão e corte, simulação, relatórios | [`13_fabricacao.md`](docs/modulos/13_fabricacao.md) |
-| 14 | Quadros de Comando | Pedidos com quadro vindos do Omie, separação (PV QC e FAB QC) e Fabricação QC | [`14_quadros_comando.md`](docs/modulos/14_quadros_comando.md) |
+| 14 | Quadros de Comando | Pedidos com quadro vindos do Omie, separação (PV QC e FAB QC), Fabricação QC, calculadora de cabos e formulários respondidos | [`14_quadros_comando.md`](docs/modulos/14_quadros_comando.md) |
 | 15 | Administração | Logs de atividade e configurações do sistema | [`15_administracao.md`](docs/modulos/15_administracao.md) |
 | 16 | Serviços | WhatsApp, gi-avisos, Copiloto VP, Telegram, vpsistema e o canal de e-mail (usados por vários módulos; não é item do menu) | [`16_servicos.md`](docs/modulos/16_servicos.md) |
 
@@ -176,7 +176,7 @@ Dossiê da Obra ← Engenharia / Vistorias / ART / Instalador / Instalação
 
 O VP Gestão não deve tratar “próxima etapa” como um botão livre. Gates existem para impedir avanço indevido. **Aqui está o conceito; a regra exata e o código estão nos documentos de módulo.**
 
-- **Gate de compra** — a compra ao fornecedor só é liberada quando os avais exigidos estão dados (Financeiro, Jurídico e Engenharia; o CEO entra conforme a margem). Regra e código: [`01_geral.md`](docs/modulos/01_geral.md) §1.3.8 e §1.4.8, e [`05_financeiro_precos.md`](docs/modulos/05_financeiro_precos.md).
+- **Gate de compra** — a compra ao fornecedor só é liberada quando os avais exigidos estão dados (Financeiro, Jurídico e Engenharia; o CEO deixou de ser exigido por margem em 13/11/2026). Regra e código: [`01_geral.md`](docs/modulos/01_geral.md) §1.3.8 e §1.4.8, e [`05_financeiro_precos.md`](docs/modulos/05_financeiro_precos.md).
 - **Gate técnico / importação** — pré-requisitos técnicos, documentais e contratuais satisfeitos antes da liberação correspondente. Ver [`07_suprimentos_importacao.md`](docs/modulos/07_suprimentos_importacao.md).
 - **Gate de instalação** — contrato, liberação financeira aplicável, projeto/documentação técnica e instalador habilitado e vinculado. Ver [`09_obras_instalacao.md`](docs/modulos/09_obras_instalacao.md) e [`11_parceiros_instaladores.md`](docs/modulos/11_parceiros_instaladores.md).
 
@@ -218,7 +218,7 @@ O ERP deve, portanto, **orquestrar trabalho futuro**, e não apenas registrar fa
 
 **Análise de Preços** transforma RFQs passadas em memória de sourcing.
 
-**Copiloto VP** adiciona assistência contextual; áreas especializadas podem possuir copilotos próprios.
+**Copiloto VP** adiciona assistência contextual e é quem explica as telas (tutoriais novos foram descontinuados); áreas especializadas podem possuir copilotos próprios.
 
 **AIS** sustenta rastreamento marítimo, separado do fluxo operacional de Embarques.
 
@@ -314,7 +314,7 @@ Se Você é uma pessoa, Claude Code, Codex, ChatGPT ou outro agente trabalhando 
 [ ] Há impacto em logs/auditoria?
 [ ] Há impacto em documentos/PDF/assinatura?
 [ ] Há impacto em integrações (Omie, AIS, NCM/DUIMP etc.)?
-[ ] O documento do módulo e a ajuda do "?" foram atualizados? Testes também?
+[ ] O documento do módulo foi atualizado? Testes também? (a ajuda do "?" foi descontinuada: Art. 46)
 ```
 
 ---
@@ -442,7 +442,7 @@ Existe uma conta **`Command Center (integração)`** (`command-center+verticalpa
 
 ## 📌 Como este README é mantido
 
-Este README foi reestruturado em **17/08/2026** (visão do ciclo de vida completo) e de novo em **02/11/2026**, quando o antigo "Mapa funcional" (que descrevia tela por tela e já tinha envelhecido) foi trocado por ponteiros para os documentos de módulo. Em 01/09/2026 entrou a seção do Btime, que é um levantamento datado de um sistema externo.
+Este README foi reestruturado em **17/08/2026** (visão do ciclo de vida completo) e de novo em **02/11/2026** (revisão de módulos e gates em 31/12/2026), quando o antigo "Mapa funcional" (que descrevia tela por tela e já tinha envelhecido) foi trocado por ponteiros para os documentos de módulo. Em 01/09/2026 entrou a seção do Btime, que é um levantamento datado de um sistema externo.
 
 **O que mora aqui e o que não mora:**
 

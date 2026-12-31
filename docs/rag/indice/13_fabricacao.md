@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/13_fabricacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `df8b84e`)
-- **Palavras:** 6690 · **blocos:** 224 · **seções com selo próprio:** 144 de 156
-- **Origem do selo dos blocos:** próprio 176 · da seção 20 · da seção-pai 0 · do cabeçalho 5 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 23
-- **Selo efetivo dos blocos:** Conferido 112 · Herdado 80 · Não verificado 9
+- **Palavras:** 6862 · **blocos:** 226 · **seções com selo próprio:** 144 de 156
+- **Origem do selo dos blocos:** próprio 176 · da seção 21 · da seção-pai 0 · do cabeçalho 5 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
+- **Selo efetivo dos blocos:** Conferido 112 · Herdado 81 · Não verificado 9
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -129,8 +129,8 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 13.10.2 Rota e arquivos | `docs/modulos/13_fabricacao.md#13102-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.10.3 Perfil e acesso | `docs/modulos/13_fabricacao.md#13103-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.10.4 O que a tela mostra | `docs/modulos/13_fabricacao.md#13104-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 1 | b1 |
-| 13.10.5 Botões e controles | `docs/modulos/13_fabricacao.md#13105-botões-e-controles` | 3 | Herdado (uniforme) | 1 | b1 |
-| 13.10.6 Comportamento | `docs/modulos/13_fabricacao.md#13106-comportamento` | 3 | Herdado (uniforme) | 1 | b1 |
+| 13.10.5 Botões e controles | `docs/modulos/13_fabricacao.md#13105-botões-e-controles` | 3 | Herdado (misto (vale o mais fraco)) | 1 | b1 |
+| 13.10.6 Comportamento | `docs/modulos/13_fabricacao.md#13106-comportamento` | 3 | Herdado (misto (vale o mais fraco)) | 1 | b1 |
 | 13.10.7 Dados | `docs/modulos/13_fabricacao.md#13107-dados` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.10.8 Regras e armadilhas | `docs/modulos/13_fabricacao.md#13108-regras-e-armadilhas` | 3 | Herdado (misto (vale o mais fraco)) | 3 | b3 |
 | 13.10.9 Testes | `docs/modulos/13_fabricacao.md#13109-testes` | 3 | Conferido (uniforme) | 1 | b1 |
@@ -161,7 +161,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 13.12.10 Pendências e decisões | `docs/modulos/13_fabricacao.md#131210-pendências-e-decisões` | 3 | Herdado (uniforme) | 1 | b1 |
 | 13.12.11 Histórico | `docs/modulos/13_fabricacao.md#131211-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | PC-1 Mapa de ligações | `docs/modulos/13_fabricacao.md#pc-1-mapa-de-ligações` | 2 | Herdado (selo explícito da seção) | 1 | b1 |
-| PC-2 Do pedido à fábrica: os três acompanhamentos | `docs/modulos/13_fabricacao.md#pc-2-do-pedido-à-fábrica-os-três-acompanhamentos` | 2 | Herdado (misto (vale o mais fraco)) | 1 | b1 |
+| PC-2 Do pedido à fábrica: os três acompanhamentos | `docs/modulos/13_fabricacao.md#pc-2-do-pedido-à-fábrica-os-três-acompanhamentos` | 2 | Herdado (misto (vale o mais fraco)) | 2 | b1 s1 |
 | PC-3 Rotas, páginas públicas e arquivos | `docs/modulos/13_fabricacao.md#pc-3-rotas-páginas-públicas-e-arquivos` | 2 | Conferido (uniforme) | 1 | b1 |
 | PC-4 Regras de negócio que atravessam as telas | `docs/modulos/13_fabricacao.md#pc-4-regras-de-negócio-que-atravessam-as-telas` | 2 | Herdado (misto (vale o mais fraco)) | 6 | b6 |
 | PC-5 Quem faz o quê (alçadas, custo, hora-homem) | `docs/modulos/13_fabricacao.md#pc-5-quem-faz-o-quê-alçadas-custo-hora-homem` | 2 | Conferido (uniforme) | 1 | b1 |
@@ -169,6 +169,6 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-7 Gatilhos, eventos, crons e funções | `docs/modulos/13_fabricacao.md#pc-7-gatilhos-eventos-crons-e-funções` | 2 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |
 | PC-8 Tabelas | `docs/modulos/13_fabricacao.md#pc-8-tabelas` | 2 | — | 1 | c1 |
 | PC-9 Navegação, cache e testes | `docs/modulos/13_fabricacao.md#pc-9-navegação-cache-e-testes` | 2 | — | 1 | c1 |
-| PC-10 Menu "?" e tutoriais | `docs/modulos/13_fabricacao.md#pc-10-menu--e-tutoriais` | 2 | Não verificado (uniforme) | 1 | b1 |
+| PC-10 Menu "?" e tutoriais | `docs/modulos/13_fabricacao.md#pc-10-menu--e-tutoriais` | 2 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |
 | PC-11 Documentos soltos e destino do que foi concatenado | `docs/modulos/13_fabricacao.md#pc-11-documentos-soltos-e-destino-do-que-foi-concatenado` | 2 | — | 1 | c1 |
 | PC-12 Benefícios trocados com os outros módulos | `docs/modulos/13_fabricacao.md#pc-12-benefícios-trocados-com-os-outros-módulos` | 2 | Herdado (misto (vale o mais fraco)) | 3 | b3 |

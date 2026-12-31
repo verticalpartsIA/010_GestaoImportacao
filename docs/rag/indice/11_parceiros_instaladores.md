@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/11_parceiros_instaladores.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `e53dfa8`)
-- **Palavras:** 10868 · **blocos:** 211 · **seções com selo próprio:** 50 de 76
-- **Origem do selo dos blocos:** próprio 99 · da seção 37 · da seção-pai 17 · do cabeçalho 34 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 24
-- **Selo efetivo dos blocos:** Conferido 159 · Herdado 21 · Não verificado 7
+- **Palavras:** 11162 · **blocos:** 213 · **seções com selo próprio:** 52 de 76
+- **Origem do selo dos blocos:** próprio 101 · da seção 41 · da seção-pai 17 · do cabeçalho 29 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
+- **Selo efetivo dos blocos:** Conferido 159 · Herdado 22 · Não verificado 7
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -50,7 +50,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 11.3.7 Dados | `docs/modulos/11_parceiros_instaladores.md#1137-dados` | 3 | Conferido (uniforme) | 1 | b1 |
 | 11.3.8 Regras e armadilhas | `docs/modulos/11_parceiros_instaladores.md#1138-regras-e-armadilhas` | 3 | Herdado (misto (vale o mais fraco)) | 9 | b9 |
 | 11.3.9 Testes | `docs/modulos/11_parceiros_instaladores.md#1139-testes` | 3 | Herdado (uniforme) | 1 | b1 |
-| 11.3.10 Pendências e decisões | `docs/modulos/11_parceiros_instaladores.md#11310-pendências-e-decisões` | 3 | — | 1 | c1 |
+| 11.3.10 Pendências e decisões | `docs/modulos/11_parceiros_instaladores.md#11310-pendências-e-decisões` | 3 | Conferido (uniforme) | 1 | b1 |
 | 11.3.11 Histórico | `docs/modulos/11_parceiros_instaladores.md#11311-histórico` | 3 | Herdado (misto (vale o mais fraco)) | 2 | b2 |
 | 11.3.12 Copiloto e guia passo a passo do Contrato Instalador (26/12/2026) | `docs/modulos/11_parceiros_instaladores.md#11312-copiloto-e-guia-passo-a-passo-do-contrato-instalador-26122026` | 3 | Conferido (selo explícito da seção) | 1 | b1 |
 | Erros que o formulário do Contrato Instalador recusa | `docs/modulos/11_parceiros_instaladores.md#erros-que-o-formulário-do-contrato-instalador-recusa` | 4 | — | 5 | p5 |
@@ -59,7 +59,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 11.4.1 O que é | `docs/modulos/11_parceiros_instaladores.md#1141-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 11.4.2 Rota e arquivos | `docs/modulos/11_parceiros_instaladores.md#1142-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
 | 11.4.3 Perfil e acesso | `docs/modulos/11_parceiros_instaladores.md#1143-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
-| 11.4.4 O que a tela mostra | `docs/modulos/11_parceiros_instaladores.md#1144-o-que-a-tela-mostra` | 3 | — | 4 | c4 |
+| 11.4.4 O que a tela mostra | `docs/modulos/11_parceiros_instaladores.md#1144-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 4 | b1 s3 |
 | 11.4.5 Botões e controles | `docs/modulos/11_parceiros_instaladores.md#1145-botões-e-controles` | 3 | Conferido (uniforme) | 1 | b1 |
 | 11.4.6 Comportamento | `docs/modulos/11_parceiros_instaladores.md#1146-comportamento` | 3 | Não verificado (misto (vale o mais fraco)) | 5 | b1 s4 |
 | 11.4.7 Dados | `docs/modulos/11_parceiros_instaladores.md#1147-dados` | 3 | Conferido (uniforme) | 1 | b1 |
@@ -86,7 +86,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-4 Os "valores" do montador (e por que não se confundem) | `docs/modulos/11_parceiros_instaladores.md#pc-4-os-valores-do-montador-e-por-que-não-se-confundem` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | PC-5 Quem aprova o quê | `docs/modulos/11_parceiros_instaladores.md#pc-5-quem-aprova-o-quê` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | PC-6 Identidade, alçadas e segurança | `docs/modulos/11_parceiros_instaladores.md#pc-6-identidade-alçadas-e-segurança` | 3 | Conferido (uniforme) | 3 | b1 s2 |
-| PC-7 Gatilhos, eventos, crons e funções | `docs/modulos/11_parceiros_instaladores.md#pc-7-gatilhos-eventos-crons-e-funções` | 3 | Herdado (misto (vale o mais fraco)) | 6 | b6 |
+| PC-7 Gatilhos, eventos, crons e funções | `docs/modulos/11_parceiros_instaladores.md#pc-7-gatilhos-eventos-crons-e-funções` | 3 | Herdado (misto (vale o mais fraco)) | 7 | b6 s1 |
 | PC-8 Tabelas | `docs/modulos/11_parceiros_instaladores.md#pc-8-tabelas` | 3 | Conferido (uniforme) | 1 | b1 |
 | PC-9 Navegação, cache e testes | `docs/modulos/11_parceiros_instaladores.md#pc-9-navegação-cache-e-testes` | 3 | — | 1 | c1 |
 | PC-10 Menu "?" e tutoriais | `docs/modulos/11_parceiros_instaladores.md#pc-10-menu--e-tutoriais` | 3 | Conferido (uniforme) | 1 | b1 |

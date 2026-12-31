@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/12_logistica_interna.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `307ee15`)
-- **Palavras:** 5168 · **blocos:** 134 · **seções com selo próprio:** 54 de 60
-- **Origem do selo dos blocos:** próprio 100 · da seção 10 · da seção-pai 0 · do cabeçalho 3 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 21
-- **Selo efetivo dos blocos:** Conferido 51 · Herdado 55 · Não verificado 7
+- **Palavras:** 5395 · **blocos:** 136 · **seções com selo próprio:** 54 de 60
+- **Origem do selo dos blocos:** próprio 100 · da seção 11 · da seção-pai 0 · do cabeçalho 3 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 22
+- **Selo efetivo dos blocos:** Conferido 52 · Herdado 55 · Não verificado 7
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -62,7 +62,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 12.4.7 Dados | `docs/modulos/12_logistica_interna.md#1247-dados` | 3 | Conferido (uniforme) | 1 | b1 |
 | 12.4.8 Regras e armadilhas | `docs/modulos/12_logistica_interna.md#1248-regras-e-armadilhas` | 3 | Herdado (uniforme) | 6 | b6 |
 | 12.4.9 Testes | `docs/modulos/12_logistica_interna.md#1249-testes` | 3 | Herdado (misto (vale o mais fraco)) | 1 | b1 |
-| 12.4.10 Pendências e decisões | `docs/modulos/12_logistica_interna.md#12410-pendências-e-decisões` | 3 | Herdado (misto (vale o mais fraco)) | 5 | b5 |
+| 12.4.10 Pendências e decisões | `docs/modulos/12_logistica_interna.md#12410-pendências-e-decisões` | 3 | Herdado (misto (vale o mais fraco)) | 6 | b5 s1 |
 | 12.4.11 Histórico | `docs/modulos/12_logistica_interna.md#12411-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | PC-1 Mapa de ligações | `docs/modulos/12_logistica_interna.md#pc-1-mapa-de-ligações` | 2 | Herdado (selo explícito da seção) | 1 | b1 |
 | PC-2 O estoque de ponta a ponta | `docs/modulos/12_logistica_interna.md#pc-2-o-estoque-de-ponta-a-ponta` | 2 | Herdado (uniforme) | 1 | b1 |

@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/01_geral.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `fd5cf97`)
-- **Palavras:** 25691 · **blocos:** 516 · **seções com selo próprio:** 16 de 75
-- **Origem do selo dos blocos:** próprio 42 · da seção 133 · da seção-pai 0 · do cabeçalho 297 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 44
-- **Selo efetivo dos blocos:** Conferido 400 · Herdado 6 · Não verificado 66
+- **Palavras:** 26237 · **blocos:** 523 · **seções com selo próprio:** 20 de 75
+- **Origem do selo dos blocos:** próprio 48 · da seção 165 · da seção-pai 0 · do cabeçalho 266 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 44
+- **Selo efetivo dos blocos:** Conferido 407 · Herdado 6 · Não verificado 66
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -36,10 +36,10 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 1.2.4 O que a tela mostra | `docs/modulos/01_geral.md#124-o-que-a-tela-mostra` | 3 | — | 6 | c6 |
 | 1.2.5 Botões e controles | `docs/modulos/01_geral.md#125-botões-e-controles` | 3 | — | 5 | c5 |
 | 1.2.6 Comportamento | `docs/modulos/01_geral.md#126-comportamento` | 3 | — | 9 | c9 |
-| 1.2.7 Dados — o que lê e o que grava | `docs/modulos/01_geral.md#127-dados--o-que-lê-e-o-que-grava` | 3 | — | 5 | c5 |
+| 1.2.7 Dados — o que lê e o que grava | `docs/modulos/01_geral.md#127-dados--o-que-lê-e-o-que-grava` | 3 | Conferido (uniforme) | 6 | b1 s5 |
 | 1.2.8 Regras e armadilhas | `docs/modulos/01_geral.md#128-regras-e-armadilhas` | 3 | — | 8 | c8 |
 | 1.2.9 Testes | `docs/modulos/01_geral.md#129-testes` | 3 | — | 1 | c1 |
-| 1.2.10 Pendências e decisões | `docs/modulos/01_geral.md#1210-pendências-e-decisões` | 3 | — | 9 | c9 |
+| 1.2.10 Pendências e decisões | `docs/modulos/01_geral.md#1210-pendências-e-decisões` | 3 | Conferido (uniforme) | 10 | b2 s8 |
 | 1.2.11 Histórico (só o que ainda ensina) | `docs/modulos/01_geral.md#1211-histórico-só-o-que-ainda-ensina` | 3 | — | 3 | c3 |
 | 1.3 Central de Decisões 🔒 | `docs/modulos/01_geral.md#13-central-de-decisões-` | 2 | — | 1 | c1 |
 | 1.3.1 O que é | `docs/modulos/01_geral.md#131-o-que-é` | 3 | — | 1 | c1 |
@@ -49,7 +49,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 1.3.5 Botões e controles | `docs/modulos/01_geral.md#135-botões-e-controles` | 3 | — | 5 | c5 |
 | 1.3.6 Comportamento | `docs/modulos/01_geral.md#136-comportamento` | 3 | — | 7 | c7 |
 | 1.3.7 Dados — o que lê e o que grava | `docs/modulos/01_geral.md#137-dados--o-que-lê-e-o-que-grava` | 3 | — | 5 | c5 |
-| 1.3.8 Regras e armadilhas | `docs/modulos/01_geral.md#138-regras-e-armadilhas` | 3 | Conferido (uniforme) | 20 | b2 s18 |
+| 1.3.8 Regras e armadilhas | `docs/modulos/01_geral.md#138-regras-e-armadilhas` | 3 | Conferido (uniforme) | 21 | b3 s18 |
 | 1.3.9 Testes | `docs/modulos/01_geral.md#139-testes` | 3 | — | 2 | c2 |
 | 1.3.10 Pendências e decisões | `docs/modulos/01_geral.md#1310-pendências-e-decisões` | 3 | Conferido (uniforme) | 14 | b1 s13 |
 | 1.3.11 Histórico (só o que ainda ensina) | `docs/modulos/01_geral.md#1311-histórico-só-o-que-ainda-ensina` | 3 | Conferido (uniforme) | 10 | b1 s9 |
@@ -59,7 +59,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 1.4.3 Perfil e acesso | `docs/modulos/01_geral.md#143-perfil-e-acesso` | 3 | — | 2 | c2 |
 | 1.4.4 O que a tela mostra | `docs/modulos/01_geral.md#144-o-que-a-tela-mostra` | 3 | — | 9 | c9 |
 | 1.4.5 Botões e controles | `docs/modulos/01_geral.md#145-botões-e-controles` | 3 | — | 4 | c4 |
-| 1.4.6 Comportamento | `docs/modulos/01_geral.md#146-comportamento` | 3 | — | 10 | c10 |
+| 1.4.6 Comportamento | `docs/modulos/01_geral.md#146-comportamento` | 3 | Conferido (uniforme) | 11 | b1 s10 |
 | 1.4.7 Dados — o que lê e o que grava | `docs/modulos/01_geral.md#147-dados--o-que-lê-e-o-que-grava` | 3 | — | 6 | c6 |
 | 1.4.8 Regras e armadilhas | `docs/modulos/01_geral.md#148-regras-e-armadilhas` | 3 | — | 9 | c9 |
 | 1.4.9 Testes | `docs/modulos/01_geral.md#149-testes` | 3 | — | 2 | c2 |
@@ -67,11 +67,11 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 1.4.11 Histórico (só o que ainda ensina) | `docs/modulos/01_geral.md#1411-histórico-só-o-que-ainda-ensina` | 3 | — | 7 | c7 |
 | 1.5 Inbox 🔒 | `docs/modulos/01_geral.md#15-inbox-` | 2 | — | 2 | c2 |
 | 1.5.1 O que é | `docs/modulos/01_geral.md#151-o-que-é` | 3 | — | 1 | c1 |
-| 1.5.2 Rota e arquivos | `docs/modulos/01_geral.md#152-rota-e-arquivos` | 3 | — | 5 | c5 |
+| 1.5.2 Rota e arquivos | `docs/modulos/01_geral.md#152-rota-e-arquivos` | 3 | — | 6 | c6 |
 | 1.5.3 Perfil e acesso | `docs/modulos/01_geral.md#153-perfil-e-acesso` | 3 | Conferido (uniforme) | 6 | b2 s4 |
 | 1.5.4 O que a tela mostra | `docs/modulos/01_geral.md#154-o-que-a-tela-mostra` | 3 | — | 7 | c7 |
 | 1.5.5 Botões e controles | `docs/modulos/01_geral.md#155-botões-e-controles` | 3 | Não verificado (misto (vale o mais fraco)) | 7 | b1 s6 |
-| 1.5.6 Comportamento | `docs/modulos/01_geral.md#156-comportamento` | 3 | — | 9 | c9 |
+| 1.5.6 Comportamento | `docs/modulos/01_geral.md#156-comportamento` | 3 | Conferido (uniforme) | 10 | b1 s9 |
 | 1.5.7 Dados — o que lê e o que grava | `docs/modulos/01_geral.md#157-dados--o-que-lê-e-o-que-grava` | 3 | — | 5 | c5 |
 | 1.5.8 Regras e armadilhas | `docs/modulos/01_geral.md#158-regras-e-armadilhas` | 3 | — | 25 | c25 |
 | 1.5.9 Testes | `docs/modulos/01_geral.md#159-testes` | 3 | — | 2 | c2 |
@@ -87,7 +87,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-7 Jobs agendados do Geral | `docs/modulos/01_geral.md#pc-7-jobs-agendados-do-geral` | 3 | — | 3 | c3 |
 | PC-8 Tabelas comuns | `docs/modulos/01_geral.md#pc-8-tabelas-comuns` | 3 | — | 1 | c1 |
 | PC-9 Padrões de navegação, cache e testes | `docs/modulos/01_geral.md#pc-9-padrões-de-navegação-cache-e-testes` | 3 | Conferido (selo explícito da seção) | 22 | b15 s7 |
-| PC-10 Menu "?" (Ajuda, Treinamento, Enviar feedback) | `docs/modulos/01_geral.md#pc-10-menu--ajuda-treinamento-enviar-feedback` | 3 | — | 8 | c8 |
+| PC-10 Menu "?" (Ajuda, Treinamento, Enviar feedback) | `docs/modulos/01_geral.md#pc-10-menu--ajuda-treinamento-enviar-feedback` | 3 | — | 9 | c9 |
 | PC-11 Documentos soltos e pendências comuns | `docs/modulos/01_geral.md#pc-11-documentos-soltos-e-pendências-comuns` | 3 | Conferido (uniforme) | 7 | b2 s5 |
 | PC-12 Governança: departamentos, auditoria e lacunas | `docs/modulos/01_geral.md#pc-12-governança-departamentos-auditoria-e-lacunas` | 3 | — | 6 | c6 |
 | PC-13 A Bolinha como secretária: convite, cadeia entre módulos e dependências (SPECIFY, 06/11/2026, pedido do Gelson; ainda NÃO implementado — selo: Não verificado) | `docs/modulos/01_geral.md#pc-13-a-bolinha-como-secretária-convite-cadeia-entre-módulos-e-dependências-specify-06112026-pedido-do-gelson-ainda-não-implementado--selo-não-verificado` | 3 | Não verificado (selo no título) | 8 | b3 s5 |

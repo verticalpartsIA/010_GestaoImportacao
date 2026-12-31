@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/15_administracao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `c0d5db5`)
-- **Palavras:** 4357 · **blocos:** 84 · **seções com selo próprio:** 31 de 36
-- **Origem do selo dos blocos:** próprio 49 · da seção 13 · da seção-pai 0 · do cabeçalho 3 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 19
-- **Selo efetivo dos blocos:** Conferido 41 · Herdado 16 · Não verificado 8
+- **Palavras:** 4880 · **blocos:** 91 · **seções com selo próprio:** 31 de 36
+- **Origem do selo dos blocos:** próprio 54 · da seção 14 · da seção-pai 0 · do cabeçalho 3 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 20
+- **Selo efetivo dos blocos:** Conferido 45 · Herdado 18 · Não verificado 8
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -38,15 +38,15 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 15.2.7 Dados | `docs/modulos/15_administracao.md#1527-dados` | 3 | Conferido (uniforme) | 1 | b1 |
 | 15.2.8 Regras e armadilhas | `docs/modulos/15_administracao.md#1528-regras-e-armadilhas` | 3 | Não verificado (misto (vale o mais fraco)) | 8 | b8 |
 | 15.2.9 Testes | `docs/modulos/15_administracao.md#1529-testes` | 3 | Conferido (uniforme) | 1 | b1 |
-| 15.2.10 Pendências e decisões | `docs/modulos/15_administracao.md#15210-pendências-e-decisões` | 3 | Herdado (uniforme) | 6 | b2 s4 |
+| 15.2.10 Pendências e decisões | `docs/modulos/15_administracao.md#15210-pendências-e-decisões` | 3 | Herdado (misto (vale o mais fraco)) | 7 | b2 s5 |
 | 15.2.11 Histórico | `docs/modulos/15_administracao.md#15211-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | PC-1 Mapa de ligações | `docs/modulos/15_administracao.md#pc-1-mapa-de-ligações` | 2 | Herdado (selo explícito da seção) | 1 | b1 |
-| PC-2 Pessoas, perfis e alçadas de ponta a ponta | `docs/modulos/15_administracao.md#pc-2-pessoas-perfis-e-alçadas-de-ponta-a-ponta` | 2 | Conferido (uniforme) | 2 | b2 |
+| PC-2 Pessoas, perfis e alçadas de ponta a ponta | `docs/modulos/15_administracao.md#pc-2-pessoas-perfis-e-alçadas-de-ponta-a-ponta` | 2 | Conferido (uniforme) | 3 | b3 |
 | PC-3 Rotas, páginas públicas e arquivos | `docs/modulos/15_administracao.md#pc-3-rotas-páginas-públicas-e-arquivos` | 2 | Não verificado (uniforme) | 1 | b1 |
-| PC-4 Segurança real (#571): onde estamos | `docs/modulos/15_administracao.md#pc-4-segurança-real-571-onde-estamos` | 2 | Herdado (misto (vale o mais fraco)) | 1 | b1 |
+| PC-4 Segurança real (#571): onde estamos | `docs/modulos/15_administracao.md#pc-4-segurança-real-571-onde-estamos` | 2 | Herdado (misto (vale o mais fraco)) | 2 | b2 |
 | PC-5 Quem faz o quê | `docs/modulos/15_administracao.md#pc-5-quem-faz-o-quê` | 2 | — | 1 | c1 |
-| PC-6 Edge Functions: inventário e regras de deploy | `docs/modulos/15_administracao.md#pc-6-edge-functions-inventário-e-regras-de-deploy` | 2 | Herdado (misto (vale o mais fraco)) | 1 | b1 |
-| PC-7 Crons, buckets e integrações | `docs/modulos/15_administracao.md#pc-7-crons-buckets-e-integrações` | 2 | Conferido (uniforme) | 3 | b2 s1 |
+| PC-6 Edge Functions: inventário e regras de deploy | `docs/modulos/15_administracao.md#pc-6-edge-functions-inventário-e-regras-de-deploy` | 2 | Herdado (misto (vale o mais fraco)) | 2 | b2 |
+| PC-7 Crons, buckets e integrações | `docs/modulos/15_administracao.md#pc-7-crons-buckets-e-integrações` | 2 | Herdado (misto (vale o mais fraco)) | 5 | b4 s1 |
 | PC-8 Tabelas | `docs/modulos/15_administracao.md#pc-8-tabelas` | 2 | — | 1 | c1 |
 | PC-9 Navegação, cache, CI e testes | `docs/modulos/15_administracao.md#pc-9-navegação-cache-ci-e-testes` | 2 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |
 | PC-10 Menu "?" e tutoriais | `docs/modulos/15_administracao.md#pc-10-menu--e-tutoriais` | 2 | Não verificado (uniforme) | 1 | b1 |

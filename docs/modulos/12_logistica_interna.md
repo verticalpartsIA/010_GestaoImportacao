@@ -6,7 +6,9 @@
 >
 > **Fonte da verdade:** o código e o banco, conferidos em 01/11/2026 (`origin/main` `307ee15`). **Conferido** = lido no código ou consultado no banco (só SELECT) nesta data; **Herdado** = veio do `CLAUDE.md`, de spec/migration ou de documento de outro módulo e **não** foi reconferido; **Não verificado** = não consegui confirmar. Sem selo vale como Não verificado (Art. 6).
 >
-> **Escopo do módulo:** as **quatro** telas do grupo "Logística Interna" do menu (`NAV_GROUPS` em `shell.jsx`, nesta ordem): **Almoxarifado**, **Expedição**, **Separação** e **Etiquetas**. Pertence à Separação, sem item de menu, o **painel de TV** público (`/separacao-tv/<token>`). **Não** são deste módulo: PCP, MES, Carga Máquina, Montagem, **Fabricação Corrimão/Corte**, Evolução da Fabricação, Simulação e Relatórios (grupo "Fabricação" do menu, módulo 13); **Emissão de NF** (5.4 — a Expedição só lê o resultado); **Compras** do varejo (`/logistica/compras`, 7.9); **Pedidos de Quadro** e Matérias-Primas/Produtos (13); o app de contagem `013_Estoque` (repositório próprio — só o contrato de tabelas está aqui, PC-2).
+> **Revisão de 31/12/2026 (auditoria de documentação):** o que mudou no código desde 01/11/2026 foi conferido **no repositório**. O banco de produção e as telas no navegador **não** foram conferidos; as contagens de linhas e de pessoas continuam sendo as de 01/11/2026.
+>
+> **Escopo do módulo:** as **quatro** telas do grupo "Logística Interna" do menu (`NAV_GROUPS` em `shell.jsx`, nesta ordem): **Almoxarifado**, **Expedição**, **Separação** e **Etiquetas**. Pertence à Separação, sem item de menu, o **painel de TV** público (`/separacao-tv/<token>`). **Não** são deste módulo: PCP, Carga Máquina, Montagem, **Fabricação Corrimão/Corte**, Evolução da Fabricação, Simulação e Relatórios (grupo "Fabricação" do menu, módulo 13); **Emissão de NF** (5.4 — a Expedição só lê o resultado); **Compras** do varejo (`/logistica/compras`, 7.9); **Pedidos com Quadro e as separações/fabricação de quadro** (14); Matérias-Primas/Produtos (13; o MES saiu do produto em 04/11/2026); o app de contagem `013_Estoque` (repositório próprio — só o contrato de tabelas está aqui, PC-2).
 >
 > **Onde moram arquivos que não têm nome óbvio (Conferido):** o Almoxarifado é `almoxarifado.jsx` (1.220 linhas) **mais** `almoxarifado-compras.jsx` (aba Pedidos de compra), `ajustes-estoque.jsx` (aba Ajustes), `reposicao-pcp.jsx` (Reposição), `necessidade-pcp.jsx` (Necessidade) e `compra-pcp.jsx` (janela "Enviar compra ao Omie", usada pelas duas anteriores); as regras puras estão em `reposicao-calc.js` e `necessidade-calc.js`. A Separação é `separacao.jsx` (460) e a TV é `separacao-tv.jsx` (259, página própria `separacao-tv.html`). Etiquetas: `etiquetas.jsx` (1.390), `etiquetas-calc.js` (1.108, modelos e ZPL), `etiquetas-store.js`, `etiquetas-impressoras.js`.
 
@@ -62,7 +64,7 @@ Estoque: contar, endereço (por produto e importação em massa), movimentar (En
 - **Reposição por consumo, não por mínimo:** crítico = posição ≤ consumo/dia × prazo; comprar = posição ≤ consumo/dia × (prazo + folga); posição = disponível + a caminho. Prazo 90 d importado / 15 d nacional (código terminado em "n" minúsculo); folga 30 d; ciclo 60 d. **Herdado** (CLAUDE.md; valores editáveis na tela, não reconferidos).
 - **Necessidade** usa o físico (não o disponível, para não contar a venda duas vezes), por nível de estrutura; **pedido em etapa 10 entra só como previsão**. **Herdado.**
 - **Ajustes:** **Confirmar não envia**; o envio é um passo à parte, que simula, mostra o resumo e pede `confirm()`. **Conferido** (`ajustes-estoque.jsx`).
-- Atualizações automáticas: Pedidos de compra a cada 60 s. **Conferido.**
+- Atualizações automáticas: Pedidos de compra a cada 60 s e ao voltar para a aba; com a aba do navegador escondida não consulta. **Conferido** (31/12/2026, código).
 
 ### 12.1.7 Dados
 **Lê:** `pcp_produtos` (187), `pcp_estoque` (176), `pcp_posicao_compra`, `pcp_compras_itens` (128), `pcp_consumo_mov` (4.169), `pcp_estrutura`, `pcp_pedidos`/`pcp_pedido_itens`/`pcp_pedido_acompanhamento`, `pcp_previsao_*`, `pcp_ordens`, `pcp_reposicao_config`, `pcp_sync_log`, `estoque_movimentos` (3), `importacao_varejo_contagem` e `_hist`, `alertas`. **Grava:** `importacao_varejo_contagem(_hist)` (contagem e endereço), `pcp_produtos` (custo manual, parâmetros de reposição), `pcp_reposicao_config`, `pcp_ordens` (+ materiais e etapas, via Gerar OP), `pcp_omie_fila` (6, fila de envio ao Omie). **Chama:** `pcp-omie-escrever` (escrita no Omie), `sync-estoque-omie`, `sync-pcp-consumo`, `sync-pcp-compras`, `sync-pcp-pedidos` e RPC `estoque_decidir_movimento`. **Conferido** (contagens por `count(*)`, 01/11/2026).
@@ -113,7 +115,7 @@ Atualizar do Omie (chama `sync-pcp-pedidos`), despachar, marcar entregue, editar
 - **Prazo de despacho = 1 dia útil depois da NF** (`PcpPedidoSLA`); passou = atrasado.
 - **Rastreio** segue editável até o pedido ser entregue.
 - Nome da transportadora é **normalizado** (maiúsculas, sem espaço duplo, sem LTDA/ME) para não virar várias grafias.
-- Atualiza a lista a cada 60 s. **Conferido.**
+- Atualiza a lista a cada 60 s e ao voltar para a aba; com a aba do navegador escondida não consulta. **Conferido** (31/12/2026, código).
 
 ### 12.2.7 Dados
 **Lê:** `pcp_pedidos` (291), `pcp_pedido_itens`, `pcp_ordens` (OP-mãe do pedido), `pcp_pedido_acompanhamento`. **Grava:** `pcp_expedicoes` (**0 linhas hoje**, upsert por `pedido_codigo`) e o bucket **privado** `expedicao-comprovantes` (URL assinada de 1 h; comprovantes antigos no bucket público `engenharia` continuam abrindo). **Conferido.**
@@ -140,7 +142,7 @@ Criada em 03/10/2026 junto com a Emissão de NF; selo de itens vindos da Separa�
 
 ## 12.3 Separação
 
-> **Atualização de 04/11/2026:** saiu o botão **Quadro de Comando** dos itens "Na operação" (a separação de pedido de quadro vive em `14_quadros_comando.md`, 14.2 e 14.3). Corrimão, Corte e Expedição seguem como estão. **Conferido** (código).
+> **Atualização de 04/11/2026:** saiu o botão **Quadro de Comando** dos itens "Na operação" (a separação de pedido de quadro vive em `14_quadros_comando.md`, 14.2 e 14.3). Corrimão, Corte e Expedição seguem como estão. **Conferido** (código). Os temas abaixo já refletem isso (revisão de 31/12/2026).
 
 ### 12.3.1 O que é
 A fila dos pedidos de venda do Omie em **etapa 20** que o almoxarifado precisa separar, com a mesma regra do **celular**, mais o **painel de TV** público. **Conferido** em `separacao.jsx` e `separacao-tv.jsx`.
@@ -154,7 +156,7 @@ Rota `separacao`; URL `/logistica/separacao/<aba>` com abas `pedidos` (padrão) 
 Alçada `separacao` (ver 6, editar 5, **enviar_fabricacao 2**) e, para separar, `estoque.saida` (6 pessoas). Ver a lista de links e o SLA exige `separacao.ver`; gerar/revogar link e mudar o SLA exigem `separacao.editar`; separar exige `estoque.saida`; enviar a Corrimão/Corte exige `separacao.enviar_fabricacao`. O banco **confere de novo** nas RPCs. **Conferido** (tela e contagens).
 
 ### 12.3.4 O que a tela mostra
-**Pedidos a separar:** fila com cliente, quem pegou, SLA e estado (aguardando, em separação, **parcial**, separado); dentro do pedido, os itens com quantidade, endereço e as ações por item. Item "Na operação" mostra os botões **Quadro de Comando, Corrimão, Corte, Expedição** e a linha "onde está". **Painel TV:** gerar link, lista de links, SLA. Atualiza a cada 30 s. **Conferido.**
+**Pedidos a separar:** fila com cliente, quem pegou, SLA e estado (aguardando, em separação, **parcial**, separado); dentro do pedido, os itens com quantidade, endereço e as ações por item. Item "Na operação" mostra, a quem tem `separacao.enviar_fabricacao`, os botões **Corrimão, Corte, Expedição** e a linha "onde está". **Painel TV:** gerar link, lista de links, SLA. Fila e pedido aberto atualizam a cada 30 s e ao voltar para a aba; com a aba do navegador escondida não consultam. **Conferido** (31/12/2026, código).
 
 ### 12.3.5 Botões e controles
 Pegar, assumir, soltar, separar (quantidade + endereço), **pendenciar** (na operação / aguardando chegada / falta, com observação obrigatória), "Chegou", concluir, etiqueta AGUARDA, enviar a destino. TV: gerar, copiar, revogar, salvar SLA. **Conferido** (RPCs em 12.3.7).
@@ -163,7 +165,7 @@ Pegar, assumir, soltar, separar (quantidade + endereço), **pendenciar** (na ope
 - **Parcial é calculado**, não é valor da coluna `status`: separação em andamento com ao menos uma pendência aberta e nenhum item sem separar e sem justificativa. Só `separado` conta como pronto; o relógio do SLA para em separado/parcial. **Herdado** (spec 20/10); estados de hoje: 13 `em_separacao`, 1 `separado`, 17 pendências (**Conferido**).
 - Concluir recusa se houver item na operação ou aguardando chegada. **Herdado.**
 - **O operador decide** o que é fabricado ou pendente; a etiqueta "Fabricado pelo PCP" (`item_pcp`) é só dica. **Herdado.**
-- **Quadro de Comando e Expedição só registram o destino** (`separacao_destinos`, 0 linhas hoje); Corrimão e Corte criam OP-unidade. **Herdado**; o botão existe no código (**Conferido**).
+- **Expedição só registra o destino** (`separacao_destinos`, 0 linhas em 01/11/2026); Corrimão e Corte criam OP-unidade. O destino "quadro" continua na função do banco e na linha "onde está", mas a tela não tem mais botão para ele. **Conferido 31/12/2026 (código)**.
 
 ### 12.3.7 Dados
 **RPCs (só `authenticated`, Conferido):** `separacao_hub` (lê e escreve, chama `estoque_separacao_chamar`), `separacao_enviar_fabricacao`, `separacao_enviar_destino`, `separacao_destinos_listar`, `separacao_tipos`, `separacao_tv_listar/gerar/revogar/config_salvar`. **Pública (anon, por token):** `separacao_tv_dados`. **Tabelas:** `estoque_separacoes` (14), `estoque_separacao_pendencias` (17), `estoque_separacao_hist` (imutável), `separacao_destinos` (0), `pcp_pedidos`/`pcp_pedido_itens` (leitura). `estoque_separacao_chamar` **não** é executável por `anon` nem `authenticated` (Conferido): só as RPCs a chamam.
@@ -215,7 +217,7 @@ Imprimir (Zebra Browser Print ou navegador), etiqueta de teste, escolha de impre
 - Endereço digitado à mão (Almoxarifado, Compras) é conferido pela regra do galpão; valor igual ao já gravado passa. **Herdado.**
 
 ### 12.4.7 Dados
-**Lê:** `estoque_enderecos` (237), `pcp_produtos`, `pi_importacao`, `embarques_importacao`, `pcp_pedidos`, `quadros_comando`, `pcp_ordens`, `mes_ordens`. **Grava:** `etiqueta_impressoes` (118; **só INSERT e SELECT**, sem UPDATE nem DELETE) e `etiqueta_modelos` (0 linhas; INSERT/UPDATE/DELETE por `authenticated`). Tipos impressos até hoje: PRATELEIRA 29, EXPEDICAO 28, CHICOTE_QUADRO 25, ENDERECO 20, SEPARACAO 6, ITEM 4, OP_QUADRO 3, TESTE 2, FABRICACAO_OP 1. **Conferido** (01/11/2026).
+**Lê:** `estoque_enderecos` (237), `pcp_produtos`, `pi_importacao`, `embarques_importacao`, `pcp_pedidos`, `quadros_comando` (formulário ilhado, módulo 14), `pcp_ordens`. Desde 04/11/2026 **não lê mais `mes_ordens`**: o nº de série da OP do quadro nasce vazio e a pessoa digita na tela (**Conferido 31/12/2026 (código)**, `etiquetas-store.js`). **Grava:** `etiqueta_impressoes` (118; **só INSERT e SELECT**, sem UPDATE nem DELETE) e `etiqueta_modelos` (0 linhas; INSERT/UPDATE/DELETE por `authenticated`). Tipos impressos até hoje: PRATELEIRA 29, EXPEDICAO 28, CHICOTE_QUADRO 25, ENDERECO 20, SEPARACAO 6, ITEM 4, OP_QUADRO 3, TESTE 2, FABRICACAO_OP 1. **Conferido** (01/11/2026).
 
 ### 12.4.8 Regras e armadilhas
 - **Formato de QR novo exige comentário na issue #862 antes de mudar** (o app de estoque lê). **Herdado.**
@@ -234,6 +236,7 @@ Imprimir (Zebra Browser Print ou navegador), etiqueta de teste, escolha de impre
 - Ciclo de vida do **palete** (nasce na importação, desfaz no pedido) não existe: só a etiqueta. **Herdado.**
 - O app de estoque deve recusar endereço inexistente na contagem/recebimento/saída e, se quiser, ler os prefixos novos. **Herdado.**
 - Nenhum modelo da empresa foi criado (0 linhas). **Conferido.**
+- O nº de série da OP do quadro é digitado à mão na etiqueta até a Fabricação QC (14.4) guardá-lo (comentário no código, 04/11/2026).
 
 ### 12.4.11 Histórico
 Fase 1 em 17/10/2026; fases 2–4 (recebimento, separação, palete, ID-TAG, OP, avaria, editor visual) em 17–18/10; prateleira/rua em 27/10; rolo personalizado e colunas em 19/10. **Herdado.**
@@ -243,10 +246,10 @@ Fase 1 em 17/10/2026; fases 2–4 (recebimento, separação, palete, ID-TAG, OP,
 # Parte comum de Logística Interna
 
 ## PC-1 Mapa de ligações
-**Herda de:** Omie (saldo 4x/dia, pedidos de venda, compras, movimentos), 7.9 Compras (mesma contagem), 5.4 Emissão de NF (faturado), 13 PCP/Fabricação (pedidos, OPs, estrutura), app `013_Estoque`. **Doa para:** Omie (ajuste de estoque, requisição de compra), 13 (OP-unidade de Corrimão/Corte, pedido de quadro), Central de Notificações (alertas), Expedição (destino da Separação). **Selo:** Herdado, exceto onde a tela já foi citada como Conferida.
+**Herda de:** Omie (saldo 4x/dia, pedidos de venda, compras, movimentos), 7.9 Compras (mesma contagem), 5.4 Emissão de NF (faturado), 13 PCP/Fabricação (pedidos, OPs, estrutura), app `013_Estoque`. **Doa para:** Omie (ajuste de estoque, requisição de compra), 13 (OP-unidade de Corrimão/Corte, pedido de quadro pela função de destino, hoje sem botão), Central de Notificações (alertas), Expedição (destino da Separação). **Selo:** Herdado, exceto onde a tela já foi citada como Conferida.
 
 ## PC-2 O estoque de ponta a ponta
-Venda no Omie (etapa 20) → Separação (hub ou celular) → itens que precisam de fabricação vão para Corrimão/Corte/Quadro (13) → fabricado → NF emitida (5.4) → Expedição → entrega. Em paralelo: contagem (Almoxarifado, Compras ou celular) grava na **mesma** tabela; diferença vira ajuste; ajuste confirmado pode ir ao Omie. **Contrato com o app de contagem (não renomear):** `importacao_varejo_contagem`/`_hist` (código em MAIÚSCULAS), `estoque_eventos` (insert-only), `estoque_sessoes`, e as funções `estoque_registrar_eventos`, `estoque_*` chamadas pelas Edge Functions `estoque-eventos` e `estoque-revisao`. **Herdado.**
+Venda no Omie (etapa 20) → Separação (hub ou celular) → itens que precisam de fabricação vão para Corrimão/Corte (13); quadro de comando segue o módulo 14 → fabricado → NF emitida (5.4) → Expedição → entrega. Em paralelo: contagem (Almoxarifado, Compras ou celular) grava na **mesma** tabela; diferença vira ajuste; ajuste confirmado pode ir ao Omie. **Contrato com o app de contagem (não renomear):** `importacao_varejo_contagem`/`_hist` (código em MAIÚSCULAS), `estoque_eventos` (insert-only), `estoque_sessoes`, e as funções `estoque_registrar_eventos`, `estoque_*` chamadas pelas Edge Functions `estoque-eventos` e `estoque-revisao`. **Herdado.**
 
 ## PC-3 Rotas, páginas públicas e arquivos
 `/logistica/almoxarifado[/aba[/item]]`, `/logistica/expedicao[/<pedido>]`, `/logistica/separacao[/aba[/<pedido>]]`, `/logistica/etiquetas[/aba[/item]]`; pública: `/separacao-tv/<token>` (**Conferido** em `server.js` e no teste de fumaça). As telas de Fabricação Corrimão/Corte também usam uma página pública por token, mas são do 13.
@@ -284,10 +287,10 @@ As tabelas novas de Separação e do livro-razão nasceram **fechadas**. As anti
 `pcp_*` (produtos, estoque, estrutura, posição de compra, compras, consumo, pedidos, itens, expedições, fila Omie, reposição), `estoque_*` (separações, pendências, histórico, sessões, eventos, movimentos, endereços), `separacao_destinos`, `separacao_tv_*`, `importacao_varejo_contagem(_hist)`, `etiqueta_impressoes`, `etiqueta_modelos`. Contagens em 12.x.7.
 
 ## PC-9 Navegação, cache e testes
-Aba na URL (`useRouteTab`) e item na URL (`useRotaItem`/`useRotaId`) em todas as telas; abas novas entram na lista de válidas e `node scripts/gerar-mapa-rotas.js` atualiza `docs/MAPA_DE_ROTAS.md`. Testes em cada tela (12.x.9). Cache-busting `?v=` obrigatório (Art. 19).
+Aba na URL (`useRouteTab`) e item na URL (`useRotaItem`/`useRotaId`) em todas as telas; abas novas entram na lista de válidas e `node scripts/gerar-mapa-rotas.js` atualiza `docs/MAPA_DE_ROTAS.md`. As atualizações automáticas das telas (Pedidos de compra, Expedição, Separação) param com a aba do navegador escondida. Testes em cada tela (12.x.9). Cache-busting `?v=` obrigatório (Art. 19).
 
 ## PC-10 Menu "?" e tutoriais
-**Não verificado** quais tutoriais cobrem Almoxarifado, Separação, Expedição e Etiquetas e se estão atualizados; o `CLAUDE.md` registra o da Separação como desatualizado. Tutorial passa pela sessão de tutoriais (Art. 46).
+O projeto de tutoriais e textos de ajuda foi descontinuado em 26/12/2026 (Art. 46, emenda): tela nova ou alterada não ganha tutorial. **Não verificado** quais tutoriais antigos cobrem Almoxarifado, Separação, Expedição e Etiquetas; o `CLAUDE.md` registrava o da Separação como desatualizado.
 
 ## PC-11 Documentos soltos e destino do que foi concatenado
 Seções do `CLAUDE.md` que tratam do módulo e agora têm destino aqui (substituição por ponteiro depende da confirmação do Gelson, Art. 13): PCP — Almoxarifado/Reposição/Necessidade/alertas/Ajustes (parte de estoque), "Estoque — organização, menu Fabricação, carga única e sincronizador único" (fases 1–6), "Separação no hub", "Etiquetas (fases 1–4, rolo, prateleira, ZT230, Expedição como imagem, chicote)", "PCP › Pedidos para Produzir" (fila → **13**), "Fabricação Corrimão/Corte" (→ **13**). Specs: `docs/superpowers/specs/2026-10-17-modulo-etiquetas-design.md` (Etiquetas, mantida como histórico) e `2026-10-26-separacao-distribuicao/` (Separação, histórico). **Histórico fica onde está; nada foi apagado.**

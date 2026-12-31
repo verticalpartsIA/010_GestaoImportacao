@@ -2,7 +2,7 @@
 
 > **Status: REAL (documento oficial do módulo 3), aprovado pelo Gelson em 31/10/2026.** Este documento substitui a "especificação técnica" anterior do módulo (seções 1 a 17, de 31/10/2026, que continua no histórico do Git) e traz tudo o que o `CLAUDE.md` guardava sobre Clientes e Fornecedores, exceto a **lei** (a Área Blindada "Cadastro com transação nunca é excluído" continua lá, porque é lei). Histórico de entrega não se repete aqui: o Git guarda.
 >
-> **Fonte da verdade:** o código e o banco, conferidos em 31/10/2026 (primeira conferência contra `bfcf9dd`; **reconferida de ponta a ponta contra `origin/main` `980586c`**: telas, as duas stores, `enderecos-api.js`, políticas, gatilhos, índices, chaves estrangeiras, função `cadastro_vinculos` e todas as contagens do banco). O que veio de documento anterior e **não** foi reconferido agora está marcado **Herdado**; o que não foi possível conferir está marcado **Não verificado** (Art. 6 da Constituição). Sem selo, vale como Não verificado. Sem número de linha (envelhece): cita-se arquivo e função.
+> **Fonte da verdade:** o código e o banco, conferidos em 31/10/2026 (primeira conferência contra `bfcf9dd`; **reconferida de ponta a ponta contra `origin/main` `980586c`**: telas, as duas stores, `enderecos-api.js`, políticas, gatilhos, índices, chaves estrangeiras, função `cadastro_vinculos` e todas as contagens do banco). O que veio de documento anterior e **não** foi reconferido agora está marcado **Herdado**; o que não foi possível conferir está marcado **Não verificado** (Art. 6 da Constituição). Sem selo, vale como Não verificado. Sem número de linha (envelhece): cita-se arquivo e função. **Atualizado em 31/12/2026** contra o código e as migrations (tela nova de Clientes e rotina do Omie); o banco não foi consultado nessa data.
 >
 > **Escopo do módulo:** as duas telas do grupo "Cadastros Mestres" do menu (`NAV_GROUPS` em `shell.jsx`): **Clientes** e **Fornecedores**. Matérias-Primas e Produtos (hoje no grupo Fabricação), Empresas Instaladoras (Parceiros & Instaladores), Atualização de Custos (Financeiro & Preços) e Catálogo Siscomex saíram deste grupo e serão documentados nos módulos deles.
 
@@ -13,7 +13,7 @@
 
 ## Índice
 3. **Cadastros Mestres**
-   3.1 Clientes (lista, formulário Novo/Editar, lixeira e modal Histórico)
+   3.1 Clientes (lista com filtros, formulário Editar, lixeira e modal Histórico)
    &nbsp;&nbsp;&nbsp;3.1.1 O que é · 3.1.2 Rota e arquivos · 3.1.3 Perfil e acesso · 3.1.4 O que a tela mostra · 3.1.5 Botões e controles · 3.1.6 Comportamento · 3.1.7 Dados (lê/grava) · 3.1.8 Regras e armadilhas · 3.1.9 Testes · 3.1.10 Pendências e decisões · 3.1.11 Histórico
    3.2 Fornecedores (lista, formulário Novo/Editar, lixeira, Avaliações e NPS)
    &nbsp;&nbsp;&nbsp;3.2.1 O que é · 3.2.2 Rota e arquivos · 3.2.3 Perfil e acesso · 3.2.4 O que a tela mostra · 3.2.5 Botões e controles · 3.2.6 Comportamento · 3.2.7 Dados (lê/grava) · 3.2.8 Regras e armadilhas · 3.2.9 Testes · 3.2.10 Pendências e decisões · 3.2.11 Histórico
@@ -28,6 +28,8 @@ Termos gerais (soft-delete, alerta, alçada, Nº da cotação) estão no glossá
 - **Razão social / Nome:** nome legal da empresa (PJ) ou da pessoa (PF); o único campo de texto obrigatório nas duas telas.
 - **Tipo de pessoa:** `PJ` (CNPJ de 14 dígitos) ou `PF` (CPF de 11). Decide qual campo de documento é lido e gravado (PC-4).
 - **Documento único:** o mesmo CNPJ/CPF não pode ter dois cadastros na mesma tabela, ativo ou inativo (PC-4).
+- **Cliente (tela 3.1):** desde 28/12/2026, o cadastro que tem código do Omie, lead convertido ou proposta aprovada. Os demais cadastros continuam no banco, fora da lista.
+- **Fora do cadastro:** comprador que aparece nas vendas do Omie (`crm_vendas`) sem cadastro em `clientes` com o mesmo código do Omie.
 - **Categoria (fornecedor):** uma ou mais de **Fornecedor**, **Agente de Carga**, **Transportador** e **Prestador IMS**. Um mesmo fornecedor pode ter várias. Alimenta as listas de escolha de outras telas.
 - **Agente de Carga:** empresa que cuida do frete marítimo; é escolhida nas cotações de frete do Embarque. **Prestador IMS:** empresa que presta o serviço contratado na tela IMS da Importação.
 - **Omie primeiro:** regra da consulta de CNPJ: olhar o ERP antes da consulta pública (PC-3).
@@ -44,73 +46,54 @@ Termos gerais (soft-delete, alerta, alçada, Nº da cotação) estão no glossá
 ## 3.1 Clientes
 
 ### 3.1.1 O que é
-O cadastro central de clientes da empresa. Lista todos os clientes (digitados aqui, criados nos bastidores pelo Formulário de Elevador, vindos da conversão de um lead ou do Omie), deixa criar, editar, inativar e excluir (só sem transação) e mostra o histórico de relacionamento de cada um. **Conferido** em `cadastros.jsx` e no banco, 31/10/2026.
+O cadastro central de clientes da empresa. Mostra **quem é cliente** (cadastro no Omie ou negócio fechado), junto com vendas, leads abertos, cotações e obras; deixa editar, inativar e excluir (só sem transação) e mostra o histórico de relacionamento. **Não se cria cliente por aqui:** ele nasce no Omie ou de um negócio fechado (regra do Gelson, 28/12/2026). **Conferido** 31/12/2026 (código).
 
-**Fora do escopo desta tela:** registrar venda, proposta, contrato ou obra (isso é de Comercial, Jurídico e Engenharia); vincular o cliente a uma obra (feito em Engenharia → Dossiê da Obra); escrever no Omie (a tela só **consulta** o Omie); importar clientes em massa do Omie (a carga de 1.050 clientes com código do Omie foi feita fora desta tela; o mecanismo **não está neste módulo**, Herdado); dar nota numérica ao cliente.
+**Fora do escopo desta tela:** registrar venda, proposta, contrato ou obra (isso é de Comercial, Jurídico e Engenharia); vincular o cliente a uma obra (feito em Engenharia → Dossiê da Obra); escrever no Omie (a tela só **consulta** o Omie); criar cliente (PC-2); importar clientes em massa do Omie (quem traz os novos é a rotina `sync-clientes-omie`, PC-7); dar nota numérica ao cliente.
 
 ### 3.1.2 Rota e arquivos
-- Rota `cadastro-clientes`; URL `/cadastros/cadastro-clientes`, mais `/novo`, `/<id>` ou `/<id>/historico` (**Conferido** em `docs/MAPA_DE_ROTAS.md` e no código). Item "Clientes" do grupo "Cadastros Mestres" do menu; caminho do topo "Cadastros › Clientes"; abre `window.CadastroClientesPage` (`app.jsx`).
-- Arquivos: `src/cadastros.jsx` (tela, formulário, modal), `src/cadastros-clientes-store.js` (`window.CadastrosClientesStore`), `src/enderecos-api.js` (validação de documento e consulta de CNPJ). No `index.html` (**Conferido**): `cadastros.jsx` `?v=17`, `cadastros-clientes-store.js` `?v=20`, `enderecos-api.js` `?v=5`. `cadastros.jsx` usa `PIField`, `PIInput` e `PISelect`, que são definidos em `pi.jsx`: **`pi.jsx` precisa carregar antes** (hoje carrega, `?v=26`).
-- O estado da tela está na URL: sem sufixo = lista; `/novo` = formulário de cliente novo; `/<id>` = editar aquele cliente; `/<id>/historico` = modal de histórico (hooks `useRotaId` e `useRotaItem`). Voltar/Avançar do navegador e F5 funcionam.
+- Rota `cadastro-clientes`; URL `/cadastros/cadastro-clientes` (todos), `/abertos`, `/compraram`, `/fora`, `/sem-contato`, `/sem-documento` (filtros), `/<id>` (editar) e `/<id>/historico` (modal). O antigo `/novo` não abre mais formulário. Item "Clientes" do grupo "Cadastros Mestres" do menu; caminho do topo "Cadastros › Clientes"; abre `window.CadastroClientesPage` (`app.jsx`). **Conferido** 31/12/2026 (código).
+- Arquivos: `src/cadastros.jsx` (página, formulário, modal), `src/cadastro-clientes-painel.jsx` (topo, filtros e cartões), `src/cadastro-clientes-calc.js` (cálculo puro), `src/cadastros-clientes-store.js` (`window.CadastrosClientesStore`), `src/valores-restritos.js` (quem vê R$), `src/enderecos-api.js` (documento e CNPJ), `styles/cadastro-clientes.css`. `cadastros.jsx` usa `PIField`, `PIInput` e `PISelect`, definidos em `pi.jsx`: **`pi.jsx` precisa carregar antes**.
+- O estado da tela está na URL: o 2º segmento é um filtro ou o id do cliente; o 3º é `historico` (hooks `useRotaId` e `useRotaItem`). Voltar/Avançar e F5 funcionam; fechar o formulário volta ao filtro em uso.
 
 ### 3.1.3 Perfil e acesso
 - Sem restrição por perfil em `app.jsx` (`RESTRICTED` não tem a rota). O que esconde a tela é a **alocação de grupo** do menu (`gruposAlocados` contendo "Cadastros Mestres"); com o link direto ela abre para quem tem sessão (**Conferido**, leitura de `shell.jsx` e `app.jsx`).
-- As alçadas `cadastro-clientes` (ver, criar, editar, excluir) **existem** no catálogo e no banco (31/10/2026: `ver` 23 perfis, `criar` 3, `editar` 3, `excluir` 2), **mas `cadastros.jsx` não chama `temCapacidade` em nenhum ponto**: criar, editar, inativar, excluir e abrir o histórico não dependem da alçada (**Conferido**: busca no arquivo). Ver 3.1.10.
+- As alçadas `cadastro-clientes` (ver, criar, editar, excluir) **existem** no catálogo e no banco (31/10/2026: `ver` 23 perfis, `criar` 3, `editar` 3, `excluir` 2), **mas `cadastros.jsx` não chama `temCapacidade` em nenhum ponto**: editar, inativar, excluir e abrir o histórico não dependem da alçada (**Conferido**: busca no arquivo). Ver 3.1.10.
 - Isolamento real de dados: **não existe** (PC-6).
 
 ### 3.1.4 O que a tela mostra
-**Conferido** no código, 31/10/2026.
-- Cabeçalho: "Cadastros" / **Clientes** / "Cadastro central de clientes — inclui os criados automaticamente pelo Formulário." e o botão **Novo cliente**.
-- Enquanto a lista não chegou, só a mensagem "Carregando…" (sem cabeçalho).
-- Aviso amarelo **"Cliente não encontrado."** (com **Voltar à lista**) quando o link tem um id que não está na lista; se a lista veio incompleta, o aviso diz isso.
-- Campo de busca **"Buscar por código, nome ou CNPJ/CPF…"** e contador **"N cliente(s) encontrado(s)"**.
-- Cartão vermelho **"Lista incompleta"** (com **Tentar de novo**) quando a leitura falhou no meio: diz quantos clientes chegaram.
-- Tabela com as colunas **Código · Razão social** (com o nome fantasia embaixo) **· CNPJ/CPF** (formatado; selo amarelo "Doc. pendente" quando marcado) **· Cidade/UF · Contato** (o contato, senão o telefone) **· Status** (Ativo ou selo "Inativo") e a coluna de ações. Todas as colunas, menos a de ações, ordenam ao clicar no título (▲, ▼, ordem original).
-- Estado vazio: "Nenhum cliente encontrado."
-
-**Tela nova (28/12/2026; substitui, acima, a tabela, o contador antigo e a ordenação por título de coluna).** `src/cadastro-clientes-painel.jsx` (tela), `src/cadastro-clientes-calc.js` (cálculo, com testes), `negocios()` no store, `styles/cadastro-clientes.css`.
-- **Topo:** total vendido a clientes do cadastro desde 2020, vendido no ano, cadastrados e (só gestão) vendido fora do cadastro.
-- **Filtros, cada um com endereço:** Todos (`/cadastros/cadastro-clientes`), Negócio aberto (`/abertos`: tem lead não excluído, não convertido e não perdido), Já compraram (`/compraram`), Fora do cadastro (`/fora`, só gestão: compradores do Omie sem cadastro com o mesmo código), Sem contato (`/sem-contato`), Sem documento (`/sem-documento`). Fechar o formulário volta ao filtro.
-- **Cartão:** nome, código, CNPJ/CPF, cidade, contato; selos (lead, cotação, obra, pedidos, pendências); total comprado e última compra; **Abrir cliente**, **Histórico** e **Excluir** (mesma trava de sempre). 25 por página. Ordenar por: negócio aberto e valor (padrão), nome, última compra ou código.
-- **Quem vê valores:** o banco decide (`crm_vendas`): gestão vê tudo; vendedor, só as próprias vendas; quem não é do CRM não vê valores.
-- **Selo:** Conferido 28/12/2026 (testes e navegador com os dados reais, 1440 px e 390 px; não visto em produção).
-
-**Regra do Gelson (28/12/2026): quem é cliente e quem vê valores. Substitui o que a seção diz sobre "Novo cliente", o subtítulo e os valores por perfil.**
-- Cliente nasce só de **cadastro no Omie** ou de **lead que fechou negócio**. A tela mostra só quem tem código do Omie, lead convertido ou proposta aprovada (`CadClientesCalc.soClientes`); o botão **Novo cliente** saiu. Os demais cadastros continuam no banco (lead e formulário seguem funcionando), e o link direto abre.
-- **Ainda fora da regra (achado, sem correção):** salvar lead com CNPJ e salvar o Formulário de Elevador ainda gravam em `clientes` (não aparecem na tela até fechar negócio). **Não há rotina diária** do Omie.
-- **Valores em R$: só Gelson, Diego e Regiane** (`src/valores-restritos.js`, `window.VpValores.PODEM`; liberar outra pessoa é acrescentar o e-mail na lista). Os demais veem borrado, e o valor de vendas e propostas não é nem lido. É trava de tela, não do banco (#571). **Mesma lista vale em Leads, Vendas e Metas** (`02_crm.md`, 2.1.4) — lugar único da regra (Art. 44).
-- **Alçada de Clientes (`alcadas_capacidade`, módulo `cadastro-clientes`):** Jéssica e Victória têm `ver`, concedida separadamente (27/10/2026 e 10/09/2026) — mesma capacidade, não é mais nem menos acesso entre as duas. **Isso decide se a tela abre; `VpValores.PODEM` (linha acima) decide se o R$ aparece** — são travas independentes, a mesma distinção vale em Vendas/Metas (`02_crm.md`, 2.7.3).
-- **Selo:** Conferido 28/12/2026 (testes com banco simulado); lista de e-mails atualizada em 28/12/2026 (PR #1576, pedido do Gelson — Jéssica e Victória ficam de fora de propósito); **reconferido 28/12/2026, direto no arquivo e no banco** (PR #1578 — `src/valores-restritos.js` e `alcadas_capacidade` lidos de novo, nenhum dos dois mudou desde o #1576).
-
-**Rotina diária de clientes novos (28/12/2026; substitui "Não há rotina diária" acima).** Edge Function `supabase/functions/sync-clientes-omie` (`verify_jwt:true`, só o cron, com `x-cron-secret`; sem `supabase-js`), cron `sync-clientes-omie-diario` às 06:40 de Brasília, migration `20261228190000_sync_clientes_omie.sql`. Lê no Omie só os incluídos nos últimos 3 dias (nunca antes de 28/12/2026), por listagem. Entra quem está ativo, sem etiqueta "Fornecedor" ou "Funcionário" e com CNPJ/CPF válido; CNPJ já cadastrado sem código só recebe o código; nada é sobrescrito. Falha grava aviso para o Gelson. O gatilho "Cliente cadastrado" ignora o que vem do Omie. **Limites:** fornecedor sem etiqueta entra como cliente; inativação posterior no Omie não é refletida; `{"simular":true}` no corpo não grava. **Selo:** Conferido 28/12/2026 (teste das regras; simulação em produção: 1 lido, 1 a criar; 1ª execução agendada ainda não vista).
-
-**Carga única de clientes do Omie (28/12/2026, "Confirmo 594" e "Confirmo carga").**
-- **Regra do Gelson para quem entra:** só ativos no Omie; incluídos no Omie de 01/01/2024 em diante, ou mais antigos que ainda compram. Na carga, "ainda compram" = compra nos últimos 12 meses, e **entrou só quem tem ao menos uma venda**.
-- **Feito:** 47 cadastros receberam o código do Omie pelo CNPJ; 594 clientes criados (`VPCLI-1201` a `VPCLI-1794`) a partir do espelho `bd_Omie`; o cadastro passou de 1.270 para 1.864. O evento "Cliente cadastrado" ficou desligado só durante a carga (os 594 não o têm no histórico). "Contribuinte de ICMS" ficou em branco.
-- **Não há rotina:** cliente novo no Omie não entra sozinho.
-- **Corrigido em 28/12/2026:** 44 cadastros tinham `&amp;` ou `&apos;` no nome (2 deles da carga); trocados por `&` e apóstrofo.
-- **Selo:** Conferido 28/12/2026 (banco).
+**Conferido** 31/12/2026 (código).
+- Cabeçalho: "Cadastros" / **Clientes** / "Quem tem cadastro no Omie ou já fechou negócio." (sem botão).
+- Enquanto a lista não chegou, só "Carregando…".
+- Aviso **"Cliente não encontrado."** (com **Voltar à lista**) para um id fora da lista; cartão **"Lista incompleta"** (com **Tentar de novo**) quando a leitura do cadastro falhou no meio; cartão **"Vendas, leads e obras não carregaram"** (com **Tentar de novo**) quando a segunda leitura falha.
+- Busca **"Buscar por código, nome ou CNPJ/CPF…"**.
+- **Topo:** total vendido a clientes do cadastro (no texto, "desde 2020"), vendido no ano, quantidade de clientes e, só para a gestão, vendido fora do cadastro. Sem acesso ao CRM, o destaque é a quantidade de clientes.
+- **Filtros, cada um com endereço:** Todos, Negócio aberto (lead não excluído, nem convertido, nem perdido), Já compraram (só com acesso a vendas), Fora do cadastro (só gestão), Sem contato e Sem documento.
+- **Cartão:** nome e fantasia, código, CNPJ/CPF, cidade/UF, contato; selos (leads abertos, cotações, obras, pedidos, "Doc. pendente", "sem contato", "Inativo"); total comprado e última compra (em destaque quando anterior ao ano atual); **Abrir cliente**, **Histórico** e **Excluir**. 25 por página; ordenar por negócio aberto e valor (padrão), nome, última compra ou código. Estado vazio: "Nenhum cliente encontrado."
+- **Quem vê o quê:** `crm_acesso()` decide quais vendas o banco devolve (gestão todas; vendedor só as próprias; quem não é do CRM, nenhuma).
+- **Quem vê valores em R$:** só a lista de `src/valores-restritos.js` (`window.VpValores.PODEM`); os demais veem borrado, e `valor_total` nem é lido. É trava de tela, não do banco (#571). Lugar único da regra (Art. 44); vale também em Leads, Vendas e Metas (`02_crm.md` 2.1.4). A alçada `cadastro-clientes` (que decide se a tela abre) e esta lista são travas independentes (`02_crm.md` 2.7.3).
 
 ### 3.1.5 Botões e controles
 **Conferido** no código, 31/10/2026. Rótulos exatamente como aparecem.
 
 | Controle | O que faz |
 |---|---|
-| **Novo cliente** (cabeçalho) | Abre o formulário em branco (`/novo`) e rola até ele |
 | Busca | Filtra em memória por razão social, nome fantasia, código, CNPJ ou CPF; o documento casa também com pontuação digitada ("12.345.678/0001-90"), a partir de 3 dígitos |
-| Título de coluna | Ordena (▲, ▼, volta à ordem original); texto em pt-BR com números naturais, vazio vai ao fim |
+| Botões de filtro (topo) | Trocam a lista e o endereço |
+| **Ordenar por** | Negócio aberto e valor, Nome, Última compra, Código (não aparece em "Fora do cadastro") |
+| **‹ ›** | Páginas de 25 |
 | Ícone **Histórico** | Abre o modal "Histórico · <razão social>" (`/<id>/historico`) |
-| Ícone **Editar** | Abre o formulário com os dados daquele cliente (`/<id>`) |
+| Nome do cliente ou **Abrir cliente** | Abre o formulário com os dados daquele cliente (`/<id>`) |
 | Ícone **Excluir** (lixeira) | Confere as transações no banco e: com transação oferece **Inativar**; sem transação pede confirmação e exclui (3.1.6) |
 | **Tentar de novo** (cartão "Lista incompleta") | Lê a lista de novo |
 | **Voltar à lista** (aviso "não encontrado") | Volta para a lista (URL limpa) |
 
-**Formulário "Novo cliente" / "Editar cliente <código>"**
+**Formulário "Editar cliente <código>"**
 
 | Campo / controle | Observação |
 |---|---|
 | **Tipo de pessoa** | `PJ` (padrão) ou `PF`; muda o campo de documento exibido |
-| **CNPJ** ou **CPF** | Só o campo do tipo escolhido é lido e gravado. Em PJ há o botão **Buscar CNPJ** (vira "Buscando…") |
+| **CNPJ** ou **CPF** | O campo do tipo escolhido. Em PJ há o botão **Buscar CNPJ** (vira "Buscando…") |
+| **CPF do responsável** (PJ) ou **CNPJ** (PF), opcional | O documento do outro tipo; se preenchido, é validado e conferido (PC-4) |
 | **Inscrição estadual** | Texto livre |
 | **Razão social / Nome \*** | Obrigatório |
 | **Nome fantasia**, **E-mail**, **Telefone**, **Contato** | Texto livre, sem máscara nem validação de formato |
@@ -119,31 +102,34 @@ O cadastro central de clientes da empresa. Lista todos os clientes (digitados aq
 | Bloco **Endereço** | **Logradouro, Complemento, Bairro, CEP, Cidade, Estado** (lista das 27 UFs); sem busca por CEP |
 | Caixa **Cliente ativo** | Marcada por padrão |
 | **Cancelar** | Fecha o formulário e volta à lista, sem gravar |
-| **Cadastrar cliente** / **Salvar alterações** (vira "Salvando…") | Valida e grava (3.1.6) |
+| **Salvar alterações** (vira "Salvando…") | Valida e grava (3.1.6) |
 
 **Modal "Histórico · <razão social>"** (largura 640): três blocos, **Canal de entrada / Vendedor (N)**, **Obras e equipamentos (N)** e **Score de relacionamento**, e o botão **Fechar**.
 
-**Mensagens (toasts) e janelas de confirmação:** "Cliente cadastrado." / "Cliente atualizado." / "Cliente inativado." / "Cliente excluído."; "Erro: …" em qualquer falha; "Informe a razão social / nome."; a pergunta de Contribuinte de ICMS; os avisos da consulta de CNPJ (PC-3). Janelas do navegador na lixeira: uma de **alerta** (cliente inativo com transação) e duas de **confirmação** (Inativar; Excluir definitivamente).
+**Mensagens (toasts) e janelas de confirmação:** "Cliente atualizado." / "Cliente inativado." / "Cliente excluído."; "Erro: …" em qualquer falha; "Informe a razão social / nome."; a pergunta de Contribuinte de ICMS; os avisos da consulta de CNPJ (PC-3). Janelas do navegador na lixeira: uma de **alerta** (cliente inativo com transação) e duas de **confirmação** (Inativar; Excluir definitivamente).
 
 ### 3.1.6 Comportamento
 **Conferido** no código, 31/10/2026.
-1. **Salvar** (ordem exata): (a) consulta de CNPJ, se couber (PC-3); se ela trouxe dado novo, **para** e pede para clicar de novo; (b) razão social vazia → aviso; (c) Contribuinte de ICMS não respondido → aviso; (d) a store valida o documento (PC-4), confere se já existe em outro cadastro, **só então** gera o código (na criação) e grava. Sucesso: volta à lista e recarrega tudo.
+1. **Salvar** (ordem exata): (a) consulta de CNPJ, se couber (PC-3); se ela trouxe dado novo, **para** e pede para clicar de novo; (b) razão social vazia → aviso; (c) Contribuinte de ICMS não respondido → aviso; (d) a store valida os documentos (PC-4), confere se já existem em outro cadastro e grava. A tela só **edita** (`atualizar`); a criação pela store (`criar`, que gera o código) segue usada pelos outros caminhos (PC-2). Sucesso: volta à lista e recarrega o cadastro.
 2. **Lixeira:** a tela pergunta ao banco quais transações o cliente tem (função `cadastro_vinculos`, PC-5). Se a conferência falhar, **não apaga nada** e mostra o erro. Com transação: lista as fontes e quantidades; se o cliente já está inativo, só avisa que não pode excluir; se está ativo, oferece **Inativar** (confirmação) — o cliente some das listas de escolha, mas o histórico, o `id` e o código ficam. Sem transação: "Excluir definitivamente?" e `DELETE`.
 3. **Histórico:** lê leads do cliente (`leads.cliente_id`), as cotações do cliente (`formularios_elevador`) e os dossiês de obra dele (por `cliente_id`, por lead ou por Nº da cotação), com equipamentos e montadores (união de `equipamentos_obra` e `dossier_obra_instaladores`). Mostra "Nenhum lead vinculado a este cliente ainda." e "Nenhuma obra vinculada a este cliente ainda — vincule em Engenharia → Dossiê da Obra → Visão Geral." quando vazio.
 4. **Score:** a primeira regra que bater vale: **Dormente** (maior data entre leads e obras anterior a 12 meses), **Estratégico** (3 obras ou mais, ou 5 equipamentos ou mais), **Recorrente** (2 obras), **Novo** (o resto). "Dormente" vem primeiro: cliente com muitas obras e sem atividade há mais de 12 meses aparece como Dormente.
 5. Ao abrir o formulário a página rola até ele; o formulário usa `key` por registro, então trocar de cliente sem fechar troca os dados.
-6. A lista é lida de 1000 em 1000 (a base tem 1.239 clientes); o recarregamento depois de salvar é **da lista inteira**.
+6. A lista é lida de 1000 em 1000; o recarregamento depois de salvar é **da lista inteira**.
+7. **Junção dos negócios** (`negocios()` no store): lê, também em páginas, `leads`, `formularios_elevador`, `dossier_obra`, `propostas`, `crm_vendas` e, para a gestão, `crm_clientes`; qualquer falha interrompe tudo (nunca mostra número parcial).
+8. **Quem entra na lista** (`CadClientesCalc.soClientes`): código do Omie, ou lead `convertido` não excluído, ou proposta `aprovada` cuja cotação liga a um formulário do cliente. O link direto `/<id>` abre qualquer cadastro. Salvar lead com CNPJ e salvar o Formulário de Elevador **continuam gravando** em `clientes` (só não aparecem até fechar negócio).
+9. **O que conta como venda aqui:** toda linha de `crm_vendas` que não esteja cancelada nem devolvida (`CadClientesCalc.montar`). Difere da regra do CRM (`02_crm.md`), ver 3.1.10 item 14.
 
 ### 3.1.7 Dados — o que lê e o que grava
-- **Lê:** `clientes` (todas as colunas); para o Histórico: `leads` (id, building, origin, owner, status, date), `formularios_elevador` (número da cotação), `dossier_obra`, `equipamentos_obra`, `dossier_obra_instaladores` e `parceiros_instaladores` (nome); RPC `cadastro_vinculos`.
-- **Grava:** `clientes` (insert, update de edição e de inativação, delete só sem transação); `vp_logs` (módulo "Cadastros": Criou, Editou, Inativou e Excluiu cliente; a exclusão grava só o id). Pelo caminho Lead → Cliente (PC-2) a store também grava `leads.cliente_id` e `quadros_comando.cliente_id`.
+- **Lê:** `clientes` (todas as colunas); para os cartões: `leads`, `formularios_elevador`, `dossier_obra`, `propostas`, `crm_vendas`, `crm_clientes` e a RPC `crm_acesso`; para o Histórico: `leads` (id, building, origin, owner, status, date), `formularios_elevador` (número da cotação), `dossier_obra`, `equipamentos_obra`, `dossier_obra_instaladores` e `parceiros_instaladores` (nome); RPC `cadastro_vinculos`.
+- **Grava:** `clientes` (update de edição e de inativação, delete só sem transação; o insert da store serve aos outros caminhos); `vp_logs` (módulo "Cadastros": Criou, Editou, Inativou e Excluiu cliente; a exclusão grava só o id). Pelo caminho Lead → Cliente (PC-2) a store também grava `leads.cliente_id` e `quadros_comando.cliente_id`.
 - **Herda de:** Leads convertidos, Formulário de Elevador, Omie e BrasilAPI (PC-2 e PC-3).
 - **Doa para:** ver o Mapa de ligações (PC-1). Em resumo: Formulário, Proposta, Leads/CRM, Dossiê da Obra, Contratos Social, Contrato do Instalador, Projeto de Elevadores, Precificação (lê Contribuinte de ICMS e Estado), Etiquetas, PCP, Dashboard.
 
 ### 3.1.8 Regras e armadilhas
 - **Contribuinte de ICMS é obrigatório** na tela: define quem paga o DIFAL nas vendas interestaduais — não contribuinte = a VerticalParts recolhe e o custo entra na Precificação; contribuinte = o próprio cliente recolhe. A Precificação lê esse campo e o Estado do cliente do formulário (**Conferido**).
 - **O documento gravado vem do tipo escolhido** (PJ → `cnpj` e `cpf` nulo; PF → o contrário). Não se usa mais "CNPJ ou CPF, o que estiver preenchido" (bug antigo). Detalhe em PC-4.
-- **Código só na criação e só depois das conferências**: a falha de uma conferência não gasta número da sequência.
+- **Código só na criação e só depois das conferências** (store `criar`, rotina do Omie e demais caminhos): a falha de uma conferência não gasta número da sequência.
 - **Falha da função de código = erro claro**, nunca um código fixo (o `VPCLI-0001` fixo colidiu com um cliente real em 21/09/2026).
 - **Conferência de transações com falha = não exclui.** A trava vale também no banco (PC-5), então vale mesmo fora da tela.
 - O campo `endereco` (texto), `cidade` e `estado` de `clientes` são montados/duplicados a partir das partes `endereco_*` para compatibilidade com consumidores antigos.
@@ -151,32 +137,38 @@ O cadastro central de clientes da empresa. Lista todos os clientes (digitados aq
 - Toda criação, edição, inativação e exclusão grava em `vp_logs` se `window.VPLog` existir.
 
 ### 3.1.9 Testes
+- `src/cadastro-clientes-calc.test.js` (junção, filtros, ordem e regra de quem é cliente), `src/sync-clientes-omie-regras.test.js` (regras da rotina) e o e2e `e2e/cadastros.spec.js` (**Conferido** 31/12/2026: arquivos; suíte de unidade rodada com 1747 de 1748, a falha é o `gzip-estaticos.test.js` sem `express` no ambiente; e2e não rodado). O parágrafo abaixo, de 31/10/2026, fica como histórico.
 - `src/cadastros-nunca-excluir.test.js` (21 blocos `test`, alguns repetidos para clientes e fornecedores): exclusão com transação, falha de conferência, exclusão sem transação, inativar; leitura de 1000+ linhas e falha no meio; documento repetido (grava, editar com o de outro, recusa do índice único, sem documento); desempate de homônimo do Lead. `src/cadastros-clientes-vincula-quadros.test.js` (4), `src/proposta-lead-cliente.test.js` (7) e `src/enderecos-api.test.js` (3). **Rodei `npm test` em 31/10/2026 (de novo, sobre `980586c`): 920 passaram, 0 falharam** (suíte inteira). A rota entra sozinha no teste de fumaça do e2e (`KNOWN_ROUTES`); **não rodei o e2e** (roda no CI). **Não há teste de componente** para `cadastros.jsx`: formulário, lista, modal e lixeira não têm teste automatizado.
 - **Cenários de aceitação** (os que têm teste de apoio dizem qual):
   1. *Dado* um cliente com proposta, *quando* alguém clica na lixeira, *então* a tela lista as transações e só oferece Inativar (`cadastros-nunca-excluir`).
   2. *Dado* que a conferência de transações falha, *quando* alguém clica na lixeira, *então* nada é excluído e aparece o erro (`cadastros-nunca-excluir`).
   3. *Dado* um CNPJ já usado por outro cliente, *quando* alguém tenta cadastrar, *então* a gravação é recusada dizendo qual cadastro usa o número (`cadastros-nunca-excluir`).
   4. *Dado* PF com um CNPJ digitado, *quando* salva, *então* a store recusa e a mensagem diz que o número parece um CNPJ e sugere trocar o tipo (`enderecos-api`, que testa a validação; a exibição na tela não tem teste).
-  5. *Dado* um link para um cliente que não existe, *quando* abre, *então* aparece "Cliente não encontrado." com **Voltar à lista**. **Sem teste automatizado** (Conferido só por leitura do código).
+  5. *Dado* um cadastro sem código do Omie, sem lead convertido e sem proposta aprovada, *quando* a tela carrega, *então* ele não aparece na lista (`cadastro-clientes-calc`).
+  5a. *Dado* um link para um cliente que não existe, *quando* abre, *então* aparece "Cliente não encontrado." com **Voltar à lista**. **Sem teste automatizado** (Conferido só por leitura do código).
   6. *Dado* um lead Convertido com nome igual ao de 2 clientes, *quando* converte, *então* vincula pelo e-mail ou pelo telefone, preferindo o ativo (`cadastros-nunca-excluir`).
 
 ### 3.1.10 Pendências e decisões
 Todos são **achados, sem correção** (Art. 45), salvo onde dito.
-1. **A alçada do módulo não é conferida na tela.** O catálogo tem `cadastro-clientes` com ver/criar/editar/excluir e há perfis concedidos, mas qualquer pessoa com sessão que abra o link cria, edita, inativa e exclui (sem transação). **Decisão do Gelson:** ligar as quatro ações às alçadas ou manter assim.
+1. **A alçada do módulo não é conferida na tela.** O catálogo tem `cadastro-clientes` com ver/criar/editar/excluir e há perfis concedidos, mas qualquer pessoa com sessão que abra o link edita, inativa e exclui (sem transação). **Decisão do Gelson:** ligar as quatro ações às alçadas ou manter assim.
 2. **1.208 dos 1.239 clientes têm Contribuinte de ICMS vazio** (banco, 31/10/2026). Como a tela exige a resposta, **editar qualquer um desses clientes obriga a responder Sim ou Não** antes de salvar (até para corrigir um telefone). Inativar pela lixeira não passa por essa exigência.
 3. **Histórico ignora erro de consulta:** `historicoCliente` lê `leads`, `formularios_elevador`, `dossier_obra`, `equipamentos_obra` e o elenco sem olhar o erro; falha vira "Nenhum lead/obra vinculado", indistinguível de vazio. **Conferido** no código.
 4. **Mensagem do Score com data pura:** `leads.date` é do tipo `date` (o banco devolve `aaaa-mm-dd`) e o cálculo faz `new Date(l.date)` e depois `toLocaleDateString('pt-BR')`; no fuso do Brasil a data pode aparecer **um dia antes** na frase "Sem obra ou lead novo desde …". Conferido no código e no tipo da coluna; **o efeito na tela não foi reproduzido**. Benefício vindo do CRM (PC-12).
 5. **Datas em formatos diferentes no modal Histórico:** a data do lead aparece como texto cru (`aaaa-mm-dd`) e a da obra em `dd/mm/aaaa`. Estético. **Conferido** no código.
 6. **Salvar recarrega a lista inteira** (2 páginas de 1000). Padrão de atualizar só a linha (`01_geral.md` PC-9) não foi aplicado. Pendência de melhoria.
-7. **Busca só em memória:** toda abertura da tela lê os 1.239 clientes. Hoje funciona; cresce com a base.
+7. **Busca só em memória:** toda abertura da tela lê o cadastro inteiro e, para os cartões, mais cinco ou seis tabelas inteiras (inclusive `crm_vendas`). Cresce com a base.
 8. **Sem validação de formato** de e-mail, telefone e CEP; o campo CEP não chama `EnderecoAPI.buscarCEP` (a função existe). **Conferido**.
 9. **"Cliente cadastrado" no Dashboard/Linha do Tempo sempre sai com o ator "Vendedor":** a store não grava `criado_por` (a coluna é uuid de `auth.users`) e o gatilho `trg_evfluxo_cliente_cadastrado` usa essa coluna para achar o nome. Banco: 4 eventos, todos "Vendedor" (31/10/2026). A coluna `criado_por` tem valor em 83 dos 1.239 clientes (gravados antes, por outro caminho); nenhum código atual a grava.
 10. **Índices repetidos:** `clientes_cnpj_key` (único em todo `cnpj`) convive com `clientes_cnpj_unico` (único parcial), e o mesmo ocorre em `fornecedores` (PC-8). Sem efeito prático hoje; só poluição.
 11. **Ajuda do "?" está curta** e o tutorial está desatualizado (PC-10).
 12. **Duas implementações da consulta "Omie primeiro"** (esta tela e a de Leads): PC-3.
 13. **90 clientes estão sem código (`codigo` nulo), 7,3% da base** (banco, 31/10/2026: 90 de 1.239; 19 deles têm código do Omie; nenhum inativo). Todos foram criados no mesmo intervalo de 6 minutos, em **19/08/2026 (11:33 a 11:39)**, ou seja, na carga em lote, não pela tela (a tela sempre gera o código, 3.1.8). Esses cadastros aparecem com "—" na coluna Código e **ficam fora do desempate e de qualquer busca pelo código `VPCLI`**. **Separado e ainda possível hoje:** o arquivo da Edge Function `capturar-lead-quadro-comando` insere o cliente com `codigo` nulo quando `gerar_codigo_cliente` falha (**Conferido** no arquivo do repositório; a versão no ar, v10, não foi comparada com ele). A sequência está em 1.161 e o maior código é `VPCLI-1161`; **não** verifiquei se os 90 nulos têm lacuna correspondente na numeração. Achado, sem correção: dar código a esses 90 é decisão do Gelson (mexe em `id`/código de cadastro: Art. 16).
+14. **A tela de Clientes soma vendas que o CRM não conta.** `CadClientesCalc` só tira canceladas e devolvidas; o CRM (`valida` em `crm-metas-calc.js`) tira também as etapas `00` e `10`, as marcadas como pendentes e as com `fora_motivo` (entrega ou repetição de venda já contada). Total por cliente, "vendido no ano", "Já compraram" e "Fora do cadastro" podem sair maiores que em Vendas, inclusive com a mesma venda duas vezes. **Conferido** 31/12/2026 (código; diferença em valores não medida).
+15. **Quando vendas e negócios não carregam, somem clientes.** Sem essa leitura, `soClientes` só deixa quem tem código do Omie, escondendo os que são clientes por lead convertido ou proposta aprovada, enquanto o aviso diz "O cadastro abaixo está normal.". Vale também durante o carregamento. **Conferido** 31/12/2026 (código).
+16. **Lead convertido ou proposta aprovada dependem do que o usuário pode ler.** A leitura de `propostas` pode vir só com as do próprio vendedor (política `vp_valores_dono`), o que mudaria a lista conforme quem abre. **Não verificado.**
 
 ### 3.1.11 Histórico (só o que ainda ensina)
+- **28/12/2026:** tela nova (cartões, filtros por endereço, vendas do Omie), sem "Novo cliente"; valores em R$ restritos; rotina diária de clientes novos e carga única.
 - **27/09/2026:** "Editar" parecia não funcionar porque o formulário abre no topo e a lista tem mais de 1.200 linhas; passou a rolar até o formulário e a usar `key` por registro. Vale para qualquer lista longa com formulário no topo.
 - **14/09/2026:** a lista parava em 1.000 (limite do PostgREST) depois da importação do Omie; passou a ler em páginas. **31/10/2026:** passou a avisar quando a leitura falha no meio.
 - **14/09/2026:** `documento_pendente` existia na tabela mas a tela não deixava ver nem limpar; hoje é caixa do formulário e selo da lista.
@@ -312,6 +304,7 @@ Achados, sem correção, salvo onde dito.
 | Projeto de Elevadores (`projeto-elevador-store.js`) | `listarTodos` para resolver o cliente por documento |
 | Precificação (`precificacao-elevador-store.js`) | Lê `contribuinte_icms` e `endereco_estado` do cliente do formulário (DIFAL); monta o link `/cadastros/cadastro-clientes/<id>` |
 | Dashboard (`supabase.js`), Etiquetas (`etiquetas-store.js`), PCP (`pcp.jsx`) | Leem `clientes` direto, só para mostrar nome |
+| Rotina `sync-clientes-omie` | Lê o cadastro inteiro e **cria** cliente novo do Omie, ou grava o código do Omie em quem tem o mesmo CNPJ (PC-2) |
 | Edge Function `capturar-lead-quadro-comando` | **Acha o cliente pelo CNPJ ou cria** um (formulário público do Quadro de Comando, quando o CNPJ já está no Omie) e grava nele os dados do Omie (PC-2, item 5; `02_crm.md` PC-2) |
 
 **Fornecedores — quem usa:**
@@ -326,11 +319,13 @@ Achados, sem correção, salvo onde dito.
 
 ### PC-2 Como nasce um cadastro (todos os caminhos)
 **Cliente:**
-1. **Digitado nesta tela** (3.1).
+1. **Digitado nesta tela**: **não existe mais** (28/12/2026). Os caminhos 2 a 5 continuam e o 6 é novo.
 2. **Formulário de Elevador**, nos bastidores, quando alguém informa CNPJ/CPF e razão social. Acha o cliente pelo documento (devolve o existente sem alterar, só completando Contribuinte de ICMS vazio); com um "cliente provisório" já criado na mesma sessão, **atualiza** esse registro; senão cria com o código da sequência. **Conferido.**
 3. **Lead Convertido** (`criarOuVincularDeLead`): idempotente por `leads.cliente_id`; sem vínculo, busca por razão social **exata** (até 20 homônimos; desempata pelo e-mail do lead, depois pelos 8 últimos dígitos do telefone, depois o ativo; sem desempate fica o primeiro e avisa no console) e, se não achar, **cria** com `razao_social` = prédio do lead (ou o contato). O lead não tem CNPJ, então o desempate é "o melhor possível". Depois grava `leads.cliente_id` e aponta `quadros_comando.cliente_id` dos pedidos de quadro do lead que ainda não têm cliente. Detalhe do lado do lead em `02_crm.md` PC-3.
-4. **Omie:** 1.050 clientes têm `codigo_cliente_omie` (banco, 31/10/2026). O mecanismo que os trouxe **não está neste módulo** (Herdado).
+4. **Omie, cargas anteriores:** 1.050 clientes tinham `codigo_cliente_omie` em 31/10/2026 (Herdado). Em 28/12/2026 houve uma **carga única**: 47 cadastros receberam o código pelo CNPJ e 594 clientes foram criados (`VPCLI-1201` a `VPCLI-1794`) a partir do espelho `bd_Omie`, levando o cadastro a 1.864. Entraram só ativos no Omie, incluídos de 01/01/2024 em diante ou mais antigos com compra nos últimos 12 meses, e todos com ao menos uma venda; "Contribuinte de ICMS" ficou em branco e o evento "Cliente cadastrado" ficou desligado na carga. Na mesma data, 44 nomes com `&amp;` ou `&apos;` foram corrigidos. **Herdado** (banco, 28/12/2026, registrado por quem fez a carga).
 5. **Formulário público do Quadro de Comando** (Edge Function `capturar-lead-quadro-comando`, do repositório): quando o CNPJ informado já é cliente no Omie, a função **acha o cliente local pelo CNPJ** (e grava nele `codigo_cliente_omie`, `omie_cadastrado_desde` e `omie_verificado_em`) ou, se não existir, **cria** um cliente PJ com o nome do Omie, o contato e o código pedido à função `gerar_codigo_cliente`. **Conferido** no arquivo do repositório; a versão no ar (v10) pode diferir do arquivo (o repositório já esteve defasado em outras funções): **Não verificado**. Se a função de código falhar, o arquivo grava o cliente com `codigo` **nulo** em vez de parar com erro (3.1.10, item 13).
+
+6. **Rotina diária `sync-clientes-omie`** (28/12/2026): lê no Omie, por listagem, os clientes **incluídos** nos últimos 3 dias (nunca antes de 28/12/2026). Entra quem está ativo, sem etiqueta "Fornecedor" ou "Funcionário", com CNPJ/CPF válido e nome. CNPJ/CPF já cadastrado sem código só recebe o código; código já conhecido é ignorado; nada é sobrescrito; o código `VPCLI` vem da sequência. **Conferido** 31/12/2026 (`supabase/functions/sync-clientes-omie`). **Limites:** fornecedor sem etiqueta entra como cliente; inativação posterior no Omie não é refletida; uma parada de mais de 3 dias deixa clientes para trás; `{"simular":true}` não grava.
 
 **Fornecedor:** só digitado nesta tela (3.2); as Cotações de Varejo só convidam quem já existe no cadastro (**Herdado** de `CLAUDE.md`).
 
@@ -370,20 +365,22 @@ A **lei** está no `CLAUDE.md` (Art. 16 e a seção "🔒 ÁREA BLINDADA — Cad
 ### PC-6 Identidade, alçadas e segurança
 - **Estado real da segurança (banco, 31/10/2026):** `clientes` tem RLS ligada com uma política `ALL` liberada a `anon` e outra a `authenticated` (`qual = true`); `fornecedores` e `fornecedores_avaliacoes` têm RLS ligada com leitura, inclusão, alteração e exclusão liberadas a `public` (`true`). **Qualquer pessoa com a chave pública lê e escreve nas três tabelas.** A tabela do NPS (`fornecedor_avaliacoes`, nasce nas Cotações de Varejo) é a exceção: RLS ligada, só `authenticated`, com leitura e inclusão (sem alteração nem exclusão). Trava na tela é organização, não segurança (Art. 25); o isolamento verdadeiro é a issue #571 (`01_geral.md` PC-6). A **trava de exclusão** (PC-5) é a única proteção que vale também fora da tela.
 - **Alçadas:** ver 3.1.3 e 3.2.3. Existem no catálogo e no banco; a tela não as consulta.
+- **Valores em R$** (3.1.4): `src/valores-restritos.js`, trava de tela.
 - **Identidade nos registros:** `fornecedores.criado_por` guarda o e-mail da sessão; `clientes.criado_por` é uuid de `auth.users` e **nunca é gravado** (3.1.10, item 9).
 - **Corte do DELETE do `anon` em 56 tabelas (aplicado em produção em 01/11/2026; texto completo em `01_geral.md` PC-6).** `clientes`, `fornecedores` e `fornecedores_avaliacoes` ficaram **de fora**: a tela exclui (só cadastro sem transação, PC-5) e a trava `BEFORE DELETE` do banco é a proteção que vale. Tirar o DELETE da chave pública ali mudaria a regra de exclusão (área blindada, Art. 15 e 16). Das tabelas citadas neste documento entraram no corte `convites`, `eventos_fluxo`, `formularios_elevador`, `produtos` e `quadros_comando`. **Herdado** (#1285).
 
 ### PC-7 Gatilhos e rotinas
 - `trg_evfluxo_cliente_cadastrado` (`AFTER INSERT` em `clientes`): grava o evento "Cliente cadastrado" (módulo Comercial) em `eventos_fluxo`; falha engolida de propósito. **Conferido** (4 eventos até 31/10/2026).
 - `trg_clientes_bloquear_exclusao` e `trg_fornecedores_bloquear_exclusao` (`BEFORE DELETE`): PC-5.
-- **Não há** job de `pg_cron` que cite `clientes`/`fornecedores` e **nenhuma** das três tabelas está no Realtime (banco, 31/10/2026): a tela só atualiza ao abrir, ao salvar ou em "Tentar de novo".
+- **Rotina:** `sync-clientes-omie-diario` (06:40 de Brasília, `40 9 * * *`, migration `20261228190000_sync_clientes_omie.sql`), chamada com `x-cron-secret`. Falha grava aviso na Central de Notificações. A mesma migration faz o gatilho "Cliente cadastrado" ignorar o que vem do Omie (tem código do Omie e não tem `criado_por`). **Conferido** 31/12/2026 (migration e código; que a 1ª execução agendada ocorreu está **Não verificado**).
+- Fora ela, **não há** job de `pg_cron` que cite `clientes`/`fornecedores` e **nenhuma** das três tabelas está no Realtime (banco, 31/10/2026): a tela só atualiza ao abrir, ao salvar ou em "Tentar de novo".
 
 ### PC-8 Tabelas
 - **`clientes`** (1.239 linhas em 31/10/2026; 1 inativo; 3 com documento pendente; 1.060 com CNPJ e 75 com CPF; 1.050 com código do Omie): `id`, `codigo`, `razao_social`, `nome_fantasia`, `tipo_pessoa`, `cnpj`, `cpf`, `inscricao_estadual`, `contribuinte_icms`, `documento_pendente`, `email`, `telefone`, `contato`, os 6 `endereco_*`, `endereco`/`cidade`/`estado` (compatibilidade), `ativo`, `criado_por`, `criado_em`, `atualizado_em`, `codigo_cliente_omie`, `omie_cadastrado_desde`, `omie_verificado_em`. CHECK só em `tipo_pessoa`. Índices: único em `codigo` (aparece **duas vezes**: `idx_clientes_codigo` e a chave da tabela), único parcial em `cnpj` e em `cpf` (quando preenchidos), único em `codigo_cliente_omie` (quando preenchido) e um índice único antigo em `cnpj` (`clientes_cnpj_key`). Como o `codigo` é único e **nulo não colide**, os 90 cadastros sem código não violam nada.
 - **`fornecedores`** (82 linhas; 0 inativos; 3 com CNPJ; categorias marcadas: Fornecedor 77, Agente de Carga 9, Transportador 3, Prestador IMS 3, e nenhum fornecedor sem categoria): `id`, `codigo`, `razao_social`, `nome_fantasia`, `tipo_pessoa`, `cnpj`, `cpf`, `categorias` (lista de texto), `email`, `telefone`, `contato`, os 6 `endereco_*`, `observacoes`, `ativo`, `criado_por` (texto), `criado_em`, `atualizado_em`. Índices: único em `codigo`, únicos parciais de `cnpj` e `cpf` (e dois índices únicos antigos equivalentes) e GIN em `categorias`.
 - **`fornecedores_avaliacoes`** (0 linhas): `id`, `fornecedor_id` (FK `RESTRICT`), `nota` (CHECK 1–5), `comentario`, `avaliado_por`, `avaliado_em`.
 - **Colunas de outras tabelas que apontam para estes cadastros:** `pi_importacao.fornecedor_id`, `embarques_importacao.agente_carga_id` e `empresa_desembaraco_id`, `leads.cliente_id`, `propostas.cliente_id`, `quadros_comando.cliente_id`, `dossier_obra.cliente_id`, `formularios_elevador.cliente_id`, `contratos_sociais.cliente_id`.
-- **Funções SQL:** `gerar_codigo_cliente` (sequência `seq_clientes_codigo`), `gerar_codigo_fornecedor` (sequência `seq_fornecedores_codigo`), `cadastro_vinculos`, `cadastro_bloquear_exclusao`. **Edge Function:** `omie-buscar-cliente`. **APIs externas:** BrasilAPI (CNPJ e CEP) e ViaCEP.
+- **Funções SQL:** `gerar_codigo_cliente` (sequência `seq_clientes_codigo`), `gerar_codigo_fornecedor` (sequência `seq_fornecedores_codigo`), `cadastro_vinculos`, `cadastro_bloquear_exclusao`. **Edge Functions:** `omie-buscar-cliente` e `sync-clientes-omie`. **APIs externas:** BrasilAPI (CNPJ e CEP) e ViaCEP.
 
 ### PC-9 Navegação, cache e testes
 - **Padrões gerais** (navegar por `setSubsel` + `setRoute`, estado na URL, cache-busting `?v=`, mapa de rotas, testes e CI): `01_geral.md` PC-9. **Específico daqui:** `cadastros.jsx` depende de `pi.jsx` (componentes `PI*`) e de `ordenar-tabela.js` (`useOrdenacao`) já carregados; o cartão NPS depende de `cotacoes-varejo-store.js`. Mexeu em `cadastros.jsx`, nas duas stores ou em `enderecos-api.js`? Suba o `?v=` no `index.html`; **`enderecos-api.js` também é carregado por `formulario-cliente.html`** (que usa `?v=4`, enquanto o `index.html` usa `?v=5` — conferir os dois ao mexer).
@@ -442,7 +439,7 @@ flowchart TD
     Menu[Menu: Cadastros Mestres] --> Clientes[Clientes: /cadastros/cadastro-clientes]
     Menu --> Fornecedores[Fornecedores: /cadastros/cadastro-fornecedores]
     
-    Clientes --> CliNovo[Novo Cliente: /novo]
+    Clientes --> CliFiltro[Filtros: /abertos, /compraram, /fora, /sem-contato, /sem-documento]
     Clientes --> CliEdit[Editar Cliente: /<id>]
     Clientes --> CliHist[Modal Histórico: /<id>/historico]
     
@@ -457,56 +454,44 @@ flowchart TD
 
 ```text
 ======================================================================
-  Cadastros > Clientes                                 [ Novo cliente ]
-  Cadastro central de clientes — inclui os criados automaticamente... 
+  Cadastros > Clientes
+  Quem tem cadastro no Omie ou já fechou negócio.
 ======================================================================
-  [ Buscar por código, nome ou CNPJ/CPF... ]       N cliente(s) enc.
+  [ Buscar por código, nome ou CNPJ/CPF... ]
+  [ total vendido ]  [ vendido no ano ]  [ clientes ]  [ fora ]
+  (Todos) (Negócio aberto) (Já compraram) (Fora do cadastro) ...
+  N cliente(s) encontrado(s)              Ordenar por [ ... v ]
 ----------------------------------------------------------------------
-  Código ▲ | Razão social ▲ | CNPJ/CPF ▲ | Cidade/UF ▲ | Status | Ações
-  VPCLI-.. | Empresa A      | 00.00...   | São José..  | Ativo  | [Ed][Ex][H]
+  Empresa A - VPCLI-.. - CNPJ - Cidade/UF - contato
+  [selos]  total / última compra   [Abrir cliente] [Histórico] [Excluir]
 ----------------------------------------------------------------------
 
 ======================================================================
-  Editar cliente <VPCLI-NNNN>                               
+  Editar cliente <VPCLI-NNNN>
 ======================================================================
-  (o) PJ   ( ) PF
+  Tipo de pessoa [ PJ v ]
   CNPJ: [ 00.000.000/0001-00 ]                     [ Buscar CNPJ ]
+  CPF do responsável (opcional): [                  ]
   Razão social / Nome *: [ Empresa A                             ]
-  Contribuinte de ICMS *: [ Sim — contribuinte (tem inscrição) v ]
-  [x] Documento pendente (CNPJ/CPF ainda não regularizado)
-
-  Endereço
-  Logradouro: [ Rua X... ] Número: [ 123 ] Bairro: [ Centro      ]
-  
+  Contribuinte de ICMS? *: [ Sim — contribuinte              v ]
+  [ ] Documento pendente (CNPJ/CPF ainda não regularizado)
+  Endereço: Logradouro, Complemento, Bairro, CEP, Cidade, Estado
   [x] Cliente ativo            [ Cancelar ] [ Salvar alterações ]
 ======================================================================
-
 ```
 
 ---
 
 ### 3) Storyboard de 5–8 telas da jornada principal
 
-**Jornada: Cadastro de Novo Cliente**
+**Jornada: cliente novo (desde 28/12/2026 não se cria pela tela)**
 
-1. **Tela 1 (Lista):** O usuário acessa a lista vazia e clica no botão superior "Novo cliente".
-
-
-2. **Tela 2 (Formulário Limpo):** A URL muda para `/novo`. O usuário seleciona o Tipo de pessoa "PJ", digita o CNPJ e clica em "Buscar CNPJ".
-
-
-3. **Tela 3 (Autopreenchimento):** O sistema chama a Edge Function `omie-buscar-cliente` (ou BrasilAPI) e preenche os campos vazios (Razão Social, Endereço). O usuário vê uma notificação indicando a origem dos dados.
-
-
-4. **Tela 4 (Preenchimento Manual):** O usuário seleciona a opção "Sim" no campo obrigatório "Contribuinte de ICMS?" e clica em "Cadastrar cliente".
-
-
-5. **Tela 5 (Processamento e Validação):** A store executa conferências em background: valida dígitos do CNPJ, verifica se há duplicata de documento único no banco, e chama o RPC para gerar o código `VPCLI-NNNN`.
-
-
-6. **Tela 6 (Sucesso):** O sistema exibe o toast "Cliente cadastrado.", retorna para a lista e recarrega todos os registros para exibir o novo cliente inserido.
-
-
+1. **Tela 1 (origem):** o cliente é incluído no Omie, ou um negócio fecha (lead convertido ou proposta aprovada).
+2. **Tela 2 (rotina):** às 06:40 a rotina `sync-clientes-omie` traz o cliente novo do Omie (PC-2).
+3. **Tela 3 (lista):** em Cadastros › Clientes ele aparece com código, documento e selos.
+4. **Tela 4 (edição):** "Abrir cliente" abre o formulário; responde-se "Contribuinte de ICMS?" e salva-se.
+5. **Tela 5 (validação):** a store valida os documentos e confere duplicidade antes de gravar.
+6. **Tela 6 (sucesso):** toast "Cliente atualizado.", volta à lista no filtro em uso.
 
 ---
 

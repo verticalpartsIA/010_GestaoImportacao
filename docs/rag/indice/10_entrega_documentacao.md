@@ -5,8 +5,8 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/10_entrega_documentacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `f092d2f`)
-- **Palavras:** 6757 · **blocos:** 136 · **seções com selo próprio:** 40 de 61
-- **Origem do selo dos blocos:** próprio 72 · da seção 23 · da seção-pai 0 · do cabeçalho 22 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 19
+- **Palavras:** 6848 · **blocos:** 137 · **seções com selo próprio:** 40 de 61
+- **Origem do selo dos blocos:** próprio 72 · da seção 23 · da seção-pai 0 · do cabeçalho 22 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 20
 - **Selo efetivo dos blocos:** Conferido 105 · Herdado 7 · Não verificado 5
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
