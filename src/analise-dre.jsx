@@ -51,6 +51,7 @@ function AnaliseDre() {
   const tt = atual.total;
   const ta = anterior ? anterior.total : null;
   const serieMes = (k) => atual.meses.slice(0, nMeses).map((m) => m[k]);
+  const rotMesDre = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'].slice(0, nMeses);
 
   return (
     <React.Fragment>
@@ -61,11 +62,11 @@ function AnaliseDre() {
         {ano === anoAtual ? ' O ano está em andamento.' : ''}
       </p>
       <div className="av-kpis">
-        <window.AVKpi rotulo="Receita líquida" valor={window.avCurto(tt.receitaLiquida)} sub={<React.Fragment>Receita bruta {window.avCurto(tt.receitaBruta)}{anterior ? <React.Fragment> · <window.AVVar atual={tt.receitaLiquida} anterior={ta.receitaLiquida} texto={'contra ' + (ano - 1)}/></React.Fragment> : null}</React.Fragment>} serie={serieMes('receitaLiquida')}/>
-        <window.AVKpi rotulo="Lucro bruto" valor={window.avCurto(tt.lucroBruto)} sub={drePct(tt.lucroBruto, tt.receitaLiquida) + ' da receita líquida'} serie={serieMes('lucroBruto')}
+        <window.AVKpi rotulo="Receita líquida" valor={tt.receitaLiquida} sub={<React.Fragment>Receita bruta {window.avCurto(tt.receitaBruta)}{anterior ? <React.Fragment> · <window.AVVar atual={tt.receitaLiquida} anterior={ta.receitaLiquida} texto={'contra ' + (ano - 1)}/></React.Fragment> : null}</React.Fragment>} serie={serieMes('receitaLiquida')} rotulos={rotMesDre}/>
+        <window.AVKpi rotulo="Lucro bruto" valor={tt.lucroBruto} sub={drePct(tt.lucroBruto, tt.receitaLiquida) + ' da receita líquida'} serie={serieMes('lucroBruto')} rotulos={rotMesDre}
           selo={atual.semCusto ? <span className="av-selo av-selo--est">Com custo estimado</span> : null}/>
-        <window.AVKpi rotulo="EBITDA" valor={window.avCurto(tt.ebitda)} sub={drePct(tt.ebitda, tt.receitaLiquida) + ' da receita líquida'} serie={serieMes('ebitda')}/>
-        <window.AVKpi rotulo="Lucro líquido" valor={window.avCurto(tt.lucroLiquido)} cor={tt.lucroLiquido < 0 ? 'var(--av-warn-t)' : undefined} sub={drePct(tt.lucroLiquido, tt.receitaLiquida) + ' da receita líquida'} serie={serieMes('lucroLiquido')}
+        <window.AVKpi rotulo="EBITDA" valor={tt.ebitda} sub={drePct(tt.ebitda, tt.receitaLiquida) + ' da receita líquida'} serie={serieMes('ebitda')} rotulos={rotMesDre}/>
+        <window.AVKpi rotulo="Lucro líquido" valor={tt.lucroLiquido} cor={tt.lucroLiquido < 0 ? 'var(--av-warn-t)' : undefined} sub={drePct(tt.lucroLiquido, tt.receitaLiquida) + ' da receita líquida'} serie={serieMes('lucroLiquido')} rotulos={rotMesDre}
           selo={<span className="av-selo av-selo--nc">IRPJ e CSLL estimados</span>}/>
       </div>
 
