@@ -454,6 +454,12 @@ test.describe('CRM', () => {
     await page.waitForSelector('text=Alíquotas e percentuais', { timeout: 60_000 });
     await expect(page.locator('input[aria-label="IRPJ"]')).toHaveValue('17');
     await expect(page.locator('input[aria-label="IRPJ, controle deslizante"]')).toHaveValue('17');
+    // Tela escura: a caixa da tabela é de vidro (transparente), não branca, e o texto é claro.
+    await expect(page.locator('.av .table-wrap').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(page.locator('.av table.t tbody td').first()).toHaveCSS('color', 'rgb(244, 244, 242)');
+    // Tela clara: o texto fica escuro.
+    await page.getByRole('button', { name: 'Mudar para tela clara' }).click();
+    await expect(page.locator('.av table.t tbody td').first()).toHaveCSS('color', 'rgb(21, 23, 26)');
     await expect(page.locator('body')).toContainText('Categoria inventada');
     expect(erros, erros.join('\n')).toEqual([]);
   });
