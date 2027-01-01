@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/05_financeiro_precos.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `980586c`)
-- **Palavras:** 33319 · **blocos:** 468 · **seções com selo próprio:** 72 de 96
-- **Origem do selo dos blocos:** próprio 137 · da seção 251 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
-- **Selo efetivo dos blocos:** Conferido 250 · Herdado 37 · Não verificado 140
+- **Palavras:** 33405 · **blocos:** 469 · **seções com selo próprio:** 72 de 96
+- **Origem do selo dos blocos:** próprio 138 · da seção 251 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
+- **Selo efetivo dos blocos:** Conferido 249 · Herdado 37 · Não verificado 142
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -91,7 +91,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 5.7 Fiscal & Reforma | `docs/modulos/05_financeiro_precos.md#57-fiscal--reforma` | 2 | — | 0 | — |
 | 5.7.1 O que é | `docs/modulos/05_financeiro_precos.md#571-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 5.7.2 Rota e arquivos | `docs/modulos/05_financeiro_precos.md#572-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b1 s1 |
-| 5.7.3 Perfil e acesso | `docs/modulos/05_financeiro_precos.md#573-perfil-e-acesso` | 3 | Conferido (uniforme) | 1 | b1 |
+| 5.7.3 Perfil e acesso | `docs/modulos/05_financeiro_precos.md#573-perfil-e-acesso` | 3 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |
 | 5.7.4 O que a tela mostra | `docs/modulos/05_financeiro_precos.md#574-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 4 | b1 s3 |
 | 5.7.5 Botões e controles | `docs/modulos/05_financeiro_precos.md#575-botões-e-controles` | 3 | — | 2 | c2 |
 | 5.7.6 Comportamento | `docs/modulos/05_financeiro_precos.md#576-comportamento` | 3 | Conferido (uniforme) | 8 | b1 s7 |
@@ -105,7 +105,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-3 Os avais e a liberação da compra | `docs/modulos/05_financeiro_precos.md#pc-3-os-avais-e-a-liberação-da-compra` | 2 | Conferido (uniforme) | 5 | b2 s3 |
 | PC-4 As três "comissões" | `docs/modulos/05_financeiro_precos.md#pc-4-as-três-comissões` | 2 | Conferido (uniforme) | 4 | b1 s3 |
 | PC-5 Imposto e margem: ICMS, DIFAL e a regra dos 15% | `docs/modulos/05_financeiro_precos.md#pc-5-imposto-e-margem-icms-difal-e-a-regra-dos-15` | 2 | Herdado (misto (vale o mais fraco)) | 4 | b3 s1 |
-| PC-6 Identidade, alçadas e segurança | `docs/modulos/05_financeiro_precos.md#pc-6-identidade-alçadas-e-segurança` | 2 | Não verificado (misto (vale o mais fraco)) | 7 | b3 s4 |
+| PC-6 Identidade, alçadas e segurança | `docs/modulos/05_financeiro_precos.md#pc-6-identidade-alçadas-e-segurança` | 2 | Não verificado (misto (vale o mais fraco)) | 8 | b4 s4 |
 | PC-7 Gatilhos e rotinas | `docs/modulos/05_financeiro_precos.md#pc-7-gatilhos-e-rotinas` | 2 | Herdado (misto (vale o mais fraco)) | 5 | b3 s2 |
 | PC-8 Tabelas | `docs/modulos/05_financeiro_precos.md#pc-8-tabelas` | 2 | Conferido (uniforme) | 2 | b1 s1 |
 | PC-9 Navegação, cache e testes | `docs/modulos/05_financeiro_precos.md#pc-9-navegação-cache-e-testes` | 2 | Conferido (uniforme) | 4 | b1 s3 |

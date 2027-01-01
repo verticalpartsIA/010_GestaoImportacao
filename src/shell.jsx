@@ -61,7 +61,8 @@ const NAV_GROUPS = [
     { id: "boletos-avisos", label: "Boletos Avisos", icon: "mail", emails: ["gelson.simoes@verticalparts.com.br", "diego@verticalparts.com.br", "juliana@verticalparts.com.br"] },
     /* 01/01/2027: Emissão de NF desceu para baixo de Boletos Avisos (pedido do Gelson) e entrou Fiscal & Reforma (5.7). */
     { id: "emissao-nf", label: "Emissão de NF", icon: "fileText", restrict: ["financeiro", "admin"] },
-    { id: "fiscal-reforma", label: "Fiscal & Reforma", icon: "calculator", restrict: ["financeiro", "admin"] },
+    /* Fiscal & Reforma: só Gelson, Diego e Juliana (pedido do Gelson, 01/01/2027); a trava de verdade é fiscal_reforma_pode() no banco. */
+    { id: "fiscal-reforma", label: "Fiscal & Reforma", icon: "calculator", emails: ["gelson.simoes@verticalparts.com.br", "diego@verticalparts.com.br", "juliana@verticalparts.com.br"] },
     { id: "comissoes", label: "Comissões", icon: "award", restrict: ["financeiro", "admin"] },
   ]},
   { label: "Contratos & Jurídico", items: [

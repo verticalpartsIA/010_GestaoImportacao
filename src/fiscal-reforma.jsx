@@ -1,7 +1,7 @@
 /* Financeiro & Preços › Fiscal & Reforma (/adm-financeiro/fiscal-reforma/<aba>). docs/modulos/05_financeiro_precos.md, 5.7.
    Fase 1: Painel e Recuperação (PIS/Cofins com ICMS na base, Tema 69), só consulta, sobre a cópia das notas do Omie
    da CRM › Análise. Regras em fiscal-recuperacao-calc.js; leitura em fiscal-store.js. As demais abas são das fases 2 a 4.
-   Quem vê os números: quem passa em analise_pode() (a trava é a RLS de analise_notas; aqui a tela só decide o que mostrar). */
+   Quem vê os números: Gelson, Diego e Juliana (fiscal_reforma_pode(); a trava está no banco, aqui a tela só decide o que mostrar). */
 const FR_ABAS = [
   { key: 'painel', label: 'Painel' },
   { key: 'notas', label: 'Notas' },
@@ -152,7 +152,7 @@ function FiscalReformaPage() {
 
   React.useEffect(() => {
     let vivo = true;
-    const conferir = () => window.AnaliseAcesso.pode().then((ok) => { if (vivo) setPode(ok); });
+    const conferir = () => window.FiscalStore.pode().then((ok) => { if (vivo) setPode(ok); });
     conferir();
     window.addEventListener('vpprd:user', conferir);
     return () => { vivo = false; window.removeEventListener('vpprd:user', conferir); };
@@ -191,7 +191,7 @@ function FiscalReformaPage() {
       <div className="page fade-in" data-testid="fiscal-restrito">
         {cabecalho}
         <Card title="Acesso restrito">
-          <p style={{ fontSize: 13, margin: 0 }}>Os números desta tela vêm das notas da CRM › Análise, que é restrita. Se você deveria ter acesso, fale com o Gelson.</p>
+          <p style={{ fontSize: 13, margin: 0 }}>Esta tela é só do Gelson, do Diego e da Juliana. Se você deveria ter acesso, fale com o Gelson.</p>
         </Card>
       </div>
     );
