@@ -70,7 +70,7 @@ Nova OP, Gerar OPs (a partir de pedido do Omie ou de pedido de quadro), enviar i
 
 ### 13.1.6 Comportamento
 - **31/12/2026:** nas ordens de quadro, corrimão e corte, Iniciar, Concluir, Cancelar e as etapas saíram do PCP: o botão **Abrir na Fabricação** leva à ordem (13.13), e o banco recusa concluir por aqui. Ordem avulsa e "Concluir pedido" não mudaram.
-- **Gerar OPs do pedido do Omie:** cria a OP-mãe (`frente 'pedido'`, `pedido_codigo`, checklist de separação dos itens que não são do PCP) e uma OP por quadro (`-Q`, estrutura do Omie × quantidade) ou por corte (`-C`, em metros). Corrimão vira OP-unidade `corrimao`, classificado pela **família** (`/CORRIM/i`), não por "ter estrutura". **Herdado**.
+- **Gerar OPs do pedido do Omie:** cria a OP-mãe (`frente 'pedido'`, `pedido_codigo`, checklist de separação dos itens que não são do PCP) e uma OP por quadro (`-Q`, estrutura do Omie × quantidade) ou por corte (`-C`, em metros). Corrimão vira OP-unidade `corrimao`, classificado pela **família** (`/CORRIM/i`), não por "ter estrutura". **Herdado**. Desde 01/01/2027, corrimão em metros gera **uma OP por linha do pedido**, cada uma com o seu comprimento (antes as linhas do mesmo código eram somadas: duas peças de 24,43 m viravam uma de 48,86 m); o corte continua numa OP por item, com um item de checklist por lance. Regra em `pcp-plano-calc.js`, com teste, e igual em `separacao_enviar_fabricacao`. Produto da família que falta no cadastro do hub (`pcp_produtos`) não é reconhecido como corrimão.
 - **Gerar OPs de um Pedido de Quadro:** OP-mãe + frentes `-Q` quadro, `-F` fiação, `-B` botoeiras, `-C` cabos de aço; "Reutilizar/Terceiro/Não se aplica" tira o item. O vínculo com o pedido do Omie é **escolhido na hora de gerar** e **não pode ser feito depois** numa OP-mãe já criada. **Herdado**.
 - **Baixa de produção no Omie:** só OP com produto acabado (quadro); **comparar com o Omie antes de lançar** (igual → não mexe; divergente → o operador escolhe; novo → lança), chave determinística por OP+código+tipo; OP de corte e OP-mãe **não** movimentam. **Herdado**.
 - OP sem `produto` é **ignorada** por Planejamento, Controle, Carga Máquina e relatórios de Produção/Perdas (`.not('produto','is',null)`): mantenha esse filtro em qualquer consulta nova. **Herdado**.
@@ -88,7 +88,7 @@ Nova OP, Gerar OPs (a partir de pedido do Omie ou de pedido de quadro), enviar i
 - **Sem baixa na tela de fabricação:** a produção "concluída" no MES conclui a OP no PCP (13.2.6), mas **perda** não é registrada pelo MES. **Herdado**.
 
 ### 13.1.9 Testes
-Unitários: `pcp-pedido-sla.test.js`, `fiacao-quadro-engine.test.js`, `quadro-comando-*.test.js` (motor de BOM), `alerta-pcp-paridade.test.js`. A rota entra no teste de fumaça. **Não existe** teste de unidade nem e2e de `pcp.jsx` (Gerar OPs, baixa, HH) — **Conferido** (listagem). Cenário: **Dado** um pedido em etapa 20 com um quadro, **quando** Gerar OPs, **então** nasce a OP-mãe e uma OP `-Q` com a estrutura do Omie (**Herdado**, testado à mão em 03/10/2026 com o pedido 28244, dado depois apagado).
+Unitários: `pcp-plano-calc.test.js` (o que nasce de cada pedido), `pcp-pedido-sla.test.js`, `fiacao-quadro-engine.test.js`, `quadro-comando-*.test.js` (motor de BOM), `alerta-pcp-paridade.test.js`. A rota entra no teste de fumaça. **Não existe** teste de unidade nem e2e de `pcp.jsx` (Gerar OPs, baixa, HH) — **Conferido** (listagem). Cenário: **Dado** um pedido em etapa 20 com um quadro, **quando** Gerar OPs, **então** nasce a OP-mãe e uma OP `-Q` com a estrutura do Omie (**Herdado**, testado à mão em 03/10/2026 com o pedido 28244, dado depois apagado).
 
 ### 13.1.10 Pendências e decisões
 - **Achado, sem correção:** abertura das tabelas (13.1.8).
@@ -626,6 +626,7 @@ Migrations `20270102100000_fabricacao_unica_a.sql` (colunas, histórico e funç�
 - Produção tem funções `public_fq_*` que não estão neste repositório e que nenhuma tela usa.
 
 ### 13.13.11 Histórico
+01/01/2027: corrimão em metros passou a nascer por linha do pedido (`20270102120000_fabricacao_corrimao_por_linha.sql`); ordens já criadas não mudaram.
 01/01/2027: o código da ordem passou a ser só o número do Omie, com a quantidade na unidade do pedido. Corrimão passou a ser liberado pelo PCP, que diz em quantas peças cortar cada linha.
 
 31/12/2026: criada (etapa 2 da limpeza de telas; `docs/superpowers/specs/2026-12-31-fabricacao-unica.md`).

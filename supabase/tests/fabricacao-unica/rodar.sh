@@ -27,6 +27,10 @@ marca() { "${Q[@]}" -c "begin; select public_oficina_marcar('tokencorte000000000
 R=$( (marca Um & marca Dois & wait) | sed '/^$/d' | tr '\n' ' '); [ "$("${Q[@]}" -c "select count(*) from fab_historico where detalhe->>'passo'='$E1'")" = 1 ] && [ -n "$R" ] && echo "ok duas marcas ao mesmo tempo: vale a primeira (segunda recebeu: $R)"
 if [ -f supabase/migrations/20270102110000_fabricacao_unica_b.sql ]; then
 "${Q[@]}" -f supabase/migrations/20270102110000_fabricacao_unica_b.sql; "${Q[@]}" -f $T/teste-b.sql 2>&1 | grep -E "ok |TUDO|ERR|FALH"
+if [ -f supabase/migrations/20270102120000_fabricacao_corrimao_por_linha.sql ]; then
+"${Q[@]}" -f supabase/rollback/20270102120000_fabricacao_corrimao_por_linha.sql -f supabase/migrations/20270102120000_fabricacao_corrimao_por_linha.sql; "${Q[@]}" -f $T/teste-c.sql 2>&1 | grep -E "ok |TUDO|ERR|FALH"
+"${Q[@]}" -c "drop function separacao_enviar_fabricacao(bigint, text, text); drop table estoque_separacao_pendencias; delete from fab_links where ordem_id in (select id from pcp_ordens where pedido_codigo = 70); delete from pcp_ordens where pedido_codigo = 70; delete from pcp_pedido_itens where codigo_pedido = 70; delete from pcp_pedidos where codigo_pedido = 70"
+fi
 "${Q[@]}" -f supabase/rollback/20270102110000_fabricacao_unica_b.sql >/dev/null; [ "$("${Q[@]}" -c "$FOTO")" = "$F1" ] && echo "ok desfazer B devolve as funções de antes" || { echo "FALHOU: desfazer não devolve as funções"; exit 1; }
 fi
 "${Q[@]}" -f supabase/rollback/20270102100000_fabricacao_unica_a.sql 2>/dev/null; [ "$("${Q[@]}" -c "$FOTO")" = "$F0" ] && echo "ok desfazer A devolve as funções de antes" || { echo "FALHOU: desfazer não devolve as funções"; exit 1; }

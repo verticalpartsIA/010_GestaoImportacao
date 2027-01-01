@@ -45,6 +45,7 @@ A migration B entra poucos minutos antes do merge de 2C. Abas antigas abertas co
 - [x] T005 menu, endereços antigos, alçada nova, PCP, percentual do quadro conferido
 - [x] T006 documentos 13 e 14, mapa de rotas, `docs/rag`
 - [x] T007 `e2e/fabricacao-unica.spec.js`
+- [x] T011 corrimão em metros: uma ordem por linha do pedido, no PCP e na Separação (parte 3, aprovada à parte)
 - [ ] T008 rodar o e2e no CI do PR
 - [ ] T009 com login real: uma ordem de teste criada e cancelada; Emissão de NF, Expedição e percentual antes e depois
 - [ ] T010 uma pessoa da montagem, com luva, marca uma etapa e avisa uma falta sem ajuda
