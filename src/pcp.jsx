@@ -330,6 +330,8 @@ function PCPOrdemDetalhe({ ctx, id, onVoltar, onMudou, abrir }) {
   if (!op) return <div style={{ padding: 24, color: 'var(--fg3)' }}>Carregando…</div>;
   const encerrada = op.status === 'concluida' || op.status === 'cancelada';
   const editavel = podeEditar && !encerrada;
+  // Quadro, corrimão e corte: iniciar, marcar etapa, concluir e cancelar moram na tela Fabricação (a conferência final é lá, e o banco recusa concluir por aqui).
+  const naFabricacao = ['quadro', 'corrimao', 'corte'].includes(op.frente);
   const ehMae = op.frente === 'pedido';
   const numeroExibicao = pcpNumeroOp(op.numero, ehMae ? op.pedido_codigo : (mae ? mae.pedido_codigo : null), dados);
   const todasConcluidas = ehMae
@@ -495,9 +497,10 @@ function PCPOrdemDetalhe({ ctx, id, onVoltar, onMudou, abrir }) {
         {mae && <button className="pcp-cod" title="Abrir o pedido (OP-mãe)" onClick={() => abrir(mae.id)}>pedido {pcpNumeroOp(mae.numero, mae.pedido_codigo, dados)}</button>}
         <span style={{ flex: 1 }}/>
         <button className="btn btn--sm" onClick={imprimir}>Imprimir / PDF</button>
-        {editavel && op.status === 'aguardando' && <button className="btn btn--sm" onClick={() => atualizarOp({ status: 'em_producao' }, 'Iniciou produção')}>Iniciar produção</button>}
-        {editavel && <button className="btn btn--sm btn--primary" disabled={!todasConcluidas} title={todasConcluidas ? '' : (ehMae ? 'Conclua todas as frentes primeiro' : 'Conclua todas as etapas primeiro')} onClick={() => (ehMae ? concluirMae() : setMostrarFim(m => !m))}>{ehMae ? 'Concluir pedido' : 'Concluir OP'}</button>}
-        {editavel && <button className="btn btn--sm" onClick={cancelar}>Cancelar OP</button>}
+        {naFabricacao && <a className="btn btn--sm btn--primary" href={window.VpRouter.buildPath('fabricacao', op.id)}>Abrir na Fabricação</a>}
+        {editavel && !naFabricacao && op.status === 'aguardando' && <button className="btn btn--sm" onClick={() => atualizarOp({ status: 'em_producao' }, 'Iniciou produção')}>Iniciar produção</button>}
+        {editavel && !naFabricacao && <button className="btn btn--sm btn--primary" disabled={!todasConcluidas} title={todasConcluidas ? '' : (ehMae ? 'Conclua todas as frentes primeiro' : 'Conclua todas as etapas primeiro')} onClick={() => (ehMae ? concluirMae() : setMostrarFim(m => !m))}>{ehMae ? 'Concluir pedido' : 'Concluir OP'}</button>}
+        {editavel && !naFabricacao && <button className="btn btn--sm" onClick={cancelar}>Cancelar OP</button>}
       </div>
 
       <div className="card pcp-total" style={{ padding: 14, marginBottom: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '10px 20px', fontSize: 13 }}>
@@ -634,7 +637,7 @@ function PCPOrdemDetalhe({ ctx, id, onVoltar, onMudou, abrir }) {
         </div>
       </>)}
 
-      {!ehMae && (<>
+      {!ehMae && !naFabricacao && (<>
       <h3 style={{ margin: '8px 0', fontWeight: 500, fontSize: 14 }}>Etapas</h3>
       <div className="card table-wrap" style={{ overflowX: 'auto', marginBottom: 16 }}>
         <table className="t pcp-grid pcp-cruz" onMouseOver={window.pcpColHover} onMouseLeave={window.pcpColHover}>
@@ -1053,32 +1056,8 @@ async function pcpSyncOS(sb, corpo) {
 //   produto sem estrutura (cabo de aço, cabo de manobra, corrimão: cortado sob medida) → OP de corte com o material em metros.
 // Ordem de Serviço (origem 'ordem_servico'): cada unidade do serviço de quadro é um QUADRO FÍSICO SEPARADO (1 OP/1 link cada),
 // nunca agregado numa OP só com quantidade N — pedido explícito do usuário (20/10/2026), já usado manualmente na OS 1212.
-function pcpPlanoDoPedido(itens, dados, origem) {
-  const pcp = itens.filter(i => i.item_pcp);
-  const outros = itens.filter(i => !i.item_pcp);
-  if (origem === 'ordem_servico') {
-    const frentes = [];
-    pcp.forEach(i => {
-      const total = Math.max(1, Math.round(Number(i.quantidade) || 1));
-      for (let n = 1; n <= total; n++) {
-        frentes.push({
-          codigo: i.codigo, qtd: 1, tipo: 'quadro', servico: true, indice: n, total,
-          descricao: dados.prods[i.codigo]?.descricao || i.descricao || i.codigo, unidade: dados.prods[i.codigo]?.unidade || i.unidade || null,
-        });
-      }
-    });
-    return { frentes, outros };
-  }
-  const porCodigo = {}; pcp.forEach(i => { porCodigo[i.codigo] = (porCodigo[i.codigo] || 0) + Number(i.quantidade); });
-  const frentes = Object.keys(porCodigo).map(codigo => {
-    const qtd = porCodigo[codigo];
-    const montagem = (dados.filhos[codigo] || []).length > 0;
-    // Corrimão tem estrutura (kit de emenda) mas NÃO é quadro: a família manda (decisão de 22/10/2026) — vai para Fabricação Corrimão.
-    const corrimao = /CORRIM/i.test(String(dados.prods[codigo]?.familia || ''));
-    return { codigo, qtd, tipo: corrimao ? 'corrimao' : (montagem ? 'quadro' : 'corte'), descricao: dados.prods[codigo]?.descricao || codigo, unidade: dados.prods[codigo]?.unidade || null };
-  });
-  return { frentes, outros };
-}
+// A regra está em pcp-plano-calc.js (com teste).
+function pcpPlanoDoPedido(itens, dados, origem) { return window.PcpPlano.plano(itens, dados, origem); }
 
 async function pcpGerarOpsDoPedido(sb, pedido, itens, dados, opcoes) {
   const origem = pedido.origem || 'pedido_venda';
@@ -1112,12 +1091,12 @@ async function pcpGerarOpsDoPedido(sb, pedido, itens, dados, opcoes) {
   for (const f of plano.frentes) {
     if (!f.servico && itensEnviados.has(String(f.codigo).toUpperCase())) continue;
     if (f.tipo === 'corrimao') {
-      const porUnidade = ['UN', 'PC', 'PR', 'PAR', 'KIT'].includes(String(f.unidade || '').toUpperCase());
-      const un = porUnidade ? Math.max(1, Math.ceil(Number(f.qtd) || 1)) : 1;
-      for (let i = 1; i <= un; i++) {
+      // Em metros: uma ordem por linha do pedido, nunca a soma das linhas. A divisão da linha em peças é feita ao liberar, na Fabricação.
+      const pecas = window.PcpPlano.pecasDoCorrimao(f);
+      for (let i = 1; i <= pecas.length; i++) {
         const { error } = await sb.from('pcp_ordens').insert({
-          titulo: `${f.descricao}${un > 1 ? ` — unidade ${i}/${un}` : ''}`, frente: 'corrimao', ordem_mae_id: mae.id, pedido_codigo: pedido.codigo_pedido,
-          item_codigo: String(f.codigo).toUpperCase(), unidade_seq: i, quantidade: un > 1 ? 1 : (Number(f.qtd) || 1), cliente: pedido.cliente_nome || null,
+          titulo: `${f.descricao}${pecas.length > 1 ? ` — unidade ${i}/${pecas.length}` : ''}`, frente: 'corrimao', ordem_mae_id: mae.id, pedido_codigo: pedido.codigo_pedido,
+          item_codigo: String(f.codigo).toUpperCase(), unidade_seq: i, quantidade: pecas[i - 1], cliente: pedido.cliente_nome || null,
           prazo_entrega: opcoes.prazo_entrega || pedido.data_previsao || null, previsao_inicio: opcoes.previsao_inicio || null, criado_por: quem,
         });
         if (error) throw new Error(error.message);
@@ -1147,7 +1126,7 @@ async function pcpGerarOpsDoPedido(sb, pedido, itens, dados, opcoes) {
       }
     } else {
       r = await sb.from('pcp_ordem_materiais').insert([{ ordem_id: op.id, codigo: f.codigo, descricao: f.descricao, unidade: f.unidade || 'M', quantidade_unit: f.qtd, necessario: f.qtd }]); if (r.error) throw new Error(r.error.message);
-      r = await sb.from('pcp_ordem_checklist').insert([{ ordem_id: op.id, posicao: 0, grupo: 'corte', descricao: `${pcpFmt(f.qtd)} ${f.unidade || 'm'} de ${f.codigo}`, quantidade: f.qtd, unidade: f.unidade || 'm', observacao: f.descricao }]); if (r.error) throw new Error(r.error.message);
+      r = await sb.from('pcp_ordem_checklist').insert(window.PcpPlano.lancesDoCorte(f).map((q, i) => ({ ordem_id: op.id, posicao: i, grupo: 'corte', descricao: `${pcpFmt(q)} ${f.unidade || 'm'} de ${f.codigo}`, quantidade: q, unidade: f.unidade || 'm', observacao: f.descricao }))); if (r.error) throw new Error(r.error.message);
     }
   }
   window.VPLog?.registrar?.({ modulo: 'PCP', acao: ehOS ? 'Gerou OPs da Ordem de Serviço do Omie' : 'Gerou OPs do pedido do Omie', alvo: `${mae.numero} ← ${ehOS ? 'OS' : 'pedido'} ${pedido.numero_pedido} (${plano.frentes.length} frente(s))` });
@@ -1196,7 +1175,7 @@ function PCPFilaProducao({ ctx, abrirOp }) {
     try {
       const mae = await pcpGerarOpsDoPedido(sb, preparo.pedido, itens[preparo.pedido.codigo_pedido] || [], dados, preparo.opcoes);
       const numExib = preparo.pedido.numero_pedido ? `${mae.numero}-${preparo.pedido.numero_pedido}` : mae.numero;
-      window.toast?.(`${numExib} criada com ${pcpPlanoDoPedido(itens[preparo.pedido.codigo_pedido] || [], dados, preparo.pedido.origem).frentes.length} OP(s) de produção.`);
+      window.toast?.(`${numExib} criada com ${window.PcpPlano.totalDeOrdens(pcpPlanoDoPedido(itens[preparo.pedido.codigo_pedido] || [], dados, preparo.pedido.origem))} OP(s) de produção.`);
       setPreparo(null); await carregar();
     } catch (e) { window.toast?.('Não foi possível gerar as OPs: ' + e.message); }
     setBusy(false);
@@ -1230,7 +1209,7 @@ function PCPFilaProducao({ ctx, abrirOp }) {
                 <tr key={f.servico ? `${f.codigo}-${f.indice}` : f.codigo}>
                   <td>{f.servico ? `Montagem — Quadro ${f.indice}/${f.total}` : `${f.tipo === 'quadro' ? 'Montagem' : (f.tipo === 'corrimao' ? 'Corrimão' : 'Corte')} — ${f.codigo}`}</td>
                   <td>{f.servico ? `Serviço ${f.codigo} (${f.descricao}) · 1 quadro físico, materiais a partir dos componentes já baixados na OS · etapas: Separar → Montagem → Qualidade`
-                    : (f.tipo === 'corrimao' ? `${pcpFmt(f.qtd)} ${f.unidade || 'un.'} · 1 OP por corrimão, acompanhada em Fabricação Corrimão (Mede → Corta → Prepara as pontas → Aplica as camadas → Vulcaniza → Acabamento)`
+                    : (f.tipo === 'corrimao' ? `${((l) => (l.length > 1 ? `${l.length} ordens: ${l.map(q => pcpFmt(q)).join(' + ')}` : pcpFmt(l[0])))(window.PcpPlano.pecasDoCorrimao(f))} ${f.unidade || 'un.'} · 1 ordem por linha do pedido; o PCP diz em quantas peças cortar ao liberar na Fabricação (Mede → Corta → Prepara as pontas → Aplica as camadas → Vulcaniza → Acabamento)`
                     : f.tipo === 'quadro' ? `${pcpFmt(f.qtd, 0)} un. · materiais da estrutura padrão do Omie (${(pcpMateriaisOmie(dados, f.codigo)).length} itens) · etapas: Separar → Montagem → Qualidade`
                     : `${pcpFmt(f.qtd)} ${f.unidade || 'm'} de ${f.descricao} · etapas: Separar → Corte → Qualidade`)}</td>
                 </tr>

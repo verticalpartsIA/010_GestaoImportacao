@@ -1,6 +1,6 @@
 <!-- GERADO por scripts/gerar-rag.js — não edite à mão. Rode: npm run rag -->
 
-**93 telas; 86 citam rota; 2 citam rota que não está em `KNOWN_ROUTES`.**
+**94 telas; 87 citam rota; 2 citam rota que não está em `KNOWN_ROUTES`.**
 
 # Mapa de telas (módulo → tela → rota)
 
@@ -87,6 +87,7 @@
 | `13_fabricacao.md` | 13.10 Fabricação Corte | `fabricacao-corte` |  | sim | `docs/modulos/13_fabricacao.md#1310-fabricação-corte` |
 | `13_fabricacao.md` | 13.11 Simulação | `simulacao-producao` |  | sim | `docs/modulos/13_fabricacao.md#1311-simulação` |
 | `13_fabricacao.md` | 13.12 Relatórios | `relatorios-pcp` |  | sim | `docs/modulos/13_fabricacao.md#1312-relatórios` |
+| `13_fabricacao.md` | 13.13 Fabricação (tela única) | `fabricacao` | `/logistica/fabricacao` | sim | `docs/modulos/13_fabricacao.md#1313-fabricação-tela-única` |
 | `14_quadros_comando.md` | 14.1 Pedidos com Quadro | `quadros-pedidos` | `/quadros-de-comando/quadros-pedidos` | sim | `docs/modulos/14_quadros_comando.md#141-pedidos-com-quadro` |
 | `14_quadros_comando.md` | 14.2 Separação PV QC | `quadros-separacao` | `/quadros-de-comando/quadros-separacao` | sim | `docs/modulos/14_quadros_comando.md#142-separação-pv-qc` |
 | `14_quadros_comando.md` | 14.3 Separação FAB QC | `quadros-separacao-fab` | `/quadros-de-comando/quadros-separacao-fab` | sim | `docs/modulos/14_quadros_comando.md#143-separação-fab-qc` |

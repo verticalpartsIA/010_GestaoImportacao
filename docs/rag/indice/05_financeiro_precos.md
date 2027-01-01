@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/05_financeiro_precos.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `980586c`)
-- **Palavras:** 31586 · **blocos:** 426 · **seções com selo próprio:** 64 de 84
-- **Origem do selo dos blocos:** próprio 129 · da seção 225 · da seção-pai 0 · do cabeçalho 34 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 38
-- **Selo efetivo dos blocos:** Conferido 228 · Herdado 31 · Não verificado 129
+- **Palavras:** 31748 · **blocos:** 427 · **seções com selo próprio:** 64 de 84
+- **Origem do selo dos blocos:** próprio 129 · da seção 225 · da seção-pai 0 · do cabeçalho 35 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 38
+- **Selo efetivo dos blocos:** Conferido 229 · Herdado 31 · Não verificado 129
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -60,7 +60,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 5.4.5 Botões e controles | `docs/modulos/05_financeiro_precos.md#545-botões-e-controles` | 3 | — | 1 | c1 |
 | 5.4.6 Comportamento | `docs/modulos/05_financeiro_precos.md#546-comportamento` | 3 | Conferido (uniforme) | 6 | b1 s5 |
 | 5.4.7 Dados — o que lê e o que grava | `docs/modulos/05_financeiro_precos.md#547-dados--o-que-lê-e-o-que-grava` | 3 | — | 1 | c1 |
-| 5.4.8 Regras e armadilhas | `docs/modulos/05_financeiro_precos.md#548-regras-e-armadilhas` | 3 | — | 5 | c5 |
+| 5.4.8 Regras e armadilhas | `docs/modulos/05_financeiro_precos.md#548-regras-e-armadilhas` | 3 | — | 6 | c6 |
 | 5.4.9 Testes | `docs/modulos/05_financeiro_precos.md#549-testes` | 3 | Conferido (uniforme) | 5 | b1 s4 |
 | 5.4.10 Pendências e decisões | `docs/modulos/05_financeiro_precos.md#5410-pendências-e-decisões` | 3 | Conferido (uniforme) | 6 | b1 s5 |
 | 5.4.11 Histórico | `docs/modulos/05_financeiro_precos.md#5411-histórico` | 3 | — | 1 | c1 |

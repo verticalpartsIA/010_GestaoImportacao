@@ -41,8 +41,8 @@ function telasDepois(alocados) {
 }
 const ordenar = (s) => [...s].sort();
 
-test('o menu novo tem 13 itens, todos com origem ou abas', () => {
-  assert.equal(GRUPO.length, 13);
+test('o menu novo tem 11 itens, todos com origem ou abas', () => {
+  assert.equal(GRUPO.length, 11);
   GRUPO.forEach((i) => assert.ok(i.origem || i.abas, i.id));
   assert.equal(GRUPO.some((i) => i.id === 'carga-maquina'), false);
   assert.ok(itensDoGrupo(COMERCIAL).some((i) => i.id === 'quadros-formularios-respondidos'));
@@ -52,7 +52,11 @@ test('ninguém ganha nem perde tela, em nenhuma combinação de alocação', () 
   const G = ['Logística Interna', 'Fabricação', 'Quadros de Comando', COMERCIAL, 'CRM', '__acesso_restrito__'];
   for (let n = 0; n < 2 ** G.length; n++) {
     const alocados = G.filter((_, i) => n & (1 << i));
-    assert.deepEqual(ordenar(telasDepois(alocados)), ordenar(telasAntes(alocados)), alocados.join(' + ') || '(sem alocação)');
+    const antes = telasAntes(alocados), depois = telasDepois(alocados), quem = alocados.join(' + ') || '(sem alocação)';
+    /* A tela única aparece exatamente para quem via alguma das três; os nomes antigos continuam na busca. */
+    assert.equal(depois.has('fabricacao'), ['evolucao-fabricacao', 'fabricacao-corrimao', 'fabricacao-corte'].some((t) => antes.has(t)), quem);
+    depois.delete('fabricacao');
+    assert.deepEqual(ordenar(depois), ordenar(antes), quem);
   }
 });
 

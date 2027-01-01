@@ -14,7 +14,7 @@
 - O 1º segmento (**módulo**) vem do `BREADCRUMB_MAP` do `shell.jsx` via `MODULE_SLUG` do `router.js`; só o 2º segmento (a rota) decide o que abre.
 - A **aba padrão** deixa a URL limpa (sem o último segmento). Aba inválida na URL cai na padrão.
 - Abas entram na URL com `window.useRouteTab(rota, padrão, [válidas], comId?)` (em `router.js`).
-- Rotas no roteador: **97** · itens de menu: **77** · telas com abas na URL: **22**.
+- Rotas no roteador: **98** · itens de menu: **75** · telas com abas na URL: **22**.
 
 ## Verificações automáticas
 
@@ -143,9 +143,7 @@
 | Separação PV QC | `quadros-separacao` | `/quadros-de-comando/quadros-separacao` | — | — |
 | Separação FAB QC | `quadros-separacao-fab` | `/quadros-de-comando/quadros-separacao-fab` | — | — |
 | PCP | `pcp` | `/logistica/pcp[/<aba>]` | **ordens**, fila, planejamento, controle | — |
-| Fabricação QC | `evolucao-fabricacao` | `/quadros-de-comando/evolucao-fabricacao` | — | — |
-| Fabricação Corrimão | `fabricacao-corrimao` | `/logistica/fabricacao-corrimao` | — | — |
-| Fabricação Corte | `fabricacao-corte` | `/logistica/fabricacao-corte` | — | — |
+| Fabricação | `fabricacao` | `/logistica/fabricacao` | — | — |
 | Expedição | `expedicao` | `/logistica/expedicao` | — | — |
 | Etiquetas | `etiquetas` | `/logistica/etiquetas[/<aba>]` | **gerar**, modelos, historico | — |
 | Almoxarifado | `almoxarifado` | `/logistica/almoxarifado[/<aba>]` | **estoque**, estrutura, custos, reposicao, necessidade, ajustes, pedidos | — |
@@ -181,6 +179,9 @@
 | `dossier-obra` | `/engenharia/dossier-obra/<id>` | — | id na URL (passthrough) | — |
 | `carga-maquina` | `/logistica/carga-maquina` | **capacidade**, maquinas, roteiro, recursos | — | — |
 | `montagem-produto` | `/logistica/montagem-produto` | — | — | — |
+| `evolucao-fabricacao` | `/quadros-de-comando/evolucao-fabricacao` | — | — | — |
+| `fabricacao-corrimao` | `/logistica/fabricacao-corrimao` | — | — | — |
+| `fabricacao-corte` | `/logistica/fabricacao-corte` | — | — | — |
 | `simulacao-producao` | `/logistica/simulacao-producao` | — | — | — |
 | `quadros-calculadora-cabos` | `/quadros-de-comando/quadros-calculadora-cabos` | **mrl**, mr | — | — |
 
@@ -192,7 +193,8 @@ Navegação por `setRoute("destino")` com destino fixo no código. (Destinos cal
 |---|---|---|---|---|
 | (? em central-documentos.jsx) | (acionado por um handler — ver o código) | `dossier-obra` | `/engenharia/dossier-obra` | `central-documentos.jsx:84` |
 | (? em central-documentos.jsx) | (acionado por um handler — ver o código) | `rh-homologacao` | `/rh/rh-homologacao` | `central-documentos.jsx:86` |
-| (App em app.jsx) | (acionado por um handler — ver o código) | `dashboard` | `/geral/dashboard` | `app.jsx:358` |
+| (? em fabricacao.jsx) | (acionado por um handler — ver o código) | `fabricacao` | `/logistica/fabricacao` | `fabricacao.jsx:288` |
+| (App em app.jsx) | (acionado por um handler — ver o código) | `dashboard` | `/geral/dashboard` | `app.jsx:359` |
 | (CardContratoInstalador em dossier-obra.jsx) | Abrir no Jurídico → | `contrato-instalador` | `/juridico/contrato-instalador` | `dossier-obra.jsx:616` |
 | (CVDetalhe em cotacoes-varejo.jsx) | (acionado por um handler — ver o código) | `cadastro-fornecedores` | `/cadastros/cadastro-fornecedores` | `cotacoes-varejo.jsx:1052` |
 | (CVLista em cotacoes-varejo.jsx) | Ir para Importação Varejo | `compras` | `/logistica/compras` | `cotacoes-varejo.jsx:61` |
@@ -225,8 +227,8 @@ Navegação por `setRoute("destino")` com destino fixo no código. (Destinos cal
 | dashboard | (acionado por um handler — ver o código) | `notificacoes` | `/geral/notificacoes` | `dashboard.jsx:288` |
 | dashboard | (acionado por um handler — ver o código) | `notificacoes` | `/geral/notificacoes` | `dashboard.jsx:326` |
 | databook | (acionado por um handler — ver o código) | `status-obras` | `/engenharia/status-obras` | `entrega.jsx:13` |
-| emissao-nf | Expedição → | `expedicao` | `/logistica/expedicao` | `emissao-nf.jsx:215` |
-| emissao-nf | (acionado por um handler — ver o código) | `pcp` | `/logistica/pcp` | `emissao-nf.jsx:199` |
+| emissao-nf | Expedição → | `expedicao` | `/logistica/expedicao` | `emissao-nf.jsx:212` |
+| emissao-nf | (acionado por um handler — ver o código) | `pcp` | `/logistica/pcp` | `emissao-nf.jsx:196` |
 | engenharia | Abrir obras | `status-obras` | `/engenharia/status-obras` | `operacoes.jsx:273` |
 | engenharia | Abrir obras | `status-obras` | `/engenharia/status-obras` | `operacoes.jsx:322` |
 | expedicao | (acionado por um handler — ver o código) | `pcp` | `/logistica/pcp` | `expedicao.jsx:301` |

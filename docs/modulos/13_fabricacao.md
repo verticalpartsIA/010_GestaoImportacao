@@ -12,7 +12,7 @@
 >
 > **Onde moram arquivos que não têm nome óbvio (Conferido):** as rotas ainda são `/logistica/<rota>` (só o menu foi reagrupado); `Matérias-Primas` e `Produtos` são `cadastro-itens.jsx` (as duas telas no mesmo arquivo, rotas `cadastro-materias-primas` e `cadastro-produtos`, URLs `/cadastros/...`); os painéis dos Relatórios do PCP são `painel-producao-pcp.jsx`, `painel-perdas-pcp.jsx`, `painel-fluxo-pcp.jsx`, `painel-fotos-pcp.jsx`, `relatorios-pcp-extras.jsx` e `relatorios-pcp-custos.jsx`; Corrimão e Corte são **a mesma tela** (`fabricacao-oficina.jsx`, `FO_DESTINOS`) com dados de `fab_*`; a Evolução do Quadro usa `fabricacao_quadro_*` (outro desenho, mais antigo). O cabeçalho de vários arquivos ainda diz "Logística Interna" (comentário desatualizado).
 
-> **Atualização de 31/12/2026 (menu "Logística e Produção"):** os grupos do menu Logística Interna, Fabricação e Quadros de Comando viraram **um só**, com 13 itens. Matérias-Primas, Produtos, Montagem do Produto, Simulação e a Calculadora de Cabos (14.5) são hoje **abas da tela única "Produtos e Estrutura"**; Carga Máquina saiu do menu. Nenhum endereço, alçada ou dado mudou. Regras em PC-9. Onde este documento diz "grupo Fabricação do menu", vale **até esta data**. **Conferido** (código e teste).
+> **Atualização de 31/12/2026 (menu "Logística e Produção"):** os grupos do menu Logística Interna, Fabricação e Quadros de Comando viraram **um só**, com 11 itens (13 até a Fabricação única). Matérias-Primas, Produtos, Montagem do Produto, Simulação e a Calculadora de Cabos (14.5) são hoje **abas da tela única "Produtos e Estrutura"**; Carga Máquina saiu do menu. Nenhum endereço, alçada ou dado mudou. Regras em PC-9. Onde este documento diz "grupo Fabricação do menu", vale **até esta data**. **Conferido** (código e teste).
 
 ## Como esta numeração funciona
 - A regra de numeração (móvel, como cláusula de contrato) e os 11 temas de cada tela moram **uma vez só**, em `docs/modulos/01_geral.md`. Aqui vale a mesma: módulo = **13**; telas filhas = **13.1 a 13.12**, na ordem do menu; o conteúdo comum fica na **Parte comum**, sem número de tela.
@@ -21,7 +21,7 @@
 
 ## Índice
 13. **Fabricação**
-   13.1 PCP (Ordens de Produção, Pedidos para Produzir, Planejamento, Controle; a aba Pedidos de Quadro foi desligada) · 13.2 MES (saiu do produto) · 13.3 MES · Cadastros (saiu do produto) · 13.4 Carga Máquina · 13.5 Matérias-Primas · 13.6 Produtos · 13.7 Montagem do Produto (e Lista de fios) · 13.8 Evolução da Fabricação (hoje Fabricação QC, 14.4) · 13.9 Fabricação Corrimão · 13.10 Fabricação Corte · 13.11 Simulação · 13.12 Relatórios
+   13.1 PCP (Ordens de Produção, Pedidos para Produzir, Planejamento, Controle; a aba Pedidos de Quadro foi desligada) · 13.2 MES (saiu do produto) · 13.3 MES · Cadastros (saiu do produto) · 13.4 Carga Máquina · 13.5 Matérias-Primas · 13.6 Produtos · 13.7 Montagem do Produto (e Lista de fios) · 13.8 Evolução da Fabricação (hoje Fabricação QC, 14.4) · 13.9 Fabricação Corrimão · 13.10 Fabricação Corte · 13.11 Simulação · 13.12 Relatórios · 13.13 Fabricação (tela única)
    &nbsp;&nbsp;&nbsp;Cada tela tem os temas: x.1 O que é · x.2 Rota e arquivos · x.3 Perfil e acesso · x.4 O que a tela mostra · x.5 Botões e controles · x.6 Comportamento · x.7 Dados (lê/grava) · x.8 Regras e armadilhas · x.9 Testes · x.10 Pendências e decisões · x.11 Histórico
    Parte comum de Fabricação (sem número de tela)
    &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Do pedido à fábrica: os três acompanhamentos · PC-3 Rotas, páginas públicas e arquivos · PC-4 Regras de negócio que atravessam as telas · PC-5 Quem faz o quê (alçadas, custo, hora-homem) · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos, eventos, crons e funções · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
@@ -69,7 +69,8 @@ Módulo de alçada `pcp` (**ver 11, criar 7, editar 7, excluir 3, apontar_hh 7, 
 Nova OP, Gerar OPs (a partir de pedido do Omie ou de pedido de quadro), enviar item ao Pedido de Quadro, apontar horas (HH), concluir OP, preparar e lançar baixa no Omie, sincronizar pedidos. **Conferido** (chamadas listadas em 13.1.7).
 
 ### 13.1.6 Comportamento
-- **Gerar OPs do pedido do Omie:** cria a OP-mãe (`frente 'pedido'`, `pedido_codigo`, checklist de separação dos itens que não são do PCP) e uma OP por quadro (`-Q`, estrutura do Omie × quantidade) ou por corte (`-C`, em metros). Corrimão vira OP-unidade `corrimao`, classificado pela **família** (`/CORRIM/i`), não por "ter estrutura". **Herdado**.
+- **31/12/2026:** nas ordens de quadro, corrimão e corte, Iniciar, Concluir, Cancelar e as etapas saíram do PCP: o botão **Abrir na Fabricação** leva à ordem (13.13), e o banco recusa concluir por aqui. Ordem avulsa e "Concluir pedido" não mudaram.
+- **Gerar OPs do pedido do Omie:** cria a OP-mãe (`frente 'pedido'`, `pedido_codigo`, checklist de separação dos itens que não são do PCP) e uma OP por quadro (`-Q`, estrutura do Omie × quantidade) ou por corte (`-C`, em metros). Corrimão vira OP-unidade `corrimao`, classificado pela **família** (`/CORRIM/i`), não por "ter estrutura". **Herdado**. Desde 01/01/2027, corrimão em metros gera **uma OP por linha do pedido**, cada uma com o seu comprimento (antes as linhas do mesmo código eram somadas: duas peças de 24,43 m viravam uma de 48,86 m); o corte continua numa OP por item, com um item de checklist por lance. Regra em `pcp-plano-calc.js`, com teste, e igual em `separacao_enviar_fabricacao`. Produto da família que falta no cadastro do hub (`pcp_produtos`) não é reconhecido como corrimão.
 - **Gerar OPs de um Pedido de Quadro:** OP-mãe + frentes `-Q` quadro, `-F` fiação, `-B` botoeiras, `-C` cabos de aço; "Reutilizar/Terceiro/Não se aplica" tira o item. O vínculo com o pedido do Omie é **escolhido na hora de gerar** e **não pode ser feito depois** numa OP-mãe já criada. **Herdado**.
 - **Baixa de produção no Omie:** só OP com produto acabado (quadro); **comparar com o Omie antes de lançar** (igual → não mexe; divergente → o operador escolhe; novo → lança), chave determinística por OP+código+tipo; OP de corte e OP-mãe **não** movimentam. **Herdado**.
 - OP sem `produto` é **ignorada** por Planejamento, Controle, Carga Máquina e relatórios de Produção/Perdas (`.not('produto','is',null)`): mantenha esse filtro em qualquer consulta nova. **Herdado**.
@@ -86,10 +87,10 @@ Nova OP, Gerar OPs (a partir de pedido do Omie ou de pedido de quadro), enviar i
 - **Custo da OP** usa o custo efetivo (12.1.6); componente sem custo bloqueia a baixa até informar valor. **Herdado**.
 - **Sem baixa na tela de fabricação:** a produção "concluída" no MES conclui a OP no PCP (13.2.6), mas **perda** não é registrada pelo MES. **Herdado**.
 - **Corrimão com código fora do cadastro do PCP não é reconhecido:** o PCP decide pela família em `pcp_produtos` (`pcpPlanoDoPedido`, **Conferido** 01/01/2027, código), e há códigos vendidos que não estão lá (**Herdado**). Detalhe em `docs/superpowers/specs/2027-01-01-conexoes-omie-producao.md`.
-- **Linhas do mesmo código são somadas** ao montar o plano do pedido (`pcpPlanoDoPedido`, **Conferido** 01/01/2027, código): duas peças de corrimão viram uma. A correção está no PR #1623, em rascunho.
+- **Linhas de corrimão em metros não se somam mais ao gerar a ordem (01/01/2027):** cada linha do pedido vira a sua ordem, e o PCP diz em quantas peças cortar (13.13.6). Antes, `pcpPlanoDoPedido` somava as linhas do mesmo código.
 
 ### 13.1.9 Testes
-Unitários: `pcp-pedido-sla.test.js`, `fiacao-quadro-engine.test.js`, `quadro-comando-*.test.js` (motor de BOM), `alerta-pcp-paridade.test.js`. A rota entra no teste de fumaça. **Não existe** teste de unidade nem e2e de `pcp.jsx` (Gerar OPs, baixa, HH) — **Conferido** (listagem). Cenário: **Dado** um pedido em etapa 20 com um quadro, **quando** Gerar OPs, **então** nasce a OP-mãe e uma OP `-Q` com a estrutura do Omie (**Herdado**, testado à mão em 03/10/2026 com o pedido 28244, dado depois apagado).
+Unitários: `pcp-plano-calc.test.js` (o que nasce de cada pedido), `pcp-pedido-sla.test.js`, `fiacao-quadro-engine.test.js`, `quadro-comando-*.test.js` (motor de BOM), `alerta-pcp-paridade.test.js`. A rota entra no teste de fumaça. **Não existe** teste de unidade nem e2e de `pcp.jsx` (Gerar OPs, baixa, HH) — **Conferido** (listagem). Cenário: **Dado** um pedido em etapa 20 com um quadro, **quando** Gerar OPs, **então** nasce a OP-mãe e uma OP `-Q` com a estrutura do Omie (**Herdado**, testado à mão em 03/10/2026 com o pedido 28244, dado depois apagado).
 
 ### 13.1.10 Pendências e decisões
 - **Achado, sem correção:** abertura das tabelas (13.1.8).
@@ -362,6 +363,8 @@ Montagem em out/2026; Lista de fios em 19/10/2026. **Herdado.**
 
 ## 13.8 Evolução da Fabricação
 
+> **Atualização de 31/12/2026:** a tela virou a **Fabricação** única (13.13). O endereço antigo abre a lista no filtro certo. O texto abaixo descreve a tela antiga; os arquivos ficaram sem uso e não foram apagados.
+
 > **Atualização de 04/11/2026:** esta tela **mudou de módulo e de nome**: hoje é a **Fabricação QC**, em `14_quadros_comando.md` (14.4), na URL `/quadros-de-comando/evolucao-fabricacao` (o endereço antigo continua abrindo). O texto detalhado das regras **continua aqui** até a tela ser reestruturada (Art. 44). **Conferido.**
 
 ### 13.8.1 O que é
@@ -407,6 +410,8 @@ Entregue em 19/10/2026; ocorrências pelo hub, busca e SLA em 22–23/10/2026. *
 
 ## 13.9 Fabricação Corrimão
 
+> **Atualização de 31/12/2026:** a tela virou a **Fabricação** única (13.13). O endereço antigo abre a lista no filtro certo. O texto abaixo descreve a tela antiga; os arquivos ficaram sem uso e não foram apagados.
+
 ### 13.9.1 O que é
 Um card por **corrimão** (uma OP por unidade do pedido) com 6 etapas: **Mede, Corta, Prepara as pontas, Aplica as camadas, Vulcaniza, Acabamento**. **Conferido** (`FO_DESTINOS`, `fab_etapas` com 9 linhas no total).
 
@@ -448,6 +453,8 @@ Entregue em 22/10/2026. **Herdado.**
 ---
 
 ## 13.10 Fabricação Corte
+
+> **Atualização de 31/12/2026:** a tela virou a **Fabricação** única (13.13). O endereço antigo abre a lista no filtro certo. O texto abaixo descreve a tela antiga; os arquivos ficaram sem uso e não foram apagados.
 
 > **Atualização de 04/11/2026:** o Corte passou a tratar **só cabo de aço e cinta de tração**. O **cabo de manobra** e os cabos modulares (BST) foram para a Separação FAB QC (`14_quadros_comando.md`, 14.3). Existem 23 OPs de corte antigas desses cabos ainda "aguardando", fora da tela (pendência em 14.3.10). **Conferido** (`categoriaCorte` devolve nulo para manobra).
 
@@ -568,6 +575,71 @@ Relatórios e painéis entre 02 e 03/10/2026. **Herdado.**
 
 ---
 
+## 13.13 Fabricação (tela única)
+
+### 13.13.1 O que é
+Uma lista e uma ordem digital para **quadro, corrimão e corte**, no lugar de Fabricação QC (14.4), Fabricação Corrimão (13.9) e Fabricação Corte (13.10). A ordem reúne o que estava dividido com o PCP: etapas, fiação, faltas e problemas, materiais, horas, sobra, impressão, cancelamento e a **conferência final**.
+**Fora do escopo:** criar ordem (continua no PCP e na Separação), separar material, dar baixa de estoque.
+
+### 13.13.2 Rota e arquivos
+Rota `fabricacao`: `/logistica/fabricacao?tipo=quadro|corrimao|corte&ver=concluidas&q=…` e `/logistica/fabricacao/<id da ordem>`. Oficina, sem login e **com os mesmos links de antes**: `/fabricacao-quadro/<token>` e `/fabricacao-oficina/<token>`.
+`fabricacao-situacao.js` (regras puras: situação, pendências, prazo, ordem da lista), `fabricacao-store.js` (só chama funções do banco), `fabricacao-pecas.jsx` (peças comuns e controle de gravação), `fabricacao.jsx` (lista e ordem), `fabricacao-horas.jsx` (horas, pela `pcp-hh`), `fabricacao-oficina-celular.jsx` (as duas páginas da oficina), `styles/fabricacao.css`. Sem uso desde então: `evolucao-fabricacao-quadro.jsx`, `fabricacao-oficina.jsx`, `fabricacao-oficina-ui.jsx`, `fabricacao-oficina-app.jsx`, `fabricacao-quadro-app.jsx`.
+
+### 13.13.3 Perfil e acesso
+Decidido **no banco**, em cada função. Ver, marcar etapa e avisar problema: quem via as telas antigas (`_fab_tipos_visiveis`: Fabricação e Logística Interna veem os três tipos; só Quadros de Comando vê quadro; sem alocação vê tudo, como sempre). Desmarcar: `fabricacao.editar_status_quadro`. **Conferir e reabrir: `fabricacao.conferir_ordem`** (nova). Cancelar: `pcp.editar`. Horas: `pcp.apontar_hh` e `pcp.ver_hh`. Enviar o corte: `separacao.enviar_fabricacao`. **Liberar o corrimão e dividir em peças: `fabricacao.liberar_corrimao`** (nova; decisão de 01/01/2027: é o PCP. Alçada própria, para conceder só a quem decide).
+**Sempre dois** (decisão de 01/01/2027): cada passo que só alguns podem fazer (conferir, liberar o corrimão) precisa de pelo menos duas pessoas com nome, além dos administradores, para férias e faltas. Conceder na virada; nenhum acesso muda com o código.
+
+### 13.13.4 O que a tela mostra
+Lista em dois grupos, "Precisa de alguém" (parada, falta conferência final, corte pronto sem envio, com a Engenharia) e "Andando", cada um pela entrega mais próxima. O código é **só o número que existe no Omie**: o do pedido de venda (`9007`) ou o da ordem de serviço (`OS 1300`). Ordem sem número diz "Sem número do Omie". Quando o pedido tem mais de uma unidade, ela vem em palavras ao lado ("Quadro 1 de 2"), nunca como sufixo. A quantidade sai com a unidade do pedido: metros no corrimão (`24,43 m`), lances no corte (`4 lances de 30 m, 120 m no total`), unidades no quadro. O número `OP-…` do hub só aparece como referência interna nos dados da ordem. Na ordem, o alto da tela diz sempre **uma** coisa a fazer.
+
+### 13.13.5 Botões e controles
+Liberar para a oficina e Em quantas peças cortar (corrimão), Mudar a divisão, Terminei, Desmarcar, Falta peça ou tem problema, Chegou/Resolvido, Conferi e concluo a ordem, Copiar link da oficina, Imprimir, Cancelar a ordem (com motivo), Reabrir a ordem (com motivo), Guardar sobra, Enviar para Expedição ou Quadro de Comando, Apontar horas.
+
+### 13.13.6 Comportamento
+- **Só a conferência final conclui.** A última etapa deixa a ordem em produção. Quem confere é o e-mail do login, gravado no banco; se também marcou etapas, isso fica registrado.
+- **Problema que para** bloqueia as etapas; o que não para só avisa. A conferência exige todas as etapas (e a fiação do quadro) e nenhum problema que para.
+- A **ordem do pedido** (mãe) conclui junto com a última filha conferida. Com o pedido já em Faturar (50) no Omie, isso o **põe na fila de Emissão de NF**; antes disso ele aparece lá como "falta passar para Faturar no Omie" (5.4.6), e a tela da ordem avisa. Reabrir tira da fila, a menos que a nota já tenha saído. Cancelar nunca conclui a mãe.
+- **O faturamento é só depois da fabricação** (decisão de 01/01/2027). O banco garante: a ordem do pedido não conclui com nenhuma ordem aberta do mesmo número, nem pelo PCP nem por acerto direto (`trg_fab_guarda_fiscal`); ordem nova ou reaberta tira o pedido da fila (`trg_fab_tira_do_fiscal`). Contam as ordens que a Separação criou sem mãe e as de outro registro do mesmo número no Omie. Corrimão só é liberado com o pedido em Separar Estoque.
+- Nada aparece marcado antes de o banco confirmar. Sem resposta em 20 segundos, a tela avisa e oferece tentar de novo; a segunda marca da mesma etapa não duplica e mostra quem marcou primeiro.
+- Na oficina, quem marcou pode desfazer em até 10 minutos. A conferência final não existe lá.
+- Corte pronto que veio da Separação continua nas abertas até ser enviado.
+
+- **Metros:** vêm das linhas do item em `pcp_pedido_itens` (`_fab_linhas`), **sem somar**. Registro do pedido zerado por divisão no Omie usa o outro registro do mesmo número, desde que só um tenha o item. O que o pedido não diz vira aviso na tela (sem metros, item contado em peças, linha que mudou depois de a ordem nascer); nada é estimado.
+- **Corrimão não nasce liberado.** O pedido traz os metros de cada linha, e uma linha às vezes são várias peças (decisão de 01/01/2027); nenhum pedido diz quantas. O **PCP** (`fabricacao.liberar_corrimao`) responde "Em quantas peças cortar?" ao liberar, começando em 1. Com 2 ou mais, a tela divide por igual e deixa mudar os metros; **a soma tem que fechar com a linha**. Cada peça vira uma ordem ("Corrimão 1 de 3, 28 m"). A divisão pode ser refeita enquanto nenhuma peça tem etapa, material pego ou problema. Linha acima de 120 m ou mais de 12 peças: aviso de possível venda de rolo.
+- **"1 de 3" não muda quando uma peça é cancelada.** Peça nova entra no fim da contagem.
+- **Número trocado no Omie:** a tela mostra o de hoje e guarda o anterior nos dados da ordem. Se o pedido está como proposta, voltou para Pedido de Venda, foi cancelado ou já tem nota, a ordem aberta avisa.
+
+### 13.13.7 Dados
+Migrations `20270102100000_fabricacao_unica_a.sql` (colunas, histórico e funções) e `20270102110000_fabricacao_unica_b.sql` (a virada), com desfazer em `supabase/rollback/`. Colunas novas em `pcp_ordens`: `liberada_em`, `liberada_por`, `devolvida_motivo`, `conferida_em`, `conferida_por`, `conferente_montou`, `omie_op_numero`, `item_seq`. Tabela nova `fab_historico` (fechada). As marcações continuam nas tabelas de sempre: `fabricacao_quadro_*` e `fab_*`. Todo passo também vai para `vp_logs`, módulo "Fabricação".
+
+### 13.13.8 Regras e armadilhas
+- **O percentual é o de sempre** (`fabricacao-quadro-calc.js`, `fabricacao-oficina-calc.js`); a fiação aparece contada ao lado. Quadro conferido segue valendo 100% em Pedidos com Quadro e no painel da TV enquanto o pedido estiver na lista; sem isso a barra cairia ao concluir.
+- **`liberada_em` do corrimão é do banco:** o gatilho `trg_fab_corrimao_nasce` zera no nascimento, venha de onde vier, e grava `item_seq` (a linha do pedido); só `fab_corrimao_liberar` preenche. Quem pode liberar está num lugar só: `_fab_pode_liberar()`.
+- **O hub não dá baixa de estoque aqui.** Para baixar, conclui-se a ordem no Omie.
+- Ordem concluída antes de 31/12/2026 aparece "antes da conferência digital": não se inventa conferente.
+- Cor de situação usa classe `t-er`, `t-av`…: `.av` e `.n` soltas existem em outras folhas de estilo e quebraram a lista no primeiro teste.
+- Não criar componente React dentro do render da lista ou da ordem: ele remonta e o teclado perde o foco.
+- A migration B vai ao ar **junto** com a tela: antes dela a última etapa de corrimão e corte conclui sem conferência; depois dela a tela antiga não conclui.
+
+### 13.13.9 Testes
+`fabricacao-situacao.test.js`; `supabase/tests/fabricacao-unica/rodar.sh` (Postgres local: permissões, token de outra ordem, duas pessoas ao mesmo tempo, desfazer); `e2e/fabricacao-unica.spec.js`.
+
+### 13.13.10 Pendências e decisões
+- Conceder `conferir_ordem` e `liberar_corrimao` às pessoas escolhidas, na virada. Até lá, só administradores.
+- O que se confere em "Teste do quadro": Engenharia.
+- Kit de emenda do corrimão: um por peça? PCP.
+- "Emenda no local": o que fazer com a etapa Vulcaniza nesses pedidos? PCP.
+- Cabo de aço em linha única é rolo ou vários lances? Sem resposta; a ordem mostra só o que o pedido diz.
+- Produção tem funções `public_fq_*` que não estão neste repositório e que nenhuma tela usa.
+
+### 13.13.11 Histórico
+01/01/2027: corrimão em metros passou a nascer por linha do pedido (`20270102120000_fabricacao_corrimao_por_linha.sql`); ordens já criadas não mudaram.
+01/01/2027: o código da ordem passou a ser só o número do Omie, com a quantidade na unidade do pedido. Corrimão passou a ser liberado pelo PCP, que diz em quantas peças cortar cada linha.
+
+31/12/2026: criada (etapa 2 da limpeza de telas; `docs/superpowers/specs/2026-12-31-fabricacao-unica.md`).
+
+---
+
 # Parte comum de Fabricação
 
 ## PC-1 Mapa de ligações
@@ -619,7 +691,7 @@ Crons deste módulo: `sync-pcp-pedidos-etapa20`, `-abertos`, `-previsao-etapa10`
 
 ## PC-9 Navegação, cache e testes
 **Menu "Logística e Produção" (31/12/2026, etapa 1 da limpeza do menu; spec em `docs/superpowers/specs/2026-12-31-menu-logistica-producao.md`).** Fonte única desta regra; 12, 14, 04 e 15 apontam para cá.
-- **Itens, na ordem em que o pedido anda:** Pedidos com Quadro, Separação, Separação PV QC, Separação FAB QC, PCP, Fabricação QC, Fabricação Corrimão, Fabricação Corte, Expedição, Etiquetas, Almoxarifado, Produtos e Estrutura, Relatórios. **Conferido** (`NAV_GROUPS` em `shell.jsx`).
+- **Itens, na ordem em que o pedido anda:** Pedidos com Quadro, Separação, Separação PV QC, Separação FAB QC, PCP, **Fabricação** (13.13), Expedição, Etiquetas, Almoxarifado, Produtos e Estrutura, Relatórios. **Conferido** (`NAV_GROUPS` em `shell.jsx`).
 - **Produtos e Estrutura** é uma barra de abas (`produtos-estrutura.jsx`, `ProdutosEstruturaTela`) sobre as telas de sempre: **Itens** (`cadastro-produtos` e `cadastro-materias-primas`, com o filtro Produtos / Matérias-primas, que leva a busca digitada junto), **Estrutura e custo** (`montagem-produto`, com a Lista de fios), **Simulação** (`simulacao-producao`) e **Calculadora de cabos** (`quadros-calculadora-cabos`). Cada aba **é** a rota antiga: link salvo, F5, Voltar e os atalhos do PCP não mudaram. **Conferido.**
 - **Quem vê:** a alocação da pessoa continua gravada com os nomes antigos (`colaborador_alocacoes`: Logística Interna, Fabricação, Quadros de Comando). Cada item guarda em `origem` o grupo antigo, e `menu-acesso-calc.js` (`window.MenuAcesso`, `QUEM_VE`) aplica a mesma regra de antes: Logística Interna vê tudo; Fabricação vê Fabricação e Quadros; Quadros de Comando vê só as telas de quadro. Quem só vê uma aba enxerga o item com o nome dela ("Calculadora de Cabos") e sem barra de abas. **Item novo neste grupo precisa de `origem`**, senão ninguém com alocação o vê. **Conferido** (teste).
 - **Fora do menu, mas ainda na busca (Ctrl K) de quem já via e pelo endereço:** Carga Máquina (sem roteiro cadastrado; volta ao menu quando houver) e, para quem não tem Comercial | Pré-venda, Formulários Respondidos (14.6). Os nomes antigos das abas também são achados na busca. **Conferido.**

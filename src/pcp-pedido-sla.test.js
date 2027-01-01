@@ -37,3 +37,18 @@ test('fluxo no prazo e fora do prazo', () => {
   assert.equal(r.etapas.despacho.estado, 'andamento'); // limite 13/10, hoje 13/10
   assert.equal(S.calcular({ entrada_em: '2026-10-01', opCriadaEm: '2026-10-02', producaoPrazo: '2026-10-09', producaoFeita: '2026-10-08', nfEm: '2026-10-12' }, '2026-10-14').etapas.despacho.estado, 'atrasada');
 });
+
+test('ordem do pedido: com mais de um registro do mesmo número, vale a aberta; só concluída quando todas estão', () => {
+  const c = { id: 1, status: 'concluida' }, a = { id: 2, status: 'em_producao' }, x = { id: 3, status: 'cancelada' };
+  assert.strictEqual(S.ordemDoPedido([c, undefined, a]), a); assert.strictEqual(S.ordemDoPedido([x, c]), c);
+  assert.strictEqual(S.ordemDoPedido([x]), null); assert.strictEqual(S.ordemDoPedido([]), null);
+});
+
+test('para o Fiscal: aguardando emissão pede a fabricação pronta e o pedido em Faturar no Omie', () => {
+  const pronta = { status: 'concluida' }, aberta = { status: 'em_producao' };
+  const n = (etapas, mae, fat = []) => S.situacaoNf(etapas.map((etapa, i) => ({ etapa, faturado: !!fat[i] })), mae);
+  assert.equal(n(['20'], pronta), 'falta_omie'); assert.equal(n(['80'], pronta), 'falta_omie'); assert.equal(n(['00', '20'], pronta), 'falta_omie'); assert.equal(n([null], pronta), 'falta_omie');
+  assert.equal(n(['50'], pronta), 'aguardando'); assert.equal(n(['20', '50'], pronta), 'aguardando');
+  assert.equal(n(['50'], aberta), 'producao'); assert.equal(n(['50'], null), 'producao'); assert.equal(n(['20'], aberta), 'producao');
+  assert.equal(n(['70'], null, [true]), 'emitida'); assert.equal(n(['70', '20'], pronta, [true]), 'parcial');
+});

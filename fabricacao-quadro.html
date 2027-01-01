@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Fabricação do Quadro de Comando — Vertical Parts">
   <meta name="robots" content="noindex, nofollow">
   <title>Fabricação do Quadro de Comando · Vertical Parts</title>
@@ -11,9 +11,10 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=1">
 
   <link rel="stylesheet" href="/colors_and_type.css">
+  <link rel="stylesheet" href="/styles/fabricacao.css?v=1">
   <style>
     body { margin: 0; background: #f4f4f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: #111; }
-    #fq-root { min-height: 100vh; }
+    #fab-root { min-height: 100vh; }
   </style>
 
   <script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
@@ -22,7 +23,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 </head>
 <body>
-  <div id="fq-root">
+  <div id="fab-root">
     <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;color:#666;font-size:14px;">Carregando…</div>
   </div>
 
@@ -36,7 +37,10 @@
   </script>
 
   <script src="/src/fabricacao-quadro-calc.js?v=2"></script>
-  <script src="/src/fabricacao-quadro-store.js?v=6"></script>
-  <script type="text/babel" src="/src/fabricacao-quadro-app.jsx?v=3"></script>
+  <script src="/src/fabricacao-oficina-calc.js?v=7"></script>
+  <script src="/src/fabricacao-situacao.js?v=1"></script>
+  <script src="/src/fabricacao-store.js?v=1"></script>
+  <script type="text/babel" src="/src/fabricacao-pecas.jsx?v=1"></script>
+  <script type="text/babel" src="/src/fabricacao-oficina-celular.jsx?v=1"></script>
 </body>
 </html>

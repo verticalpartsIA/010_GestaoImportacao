@@ -1,0 +1,35 @@
+-- Dados inventados, usados pelo teste do banco e pelas telas de teste.
+insert into perfis (id, email, nome, nivel) values
+ ('00000000-0000-0000-0000-0000000000a1', 'chefe@teste.local', 'Chefe Teste', 'Administrador'), ('00000000-0000-0000-0000-0000000000a2', 'monta@teste.local', 'Montador Teste', 'Colaborador'),
+ ('00000000-0000-0000-0000-0000000000a3', 'confere@teste.local', 'Conferente Teste', 'Colaborador'), ('00000000-0000-0000-0000-0000000000a4', 'soquadro@teste.local', 'Só Quadro', 'Colaborador'),
+ ('00000000-0000-0000-0000-0000000000a5', 'fora@teste.local', 'Fora Teste', 'Colaborador'), ('00000000-0000-0000-0000-0000000000a6', 'inativo@teste.local', 'Inativo', 'Colaborador');
+update perfis set ativo = false where email like 'inativo%';
+insert into colaboradores_vpsistema (id, email, nome) select id, email, nome from perfis;
+insert into colaborador_alocacoes (colaborador_id, grupo_modulo) select id, case when email like 'soquadro%' then 'Quadros de Comando' when email like 'fora%' then 'CRM' else 'Logística Interna' end from perfis where email not like 'chefe%';
+insert into alcadas_capacidade (perfil_id, modulo, capacidade) values ('00000000-0000-0000-0000-0000000000a3', 'fabricacao', 'liberar_corrimao'), ('00000000-0000-0000-0000-0000000000a3', 'fabricacao', 'conferir_ordem'), ('00000000-0000-0000-0000-0000000000a3', 'fabricacao', 'editar_status_quadro'), ('00000000-0000-0000-0000-0000000000a3', 'pcp', 'editar'), ('00000000-0000-0000-0000-0000000000a4', 'fabricacao', 'conferir_ordem');
+insert into calendario_feriados (data, descricao) values ('2027-01-01', 'Confraternização'), ('2027-01-25', 'Aniversário de SP');
+insert into pcp_quadro_variante values ('a', 'QC-10A'), ('b', 'QC-20B');
+insert into pcp_produtos (codigo, descricao, unidade) values ('QC-10A', 'Quadro de comando 15 kW 380 V', 'UN'), ('QC-20B', 'Quadro de comando 30 kW 380 V', 'UN'), ('MP-001', 'Disjuntor tripolar C70A', 'PC'), ('MP-002', 'Contator 40 A bobina 110 V', 'PC'), ('MP-003', 'Trilho DIN 35 mm', 'M'), ('MP-004', 'Inversor de frequência 30 kW', 'PC'), ('CR-01', 'Corrimão de borracha preto 80 mm', 'M'), ('CA-10', 'Cabo de aço para elevador 10 mm', 'M');
+insert into importacao_varejo_estoque values ('MP-001', 0), ('MP-002', 12), ('MP-004', 0); insert into pcp_estoque (codigo, local_estoque, quantidade) values ('MP-003', 'A', 1.5), ('MP-003', 'B', 4);
+insert into pcp_pedidos (codigo_pedido, numero_pedido, etapa, cliente_nome, vendedor_nome, data_pedido, data_previsao, faturado) values
+ (1, '9007', '20', 'Condomínio Exemplo Azul', 'Vendas Um', '2026-12-01', '2027-01-15', false), (2, '9008', '20', 'Elevadores Modelo', 'Vendas Dois', '2026-12-02', '2027-01-04', false), (3, '9010', '20', 'Shopping de Teste', 'Vendas Um', '2026-12-05', '2027-01-08', false),
+ (4, '9011', '20', 'Hospital Fictício', 'Vendas Dois', '2026-12-06', '2027-01-20', false), (5, '9001', '70', 'Hotel Inventado', 'Vendas Um', '2026-11-01', '2026-12-10', true), (6, '1300', '20', 'Prefeitura Fictícia', null, '2026-11-20', '2027-02-10', false);
+update pcp_pedidos set origem = 'ordem_servico' where codigo_pedido = 6;
+insert into pcp_pedido_itens (codigo_pedido, seq, codigo, descricao, unidade, quantidade) values (1, 1, 'QC-10A', 'Quadro', 'UN', 2), (2, 1, 'QC-20B', 'Quadro', 'UN', 1), (3, 1, 'CR-01', 'Corrimão', 'M', 24.43), (3, 2, 'CR-01', 'Corrimão', 'M', 24.43), (4, 1, 'CA-10', 'Cabo de aço', 'M', 30), (4, 2, 'CA-10', 'Cabo de aço', 'M', 30), (4, 3, 'CA-10', 'Cabo de aço', 'M', 30), (4, 4, 'CA-10', 'Cabo de aço', 'M', 30);
+insert into pcp_ordens (id, numero, frente, pedido_codigo, numero_pedido_omie, quantidade, cliente, titulo, status) values
+ ('10000000-0000-0000-0000-000000000001', 'OP-0901', 'pedido', 1, '9007', 1, 'Condomínio Exemplo Azul', 'Pedido 9007', 'aguardando'), ('10000000-0000-0000-0000-000000000002', 'OP-0902', 'pedido', 2, '9008', 1, 'Elevadores Modelo', 'Pedido 9008', 'aguardando'), ('10000000-0000-0000-0000-000000000006', 'OP-0906', 'pedido', 6, '1300', 1, 'Prefeitura Fictícia', 'OS 1300', 'aguardando');
+insert into pcp_ordens (id, numero, frente, ordem_mae_id, pedido_codigo, numero_pedido_omie, produto, quantidade, cliente, titulo, criado_por, observacao) values
+ ('20000000-0000-0000-0000-000000000001', 'OP-0901-Q1', 'quadro', '10000000-0000-0000-0000-000000000001', 1, '9007', 'QC-10A', 1, 'Condomínio Exemplo Azul', 'Montagem — QC-10A', 'chefe@teste.local', 'Ordem do Omie 2026/00999.'),
+ ('20000000-0000-0000-0000-000000000002', 'OP-0901-Q2', 'quadro', '10000000-0000-0000-0000-000000000001', 1, '9007', 'QC-10A', 1, 'Condomínio Exemplo Azul', 'Montagem — QC-10A', 'chefe@teste.local', null),
+ ('20000000-0000-0000-0000-000000000003', 'OP-0902-Q1', 'quadro', '10000000-0000-0000-0000-000000000002', 2, '9008', 'QC-20B', 1, 'Elevadores Modelo', 'Montagem — QC-20B', 'chefe@teste.local', null),
+ ('20000000-0000-0000-0000-000000000006', 'OP-0906-Q1', 'quadro', '10000000-0000-0000-0000-000000000006', null, null, null, 1, 'Prefeitura Fictícia', 'Montagem — OS 1300 — Quadro 1/1', 'chefe@teste.local', null);
+insert into pcp_ordens (id, numero, frente, pedido_codigo, numero_pedido_omie, item_codigo, unidade_seq, quantidade, cliente, titulo) values
+ ('30000000-0000-0000-0000-000000000001', 'OP-0910', 'corrimao', 3, '9010', 'CR-01', 1, 24.43, 'Shopping de Teste', 'Corrimão de borracha preto 80 mm — unidade 1/2'), ('30000000-0000-0000-0000-000000000002', 'OP-0911', 'corrimao', 3, '9010', 'CR-01', 2, 24.43, 'Shopping de Teste', 'Corrimão de borracha preto 80 mm — unidade 2/2'),
+ ('40000000-0000-0000-0000-000000000001', 'OP-0912', 'corte', 4, '9011', 'CA-10', 1, 120, 'Hospital Fictício', 'Cabo de aço para elevador 10 mm');
+insert into pcp_ordens (id, numero, frente, pedido_codigo, numero_pedido_omie, produto, quantidade, cliente, titulo, status, data_finalizacao, qtd_produzida, qtd_perdida) values
+ ('20000000-0000-0000-0000-000000000009', 'OP-0800-Q1', 'quadro', 5, '9001', 'QC-10A', 1, 'Hotel Inventado', 'Montagem — QC-10A', 'concluida', '2026-12-10', 1, 0), ('20000000-0000-0000-0000-000000000008', 'OP-0801-Q', 'quadro', null, null, 'QC-10A', 1, 'Hotel Inventado', 'Montagem — QC-10A', 'cancelada', null, null, null);
+insert into pcp_ordem_materiais (ordem_id, codigo, necessario) select o.id, m.c, m.q from pcp_ordens o, (values ('MP-001', 1), ('MP-002', 3), ('MP-003', 5.5)) m(c, q) where o.produto = 'QC-10A' and o.status = 'aguardando';
+insert into pcp_ordem_materiais (ordem_id, codigo, necessario) values ('20000000-0000-0000-0000-000000000003', 'MP-004', 1), ('40000000-0000-0000-0000-000000000001', 'CA-10', 120);
+insert into fabricacao_quadro_links (ordem_id, token, criado_por) values ('20000000-0000-0000-0000-000000000001', 'tokenquadro0000000000001', 'chefe@teste.local');
+insert into fab_links (ordem_id, destino, token) values ('30000000-0000-0000-0000-000000000001', 'corrimao', 'tokencorrimao00000000001'), ('40000000-0000-0000-0000-000000000001', 'corte', 'tokencorte00000000000001');
+insert into fabricacao_quadro_ocorrencias (ordem_id, codigo_produto, tem_frente_trabalho) values ('20000000-0000-0000-0000-000000000003', 'MP-004', true);

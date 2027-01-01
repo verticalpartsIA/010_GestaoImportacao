@@ -35,6 +35,12 @@
       .eq('frente', 'quadro').in('status', ['aguardando', 'em_producao']);
     if (o.error) throw o.error;
     let ops = o.data || [];
+    // 2b) quadros já conferidos (tela Fabricação): contam como 100% enquanto o pedido deles estiver na lista (montar descarta os outros).
+    //     Falha ao ler não derruba a tela: só deixa de contar o que já foi conferido.
+    const cf = await sb.from('pcp_ordens')
+      .select('id, numero, titulo, produto, cliente, status, prazo_entrega, data_abertura, pedido_codigo, ordem_mae_id')
+      .eq('frente', 'quadro').eq('status', 'concluida').not('conferida_em', 'is', null).order('conferida_em', { ascending: false }).limit(500);
+    if (!cf.error) ops = ops.concat(cf.data || []);
     const maeIds = Array.from(new Set(ops.map((x) => x.ordem_mae_id).filter(Boolean)));
     const maePedido = {};
     if (maeIds.length) {
@@ -109,7 +115,7 @@
     const { codigosQuadro, ops, maePedido, checklist: chk, itensQuadro } = d;
     const statusPorOp = {};
     (d.status || []).forEach((s) => { (statusPorOp[s.ordem_id] = statusPorOp[s.ordem_id] || []).push(s); });
-    const pctDaOp = (op) => FC.resumoProgresso(FC.mergeStatusComItens(chk, statusPorOp[op.id] || [])).pct;
+    const pctDaOp = (op) => (op.status === 'concluida' ? 100 : FC.resumoProgresso(FC.mergeStatusComItens(chk, statusPorOp[op.id] || [])).pct);
     const qtdQuadros = {};
     (itensQuadro || []).forEach((x) => { qtdQuadros[String(x.codigo_pedido)] = (qtdQuadros[String(x.codigo_pedido)] || 0) + Math.max(1, Math.round(Number(x.quantidade) || 1)); });
     const chaveOp = (op) => C.chaveDaOp(op, maePedido[op.ordem_mae_id]);
@@ -124,7 +130,9 @@
       const p = ped[k];
       if (p && p.etapa === '20' && !p.cancelado && !p.so_separacao) linha(k).esperado = qtdQuadros[k];
     });
-    ops.forEach((op) => { linha(chaveOp(op)).ops.push(op); });
+    ops.filter((op) => op.status !== 'concluida').forEach((op) => { linha(chaveOp(op)).ops.push(op); });
+    // Conferida entra só em pedido que já está na lista; sozinha, não traz o pedido de volta.
+    ops.filter((op) => op.status === 'concluida' && porChave.has(chaveOp(op))).forEach((op) => { linha(chaveOp(op)).ops.push(op); });
 
     const linhasFinais = Array.from(porChave.values()).filter((r) => r.pedido).map((r) => {
       const f = C.progressoFabricacao(r.ops.map(pctDaOp), r.esperado);
