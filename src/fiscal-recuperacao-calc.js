@@ -20,8 +20,12 @@
   function baseDoPis(n) {
     const pis = num(n.pis), icms = num(n.icms), v = num(n.valor_produtos);
     if (!(pis > 0) || !(icms > 0) || !(v > 0)) return null;
-    if (perto(pis, PIS * v, pis)) return 'com_icms';
-    if (perto(pis, PIS * (v - icms), pis)) return 'sem_icms';
+    const dCom = Math.abs(pis - PIS * v), dSem = Math.abs(pis - PIS * (v - icms));
+    const com = perto(pis, PIS * v, pis), sem = perto(pis, PIS * (v - icms), pis);
+    /* ICMS pequeno: as duas bases cabem na folga. Vale a mais próxima; empate = não dá para dizer. */
+    if (com && sem) return dCom < dSem ? 'com_icms' : dSem < dCom ? 'sem_icms' : null;
+    if (com) return 'com_icms';
+    if (sem) return 'sem_icms';
     return null;
   }
 

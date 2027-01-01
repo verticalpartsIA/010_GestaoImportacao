@@ -75,6 +75,9 @@ function FRRecuperacao({ r }) {
   const anoAtual = Number(frHoje().slice(0, 4));
   const anos = [];
   for (let a = anoAtual - 5; a < anoAtual; a++) anos.push(String(a));
+  /* Todo ano que entrou no total aparece numa linha (ex.: devolução do ano atual), para a tabela fechar com o Total. */
+  r.anos.forEach((a) => { if (!anos.includes(a.ano)) anos.push(a.ano); });
+  anos.sort();
   const porAno = Object.fromEntries(r.anos.map((a) => [a.ano, a]));
   const max = Math.max(1, ...r.meses.map((m) => m.total));
   const ex = r.exemplo;

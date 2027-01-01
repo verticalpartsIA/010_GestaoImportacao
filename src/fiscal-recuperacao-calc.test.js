@@ -16,6 +16,12 @@ test('reconhece PIS calculado com e sem o ICMS na base', () => {
   assert.equal(C.baseDoPis({ valor_produtos: 100, icms: 12, pis: 2 }), null);
 });
 
+test('ICMS pequeno: as duas bases cabem na folga e vale a mais próxima', () => {
+  assert.equal(C.baseDoPis({ valor_produtos: 100, icms: 4, pis: 0.62 }), 'sem_icms');
+  assert.equal(C.baseDoPis({ valor_produtos: 100, icms: 4, pis: 0.65 }), 'com_icms');
+  assert.equal(C.baseDoPis({ valor_produtos: 100, icms: 4, pis: 0.637 }), null);
+});
+
 test('memória de cálculo de uma nota com ICMS na base', () => {
   const m = C.memoria({ numero: '00000001', data: '2026-07-01', cfops: ['6.101'], valor_produtos: 10000, icms: 1200, pis: 65, cofins: 300 });
   assert.equal(m.baseCerta, 8800);

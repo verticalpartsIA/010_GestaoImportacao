@@ -718,7 +718,7 @@ O menu mostra o item para Financeiro e Administrador (`restrict`, como as outras
 ### 5.7.4 O que a tela mostra
 Cabeçalho "Financeiro · Fiscal" / **Fiscal & Reforma** / "Crédito a recuperar, notas, produtos e prazos da VerticalParts (Lucro Presumido). Só consulta."; seis abas.
 - **Painel:** quatro KPIs (**Possível PIS/Cofins a recuperar**, **Notas com ICMS na base** com as devoluções descontadas, **Última venda com ICMS na base** com quantas notas já saíram sem ICMS, **Peças com NCM a conferir**); cartão **Prazo de 5 anos** (competência mais antiga ainda no prazo e até quando); cartão **Peças com NCM a conferir** (código, descrição, NCM, "parece", até 30 linhas); aviso de estimativa e a hora da última leitura das notas (`analise_sync`).
-- **Recuperação:** tabela **por ano** dos últimos cinco anos civis (ano sem notas no hub diz "pedir EFD-Contribuições e pagamentos à Contabilidade"), com notas, ICMS, PIS a mais, Cofins a mais e total, e a linha Total; barras **por mês**; **Memória de cálculo** da venda mais recente com ICMS na base; cartão **Outras frentes** (monofásicos e ICMS-ST, fase 2).
+- **Recuperação:** tabela **por ano** dos últimos cinco anos civis e de qualquer outro ano que entrou no total, como uma devolução do ano atual (ano sem notas no hub diz "pedir EFD-Contribuições e pagamentos à Contabilidade"), com notas, ICMS, PIS a mais, Cofins a mais e total, e a linha Total; barras **por mês**; **Memória de cálculo** da venda mais recente com ICMS na base; cartão **Outras frentes** (monofásicos e ICMS-ST, fase 2).
 - Estados: "Conferindo o acesso…", "Acesso restrito", "Lendo as notas…", "Não foi possível ler as notas" com a mensagem (Art. 9). **Conferido.**
 
 ### 5.7.5 Botões e controles
@@ -731,7 +731,7 @@ Não há botão que grave nada. A leitura das notas do Omie é a da CRM › Aná
 ### 5.7.6 Comportamento
 **Conferido** no código e por teste (01/01/2027).
 1. **Lê** de `analise_notas` as notas com PIS destacado (`pis > 0`), de 1.000 em 1.000, e o catálogo de `importacao_varejo_produtos`.
-2. **Base do PIS por nota** (`baseDoPis`): compara o PIS destacado com 0,65% × valor dos produtos (**com ICMS na base**) e com 0,65% × (produtos − ICMS) (**sem ICMS**), com folga de 1% do PIS ou 5 centavos; sem PIS, sem ICMS ou alíquota que não bate com nenhuma das duas = não classifica.
+2. **Base do PIS por nota** (`baseDoPis`): compara o PIS destacado com 0,65% × valor dos produtos (**com ICMS na base**) e com 0,65% × (produtos − ICMS) (**sem ICMS**), com folga de 1% do PIS ou 5 centavos; quando as duas cabem na folga (ICMS pequeno), vale a mais próxima, e empate não classifica; sem PIS, sem ICMS ou alíquota que não bate com nenhuma das duas = não classifica (ajuste de 01/01/2027, achado do Codex no PR #1627).
 3. **Pago a mais** (`aMais`) = PIS destacado − 0,65% × (produtos − ICMS) e Cofins destacada − 3% × (produtos − ICMS), nunca negativo.
 4. **Entra na conta** (`papel`): venda = saída com finalidade 1 (normal) ou 2 (complementar); **devolução de venda** = entrada com finalidade 4, que **desconta**. Cancelada, inutilizada e denegada ficam de fora.
 5. **Prescrição** (`prescricao`): 5 anos contados do pagamento (CTN, art. 168), supondo pagamento no dia 25 do mês seguinte à competência. Em 01/01/2027: competência dez/2021, até 25/01/2027.
@@ -751,7 +751,7 @@ Não há botão que grave nada. A leitura das notas do Omie é a da CRM › Aná
 - **Não cresce `financeiro.jsx`** (Art. 21): arquivo próprio.
 
 ### 5.7.9 Testes
-**Conferido:** `fiscal-recuperacao-calc.test.js` (5 testes: reconhecer a base, memória de uma nota, resumo com devolução, cancelada e nota sem ICMS, prescrição, NCM suspeito). A tela foi compilada (Babel) e renderizada fora do navegador com dados do banco, sem erro (01/01/2027); **Não verificado:** aberta no navegador com login (o teste de fumaça do CI abre a rota).
+**Conferido:** `fiscal-recuperacao-calc.test.js` (6 testes: reconhecer a base, ICMS pequeno com as duas bases na folga, memória de uma nota, resumo com devolução, cancelada e nota sem ICMS, prescrição, NCM suspeito). A tela foi compilada (Babel) e renderizada fora do navegador com dados do banco, sem erro (01/01/2027); **Não verificado:** aberta no navegador com login (o teste de fumaça do CI abre a rota).
 
 **Cenários de aceitação**
 1. *Dado* uma venda com PIS de 0,65% sobre o valor dos produtos e ICMS destacado, *então* ela entra como "com ICMS na base" e o pago a mais é 3,65% do ICMS (`fiscal-recuperacao-calc.test.js`).

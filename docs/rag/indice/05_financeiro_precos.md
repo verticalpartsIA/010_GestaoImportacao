@@ -5,7 +5,7 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/05_financeiro_precos.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `980586c`)
-- **Palavras:** 33271 · **blocos:** 468 · **seções com selo próprio:** 72 de 96
+- **Palavras:** 33319 · **blocos:** 468 · **seções com selo próprio:** 72 de 96
 - **Origem do selo dos blocos:** próprio 137 · da seção 251 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
 - **Selo efetivo dos blocos:** Conferido 250 · Herdado 37 · Não verificado 140
 
