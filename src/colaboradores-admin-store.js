@@ -319,6 +319,11 @@
         { chave: 'editar', label: 'Gera e revoga links do painel TV e muda o SLA da separação' },
         { chave: 'enviar_fabricacao', label: 'Envia item da separação para Fabricação Corte ou Corrimão (cria a OP na hora)' },
       ]},
+      { modulo: 'fabricacao', label: 'Fabricação (quadro, corrimão e corte)', capacidades: [
+        { chave: 'conferir_ordem', label: 'Faz a conferência final: conclui e reabre a ordem' },
+        { chave: 'liberar_corrimao', label: 'Libera o corrimão para a oficina e diz em quantas peças cortar' },
+        { chave: 'editar_status_quadro', label: 'Desmarca etapa marcada por engano' },
+      ] },
       { modulo: 'fabricacao-corrimao', label: 'Fabricação Corrimão' },
       { modulo: 'fabricacao-corte', label: 'Fabricação Corte' },
       { modulo: 'quadros-pedidos', label: 'Quadros de Comando — Pedidos', capacidades: [

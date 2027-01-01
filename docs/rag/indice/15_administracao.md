@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/15_administracao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `c0d5db5`)
-- **Palavras:** 4921 · **blocos:** 91 · **seções com selo próprio:** 31 de 36
-- **Origem do selo dos blocos:** próprio 54 · da seção 14 · da seção-pai 0 · do cabeçalho 3 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 20
-- **Selo efetivo dos blocos:** Conferido 45 · Herdado 18 · Não verificado 8
+- **Palavras:** 4991 · **blocos:** 92 · **seções com selo próprio:** 31 de 36
+- **Origem do selo dos blocos:** próprio 54 · da seção 15 · da seção-pai 0 · do cabeçalho 3 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 20
+- **Selo efetivo dos blocos:** Conferido 45 · Herdado 19 · Não verificado 8
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -38,7 +38,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 15.2.7 Dados | `docs/modulos/15_administracao.md#1527-dados` | 3 | Conferido (uniforme) | 1 | b1 |
 | 15.2.8 Regras e armadilhas | `docs/modulos/15_administracao.md#1528-regras-e-armadilhas` | 3 | Não verificado (misto (vale o mais fraco)) | 8 | b8 |
 | 15.2.9 Testes | `docs/modulos/15_administracao.md#1529-testes` | 3 | Conferido (uniforme) | 1 | b1 |
-| 15.2.10 Pendências e decisões | `docs/modulos/15_administracao.md#15210-pendências-e-decisões` | 3 | Herdado (misto (vale o mais fraco)) | 7 | b2 s5 |
+| 15.2.10 Pendências e decisões | `docs/modulos/15_administracao.md#15210-pendências-e-decisões` | 3 | Herdado (misto (vale o mais fraco)) | 8 | b2 s6 |
 | 15.2.11 Histórico | `docs/modulos/15_administracao.md#15211-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | PC-1 Mapa de ligações | `docs/modulos/15_administracao.md#pc-1-mapa-de-ligações` | 2 | Herdado (selo explícito da seção) | 1 | b1 |
 | PC-2 Pessoas, perfis e alçadas de ponta a ponta | `docs/modulos/15_administracao.md#pc-2-pessoas-perfis-e-alçadas-de-ponta-a-ponta` | 2 | Conferido (uniforme) | 3 | b3 |

@@ -26,6 +26,7 @@ const ROUTE_TITLE = {
   almoxarifado: "Almoxarifado",
   "carga-maquina": "Carga Máquina",
   "montagem-produto": "Montagem do Produto",
+  fabricacao: "Fabricação",
   "evolucao-fabricacao": "Quadros de Comando · Fabricação QC",
   "fabricacao-corrimao": "Fabricação Corrimão",
   "fabricacao-corte": "Fabricação Corte",
@@ -440,6 +441,7 @@ function App() {
       case "relatorios-pcp": return <window.RelatoriosPCPPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "simulacao-producao": return <window.SimulacaoProducaoPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "montagem-produto": return <window.MontagemProdutoPage setRoute={setRoute} setSubsel={setSubsel}/>;
+      case "fabricacao": return <window.FabricacaoPage/>;
       case "evolucao-fabricacao": return <window.EvolucaoFabricacaoQuadroPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "fabricacao-corrimao": return <window.FabricacaoCorrimaoPage/>;
       case "fabricacao-corte": return <window.FabricacaoCortePage/>;

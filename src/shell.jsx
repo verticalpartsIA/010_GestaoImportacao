@@ -533,6 +533,7 @@ const BREADCRUMB_MAP = {
   almoxarifado: { module: "Logística", page: "Almoxarifado", icon: "package" },
   "carga-maquina": { module: "Logística", page: "Carga Máquina", icon: "calculator" },
   "montagem-produto": { module: "Logística", page: "Montagem do Produto", icon: "layers" },
+  fabricacao: { module: "Logística", page: "Fabricação", icon: "history" },
   "evolucao-fabricacao": { module: "Quadros de Comando", page: "Fabricação QC", icon: "history" },
   "fabricacao-corrimao": { module: "Logística", page: "Fabricação Corrimão", icon: "history" },
   "fabricacao-corte": { module: "Logística", page: "Fabricação Corte", icon: "history" },
