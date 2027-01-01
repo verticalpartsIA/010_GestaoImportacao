@@ -31,6 +31,10 @@
   const SO_NA_BUSCA = [
     { id: 'carga-maquina', label: 'Carga Máquina', icon: 'calculator', origem: 'Fabricação' },
     { id: 'quadros-formularios-respondidos', label: 'Formulários Respondidos', icon: 'fileText', origem: 'Quadros de Comando' },
+    /* Nomes antigos da tela Fabricação: abrem a mesma tela já com o filtro do tipo. */
+    { id: 'evolucao-fabricacao', label: 'Fabricação QC', icon: 'history', origem: 'Quadros de Comando' },
+    { id: 'fabricacao-corrimao', label: 'Fabricação Corrimão', icon: 'history', origem: 'Fabricação' },
+    { id: 'fabricacao-corte', label: 'Fabricação Corte', icon: 'history', origem: 'Fabricação' },
   ];
 
   /* Sem alocação gravada = sem filtro (vê tudo), como sempre foi. */

@@ -448,6 +448,7 @@ Cabeçalho "Financeiro · Fiscal" / **Emissão de NF** / subtítulo com a hora d
 
 ### 5.4.8 Regras e armadilhas
 - **Esta tela é só acompanhamento.** Não emita nem altere NF pelo código.
+- **Só entra em "aguardando emissão" com a fabricação toda pronta (01/01/2027).** O banco não deixa a ordem do pedido concluir com ordem aberta do mesmo número (13.13.6), e com mais de um registro no Omie a tela olha a ordem que ainda está aberta (`PcpPedidoSLA.ordemDoPedido`).
 - **"Faturado" é por registro do Omie.** Pedido antigo em etapa 80 pode aparecer "não faturado" sem estar errado: use "Conferir".
 - **Cópia do cálculo do SLA** em `supabase/functions/alerta-pcp-prazos/index.ts` (bloco `BEGIN CALC … END CALC`): `alerta-pcp-paridade.test.js` falha se um lado mudar sem o outro. **Mudou o SLA? Mude os dois e republique a função.**
 - **Datas puras** (`aaaa-mm-dd`) são formatadas em texto, sem `new Date()` (cairia um dia no fuso do Brasil).

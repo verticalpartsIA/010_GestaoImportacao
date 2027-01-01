@@ -154,9 +154,8 @@ const NAV_GROUPS = [
     { id: "quadros-separacao", label: "Separação PV QC", icon: "package", origem: "Quadros de Comando" },
     { id: "quadros-separacao-fab", label: "Separação FAB QC", icon: "package", origem: "Quadros de Comando" },
     { id: "pcp", label: "PCP", icon: "calendar", origem: "Fabricação" },
-    { id: "evolucao-fabricacao", label: "Fabricação QC", icon: "history", origem: "Quadros de Comando" },
-    { id: "fabricacao-corrimao", label: "Fabricação Corrimão", icon: "history", origem: "Fabricação" },
-    { id: "fabricacao-corte", label: "Fabricação Corte", icon: "history", origem: "Fabricação" },
+    /* Uma tela só para quadro, corrimão e corte. Os tipos que cada pessoa vê são filtrados no banco (_fab_tipos_visiveis). */
+    { id: "fabricacao", label: "Fabricação", icon: "history", origem: "Quadros de Comando" },
     { id: "expedicao", label: "Expedição", icon: "truck", origem: "Logística Interna" },
     { id: "etiquetas", label: "Etiquetas", icon: "fileText", origem: "Logística Interna" },
     { id: "almoxarifado", label: "Almoxarifado", icon: "package", origem: "Logística Interna" },

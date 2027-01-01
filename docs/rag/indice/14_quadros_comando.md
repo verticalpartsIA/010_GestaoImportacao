@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/14_quadros_comando.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 04/11/2026 (origin/main `43baa55`)
-- **Palavras:** 9342 · **blocos:** 163 · **seções com selo próprio:** 71 de 84
-- **Origem do selo dos blocos:** próprio 89 · da seção 28 · da seção-pai 0 · do cabeçalho 23 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 23
-- **Selo efetivo dos blocos:** Conferido 127 · Herdado 8 · Não verificado 5
+- **Palavras:** 9404 · **blocos:** 164 · **seções com selo próprio:** 71 de 84
+- **Origem do selo dos blocos:** próprio 89 · da seção 28 · da seção-pai 0 · do cabeçalho 24 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 23
+- **Selo efetivo dos blocos:** Conferido 128 · Herdado 8 · Não verificado 5
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -52,7 +52,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 14.3.9 Testes | `docs/modulos/14_quadros_comando.md#1439-testes` | 3 | Conferido (uniforme) | 1 | b1 |
 | 14.3.10 Pendências e decisões | `docs/modulos/14_quadros_comando.md#14310-pendências-e-decisões` | 3 | Conferido (uniforme) | 3 | b2 s1 |
 | 14.3.11 Histórico | `docs/modulos/14_quadros_comando.md#14311-histórico` | 3 | Conferido (uniforme) | 1 | b1 |
-| 14.4 Fabricação QC | `docs/modulos/14_quadros_comando.md#144-fabricação-qc` | 2 | — | 0 | — |
+| 14.4 Fabricação QC | `docs/modulos/14_quadros_comando.md#144-fabricação-qc` | 2 | — | 1 | c1 |
 | 14.4.1 O que é | `docs/modulos/14_quadros_comando.md#1441-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 14.4.2 Rota e arquivos | `docs/modulos/14_quadros_comando.md#1442-rota-e-arquivos` | 3 | Conferido (uniforme) | 1 | b1 |
 | 14.4.3 Perfil e acesso | `docs/modulos/14_quadros_comando.md#1443-perfil-e-acesso` | 3 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |

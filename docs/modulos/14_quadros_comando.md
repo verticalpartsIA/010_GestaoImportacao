@@ -57,7 +57,7 @@ Sem alçada própria na tela: quem vê o grupo "Quadros de Comando" no menu abre
 
 ### 14.1.4 O que a tela mostra
 Aba **Ativos**: uma linha **por pedido do Omie**, com oito colunas: **Nº do pedido**, **Cliente**, **Vendedor**, **Incluído no Omie** (`pcp_pedidos.data_pedido`), **Prazo de entrega** (`data_previsao`), **Fabricação**, **Separação PV** e **Separação FAB**. Aba **Arquivados**: Nº do pedido, Cliente, Motivo (faturado ou concluído), Arquivado em e **Desarquivar**. Ordem inicial: prazo mais próximo primeiro; todos os cabeçalhos ordenam ao clicar. Em 04/11/2026 são **12 linhas**: 28713, 29501, 29537, 29775, 29776, 29782, 29783, 29972 (etapa 00 no Omie), 30613, 30614, 30696 e a **OS 1212**. **Conferido** (leitura na tela).
-- **Fabricação:** barra de 0 a 100% = **média do andamento das OPs de quadro do pedido**, o **mesmo percentual da Fabricação QC** (14.4); quadro do pedido **sem OP conta como 0%** (30613 e 30614 mostram "sem OP"). Embaixo: "N quadro(s)" e "+ N itens do kit".
+- **Fabricação:** barra de 0 a 100% = **média do andamento das OPs de quadro do pedido**, o **mesmo percentual da Fabricação QC** (14.4); quadro do pedido **sem OP conta como 0%** (30613 e 30614 mostram "sem OP"). **31/12/2026:** quadro com conferência final vale 100% e continua na conta enquanto o pedido estiver na lista. Embaixo: "N quadro(s)" e "+ N itens do kit".
 - **Separação PV** e **Separação FAB:** barras "x de y itens pegos", lidas do "Peguei" (14.2/14.3); "—" quando não há o que separar ou quando a leitura das marcações é recusada (sem sessão ou alçada). **Conferido 31/12/2026 (código).**
 - Etiquetas pequenas: **OS** (Ordem de Serviço) e "etapa N no Omie" quando o pedido não está na 20 (o 29972 está na 00).
 
@@ -190,6 +190,8 @@ Criada em 04/11/2026 com os cabos; os componentes vieram no mesmo dia, depois da
 ---
 
 ## 14.4 Fabricação QC
+
+> **Atualização de 31/12/2026:** a tela virou a **Fabricação** única, em `13_fabricacao.md` (13.13): `src/fabricacao.jsx` no hub e `src/fabricacao-oficina-celular.jsx` na página do operador, com os mesmos links. O endereço antigo abre a lista no filtro Quadros (`router.js`, `app.jsx`, `shell.jsx`). O texto abaixo descreve a tela antiga.
 
 ### 14.4.1 O que é
 A antiga **Evolução da Fabricação do Quadro de Comando** (13.8), **movida em 04/11/2026** para este módulo e renomeada **Fabricação QC**: um cartão por OP de quadro, com as etapas de fabricação flegadas, ocorrências e link público para o operador. **O conteúdo da tela não mudou**; só o lugar, o nome e o caminho. **Conferido** (cartões idênticos, 18 em 04/11/2026).

@@ -442,9 +442,9 @@ function App() {
       case "simulacao-producao": return <window.SimulacaoProducaoPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "montagem-produto": return <window.MontagemProdutoPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "fabricacao": return <window.FabricacaoPage/>;
-      case "evolucao-fabricacao": return <window.EvolucaoFabricacaoQuadroPage setRoute={setRoute} setSubsel={setSubsel}/>;
-      case "fabricacao-corrimao": return <window.FabricacaoCorrimaoPage/>;
-      case "fabricacao-corte": return <window.FabricacaoCortePage/>;
+      case "evolucao-fabricacao": return <window.FabricacaoAntiga key="q" tipo="quadro" setRoute={setRoute}/>;
+      case "fabricacao-corrimao": return <window.FabricacaoAntiga key="r" tipo="corrimao" setRoute={setRoute}/>;
+      case "fabricacao-corte": return <window.FabricacaoAntiga key="t" tipo="corte" setRoute={setRoute}/>;
       case "quadros-pedidos": return <window.QuadrosPedidosPage/>;
       case "quadros-formularios-respondidos": return <window.FormulariosRespondidosPage/>;
       case "quadros-separacao": return <window.QuadrosSeparacaoPage/>;

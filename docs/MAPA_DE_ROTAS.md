@@ -14,7 +14,7 @@
 - O 1º segmento (**módulo**) vem do `BREADCRUMB_MAP` do `shell.jsx` via `MODULE_SLUG` do `router.js`; só o 2º segmento (a rota) decide o que abre.
 - A **aba padrão** deixa a URL limpa (sem o último segmento). Aba inválida na URL cai na padrão.
 - Abas entram na URL com `window.useRouteTab(rota, padrão, [válidas], comId?)` (em `router.js`).
-- Rotas no roteador: **98** · itens de menu: **77** · telas com abas na URL: **22**.
+- Rotas no roteador: **98** · itens de menu: **75** · telas com abas na URL: **22**.
 
 ## Verificações automáticas
 
@@ -143,9 +143,7 @@
 | Separação PV QC | `quadros-separacao` | `/quadros-de-comando/quadros-separacao` | — | — |
 | Separação FAB QC | `quadros-separacao-fab` | `/quadros-de-comando/quadros-separacao-fab` | — | — |
 | PCP | `pcp` | `/logistica/pcp[/<aba>]` | **ordens**, fila, planejamento, controle | — |
-| Fabricação QC | `evolucao-fabricacao` | `/quadros-de-comando/evolucao-fabricacao` | — | — |
-| Fabricação Corrimão | `fabricacao-corrimao` | `/logistica/fabricacao-corrimao` | — | — |
-| Fabricação Corte | `fabricacao-corte` | `/logistica/fabricacao-corte` | — | — |
+| Fabricação | `fabricacao` | `/logistica/fabricacao` | — | — |
 | Expedição | `expedicao` | `/logistica/expedicao` | — | — |
 | Etiquetas | `etiquetas` | `/logistica/etiquetas[/<aba>]` | **gerar**, modelos, historico | — |
 | Almoxarifado | `almoxarifado` | `/logistica/almoxarifado[/<aba>]` | **estoque**, estrutura, custos, reposicao, necessidade, ajustes, pedidos | — |
@@ -181,7 +179,9 @@
 | `dossier-obra` | `/engenharia/dossier-obra/<id>` | — | id na URL (passthrough) | — |
 | `carga-maquina` | `/logistica/carga-maquina` | **capacidade**, maquinas, roteiro, recursos | — | — |
 | `montagem-produto` | `/logistica/montagem-produto` | — | — | — |
-| `fabricacao` | `/logistica/fabricacao` | — | — | — |
+| `evolucao-fabricacao` | `/quadros-de-comando/evolucao-fabricacao` | — | — | — |
+| `fabricacao-corrimao` | `/logistica/fabricacao-corrimao` | — | — | — |
+| `fabricacao-corte` | `/logistica/fabricacao-corte` | — | — | — |
 | `simulacao-producao` | `/logistica/simulacao-producao` | — | — | — |
 | `quadros-calculadora-cabos` | `/quadros-de-comando/quadros-calculadora-cabos` | **mrl**, mr | — | — |
 

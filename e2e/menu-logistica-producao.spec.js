@@ -3,7 +3,7 @@
 const { test, expect } = require('./fixtures');
 const { coletarErros } = require('./helpers');
 
-const MENU = ['Pedidos com Quadro', 'Separação', 'Separação PV QC', 'Separação FAB QC', 'PCP', 'Fabricação QC', 'Fabricação Corrimão', 'Fabricação Corte', 'Expedição', 'Etiquetas', 'Almoxarifado', 'Produtos e Estrutura', 'Relatórios'];
+const MENU = ['Pedidos com Quadro', 'Separação', 'Separação PV QC', 'Separação FAB QC', 'PCP', 'Fabricação', 'Expedição', 'Etiquetas', 'Almoxarifado', 'Produtos e Estrutura', 'Relatórios'];
 
 async function abrir(page, url, gruposAlocados) {
   await page.addInitScript((g) => {
@@ -15,7 +15,7 @@ async function abrir(page, url, gruposAlocados) {
 }
 const grupo = (page) => page.locator('.sidebar__group', { hasText: 'Logística e Produção' });
 
-test('Logística Interna vê um grupo só, com 13 itens', async ({ page }) => {
+test('Logística Interna vê um grupo só, com 11 itens', async ({ page }) => {
   await abrir(page, '/logistica/separacao', ['Logística Interna']);
   await expect(grupo(page).locator('.nav-item__label')).toHaveText(MENU);
   for (const antigo of ['Logística Interna', 'Fabricação', 'Quadros de Comando']) await expect(page.locator('.sidebar__group-label__text > span').getByText(antigo, { exact: true })).toHaveCount(0);
@@ -23,7 +23,7 @@ test('Logística Interna vê um grupo só, com 13 itens', async ({ page }) => {
 
 test('só Quadros de Comando não ganha tela de estoque nem de fabricação', async ({ page }) => {
   await abrir(page, '/quadros-de-comando/quadros-pedidos', ['Quadros de Comando']);
-  await expect(grupo(page).locator('.nav-item__label')).toHaveText(['Pedidos com Quadro', 'Separação PV QC', 'Separação FAB QC', 'Fabricação QC', 'Calculadora de Cabos']);
+  await expect(grupo(page).locator('.nav-item__label')).toHaveText(['Pedidos com Quadro', 'Separação PV QC', 'Separação FAB QC', 'Fabricação', 'Calculadora de Cabos']);
   await grupo(page).getByText('Calculadora de Cabos').click();
   await expect(page).toHaveURL(/quadros-calculadora-cabos/);
   await expect(page.locator('.pe-abas')).toHaveCount(0);
@@ -71,7 +71,7 @@ test('no celular a barra de abas rola dentro dela, sem alargar a página', async
   await expect(page).toHaveURL(/quadros-calculadora-cabos/);
 });
 
-/* Clica nos 13 itens e nas 4 abas, um por um: cada tela tem que abrir, acender no menu e não dar erro de JavaScript. */
+/* Clica nos 11 itens e nas 4 abas, um por um: cada tela tem que abrir, acender no menu e não dar erro de JavaScript. */
 for (const [nome, tamanho] of [['computador', { width: 1440, height: 900 }], ['celular', { width: 390, height: 844 }]]) {
   test(`${nome}: clicar em cada item do menu e em cada aba abre a tela sem erro`, async ({ page }) => {
     test.setTimeout(180_000);

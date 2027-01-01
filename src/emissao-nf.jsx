@@ -88,7 +88,7 @@ function EmissaoNFPage({ setRoute, setSubsel }) {
   const ultimaLeitura = dados.grupos.flatMap(g => g.regs).map(r => r.atualizado_em).filter(Boolean).sort().pop() || null;
   // Resumo de um grupo (todos os registros do mesmo nº de pedido).
   const resumo = (g) => {
-    const mae = g.regs.map(r => dados.maes[r.codigo_pedido]).find(Boolean) || null;
+    const mae = window.PcpPedidoSLA.ordemDoPedido(g.regs.map(r => dados.maes[r.codigo_pedido])) || g.regs.map(r => dados.maes[r.codigo_pedido]).find(Boolean) || null;
     const exps = g.regs.map(r => dados.exps[r.codigo_pedido]).filter(Boolean);
     const ac = dados.acomp[g.numero] || null;
     const fat = g.regs.filter(r => r.faturado);

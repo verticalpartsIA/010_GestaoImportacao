@@ -330,6 +330,8 @@ function PCPOrdemDetalhe({ ctx, id, onVoltar, onMudou, abrir }) {
   if (!op) return <div style={{ padding: 24, color: 'var(--fg3)' }}>Carregando…</div>;
   const encerrada = op.status === 'concluida' || op.status === 'cancelada';
   const editavel = podeEditar && !encerrada;
+  // Quadro, corrimão e corte: iniciar, marcar etapa, concluir e cancelar moram na tela Fabricação (a conferência final é lá, e o banco recusa concluir por aqui).
+  const naFabricacao = ['quadro', 'corrimao', 'corte'].includes(op.frente);
   const ehMae = op.frente === 'pedido';
   const numeroExibicao = pcpNumeroOp(op.numero, ehMae ? op.pedido_codigo : (mae ? mae.pedido_codigo : null), dados);
   const todasConcluidas = ehMae
@@ -495,9 +497,10 @@ function PCPOrdemDetalhe({ ctx, id, onVoltar, onMudou, abrir }) {
         {mae && <button className="pcp-cod" title="Abrir o pedido (OP-mãe)" onClick={() => abrir(mae.id)}>pedido {pcpNumeroOp(mae.numero, mae.pedido_codigo, dados)}</button>}
         <span style={{ flex: 1 }}/>
         <button className="btn btn--sm" onClick={imprimir}>Imprimir / PDF</button>
-        {editavel && op.status === 'aguardando' && <button className="btn btn--sm" onClick={() => atualizarOp({ status: 'em_producao' }, 'Iniciou produção')}>Iniciar produção</button>}
-        {editavel && <button className="btn btn--sm btn--primary" disabled={!todasConcluidas} title={todasConcluidas ? '' : (ehMae ? 'Conclua todas as frentes primeiro' : 'Conclua todas as etapas primeiro')} onClick={() => (ehMae ? concluirMae() : setMostrarFim(m => !m))}>{ehMae ? 'Concluir pedido' : 'Concluir OP'}</button>}
-        {editavel && <button className="btn btn--sm" onClick={cancelar}>Cancelar OP</button>}
+        {naFabricacao && <a className="btn btn--sm btn--primary" href={window.VpRouter.buildPath('fabricacao', op.id)}>Abrir na Fabricação</a>}
+        {editavel && !naFabricacao && op.status === 'aguardando' && <button className="btn btn--sm" onClick={() => atualizarOp({ status: 'em_producao' }, 'Iniciou produção')}>Iniciar produção</button>}
+        {editavel && !naFabricacao && <button className="btn btn--sm btn--primary" disabled={!todasConcluidas} title={todasConcluidas ? '' : (ehMae ? 'Conclua todas as frentes primeiro' : 'Conclua todas as etapas primeiro')} onClick={() => (ehMae ? concluirMae() : setMostrarFim(m => !m))}>{ehMae ? 'Concluir pedido' : 'Concluir OP'}</button>}
+        {editavel && !naFabricacao && <button className="btn btn--sm" onClick={cancelar}>Cancelar OP</button>}
       </div>
 
       <div className="card pcp-total" style={{ padding: 14, marginBottom: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '10px 20px', fontSize: 13 }}>
@@ -634,7 +637,7 @@ function PCPOrdemDetalhe({ ctx, id, onVoltar, onMudou, abrir }) {
         </div>
       </>)}
 
-      {!ehMae && (<>
+      {!ehMae && !naFabricacao && (<>
       <h3 style={{ margin: '8px 0', fontWeight: 500, fontSize: 14 }}>Etapas</h3>
       <div className="card table-wrap" style={{ overflowX: 'auto', marginBottom: 16 }}>
         <table className="t pcp-grid pcp-cruz" onMouseOver={window.pcpColHover} onMouseLeave={window.pcpColHover}>

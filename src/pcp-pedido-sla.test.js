@@ -37,3 +37,9 @@ test('fluxo no prazo e fora do prazo', () => {
   assert.equal(r.etapas.despacho.estado, 'andamento'); // limite 13/10, hoje 13/10
   assert.equal(S.calcular({ entrada_em: '2026-10-01', opCriadaEm: '2026-10-02', producaoPrazo: '2026-10-09', producaoFeita: '2026-10-08', nfEm: '2026-10-12' }, '2026-10-14').etapas.despacho.estado, 'atrasada');
 });
+
+test('ordem do pedido: com mais de um registro do mesmo número, vale a aberta; só concluída quando todas estão', () => {
+  const c = { id: 1, status: 'concluida' }, a = { id: 2, status: 'em_producao' }, x = { id: 3, status: 'cancelada' };
+  assert.strictEqual(S.ordemDoPedido([c, undefined, a]), a); assert.strictEqual(S.ordemDoPedido([x, c]), c);
+  assert.strictEqual(S.ordemDoPedido([x]), null); assert.strictEqual(S.ordemDoPedido([]), null);
+});

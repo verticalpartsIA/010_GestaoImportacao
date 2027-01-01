@@ -45,5 +45,10 @@
   }
 
   // END CALC
-  window.PcpPedidoSLA = { somarDiasUteis, etapa, calcular };
+  // O mesmo número pode ter mais de um registro no Omie, cada um com a sua ordem. Vale a que ainda está aberta: o faturamento é só depois da fabricação (01/01/2027).
+  function ordemDoPedido(maes) {
+    const l = (maes || []).filter((m) => m && m.status !== 'cancelada');
+    return l.find((m) => m.status !== 'concluida') || l[0] || null;
+  }
+  window.PcpPedidoSLA = { somarDiasUteis, etapa, calcular, ordemDoPedido };
 }());
