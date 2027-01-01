@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/05_financeiro_precos.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `980586c`)
-- **Palavras:** 33856 · **blocos:** 473 · **seções com selo próprio:** 72 de 96
-- **Origem do selo dos blocos:** próprio 139 · da seção 254 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
-- **Selo efetivo dos blocos:** Conferido 253 · Herdado 37 · Não verificado 142
+- **Palavras:** 34205 · **blocos:** 482 · **seções com selo próprio:** 72 de 96
+- **Origem do selo dos blocos:** próprio 140 · da seção 262 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
+- **Selo efetivo dos blocos:** Conferido 253 · Herdado 32 · Não verificado 156
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -98,7 +98,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 5.7.7 Dados — o que lê e o que grava | `docs/modulos/05_financeiro_precos.md#577-dados--o-que-lê-e-o-que-grava` | 3 | — | 2 | c2 |
 | 5.7.8 Regras e armadilhas | `docs/modulos/05_financeiro_precos.md#578-regras-e-armadilhas` | 3 | Não verificado (uniforme) | 5 | b1 s4 |
 | 5.7.9 Testes | `docs/modulos/05_financeiro_precos.md#579-testes` | 3 | Não verificado (misto (vale o mais fraco)) | 6 | b1 s5 |
-| 5.7.10 Pendências e decisões | `docs/modulos/05_financeiro_precos.md#5710-pendências-e-decisões` | 3 | Herdado (uniforme) | 6 | b1 s5 |
+| 5.7.10 Pendências e decisões | `docs/modulos/05_financeiro_precos.md#5710-pendências-e-decisões` | 3 | Não verificado (misto (vale o mais fraco)) | 15 | b2 s13 |
 | 5.7.11 Histórico | `docs/modulos/05_financeiro_precos.md#5711-histórico` | 3 | — | 1 | c1 |
 | PC-1 Mapa de ligações | `docs/modulos/05_financeiro_precos.md#pc-1-mapa-de-ligações` | 2 | Conferido (uniforme) | 2 | b1 s1 |
 | PC-2 Como o preço se forma (herança e cálculo) | `docs/modulos/05_financeiro_precos.md#pc-2-como-o-preço-se-forma-herança-e-cálculo` | 2 | Conferido (uniforme) | 9 | b2 s7 |

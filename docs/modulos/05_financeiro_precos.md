@@ -771,6 +771,17 @@ Não há botão que grave nada. A leitura das notas do Omie é a da CRM › Aná
 5. **Numeração 5.4/5.5:** a ordem do menu mudou (Boletos Avisos antes de Emissão de NF) e a regra de numeração manda seguir o menu; a troca foi adiada porque o código cita os números. Decisão do Gelson.
 6. **Sem linha no Copiloto** e sem ajuda "?" (Art. 46, emenda de 26/12/2026: não se exige).
 
+**Fase 2 — Specify e Clarify (01/01/2027; Art. 37, ainda sem plano aprovado nem código).**
+*Objetivo:* as abas Notas e Produtos, com os itens de cada nota e a classificação fiscal de cada peça.
+- **FR01** — Guardar os itens das notas emitidas pela VerticalParts (a mesma listagem `ListarNF` do Omie que já alimenta `analise_notas`): código do produto, NCM, CFOP, CST do ICMS, do PIS/Cofins e, quando vier, CST e cClassTrib do IBS/CBS, e o ICMS-ST. **Não verificado:** quais desses campos o Omie devolve por item (a leitura atual só usa `prod.vCbs` e `prod.vIBS`).
+- **FR02** — Ter as notas de **compra de fornecedor** (entrada de terceiros), que hoje não estão no hub e são o crédito de CBS/IBS a partir de 2027 (5.7.10 item 4).
+- **FR03** — Classificação por peça (NCM × CST × cClassTrib), conferida com a tabela oficial da calculadora da Receita Federal (`ReceitaFederal/calculadora-rtc-regime-regular`).
+- **FR04** — Alertas: nota de 2027 sem grupo IBS/CBS; item sem cClassTrib; NCM que parece de veículo, combustível e afins; CFOP que não combina com a operação.
+- **FR05** — Custo líquido da peça depois do crédito de CBS/IBS da compra ou da importação.
+- **Fora do escopo:** corrigir nota, NCM ou cadastro no Omie (Art. 30: escrita só com autorização); transmitir qualquer obrigação.
+- **Plano esboçado (a aprovar):** tabela `fiscal_nf_itens` com RLS fechada e lida só por funções que conferem `fiscal_reforma_pode()`; Edge Function `sync-fiscal-itens` (Deno, PostgREST por fetch, só leitura do Omie, pelas listagens, parando no primeiro erro, Art. 23 e 30); tabelas oficiais importadas para o banco. Migration, cron e deploy da função pedem "Confirmo" (Art. 14).
+- **Perguntas ao Gelson (Clarify):** (1) As compras de fornecedor são lançadas no Omie pelo recebimento de NF-e? Se sim, lemos de lá; se não, importamos os XML (quem recebe os XML hoje?). (2) A tabela oficial de classificação entra no banco (recomendado) ou a API da calculadora roda na VPS? (3) Quem corrige quando o alerta aparecer: NCM pela Engenharia e cClassTrib pela Contabilidade? (4) Os itens são lidos desde 2025, como as notas, ou só a partir de 2027?
+
 ### 5.7.11 Histórico
 Nasceu em 01/01/2027 (fase 1: Painel e Recuperação), a pedido do Gelson, a partir do planejamento da discussão #1625.
 
