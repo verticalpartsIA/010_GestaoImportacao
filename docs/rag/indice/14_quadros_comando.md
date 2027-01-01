@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/14_quadros_comando.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 04/11/2026 (origin/main `43baa55`)
-- **Palavras:** 9487 · **blocos:** 168 · **seções com selo próprio:** 73 de 84
-- **Origem do selo dos blocos:** próprio 94 · da seção 38 · da seção-pai 0 · do cabeçalho 13 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 23
-- **Selo efetivo dos blocos:** Conferido 117 · Herdado 23 · Não verificado 5
+- **Palavras:** 9477 · **blocos:** 167 · **seções com selo próprio:** 73 de 84
+- **Origem do selo dos blocos:** próprio 93 · da seção 38 · da seção-pai 0 · do cabeçalho 13 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 23
+- **Selo efetivo dos blocos:** Conferido 118 · Herdado 21 · Não verificado 5
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -94,7 +94,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-4 Regras de negócio que atravessam as telas | `docs/modulos/14_quadros_comando.md#pc-4-regras-de-negócio-que-atravessam-as-telas` | 2 | Conferido (uniforme) | 6 | b4 s2 |
 | PC-5 Quem faz o quê (alçadas) | `docs/modulos/14_quadros_comando.md#pc-5-quem-faz-o-quê-alçadas` | 2 | Conferido (uniforme) | 1 | b1 |
 | PC-6 Identidade e segurança | `docs/modulos/14_quadros_comando.md#pc-6-identidade-e-segurança` | 2 | Conferido (uniforme) | 1 | b1 |
-| PC-7 Rotinas, funções e crons | `docs/modulos/14_quadros_comando.md#pc-7-rotinas-funções-e-crons` | 2 | Herdado (misto (vale o mais fraco)) | 4 | b3 s1 |
+| PC-7 Rotinas, funções e crons | `docs/modulos/14_quadros_comando.md#pc-7-rotinas-funções-e-crons` | 2 | Conferido (uniforme) | 3 | b2 s1 |
 | PC-8 Tabelas | `docs/modulos/14_quadros_comando.md#pc-8-tabelas` | 2 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |
 | PC-9 Navegação, cache e testes | `docs/modulos/14_quadros_comando.md#pc-9-navegação-cache-e-testes` | 2 | Conferido (uniforme) | 1 | b1 |
 | PC-10 Menu "?" e tutoriais | `docs/modulos/14_quadros_comando.md#pc-10-menu--e-tutoriais` | 2 | Não verificado (uniforme) | 1 | b1 |
