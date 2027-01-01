@@ -5,8 +5,8 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/02_crm.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `5d62c56`)
-- **Palavras:** 33001 · **blocos:** 581 · **seções com selo próprio:** 38 de 96
-- **Origem do selo dos blocos:** próprio 81 · da seção 306 · da seção-pai 60 · do cabeçalho 93 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
+- **Palavras:** 33030 · **blocos:** 581 · **seções com selo próprio:** 39 de 96
+- **Origem do selo dos blocos:** próprio 82 · da seção 306 · da seção-pai 60 · do cabeçalho 92 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
 - **Selo efetivo dos blocos:** Conferido 378 · Herdado 14 · Não verificado 148
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
@@ -72,7 +72,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 2.5.4 O que a tela mostra | `docs/modulos/02_crm.md#254-o-que-a-tela-mostra` | 3 | — | 3 | c3 |
 | 2.5.5 Botões e controles | `docs/modulos/02_crm.md#255-botões-e-controles` | 3 | — | 1 | c1 |
 | 2.5.6 Comportamento | `docs/modulos/02_crm.md#256-comportamento` | 3 | Conferido (uniforme) | 1 | b1 |
-| 2.5.7 Dados — o que lê e o que grava | `docs/modulos/02_crm.md#257-dados--o-que-lê-e-o-que-grava` | 3 | — | 1 | c1 |
+| 2.5.7 Dados — o que lê e o que grava | `docs/modulos/02_crm.md#257-dados--o-que-lê-e-o-que-grava` | 3 | Conferido (uniforme) | 1 | b1 |
 | 2.5.8 Regras e armadilhas | `docs/modulos/02_crm.md#258-regras-e-armadilhas` | 3 | — | 1 | c1 |
 | 2.5.9 Testes | `docs/modulos/02_crm.md#259-testes` | 3 | Conferido (uniforme) | 1 | b1 |
 | 2.5.10 Pendências e decisões | `docs/modulos/02_crm.md#2510-pendências-e-decisões` | 3 | — | 4 | c4 |

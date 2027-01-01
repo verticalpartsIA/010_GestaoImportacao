@@ -1,6 +1,6 @@
 <!-- GERADO por scripts/gerar-rag.js — não edite à mão. Rode: npm run rag -->
 
-**93 telas; 86 citam rota; 2 citam rota que não está em `KNOWN_ROUTES`.**
+**94 telas; 87 citam rota; 2 citam rota que não está em `KNOWN_ROUTES`.**
 
 # Mapa de telas (módulo → tela → rota)
 
@@ -35,6 +35,7 @@
 | `05_financeiro_precos.md` | 5.4 Emissão de NF | `emissao-nf` | `/adm-financeiro/emissao-nf` | sim | `docs/modulos/05_financeiro_precos.md#54-emissão-de-nf` |
 | `05_financeiro_precos.md` | 5.5 Boletos Avisos | `boletos-avisos` | `/adm-financeiro/boletos-avisos` | sim | `docs/modulos/05_financeiro_precos.md#55-boletos-avisos` |
 | `05_financeiro_precos.md` | 5.6 Comissões | `comissoes` | `/adm-financeiro/comissoes` | sim | `docs/modulos/05_financeiro_precos.md#56-comissões` |
+| `05_financeiro_precos.md` | 5.7 Fiscal & Reforma | `fiscal-reforma` | `/adm-financeiro/fiscal-reforma` | sim | `docs/modulos/05_financeiro_precos.md#57-fiscal--reforma` |
 | `06_contratos_juridico.md` | 6.1 Contrato Venda de Equipamentos | `contrato-venda-equipamentos` | `/juridico/contrato-venda-equipamentos` | sim | `docs/modulos/06_contratos_juridico.md#61-contrato-venda-de-equipamentos` |
 | `06_contratos_juridico.md` | 6.2 Aval Jurídico | `aval-juridico` | `/juridico/aval-juridico` | sim | `docs/modulos/06_contratos_juridico.md#62-aval-jurídico` |
 | `06_contratos_juridico.md` | 6.3 Contratos & Minutas | `juridico` | `/juridico/juridico` | sim | `docs/modulos/06_contratos_juridico.md#63-contratos--minutas` |
