@@ -43,3 +43,12 @@ test('ordem do pedido: com mais de um registro do mesmo número, vale a aberta; 
   assert.strictEqual(S.ordemDoPedido([c, undefined, a]), a); assert.strictEqual(S.ordemDoPedido([x, c]), c);
   assert.strictEqual(S.ordemDoPedido([x]), null); assert.strictEqual(S.ordemDoPedido([]), null);
 });
+
+test('para o Fiscal: aguardando emissão pede a fabricação pronta e o pedido em Faturar no Omie', () => {
+  const pronta = { status: 'concluida' }, aberta = { status: 'em_producao' };
+  const n = (etapas, mae, fat = []) => S.situacaoNf(etapas.map((etapa, i) => ({ etapa, faturado: !!fat[i] })), mae);
+  assert.equal(n(['20'], pronta), 'falta_omie'); assert.equal(n(['80'], pronta), 'falta_omie'); assert.equal(n(['00', '20'], pronta), 'falta_omie'); assert.equal(n([null], pronta), 'falta_omie');
+  assert.equal(n(['50'], pronta), 'aguardando'); assert.equal(n(['20', '50'], pronta), 'aguardando');
+  assert.equal(n(['50'], aberta), 'producao'); assert.equal(n(['50'], null), 'producao'); assert.equal(n(['20'], aberta), 'producao');
+  assert.equal(n(['70'], null, [true]), 'emitida'); assert.equal(n(['70', '20'], pronta, [true]), 'parcial');
+});

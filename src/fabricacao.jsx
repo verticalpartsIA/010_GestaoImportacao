@@ -198,7 +198,7 @@
       if (n === null) return setMsg('Escreva a perda em número.');
       if (n > 0 && !causa.trim()) return setMsg('Diga a causa da perda.');
       setMsg('');
-      gravar('conferir', () => St.conferir(o.id, { perdida: n, causa: causa.trim(), acao: acao.trim() }), { ok: (r) => window.toast && window.toast(r.pedido_concluido ? 'Ordem concluída. Era a última: o pedido foi para a fila do Fiscal.' : 'Ordem concluída.', 'success') });
+      gravar('conferir', () => St.conferir(o.id, { perdida: n, causa: causa.trim(), acao: acao.trim() }), { ok: (r) => window.toast && window.toast(r.pedido_concluido ? `Ordem concluída. Era a última. ${S.aoFiscal(o)}` : 'Ordem concluída.', 'success') });
     };
     return (
       <section className="fab-cartao pad fab-conf fab-nprint" aria-label="Conferência final">
@@ -213,7 +213,7 @@
               <label className="cresce">O que fazer para não repetir (opcional)<input className="fab-f" value={acao} maxLength={300} onChange={(e) => setAcao(e.target.value)} /></label></div></details>
             <p>Quem confere: <b>{eu}</b>. É o nome do login e não dá para trocar aqui.{montou && ' Você também marcou etapas desta ordem; isso fica registrado.'}</p>
             {msg && <p className="fab-nota t-er" role="alert">{msg}</p>}
-            {o.mae && o.mae.status !== 'concluida' && o.irmas_abertas === 0 && <p className="fab-nota">É a última ordem do pedido. Ao concluir, o pedido entra na fila de Emissão de NF.</p>}
+            {o.mae && o.mae.status !== 'concluida' && o.irmas_abertas === 0 && <p className="fab-nota">É a última ordem do pedido. {S.aoFiscal(o)}</p>}
             <button className="fab-b p g" aria-disabled={!!gravando}><Ico n="ok" />{gravando === 'conferir' ? 'Gravando…' : 'Conferi e concluo a ordem'}</button>
           </form>)}
       </section>);

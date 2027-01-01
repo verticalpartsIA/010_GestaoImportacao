@@ -15,7 +15,7 @@
 - **FR08** O código da ordem é o número do pedido de venda (ou da OS) no Omie, sem sufixo, na lista, na ordem, na oficina, na impressão e na busca. Mais de uma unidade se distingue em palavras ("Quadro 1 de 2").
 - **FR09** A quantidade sai com a unidade do item no Omie. Metros vêm de cada linha do pedido, sem somar; o que o pedido não diz vira aviso, nunca estimativa.
 - **FR10** Corrimão nunca nasce liberado. O PCP libera dizendo em quantas peças cortar a linha (padrão 1); a soma das peças é igual à linha; cada peça é uma ordem ligada à mesma linha do pedido. Muda só enquanto nenhuma peça começou. Só com o pedido na etapa de fabricação do Omie.
-- **FR11** O pedido só entra na fila de Emissão de NF com todas as ordens do mesmo número concluídas ou canceladas; ordem nova ou reaberta tira da fila enquanto não houver nota.
+- **FR11** O pedido só entra na fila de Emissão de NF com todas as ordens do mesmo número concluídas ou canceladas; ordem nova ou reaberta tira da fila enquanto não houver nota. Para o Fiscal ele só aparece como "aguardando emissão" com o pedido também em Faturar no Omie; antes, aparece como "falta passar para Faturar no Omie".
 
 **O que a regra dos metros pede da etapa 3 (ordem automática):** uma ordem por linha de corrimão em metros, com `unidade_seq` na ordem das linhas, sem liberar (o PCP divide em peças); corte numa ordem por item, com os lances; ignorar registro com quantidade zero; reconhecer corrimão pela família, o que exige todo produto dessa família no cadastro do hub; não criar ordem para pedido em Proposta ou em Pedido de Venda; tratar linha que muda depois de a ordem nascer.
 

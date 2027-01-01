@@ -119,6 +119,12 @@
     if (o.omie_etapa === '80') return 'No Omie este pedido está em Pedido de Venda, fora de Separar Estoque.';
     return '';
   }
+  /* O que acontece com o pedido depois da última ordem. O Fiscal só o vê com a fabricação pronta e o pedido em Faturar (50) no Omie. */
+  function aoFiscal(o) {
+    if (!o.pedido) return '';
+    if (o.faturado) return 'A nota deste pedido já foi emitida no Omie.';
+    return ['50', '60', '70'].includes(o.omie_etapa) ? 'O pedido fica pronto para o Fiscal emitir a nota.' : 'Depois, falta passar o pedido para Faturar no Omie. Só então ele aparece para o Fiscal.';
+  }
   /* Título legível: descrição do cadastro; senão o título gravado sem o prefixo "Montagem — ". */
   function oQue(o) { return o.descricao || String(o.titulo || '').replace(/^\s*(montagem|corte|corrim[aã]o)\s*[—–-]\s*/i, '').replace(/\s*[—–-]\s*unidade \d+\/\d+\s*$/i, '') || o.codigo || 'Sem descrição'; }
   const textoDoProblema = (p) => [p.codigo && `Falta ${p.codigo}`, p.texto].filter(Boolean).join(': ') || 'Problema sem descrição';
@@ -153,7 +159,7 @@
   }
   const pessoa = (v) => String(v || '').split('@')[0] || 'sem nome';
 
-  const api = { SITUACOES, TIPOS, passos, abertos, queParam, situacao, encerrada, faltaEnviar, progresso, proximoPasso, pendencias, nome, titulo, qual, falado, medida, antesDaFabricacao, repartir, faltaNaLinha, pareceRolo, dec, avisoDoPedido, oQue, textoDoProblema, prazo, ordenar, bate, noEscopo, pessoa, dataPura };
+  const api = { SITUACOES, TIPOS, passos, abertos, queParam, situacao, encerrada, faltaEnviar, progresso, proximoPasso, pendencias, nome, titulo, qual, falado, medida, antesDaFabricacao, repartir, faltaNaLinha, pareceRolo, dec, avisoDoPedido, aoFiscal, oQue, textoDoProblema, prazo, ordenar, bate, noEscopo, pessoa, dataPura };
   if (typeof window !== 'undefined') window.FabSituacao = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 }());

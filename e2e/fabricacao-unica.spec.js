@@ -37,11 +37,11 @@ async function simular(page, estado) {
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(F[nome](route.request().postDataJSON() || {})) });
   });
 }
-async function abrirHub(page, url) {
-  await page.addInitScript(() => {
+async function abrirHub(page, url, grupos = ['Logística Interna']) {
+  await page.addInitScript((gruposAlocados) => {
     sessionStorage.setItem('vpprd_sso_ok', '1');
-    sessionStorage.setItem('vpprd_user', JSON.stringify({ nome: 'Teste', email: 'teste@exemplo.com.br', iniciais: 'T', id: 't', gruposAlocados: ['Logística Interna'] }));
-  });
+    sessionStorage.setItem('vpprd_user', JSON.stringify({ nome: 'Teste', email: 'teste@exemplo.com.br', iniciais: 'T', id: 't', gruposAlocados }));
+  }, grupos);
   await page.goto(url);
   await expect(page.locator('.app .main')).toBeVisible({ timeout: 45_000 });
   await page.evaluate(() => { const b = document.getElementById('vp-boot'); if (b) b.remove(); });
@@ -142,4 +142,20 @@ test('folha impressa tem todas as etapas e materiais, sem botões', async ({ pag
   await expect(page.locator('.fab-mat tbody tr:visible')).toHaveCount(1);
   await expect(page.locator('.fab button:visible')).toHaveCount(0);
   await page.emulateMedia({ media: 'screen' });
+});
+
+test('Emissão de NF: fabricado só aguarda nota quando também está em Faturar no Omie', async ({ page }) => {
+  const erros = coletarErros(page);
+  const pedido = (n, etapa) => ({ codigo_pedido: n, numero_pedido: String(n), etapa, cliente_nome: 'Cliente de teste', entrada_em: '2026-12-01', faturado: false, cancelado: false, valor_total: 10 });
+  const tabelas = { pcp_pedidos: [pedido(9001, '20'), pedido(9002, '50'), pedido(9003, '50')], pcp_expedicoes: [], pcp_pedido_acompanhamento: [],
+    pcp_ordens: [[9001, 'concluida'], [9002, 'concluida'], [9003, 'em_producao']].map(([pedido_codigo, status]) => ({ id: 'm' + pedido_codigo, numero: 'OP-' + pedido_codigo, pedido_codigo, status, created_at: '2026-12-01', data_finalizacao: null, prazo_entrega: null })) };
+  await page.route(/\/rest\/v1\/pcp_(pedidos|ordens|expedicoes|pedido_acompanhamento)\?/, (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(tabelas[new URL(route.request().url()).pathname.split('/').pop()]) }));
+  await abrirHub(page, '/adm-financeiro/emissao-nf', ['Adm/Financeiro']);
+  const linhas = page.locator('.pcp-grid tbody tr');
+  await expect(linhas).toHaveCount(1); await expect(linhas).toContainText('9002');
+  await page.getByRole('button', { name: /falta passar para Faturar no Omie/ }).click();
+  await expect(linhas).toHaveCount(1); await expect(linhas).toContainText('9001'); await expect(linhas).toContainText('Falta passar para Faturar no Omie');
+  await page.getByRole('button', { name: /^Em produção/ }).click();
+  await expect(linhas).toHaveCount(1); await expect(linhas).toContainText('9003');
+  expect(erros).toEqual([]);
 });

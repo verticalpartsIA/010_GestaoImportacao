@@ -50,5 +50,14 @@
     const l = (maes || []).filter((m) => m && m.status !== 'cancelada');
     return l.find((m) => m.status !== 'concluida') || l[0] || null;
   }
-  window.PcpPedidoSLA = { somarDiasUteis, etapa, calcular, ordemDoPedido };
+  // Situação do pedido para o Fiscal. Só fica "aguardando" com as duas coisas: fabricação toda pronta no hub E o pedido em Faturar (50) no Omie, ou além.
+  // Registro em proposta (00/10) não conta. Número dividido: basta uma parte em Faturar, porque a fabricação de todas já acabou.
+  function situacaoNf(regs, mae) {
+    const fat = regs.filter((r) => r.faturado);
+    if (regs.length && fat.length === regs.length) return 'emitida';
+    if (fat.length) return 'parcial';
+    if (!mae || mae.status !== 'concluida') return 'producao';
+    return regs.some((r) => ['50', '60', '70'].includes(String(r.etapa))) ? 'aguardando' : 'falta_omie';
+  }
+  window.PcpPedidoSLA = { somarDiasUteis, etapa, calcular, ordemDoPedido, situacaoNf };
 }());

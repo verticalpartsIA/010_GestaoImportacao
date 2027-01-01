@@ -423,7 +423,7 @@ A tela de **acompanhamento** dos pedidos de venda do Omie entre a **fabricação
 Restrita ao Financeiro e ao Administrador. **A leitura não exige alçada**; o botão **Conferir** só aparece com a alçada `emissao-nf.editar` (`temCapacidade`); é a **única** alçada que uma tela deste módulo confere. **Banco (Conferido):** `pcp_pedido_acompanhamento` (RLS ligada) lê, insere e atualiza para o público; `pcp_pedidos` só lê para o público; `pcp_expedicoes` lê, insere e atualiza. A etiqueta de valor `emissao-nf.faturamento` **não tem regra de banco** (Herdado do plano de 13/10/2026).
 
 ### 5.4.4 O que a tela mostra
-Cabeçalho "Financeiro · Fiscal" / **Emissão de NF** / subtítulo com a hora da última leitura do Omie e quantas propostas/pedidos de etapa 00/10 ficam de fora; seis botões de resumo (**Fabricados — aguardando emissão**, **Em produção / sem OP**, **NF parcial**, **NF emitida**, **SLA atrasado**, **Histórico (sem SLA)**) e **Todos**; tabela **Pedido · Cliente · Valor · Produção (OP) · Registros no Omie / NF · SLA · Conferência**; rodapé com a regra do SLA. Filtro inicial: "aguardando". Vazio: "Nenhum pedido nesta situação." **Conferido.**
+Cabeçalho "Financeiro · Fiscal" / **Emissão de NF** / subtítulo com a hora da última leitura do Omie e quantas propostas/pedidos de etapa 00/10 ficam de fora; sete botões de resumo (**Fabricados — aguardando emissão**, **Fabricados — falta passar para Faturar no Omie**, **Em produção / sem OP**, **NF parcial**, **NF emitida**, **SLA atrasado**, **Histórico (sem SLA)**) e **Todos**; tabela **Pedido · Cliente · Valor · Produção (OP) · Registros no Omie / NF · SLA · Conferência**; rodapé com a regra do SLA. Filtro inicial: "aguardando". Vazio: "Nenhum pedido nesta situação." **Conferido.**
 
 ### 5.4.5 Botões e controles
 | Controle | O que faz |
@@ -437,7 +437,7 @@ Cabeçalho "Financeiro · Fiscal" / **Emissão de NF** / subtítulo com a hora d
 
 ### 5.4.6 Comportamento
 **Conferido.**
-1. **Agrupa por nº de pedido:** um pedido pode ter vários registros no Omie (parciais). A situação é **NF emitida** só se **todos** estão faturados, **NF parcial** se alguns, **Aguardando emissão** se a OP-mãe está concluída, senão **Em produção / sem OP**.
+1. **Agrupa por nº de pedido:** um pedido pode ter vários registros no Omie (parciais). A situação é **NF emitida** só se **todos** estão faturados, **NF parcial** se alguns, **Aguardando emissão** se a OP-mãe está concluída **e** o pedido está em Faturar (50) ou além no Omie, **Falta passar para Faturar no Omie** se a OP-mãe está concluída e o Omie ainda não, senão **Em produção / sem OP** (`PcpPedidoSLA.situacaoNf`, 01/01/2027). Número com mais de um registro: basta um em Faturar, porque todas as ordens já acabaram.
 2. **Etapa 00 (proposta) e 10 (pedido previsto) não entram** (continuam em `pcp_pedidos` para os relatórios de venda).
 3. **SLA** (`PcpPedidoSLA.calcular`): OP criada em até 1 dia útil da entrada do pedido; produção até a previsão (a da OP-mãe, senão a mais cedo do pedido); NF em até 1 dia útil depois da produção; despacho em até 1 dia útil depois da NF. Dia útil = segunda a sexta, **sem feriados**. Pedido marcado "Histórico" não tem SLA. Cada etapa fica no prazo, fora do prazo, em andamento, atrasada ou aguardando.
 4. **Conferir** grava (upsert por `numero_pedido`) a conferência, o histórico e a observação, com quem e quando; registra em `vp_logs` (módulo "Emissão de NF").
@@ -448,14 +448,14 @@ Cabeçalho "Financeiro · Fiscal" / **Emissão de NF** / subtítulo com a hora d
 
 ### 5.4.8 Regras e armadilhas
 - **Esta tela é só acompanhamento.** Não emita nem altere NF pelo código.
-- **Só entra em "aguardando emissão" com a fabricação toda pronta (01/01/2027).** O banco não deixa a ordem do pedido concluir com ordem aberta do mesmo número (13.13.6), e com mais de um registro no Omie a tela olha a ordem que ainda está aberta (`PcpPedidoSLA.ordemDoPedido`).
+- **Só entra em "aguardando emissão" com a fabricação toda pronta e o pedido em Faturar no Omie (01/01/2027).** O hub não muda a etapa no Omie: quem passa é uma pessoa, e a tela lê de novo a cada 30 minutos ou em **Atualizar do Omie**. O prazo da NF (SLA) continua contando do fim da fabricação. O banco não deixa a ordem do pedido concluir com ordem aberta do mesmo número (13.13.6), e com mais de um registro no Omie a tela olha a ordem que ainda está aberta (`PcpPedidoSLA.ordemDoPedido`).
 - **"Faturado" é por registro do Omie.** Pedido antigo em etapa 80 pode aparecer "não faturado" sem estar errado: use "Conferir".
 - **Cópia do cálculo do SLA** em `supabase/functions/alerta-pcp-prazos/index.ts` (bloco `BEGIN CALC … END CALC`): `alerta-pcp-paridade.test.js` falha se um lado mudar sem o outro. **Mudou o SLA? Mude os dois e republique a função.**
 - **Datas puras** (`aaaa-mm-dd`) são formatadas em texto, sem `new Date()` (cairia um dia no fuso do Brasil).
 - Pedido de etapa 00/10 não é trabalho de NF e atrasaria o SLA de mentira (por isso fica de fora).
 
 ### 5.4.9 Testes
-**Conferido:** `pcp-pedido-sla.test.js` (4: dias úteis, histórico sem SLA, OP atrasada, fluxo no prazo e fora) e `alerta-pcp-paridade.test.js` (5, compartilhado com o PCP). Sem teste de componente nem da agregação por pedido. E2E só de fumaça.
+**Conferido:** `pcp-pedido-sla.test.js` (6, entre eles a situação para o Fiscal: dias úteis, histórico sem SLA, OP atrasada, fluxo no prazo e fora) e `alerta-pcp-paridade.test.js` (5, compartilhado com o PCP). Sem teste de componente. E2E: fumaça, e em `e2e/fabricacao-unica.spec.js` a fila do Fiscal com o pedido em 20 e em 50 no Omie.
 
 **Cenários de aceitação**
 1. *Dado* um pedido com dois registros no Omie e só um faturado, *quando* a tela agrupa, *então* a situação é "NF parcial" (**sem teste**: comportamento do código).

@@ -591,7 +591,7 @@ Liberar para a oficina e Em quantas peças cortar (corrimão), Mudar a divisão,
 ### 13.13.6 Comportamento
 - **Só a conferência final conclui.** A última etapa deixa a ordem em produção. Quem confere é o e-mail do login, gravado no banco; se também marcou etapas, isso fica registrado.
 - **Problema que para** bloqueia as etapas; o que não para só avisa. A conferência exige todas as etapas (e a fiação do quadro) e nenhum problema que para.
-- A **ordem do pedido** (mãe) conclui junto com a última filha conferida. Isso **põe o pedido na fila de Emissão de NF**. Reabrir tira da fila, a menos que a nota já tenha saído. Cancelar nunca conclui a mãe.
+- A **ordem do pedido** (mãe) conclui junto com a última filha conferida. Com o pedido já em Faturar (50) no Omie, isso o **põe na fila de Emissão de NF**; antes disso ele aparece lá como "falta passar para Faturar no Omie" (5.4.6), e a tela da ordem avisa. Reabrir tira da fila, a menos que a nota já tenha saído. Cancelar nunca conclui a mãe.
 - **O faturamento é só depois da fabricação** (decisão de 01/01/2027). O banco garante: a ordem do pedido não conclui com nenhuma ordem aberta do mesmo número, nem pelo PCP nem por acerto direto (`trg_fab_guarda_fiscal`); ordem nova ou reaberta tira o pedido da fila (`trg_fab_tira_do_fiscal`). Contam as ordens que a Separação criou sem mãe e as de outro registro do mesmo número no Omie. Corrimão só é liberado com o pedido em Separar Estoque.
 - Nada aparece marcado antes de o banco confirmar. Sem resposta em 20 segundos, a tela avisa e oferece tentar de novo; a segunda marca da mesma etapa não duplica e mostra quem marcou primeiro.
 - Na oficina, quem marcou pode desfazer em até 10 minutos. A conferência final não existe lá.

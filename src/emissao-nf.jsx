@@ -2,7 +2,7 @@
    emissao-nf.jsx — Financeiro/Fiscal · Emissão de NF (acompanhamento + SLA + conferência).
    Fluxo: Fabricação concluída → Emissão de NF → Expedição.
    A NF é emitida NO OMIE pelo Fiscal; esta tela NÃO emite nada: mostra quais pedidos já podem ser
-   faturados (produção concluída), quais já têm NF (campo "faturado" do pedido no Omie), o SLA de cada etapa
+   faturados (produção concluída E pedido em Faturar no Omie), quais já têm NF (campo "faturado" do pedido no Omie), o SLA de cada etapa
    (src/pcp-pedido-sla.js) e permite registrar a conferência proposta × NF (pcp_pedido_acompanhamento).
    Um mesmo nº de pedido pode ter VÁRIOS registros no Omie (parciais): a tela agrupa por numero_pedido.
    Dados: pcp_pedidos, pcp_ordens (OP-mãe), pcp_expedicoes, pcp_pedido_acompanhamento.
@@ -102,11 +102,7 @@ function EmissaoNFPage({ setRoute, setSubsel }) {
       producaoPrazo: prazo, producaoFeita: mae && mae.status === 'concluida' ? (mae.data_finalizacao || hoje) : null,
       nfEm, despachoEm: saida,
     }, hoje);
-    let situacao;
-    if (todosFat) situacao = 'emitida';
-    else if (fat.length) situacao = 'parcial';
-    else if (mae && mae.status === 'concluida') situacao = 'aguardando';
-    else situacao = 'producao';
+    const situacao = window.PcpPedidoSLA.situacaoNf(g.regs, mae);
     return { mae, ac, fat, situacao, sla, valor: g.regs.reduce((s, r) => s + Number(r.valor_total || 0), 0), nfEm };
   };
   // Proposta (etapa 00) e pedido só previsto (etapa 10) não são trabalho de NF: ficam em pcp_pedidos para os relatórios de
@@ -114,7 +110,7 @@ function EmissaoNFPage({ setRoute, setSubsel }) {
   const ehAberto = (g) => g.regs.every(r => r.etapa === '00' || r.etapa === '10');
   const ocultosAbertos = dados.grupos.filter(ehAberto).length;
   const linhas = dados.grupos.filter(g => !ehAberto(g)).map(g => ({ g, r: resumo(g) }));
-  const contagem = { aguardando: 0, producao: 0, parcial: 0, emitida: 0, atrasados: 0, historico: 0 };
+  const contagem = { aguardando: 0, falta_omie: 0, producao: 0, parcial: 0, emitida: 0, atrasados: 0, historico: 0 };
   linhas.forEach(({ r }) => {
     if (r.sla.historico) contagem.historico++;
     else { contagem[r.situacao]++; if (r.sla.atrasado) contagem.atrasados++; }
@@ -126,7 +122,7 @@ function EmissaoNFPage({ setRoute, setSubsel }) {
     if (filtro === 'atrasados') return r.sla.atrasado;
     return r.situacao === filtro;
   });
-  const rotulo = { aguardando: 'Aguardando emissão', producao: 'Em produção / sem OP', parcial: 'NF parcial', emitida: 'NF emitida' };
+  const rotulo = { aguardando: 'Aguardando emissão', falta_omie: 'Falta passar para Faturar no Omie', producao: 'Em produção / sem OP', parcial: 'NF parcial', emitida: 'NF emitida' };
   const cor = { aguardando: 'color-mix(in srgb, var(--vp-yellow) 40%, transparent)', producao: undefined, parcial: 'color-mix(in srgb, var(--vp-yellow) 40%, transparent)', emitida: 'color-mix(in srgb, #2e9e5b 25%, transparent)' };
   const kpi = (chave, rot) => (
     <button className="card pcp-total" onClick={() => setFiltro(chave)} style={{ padding: 14, flex: '1 1 150px', textAlign: 'left', cursor: 'pointer', outline: filtro === chave ? '2px solid var(--vp-yellow)' : 'none' }}>
@@ -174,6 +170,7 @@ function EmissaoNFPage({ setRoute, setSubsel }) {
       </div>
       <div className="pcp-toolbar" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
         {kpi('aguardando', 'Fabricados — aguardando emissão')}
+        {kpi('falta_omie', 'Fabricados — falta passar para Faturar no Omie')}
         {kpi('producao', 'Em produção / sem OP')}
         {kpi('parcial', 'NF parcial')}
         {kpi('emitida', 'NF emitida')}
@@ -240,7 +237,7 @@ function EmissaoNFPage({ setRoute, setSubsel }) {
         </table>
       </div>
       <div style={{ marginTop: 8, fontSize: 12, color: 'var(--fg3)' }}>
-        SLA: OP criada em até 1 dia útil da entrada do pedido; produção até a previsão; NF em até 1 dia útil após a produção; despacho em até 1 dia útil após a NF. Pedidos “histórico” não têm SLA. Um mesmo nº de pedido pode ter vários registros no Omie (parciais) — a NF só conta como emitida quando todos estão faturados; use “Conferir” para registrar o que foi verificado.
+        SLA: OP criada em até 1 dia útil da entrada do pedido; produção até a previsão; NF em até 1 dia útil após a produção; despacho em até 1 dia útil após a NF. Pedidos “histórico” não têm SLA. Um mesmo nº de pedido pode ter vários registros no Omie (parciais) — a NF só conta como emitida quando todos estão faturados; o pedido fabricado só aguarda emissão depois de passar para Faturar no Omie; use “Conferir” para registrar o que foi verificado.
       </div>
     </div>
   );

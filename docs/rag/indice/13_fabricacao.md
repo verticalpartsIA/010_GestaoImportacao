@@ -5,7 +5,7 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/13_fabricacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `df8b84e`)
-- **Palavras:** 8954 · **blocos:** 276 · **seções com selo próprio:** 145 de 168
+- **Palavras:** 8981 · **blocos:** 276 · **seções com selo próprio:** 145 de 168
 - **Origem do selo dos blocos:** próprio 182 · da seção 31 · da seção-pai 0 · do cabeçalho 38 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
 - **Selo efetivo dos blocos:** Conferido 157 · Herdado 82 · Não verificado 12
 

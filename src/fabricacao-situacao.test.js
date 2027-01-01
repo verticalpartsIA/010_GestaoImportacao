@@ -161,3 +161,10 @@ test('texto do problema', () => {
   assert.equal(S.textoDoProblema({ codigo: 'MP-1', texto: 'um disjuntor' }), 'Falta MP-1: um disjuntor');
   assert.equal(S.textoDoProblema({ texto: 'Prensa parada' }), 'Prensa parada');
 });
+
+test('depois da última ordem: o Fiscal só vê o pedido que já está em Faturar no Omie', () => {
+  const o = { pedido: '9001', omie_etapa: '20' };
+  assert.match(S.aoFiscal(o), /falta passar o pedido para Faturar no Omie/); assert.match(S.aoFiscal({ ...o, omie_etapa: null }), /falta passar/);
+  assert.match(S.aoFiscal({ ...o, omie_etapa: '50' }), /pronto para o Fiscal/); assert.match(S.aoFiscal({ ...o, faturado: true }), /já foi emitida/);
+  assert.equal(S.aoFiscal({ omie_etapa: '20' }), '');
+});
