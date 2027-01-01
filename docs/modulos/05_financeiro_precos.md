@@ -710,10 +710,10 @@ Tela **de consulta** sobre a reforma tributária e a recuperação de tributos d
 
 ### 5.7.2 Rota e arquivos
 - Rota `fiscal-reforma`; URL `/adm-financeiro/fiscal-reforma/<aba>` (`painel`, `notas`, `produtos`, `recuperacao`, `transicao`, `apuracao`; `useRouteTab`). Item "Fiscal & Reforma", depois de Emissão de NF. **Conferido.**
-- Arquivos: `src/fiscal-reforma.jsx` (`window.FiscalReformaPage`), `src/fiscal-recuperacao-calc.js` (`window.FiscalRecuperacaoCalc`, regras puras), `src/fiscal-store.js` (`window.FiscalStore`, só leitura). Usa `src/analise-acesso.js` da CRM › Análise (2.5).
+- Arquivos: `src/fiscal-reforma.jsx` (`window.FiscalReformaPage`), `src/fiscal-recuperacao-calc.js` (`window.FiscalRecuperacaoCalc`, regras puras), `src/fiscal-store.js` (`window.FiscalStore`, só leitura). Migration `supabase/migrations/20270101230000_fiscal_reforma_acesso.sql` (funções de acesso e de leitura).
 
 ### 5.7.3 Perfil e acesso
-O menu mostra o item para Financeiro e Administrador (`restrict`, como as outras telas do grupo) e o `RESTRICTED` do `app.jsx` faz o mesmo na rota. **Os números vêm de `analise_notas`, que tem RLS por `analise_pode()`** (e-mail em `analise_acessos`, usuário ativo; o perfil Administrador não passa sozinho, 2.5.3): quem não está na lista vê "Acesso restrito". A tela confere `AnaliseAcesso.pode()` antes de ler; a trava de verdade é a RLS (Art. 25). `importacao_varejo_produtos` é lida pela chave pública (leitura aberta). **Sem tabela nova, sem migration, sem alçada nova.** **Conferido** (código e `pg_policies`, 01/01/2027).
+**Só Gelson, Diego e Juliana** (decisão do Gelson, 01/01/2027). O menu mostra o item só para esses três e-mails (`emails` no `NAV_GROUPS`, sem depender do perfil), e a tela confere `FiscalStore.pode()` antes de ler. **A trava de verdade está no banco** (migration `20270101230000_fiscal_reforma_acesso.sql`): `fiscal_reforma_email_permitido()` (lista fixa dos três; só o servidor executa) e `fiscal_reforma_pode()` (usuário ativo e e-mail da lista, sem bypass de Administrador), no mesmo padrão de Boletos Avisos (5.5.3). As notas chegam por `fiscal_notas_recuperacao()` e a hora da leitura por `fiscal_ultima_leitura_notas()`, funções `SECURITY DEFINER` que dão erro para quem não pode; a política de `analise_notas` (por `analise_pode()`) **não muda**, então a Juliana não ganha a CRM › Análise. `importacao_varejo_produtos` é lida pela chave pública (leitura aberta). Sem tabela nova, sem alçada nova. **Conferido** no código (01/01/2027); **Não verificado:** a migration aplicada e o login dos três.
 
 ### 5.7.4 O que a tela mostra
 Cabeçalho "Financeiro · Fiscal" / **Fiscal & Reforma** / "Crédito a recuperar, notas, produtos e prazos da VerticalParts (Lucro Presumido). Só consulta."; seis abas.
@@ -739,7 +739,7 @@ Não há botão que grave nada. A leitura das notas do Omie é a da CRM › Aná
 7. **Memória de cálculo:** a diferença é feita com as parcelas já arredondadas, para bater linha a linha com a tela.
 
 ### 5.7.7 Dados — o que lê e o que grava
-**Lê:** `analise_notas` (colunas `id, numero, data, tipo_nf, finalidade, cfops, valor_produtos, icms, pis, cofins, cancelada, inutilizada, denegada`), `analise_sync` (última leitura com `ok`), `importacao_varejo_produtos` (`codigo, descricao, ncm, ativo`). **Grava:** nada. **Herda de:** CRM › Análise (2.5: a cópia do Omie e o acesso) e Suprimentos & Importação (7: o catálogo com NCM). **Doa para:** ninguém ainda.
+**Lê:** `analise_notas` pela função `fiscal_notas_recuperacao()` (colunas `id, numero, data, tipo_nf, finalidade, cfops, valor_produtos, icms, pis, cofins, cancelada, inutilizada, denegada`), `analise_sync` pela `fiscal_ultima_leitura_notas()` (última leitura com `ok`), `importacao_varejo_produtos` (`codigo, descricao, ncm, ativo`). **Grava:** nada. **Herda de:** CRM › Análise (2.5: a cópia do Omie) e Suprimentos & Importação (7: o catálogo com NCM). **Doa para:** ninguém ainda.
 
 **Números reais:** não ficam neste documento (o repositório é público, Art. 28); a tela mostra os valores para quem tem acesso.
 
@@ -747,7 +747,7 @@ Não há botão que grave nada. A leitura das notas do Omie é a da CRM › Aná
 - **Destaque não é pagamento.** A estimativa usa o PIS/Cofins impresso na nota. O valor recuperável sai da EFD-Contribuições e dos DARFs; a tela diz isso em todo número (`FRAviso`). **Não verificado:** se a apuração da Contabilidade já excluía o ICMS mesmo com a nota calculando com ele.
 - **Janela de 5 anos incompleta:** o hub só tem notas desde 2025; 2022 a 2024 dependem dos arquivos da Contabilidade ou de uma releitura do Omie (Art. 30: só listagens).
 - **Nenhum número de tributo vem do código** além das alíquotas do Presumido (0,65% e 3%) e da regra do Tema 69.
-- **Acesso:** mostrar a tela para quem não está em `analise_acessos` não vaza dado (a RLS devolve erro ou vazio e a tela diz "Acesso restrito"), mas também não mostra nada: abrir para outras pessoas é decisão (5.7.10 item 2).
+- **Acesso:** mudar quem vê é mudar a lista em `fiscal_reforma_email_permitido()` (nova migration) **e** o `emails` do menu. **Ordem de publicação:** a migration vai antes do código; sem as funções no banco a tela fica em "Acesso restrito" para todos (falha fechada).
 - **Não cresce `financeiro.jsx`** (Art. 21): arquivo próprio.
 
 ### 5.7.9 Testes
@@ -757,11 +757,11 @@ Não há botão que grave nada. A leitura das notas do Omie é a da CRM › Aná
 1. *Dado* uma venda com PIS de 0,65% sobre o valor dos produtos e ICMS destacado, *então* ela entra como "com ICMS na base" e o pago a mais é 3,65% do ICMS (`fiscal-recuperacao-calc.test.js`).
 2. *Dado* uma devolução de venda com ICMS na base, *então* o valor dela é descontado do total (teste).
 3. *Dado* 01/01/2027, *então* a competência mais antiga no prazo é dez/2021, até 25/01/2027 (teste).
-4. *Dado* um usuário fora de `analise_acessos`, *então* a tela mostra "Acesso restrito" e não lê notas (**sem teste**: comportamento do código).
+4. *Dado* um usuário que não é Gelson, Diego nem Juliana, *então* o item não aparece no menu, a tela mostra "Acesso restrito" e `fiscal_notas_recuperacao()` dá erro (**sem teste**: comportamento do código e da função).
 
 ### 5.7.10 Pendências e decisões
 1. **Comissões fica no menu** (padrão adotado em 01/01/2027 até o Gelson decidir se o Fiscal & Reforma a substitui; o código de comissões não seria apagado).
-2. **Quem acessa:** hoje só quem está em `analise_acessos`. Abrir para a Juliana ou outra pessoa exige pôr o e-mail na lista (que também abre a CRM › Análise) ou criar uma função de acesso própria, com migration e "Confirmo".
+2. **Quem acessa:** decidido em 01/01/2027: só Gelson, Diego e Juliana (5.7.3). Até 01/01/2027 a tela usava a lista da CRM › Análise.
 3. **Dados da Contabilidade:** EFD-Contribuições, DCTF e pagamentos de 2022 a 2026, para fechar os 5 anos e trocar a estimativa pelo valor apurado.
 4. **Fases 2 a 4** (discussão #1625): itens das notas com NCM, CST, cClassTrib e ICMS-ST; classificação por peça; importação de XML; apuração mensal da CBS/IBS; transição 2027–2033. **Limite já conhecido** (Herdado de `02_crm.md` 2.5.12, CBS e IBS): a listagem de notas do Omie só traz as notas **emitidas pela VerticalParts**; as compras de fornecedor nacional (que geram crédito de CBS/IBS a partir de 2027) precisam de outra fonte (recebimento de NF-e no Omie ou XML).
 5. **Numeração 5.4/5.5:** a ordem do menu mudou (Boletos Avisos antes de Emissão de NF) e a regra de numeração manda seguir o menu; a troca foi adiada porque o código cita os números. Decisão do Gelson.
@@ -847,6 +847,7 @@ Esta divergência de origem é conhecida; **decisão do Gelson** sobre unificar 
 | `pcp_pedidos` | ligada | só ler para o público |
 | `precificacoes_escada_esteira` | ligada | sem chave pública; `authenticated` ativo com `precificacao.ver` / `criar` / `editar`; sem DELETE (migration) |
 
+- **Fiscal & Reforma (5.7)** segue o padrão de Boletos Avisos: lista fixa de Gelson, Diego e Juliana em `fiscal_reforma_email_permitido()`, conferida por `fiscal_reforma_pode()` dentro das funções `SECURITY DEFINER` que entregam as notas (migration `20270101230000`; **Não verificado** aplicada).
 - **Boletos Avisos (5.5) é a exceção:** as 5 tabelas e a visão `boletos_avisos_resumo_v` nascem **fechadas** (sem política para a chave pública) e só abrem para os e-mails de `boletos_avisos_email_permitido()` — Gelson, Diego e Juliana — ou, só para leitura, para quem tiver a alçada `boletos-avisos` › `ver` (17/11/2026), **sem bypass de Administrador**. A Edge Function repete a conferência. **Conferido** no banco em 11/11/2026 (ver 5.5.3); **não verificado** com o login dos 3. A resposta do cliente vem de `emails_projeto`, que não é fechada só para os 3.
 - **Trava na tela é organização, não segurança** (Art. 25). Os botões "diretoria" e "restrito ao Financeiro" são do navegador. O que o banco garante sozinho: a guarda de valores `vp_valores_guarda` (só para sessão nativa e, para valer, ligada para a pessoa).
 - **Desfoque e guarda de valores em R$ (`vp_valores_*`):** a regra de quem vê valores vem do vpsistema (tabela `valores_acesso`); 7 das 17 tabelas com regra são deste módulo (`custos_containers`, `custos_instalacao_elevador`, `custos_instalacao_escada_esteira`, `precificacoes_elevador`, `avais_financeiros`, `comissoes`, `regras_comissionamento`). A tabela `vp_valores_piloto` tem 1 linha. O **plano** de 13/10/2026 (PC-11) é o desenho do desfoque na tela; **não verifiquei** quais telas deste módulo já usam o componente de valor: não achei `src/vp-valores.js` (Conferido, a lista de `src` não o traz). **Não verificado:** se algum valor de R$ já aparece desfocado nas telas daqui.
@@ -917,7 +918,7 @@ Busca feita em `CLAUDE.md`, raiz, `docs/`, `docs/superpowers/specs/`, `docs/supe
 
 - **Recebido de Quadros de Comando (04/11/2026, texto em `14_quadros_comando.md` PC-12, Art. 49):** (a) o Omie repete a linha do item com **quantidade 0** — somar por código e ignorar o zero antes de contar linhas ou unidades; (b) **metro e peça nunca se somam** — total por unidade de medida; (c) a caixa de uma tabela longa deve ter a **altura da janela**, para a barra de rolagem lateral ficar à vista; (d) função de banco nova se testa **numa transação que se desfaz**, incluindo um usuário ativo **sem** a alçada (a recusa por "sem sessão" não prova a trava de alçada); (e) a **observação do item** do pedido do Omie (`pcp_pedido_itens.obs_item`) guarda o que a proposta mostra dentro do item. **Conferido** (04/11/2026).
 - **Recebido de Geral (`01_geral.md`):** a regra de numeração e o molde; a cadeia de etapas e as telas Prazos & Pendências e Central de Decisões (PC-3); a fila `fluxo_pendentes` (PC-7).
-- **Recebido de CRM (`02_crm.md`):** a comissão manual do lead (PC-4); e, desde 01/01/2027, a cópia das notas do Omie (`analise_notas`) e a trava de acesso `analise_pode()`, reaproveitadas pela Fiscal & Reforma (5.7.3) sem tabela nova.
+- **Recebido de CRM (`02_crm.md`):** a comissão manual do lead (PC-4); e, desde 01/01/2027, a cópia das notas do Omie (`analise_notas`), lida pela Fiscal & Reforma por funções próprias com a lista de acesso dela (5.7.3), sem tabela nova.
 - **Recebido de Cadastros (`03_cadastros_mestres.md`):** a leitura paginada de 1.000 em 1.000 (aplicável a `pcp_pedidos` na Emissão de NF: 5.4.10 item 1); o aviso para registro inexistente por link.
 - **Recebido de Comercial | Pré-venda (`04_comercial_pre_venda.md`):** as regras de preço (PC-5 de lá), a trava e o destrave, a proposta que nasce da aprovação; o achado de listas cortadas.
 - **Recebido de Engenharia & Produto (01/11/2026, texto em `08_engenharia_produto.md` PC-12):** o painel dos três avais está no pé de 8.1 e o selo do Aval Engenharia só olha desenhos **não excluídos**; a publicação da ficha no Omie não passa pela Precificação (PC-5 do 8). Dois marcadores do mesmo fato (etapa × `omie_publicado_em`): vale procurar pares assim no Financeiro.

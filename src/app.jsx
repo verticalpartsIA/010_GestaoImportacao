@@ -348,7 +348,6 @@ function App() {
     financeiro: ["financeiro", "admin"],
     "aval-financeiro": ["financeiro", "admin"],
     "emissao-nf": ["financeiro", "admin"],
-    "fiscal-reforma": ["financeiro", "admin"],
     "aval-juridico": ["juridico", "admin"],
     comissoes: ["financeiro", "admin"],
     "pagamentos-instalador": ["financeiro", "engenharia", "admin"],

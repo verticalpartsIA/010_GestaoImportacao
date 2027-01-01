@@ -5,7 +5,7 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/02_crm.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `5d62c56`)
-- **Palavras:** 33030 · **blocos:** 581 · **seções com selo próprio:** 39 de 96
+- **Palavras:** 33047 · **blocos:** 581 · **seções com selo próprio:** 39 de 96
 - **Origem do selo dos blocos:** próprio 82 · da seção 306 · da seção-pai 60 · do cabeçalho 92 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
 - **Selo efetivo dos blocos:** Conferido 378 · Herdado 14 · Não verificado 148
 
