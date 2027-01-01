@@ -40,6 +40,7 @@ const ROUTE_TITLE = {
   separacao: "Separação",
   etiquetas: "Etiquetas",
   "emissao-nf": "Emissão de NF",
+  "fiscal-reforma": "Fiscal & Reforma",
   "boletos-avisos": "Boletos Avisos",
   pcp: "PCP — Planejamento e Controle da Produção",
   mes: "MES — Sistema de Execução da Manufatura",
@@ -347,6 +348,7 @@ function App() {
     financeiro: ["financeiro", "admin"],
     "aval-financeiro": ["financeiro", "admin"],
     "emissao-nf": ["financeiro", "admin"],
+    "fiscal-reforma": ["financeiro", "admin"],
     "aval-juridico": ["juridico", "admin"],
     comissoes: ["financeiro", "admin"],
     "pagamentos-instalador": ["financeiro", "engenharia", "admin"],
@@ -437,6 +439,7 @@ function App() {
       case "etiquetas": return <window.EtiquetasPage/>;
       case "emissao-nf": return <window.EmissaoNFPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "boletos-avisos": return <window.BoletosAvisosPage/>;
+      case "fiscal-reforma": return <window.FiscalReformaPage/>;
       case "relatorios-pcp": return <window.RelatoriosPCPPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "simulacao-producao": return <window.SimulacaoProducaoPage setRoute={setRoute} setSubsel={setSubsel}/>;
       case "montagem-produto": return <window.MontagemProdutoPage setRoute={setRoute} setSubsel={setSubsel}/>;

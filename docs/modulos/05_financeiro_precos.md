@@ -8,7 +8,7 @@
 >
 > **Revisão de 31/12/2026:** conferida contra o código, as migrations e os testes (sem consulta ao banco nem tela no navegador). Contagens de linhas de tabela e políticas de banco continuam com a data de 31/10/2026.
 >
-> **Escopo do módulo:** as seis telas do grupo "Financeiro & Preços" do menu (`NAV_GROUPS` em `shell.jsx`): **Atualização de Custos**, **Precificação**, **Aval Financeiro**, **Emissão de NF**, **Boletos Avisos** e **Comissões**. O mapa do `CLAUDE.md` listava "Precificação, Atualização de Custos, Avais" e não citava Emissão de NF nem Comissões; **vale o menu** (Conferido). Fora deste módulo: Formulário, Cotação a Fornecedor e Proposta (4); Aval Jurídico e Contrato de Venda (6); P.I. e Embarques (7); Prazos & Pendências, Central de Decisões, Notificações e Dashboard (1); Pagamentos a Instaladores (11); Expedição e a leitura de pedidos do Omie (12 e 13).
+> **Escopo do módulo:** as sete telas do grupo "Financeiro & Preços" do menu (`NAV_GROUPS` em `shell.jsx`): **Atualização de Custos**, **Precificação**, **Aval Financeiro**, **Emissão de NF**, **Boletos Avisos**, **Comissões** e, desde 01/01/2027, **Fiscal & Reforma** (5.7). **Ordem no menu desde 01/01/2027** (pedido do Gelson): Atualização de Custos, Precificação, Aval Financeiro, Boletos Avisos, Emissão de NF, Fiscal & Reforma, Comissões. A numeração 5.4/5.5 **não** foi trocada para seguir a nova ordem, porque o código cita esses números nos comentários; fica como pendência (5.7.10 item 5). O mapa do `CLAUDE.md` listava "Precificação, Atualização de Custos, Avais" e não citava Emissão de NF nem Comissões; **vale o menu** (Conferido). Fora deste módulo: Formulário, Cotação a Fornecedor e Proposta (4); Aval Jurídico e Contrato de Venda (6); P.I. e Embarques (7); Prazos & Pendências, Central de Decisões, Notificações e Dashboard (1); Pagamentos a Instaladores (11); Expedição e a leitura de pedidos do Omie (12 e 13).
 >
 > **Arquivos do módulo que moram em arquivos de outro módulo (Conferido):** `ComissoesPage` está em `financeiro.jsx` (o arquivo de Prazos & Pendências e Notificações, módulo 1); `PropostasPage` está em `precificacao.jsx` (descrita no 4.5).
 
@@ -31,6 +31,8 @@
    &nbsp;&nbsp;&nbsp;5.5.1 O que é · 5.5.2 Rota e arquivos · 5.5.3 Perfil e acesso · 5.5.4 O que a tela mostra · 5.5.5 Botões e controles · 5.5.6 Comportamento · 5.5.7 Dados (lê/grava) · 5.5.8 Regras e armadilhas · 5.5.9 Testes · 5.5.10 Pendências e decisões · 5.5.11 Histórico
    5.6 Comissões
    &nbsp;&nbsp;&nbsp;5.6.1 O que é · 5.6.2 Rota e arquivos · 5.6.3 Perfil e acesso · 5.6.4 O que a tela mostra · 5.6.5 Botões e controles · 5.6.6 Comportamento · 5.6.7 Dados (lê/grava) · 5.6.8 Regras e armadilhas · 5.6.9 Testes · 5.6.10 Pendências e decisões · 5.6.11 Histórico
+   5.7 Fiscal & Reforma (fase 1: Painel e Recuperação; as abas Notas, Produtos, Transição 2027–2033 e Apuração e prazos são das fases 2 a 4)
+   &nbsp;&nbsp;&nbsp;5.7.1 O que é · 5.7.2 Rota e arquivos · 5.7.3 Perfil e acesso · 5.7.4 O que a tela mostra · 5.7.5 Botões e controles · 5.7.6 Comportamento · 5.7.7 Dados (lê/grava) · 5.7.8 Regras e armadilhas · 5.7.9 Testes · 5.7.10 Pendências e decisões · 5.7.11 Histórico
    Parte comum de Financeiro & Preços (sem número de tela)
    &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Como o preço se forma (herança e cálculo) · PC-3 Os avais e a liberação da compra · PC-4 As três "comissões" · PC-5 Imposto e margem: ICMS, DIFAL e a regra dos 15% · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos e rotinas · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
 6. Contratos & Jurídico → `06_contratos_juridico.md` (REAL)
@@ -62,6 +64,9 @@ Termos gerais (soft-delete, alerta, alçada, Nº da cotação) estão no glossá
 - **D-5 / D-1 / D0 / D+1:** as quatro etapas dos avisos automáticos: 5 dias antes, 1 dia antes, no dia e 1 dia depois do vencimento.
 - **Modo teste (Boletos Avisos):** endereço único para onde vão todos os e-mails, para ensaiar sem avisar o cliente.
 - **VPPC-ER / VPPC-ES:** precificação de escada / esteira rolante; não tem motor de cálculo, o Financeiro lança o preço (5.2.6 item 17).
+- **Fiscal & Reforma:** a tela 5.7, de consulta, sobre a reforma tributária e a recuperação de PIS/Cofins.
+- **ICMS na base (Tema 69):** PIS e Cofins calculados sobre um valor que inclui o ICMS destacado; o STF decidiu (RE 574.706) que o ICMS sai dessa base. **Pago a mais** = PIS/Cofins destacado − PIS/Cofins sobre (produtos − ICMS).
+- **NCM a conferir:** NCM de lista típica de PIS/Cofins monofásico ou de produto que não é peça de elevador (veículo, combustível, medicamento, cosmético, pneu, bebida); suspeita, não correção.
 - **Split de comissão / origem da venda:** a regra de comissão divide o valor entre recebedores conforme a "Origem da venda" do formulário.
 
 ---
@@ -696,6 +701,77 @@ O motor de regras por origem da venda nasceu na issue #68; a fila de "propostas 
 
 ---
 
+## 5.7 Fiscal & Reforma
+
+### 5.7.1 O que é
+Tela **de consulta** sobre a reforma tributária e a recuperação de tributos da **VerticalParts** (só a própria empresa, Lucro Presumido), a partir das notas que ela emite e recebe e dos produtos que vende. Planejada em seis abas (Painel, Notas, Produtos, Recuperação, Transição 2027–2033, Apuração e prazos); **a fase 1 entrega o Painel e a Recuperação** (PIS/Cofins pagos a mais com o ICMS na base). As outras quatro abas mostram o que farão e "Ainda não está pronta". Planejamento completo e protótipo: discussão #1625. **Conferido** no código (01/01/2027).
+
+**Fora do escopo desta tela:** apurar, transmitir ou retificar qualquer obrigação (EFD-Contribuições, DCTFWeb, PER/DCOMP, apuração da CBS/IBS): o hub só confere e mostra a memória de cálculo, e a Contabilidade transmite; corrigir NCM ou nota (a tela só aponta suspeitas); emitir NF (5.4 e Omie); o preço com CBS/IBS (5.2.6 item 16).
+
+### 5.7.2 Rota e arquivos
+- Rota `fiscal-reforma`; URL `/adm-financeiro/fiscal-reforma/<aba>` (`painel`, `notas`, `produtos`, `recuperacao`, `transicao`, `apuracao`; `useRouteTab`). Item "Fiscal & Reforma", depois de Emissão de NF. **Conferido.**
+- Arquivos: `src/fiscal-reforma.jsx` (`window.FiscalReformaPage`), `src/fiscal-recuperacao-calc.js` (`window.FiscalRecuperacaoCalc`, regras puras), `src/fiscal-store.js` (`window.FiscalStore`, só leitura). Usa `src/analise-acesso.js` da CRM › Análise (2.5).
+
+### 5.7.3 Perfil e acesso
+O menu mostra o item para Financeiro e Administrador (`restrict`, como as outras telas do grupo) e o `RESTRICTED` do `app.jsx` faz o mesmo na rota. **Os números vêm de `analise_notas`, que tem RLS por `analise_pode()`** (e-mail em `analise_acessos`, usuário ativo; o perfil Administrador não passa sozinho, 2.5.3): quem não está na lista vê "Acesso restrito". A tela confere `AnaliseAcesso.pode()` antes de ler; a trava de verdade é a RLS (Art. 25). `importacao_varejo_produtos` é lida pela chave pública (leitura aberta). **Sem tabela nova, sem migration, sem alçada nova.** **Conferido** (código e `pg_policies`, 01/01/2027).
+
+### 5.7.4 O que a tela mostra
+Cabeçalho "Financeiro · Fiscal" / **Fiscal & Reforma** / "Crédito a recuperar, notas, produtos e prazos da VerticalParts (Lucro Presumido). Só consulta."; seis abas.
+- **Painel:** quatro KPIs (**Possível PIS/Cofins a recuperar**, **Notas com ICMS na base** com as devoluções descontadas, **Última venda com ICMS na base** com quantas notas já saíram sem ICMS, **Peças com NCM a conferir**); cartão **Prazo de 5 anos** (competência mais antiga ainda no prazo e até quando); cartão **Peças com NCM a conferir** (código, descrição, NCM, "parece", até 30 linhas); aviso de estimativa e a hora da última leitura das notas (`analise_sync`).
+- **Recuperação:** tabela **por ano** dos últimos cinco anos civis (ano sem notas no hub diz "pedir EFD-Contribuições e pagamentos à Contabilidade"), com notas, ICMS, PIS a mais, Cofins a mais e total, e a linha Total; barras **por mês**; **Memória de cálculo** da venda mais recente com ICMS na base; cartão **Outras frentes** (monofásicos e ICMS-ST, fase 2).
+- Estados: "Conferindo o acesso…", "Acesso restrito", "Lendo as notas…", "Não foi possível ler as notas" com a mensagem (Art. 9). **Conferido.**
+
+### 5.7.5 Botões e controles
+| Controle | O que faz |
+|---|---|
+| Abas | Trocam a aba e gravam na URL |
+
+Não há botão que grave nada. A leitura das notas do Omie é a da CRM › Análise (cron e botão de lá, 2.5).
+
+### 5.7.6 Comportamento
+**Conferido** no código e por teste (01/01/2027).
+1. **Lê** de `analise_notas` as notas com PIS destacado (`pis > 0`), de 1.000 em 1.000, e o catálogo de `importacao_varejo_produtos`.
+2. **Base do PIS por nota** (`baseDoPis`): compara o PIS destacado com 0,65% × valor dos produtos (**com ICMS na base**) e com 0,65% × (produtos − ICMS) (**sem ICMS**), com folga de 1% do PIS ou 5 centavos; sem PIS, sem ICMS ou alíquota que não bate com nenhuma das duas = não classifica.
+3. **Pago a mais** (`aMais`) = PIS destacado − 0,65% × (produtos − ICMS) e Cofins destacada − 3% × (produtos − ICMS), nunca negativo.
+4. **Entra na conta** (`papel`): venda = saída com finalidade 1 (normal) ou 2 (complementar); **devolução de venda** = entrada com finalidade 4, que **desconta**. Cancelada, inutilizada e denegada ficam de fora.
+5. **Prescrição** (`prescricao`): 5 anos contados do pagamento (CTN, art. 168), supondo pagamento no dia 25 do mês seguinte à competência. Em 01/01/2027: competência dez/2021, até 25/01/2027.
+6. **NCM a conferir** (`ncmSuspeito`): prefixos 2710/2711 (combustível), 3003/3004 (medicamento), 3303/3304/3305/3307 (perfumaria e cosmético), 4011/4013 (pneu), 8708 (peça de veículo), 2201/2202/2203 (bebida), só de produtos ativos.
+7. **Memória de cálculo:** a diferença é feita com as parcelas já arredondadas, para bater linha a linha com a tela.
+
+### 5.7.7 Dados — o que lê e o que grava
+**Lê:** `analise_notas` (colunas `id, numero, data, tipo_nf, finalidade, cfops, valor_produtos, icms, pis, cofins, cancelada, inutilizada, denegada`), `analise_sync` (última leitura com `ok`), `importacao_varejo_produtos` (`codigo, descricao, ncm, ativo`). **Grava:** nada. **Herda de:** CRM › Análise (2.5: a cópia do Omie e o acesso) e Suprimentos & Importação (7: o catálogo com NCM). **Doa para:** ninguém ainda.
+
+**Números reais:** não ficam neste documento (o repositório é público, Art. 28); a tela mostra os valores para quem tem acesso.
+
+### 5.7.8 Regras e armadilhas
+- **Destaque não é pagamento.** A estimativa usa o PIS/Cofins impresso na nota. O valor recuperável sai da EFD-Contribuições e dos DARFs; a tela diz isso em todo número (`FRAviso`). **Não verificado:** se a apuração da Contabilidade já excluía o ICMS mesmo com a nota calculando com ele.
+- **Janela de 5 anos incompleta:** o hub só tem notas desde 2025; 2022 a 2024 dependem dos arquivos da Contabilidade ou de uma releitura do Omie (Art. 30: só listagens).
+- **Nenhum número de tributo vem do código** além das alíquotas do Presumido (0,65% e 3%) e da regra do Tema 69.
+- **Acesso:** mostrar a tela para quem não está em `analise_acessos` não vaza dado (a RLS devolve erro ou vazio e a tela diz "Acesso restrito"), mas também não mostra nada: abrir para outras pessoas é decisão (5.7.10 item 2).
+- **Não cresce `financeiro.jsx`** (Art. 21): arquivo próprio.
+
+### 5.7.9 Testes
+**Conferido:** `fiscal-recuperacao-calc.test.js` (5 testes: reconhecer a base, memória de uma nota, resumo com devolução, cancelada e nota sem ICMS, prescrição, NCM suspeito). A tela foi compilada (Babel) e renderizada fora do navegador com dados do banco, sem erro (01/01/2027); **Não verificado:** aberta no navegador com login (o teste de fumaça do CI abre a rota).
+
+**Cenários de aceitação**
+1. *Dado* uma venda com PIS de 0,65% sobre o valor dos produtos e ICMS destacado, *então* ela entra como "com ICMS na base" e o pago a mais é 3,65% do ICMS (`fiscal-recuperacao-calc.test.js`).
+2. *Dado* uma devolução de venda com ICMS na base, *então* o valor dela é descontado do total (teste).
+3. *Dado* 01/01/2027, *então* a competência mais antiga no prazo é dez/2021, até 25/01/2027 (teste).
+4. *Dado* um usuário fora de `analise_acessos`, *então* a tela mostra "Acesso restrito" e não lê notas (**sem teste**: comportamento do código).
+
+### 5.7.10 Pendências e decisões
+1. **Comissões fica no menu** (padrão adotado em 01/01/2027 até o Gelson decidir se o Fiscal & Reforma a substitui; o código de comissões não seria apagado).
+2. **Quem acessa:** hoje só quem está em `analise_acessos`. Abrir para a Juliana ou outra pessoa exige pôr o e-mail na lista (que também abre a CRM › Análise) ou criar uma função de acesso própria, com migration e "Confirmo".
+3. **Dados da Contabilidade:** EFD-Contribuições, DCTF e pagamentos de 2022 a 2026, para fechar os 5 anos e trocar a estimativa pelo valor apurado.
+4. **Fases 2 a 4** (discussão #1625): itens das notas com NCM, CST, cClassTrib e ICMS-ST; classificação por peça; importação de XML; apuração mensal da CBS/IBS; transição 2027–2033. **Limite já conhecido** (Herdado de `02_crm.md` 2.5.12, CBS e IBS): a listagem de notas do Omie só traz as notas **emitidas pela VerticalParts**; as compras de fornecedor nacional (que geram crédito de CBS/IBS a partir de 2027) precisam de outra fonte (recebimento de NF-e no Omie ou XML).
+5. **Numeração 5.4/5.5:** a ordem do menu mudou (Boletos Avisos antes de Emissão de NF) e a regra de numeração manda seguir o menu; a troca foi adiada porque o código cita os números. Decisão do Gelson.
+6. **Sem linha no Copiloto** e sem ajuda "?" (Art. 46, emenda de 26/12/2026: não se exige).
+
+### 5.7.11 Histórico
+Nasceu em 01/01/2027 (fase 1: Painel e Recuperação), a pedido do Gelson, a partir do planejamento da discussão #1625.
+
+---
+
 # Parte comum de Financeiro & Preços
 
 ## PC-1 Mapa de ligações
@@ -717,6 +793,8 @@ O motor de regras por origem da venda nasceu na issue #68; a fila de "propostas 
 | Contrato importado (6) → Aval Financeiro / compra | desenho assinado fora e "equipamento já comprado" | 6 → 5.3, 4.3 |
 | Precificação de escada/esteira → Proposta | preço unitário da precificação finalizada, por "Herdar dados" | 5.2 → 4.5 |
 | Comissões → Dashboard (1.1) | KPI de comissões pendentes | 5.6 → 1.1 |
+| Notas do Omie da CRM › Análise (`analise_notas`) → Fiscal & Reforma | PIS, Cofins, ICMS e valor dos produtos de cada nota, para a Recuperação | 2.5 → 5.7 |
+| Catálogo da Importação Varejo (`importacao_varejo_produtos`) → Fiscal & Reforma | NCM dos produtos ativos, para as peças com NCM a conferir | 7 → 5.7 |
 | Omie (contas a receber e cadastro do cliente) → Boletos Avisos | boleto em aberto, vencimento, valor, linha digitável, e-mail de faturamento do cliente | 3 → 5.5 |
 | Boletos Avisos → Inbox (1.5) | o e-mail de aviso sai em Enviados e a resposta do cliente volta ligada ao envio (`referencia_tipo = boleto_aviso`) | 5.5 → 1.5 |
 | Boletos Avisos → Notificações / gi-avisos (1.2, 16) | alerta diário de atraso para duas pessoas do Financeiro (lista `ALERTA_ATRASO_PARA` na função; WhatsApp) | 5.5 → 1.2, 16 |
@@ -839,7 +917,7 @@ Busca feita em `CLAUDE.md`, raiz, `docs/`, `docs/superpowers/specs/`, `docs/supe
 
 - **Recebido de Quadros de Comando (04/11/2026, texto em `14_quadros_comando.md` PC-12, Art. 49):** (a) o Omie repete a linha do item com **quantidade 0** — somar por código e ignorar o zero antes de contar linhas ou unidades; (b) **metro e peça nunca se somam** — total por unidade de medida; (c) a caixa de uma tabela longa deve ter a **altura da janela**, para a barra de rolagem lateral ficar à vista; (d) função de banco nova se testa **numa transação que se desfaz**, incluindo um usuário ativo **sem** a alçada (a recusa por "sem sessão" não prova a trava de alçada); (e) a **observação do item** do pedido do Omie (`pcp_pedido_itens.obs_item`) guarda o que a proposta mostra dentro do item. **Conferido** (04/11/2026).
 - **Recebido de Geral (`01_geral.md`):** a regra de numeração e o molde; a cadeia de etapas e as telas Prazos & Pendências e Central de Decisões (PC-3); a fila `fluxo_pendentes` (PC-7).
-- **Recebido de CRM (`02_crm.md`):** a comissão manual do lead (PC-4).
+- **Recebido de CRM (`02_crm.md`):** a comissão manual do lead (PC-4); e, desde 01/01/2027, a cópia das notas do Omie (`analise_notas`) e a trava de acesso `analise_pode()`, reaproveitadas pela Fiscal & Reforma (5.7.3) sem tabela nova.
 - **Recebido de Cadastros (`03_cadastros_mestres.md`):** a leitura paginada de 1.000 em 1.000 (aplicável a `pcp_pedidos` na Emissão de NF: 5.4.10 item 1); o aviso para registro inexistente por link.
 - **Recebido de Comercial | Pré-venda (`04_comercial_pre_venda.md`):** as regras de preço (PC-5 de lá), a trava e o destrave, a proposta que nasce da aprovação; o achado de listas cortadas.
 - **Recebido de Engenharia & Produto (01/11/2026, texto em `08_engenharia_produto.md` PC-12):** o painel dos três avais está no pé de 8.1 e o selo do Aval Engenharia só olha desenhos **não excluídos**; a publicação da ficha no Omie não passa pela Precificação (PC-5 do 8). Dois marcadores do mesmo fato (etapa × `omie_publicado_em`): vale procurar pares assim no Financeiro.
