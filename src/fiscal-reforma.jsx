@@ -1,6 +1,7 @@
 /* Financeiro & Preços › Fiscal & Reforma (/adm-financeiro/fiscal-reforma/<aba>). docs/modulos/05_financeiro_precos.md, 5.7.
-   Fase 1: Painel e Recuperação (PIS/Cofins com ICMS na base, Tema 69), só consulta, sobre a cópia das notas do Omie
-   da CRM › Análise. Regras em fiscal-recuperacao-calc.js; leitura em fiscal-store.js. As demais abas são das fases 2 a 4.
+   Fase 1: Painel e Recuperação (PIS/Cofins com ICMS na base, Tema 69); fase 3: Apuração (CBS/IBS por mês); fase 4: Transição
+   2027–2033. Tudo só consulta, sobre a cópia das notas do Omie da CRM › Análise. Regras em fiscal-recuperacao-calc.js,
+   fiscal-apuracao-calc.js e fiscal-transicao-calc.js; leitura em fiscal-store.js. Notas e Produtos são da fase 2.
    Quem vê os números: Gelson, Diego e Juliana (fiscal_reforma_pode(); a trava está no banco, aqui a tela só decide o que mostrar). */
 const FR_ABAS = [
   { key: 'painel', label: 'Painel' },
@@ -13,8 +14,6 @@ const FR_ABAS = [
 const FR_PROXIMAS = {
   notas: ['Fase 2', 'Notas de entrada e saída item a item, com alerta de nota sem grupo IBS/CBS, sem cClassTrib, CFOP incoerente e PIS/Cofins com ICMS na base, e importação de XML.'],
   produtos: ['Fase 2', 'Cada peça com NCM, CST, cClassTrib, monofásico/ICMS-ST e custo líquido depois do crédito de CBS/IBS. Hoje a lista de NCM a conferir já aparece no Painel.'],
-  transicao: ['Fase 4', 'O imposto de cada ano de 2027 a 2033, com o ICMS caindo e o IBS subindo, e o efeito no preço e na margem das peças.'],
-  apuracao: ['Fase 3', 'A conferência mensal da CBS e do IBS (débito das vendas × crédito das compras) e as obrigações com data.'],
 };
 const frBRL = (n) => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const frBRL0 = (n) => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
@@ -145,6 +144,134 @@ function FRRecuperacao({ r }) {
   );
 }
 
+const frPct = (f, casas = 2) => (f == null ? '—' : (f * 100).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: casas }) + '%');
+
+/* Fase 3: CBS e IBS por mês, débito das vendas × crédito das notas de entrada próprias. */
+function FRApuracao() {
+  const [estado, setEstado] = React.useState({ carregando: true, erro: null, r: null });
+  React.useEffect(() => {
+    let vivo = true;
+    window.FiscalStore.carregarCbsIbs()
+      .then((notas) => { if (vivo) setEstado({ carregando: false, erro: null, r: window.FiscalApuracaoCalc.apurar(notas) }); })
+      .catch((e) => { if (vivo) setEstado({ carregando: false, erro: (e && e.message) || String(e), r: null }); });
+    return () => { vivo = false; };
+  }, []);
+  if (estado.carregando) return <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Lendo a CBS e o IBS das notas…</div>;
+  if (estado.erro) return <Card title="Não foi possível ler as notas"><p style={{ fontSize: 13, margin: 0 }} data-testid="fiscal-erro">{estado.erro}</p></Card>;
+  const { meses, total } = estado.r;
+  const ano = frHoje().slice(0, 4);
+  const doAno = meses.filter((m) => m.mes.startsWith(ano));
+  const ult = meses[meses.length - 1];
+  return (
+    <div>
+      <div className="grid-4" style={{ marginBottom: 16 }}>
+        <KPI label={`CBS nas vendas (${ult ? frMes(ult.mes) : '—'})`} value={frBRL0(ult ? ult.debitoCbs : 0)} sub="débito, menos devoluções"/>
+        <KPI label={`CBS nas entradas (${ult ? frMes(ult.mes) : '—'})`} value={frBRL0(ult ? ult.creditoCbs : 0)} sub="crédito das notas próprias"/>
+        <KPI label={`Saldo de CBS (${ult ? frMes(ult.mes) : '—'})`} value={frBRL0(ult ? ult.saldoCbs : 0)} sub={ult && ult.teste ? 'ano de teste: não se recolhe' : 'a conferir com a apuração'}/>
+        <KPI label={`CBS + IBS em ${ano}`} value={frBRL0(doAno.reduce((s, m) => s + m.saldoCbs + m.saldoIbs, 0))} sub="saldo acumulado no ano"/>
+      </div>
+      <Card title="CBS e IBS por mês" sub="Destacados nas notas do Omie. 2026 é ano de teste (CBS 0,9% e IBS 0,1%, compensáveis).">
+        {meses.length ? (
+          <div className="table-wrap">
+            <table className="t" data-testid="fiscal-apuracao-meses">
+              <thead><tr><th>Mês</th><th style={{ textAlign: 'right' }}>CBS vendas</th><th style={{ textAlign: 'right' }}>CBS entradas</th><th style={{ textAlign: 'right' }}>Saldo CBS</th><th style={{ textAlign: 'right' }}>IBS vendas</th><th style={{ textAlign: 'right' }}>IBS entradas</th><th style={{ textAlign: 'right' }}>Saldo IBS</th><th>Situação</th></tr></thead>
+              <tbody>
+                {meses.slice().reverse().map((m) => (
+                  <tr key={m.mes} style={{ cursor: 'default' }}>
+                    <td>{frMes(m.mes)}</td>
+                    <td style={{ textAlign: 'right' }}>{frBRL(m.debitoCbs)}</td><td style={{ textAlign: 'right' }}>{frBRL(m.creditoCbs)}</td><td style={{ textAlign: 'right', fontWeight: 700 }}>{frBRL(m.saldoCbs)}</td>
+                    <td style={{ textAlign: 'right' }}>{frBRL(m.debitoIbs)}</td><td style={{ textAlign: 'right' }}>{frBRL(m.creditoIbs)}</td><td style={{ textAlign: 'right', fontWeight: 700 }}>{frBRL(m.saldoIbs)}</td>
+                    <td>{m.teste ? 'teste (não se recolhe)' : 'conferir com a Contabilidade'}</td>
+                  </tr>
+                ))}
+                <tr style={{ cursor: 'default', fontWeight: 700 }}><td>Total</td><td style={{ textAlign: 'right' }}>{frBRL(total.debitoCbs)}</td><td style={{ textAlign: 'right' }}>{frBRL(total.creditoCbs)}</td><td style={{ textAlign: 'right' }}>{frBRL(total.saldoCbs)}</td><td style={{ textAlign: 'right' }}>{frBRL(total.debitoIbs)}</td><td style={{ textAlign: 'right' }}>{frBRL(total.creditoIbs)}</td><td style={{ textAlign: 'right' }}>{frBRL(total.saldoIbs)}</td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        ) : <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>Nenhuma nota com CBS ou IBS destacados.</p>}
+        <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '10px 0 0' }} data-testid="fiscal-apuracao-aviso">
+          O crédito só inclui as notas de entrada emitidas pela VerticalParts (importação, por exemplo): as compras de fornecedor nacional não vêm na listagem do Omie, então o crédito real é maior e o saldo real é menor.
+          O valor a recolher é o da apuração da Receita, conferido pela Contabilidade; o hub não transmite nada.
+        </p>
+      </Card>
+      <Card title="Obrigações" sub="Datas a confirmar com a Contabilidade" style={{ marginTop: 16 }}>
+        <ul style={{ fontSize: 13, margin: 0, paddingLeft: 18 }}>
+          <li>Apuração mensal da CBS e do IBS: conferir o que a Receita calculou com esta tabela.</li>
+          <li>EFD-Contribuições: continua para as competências de PIS/Cofins até dez/2026.</li>
+          <li>Pedido de restituição ou compensação (PER/DCOMP) do PIS/Cofins pago a mais: transmitido pela Contabilidade.</li>
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
+/* Fase 4: carga de cada ano numa venda de referência, com o cronograma do ADCT. Nada é gravado. */
+function FRTransicao() {
+  const [par, setPar] = React.useState({ carregando: true, erro: null });
+  const [entrada, setEntrada] = React.useState({ valor: '1000', icms: '', cbs: '', ibsCheio: '' });
+  React.useEffect(() => {
+    let vivo = true;
+    window.FiscalStore.carregarParametros()
+      .then((p) => {
+        if (!vivo) return;
+        setPar({ carregando: false, erro: null, p });
+        setEntrada((e) => ({ ...e, icms: p && p.icms_venda_pct != null ? String(Number(p.icms_venda_pct) * 100) : '', cbs: p && p.cbs_pct != null ? String(Number(p.cbs_pct) * 100) : '' }));
+      })
+      .catch((e) => { if (vivo) setPar({ carregando: false, erro: (e && e.message) || String(e) }); });
+    return () => { vivo = false; };
+  }, []);
+  const n = (s) => { const v = Number(String(s).replace(',', '.')); return Number.isFinite(v) ? v : null; };
+  const valor = n(entrada.valor), icms = n(entrada.icms), cbs = n(entrada.cbs);
+  const ibsCheio = String(entrada.ibsCheio).trim() === '' ? null : n(entrada.ibsCheio);
+  const pronto = valor != null && valor > 0 && icms != null && cbs != null;
+  const linhas = pronto ? window.FiscalTransicaoCalc.simular({ valor, icms: icms / 100, cbs: cbs / 100, ibsCheio: ibsCheio == null ? null : ibsCheio / 100 }) : [];
+  const base = linhas.find((l) => l.ano === 2026);
+  const campo = (k, rotulo, dica) => (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+      <span>{rotulo}</span>
+      <input className="input" inputMode="decimal" value={entrada[k]} onChange={(e) => setEntrada({ ...entrada, [k]: e.target.value })} placeholder={dica}/>
+    </label>
+  );
+  if (par.carregando) return <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Lendo os parâmetros…</div>;
+  return (
+    <div>
+      {par.erro ? <p style={{ fontSize: 12, color: 'var(--fg3)' }}>Não li os parâmetros da Precificação ({par.erro}); preencha à mão.</p> : null}
+      <Card title="Venda de referência" sub="CBS e ICMS vêm dos parâmetros da Precificação; o IBS cheio ainda não foi fixado pelo Senado">
+        <div className="grid-4">
+          {campo('valor', 'Valor da venda (R$)', '1000')}
+          {campo('icms', 'ICMS hoje (%)', 'ex.: 12')}
+          {campo('cbs', 'CBS cheia (%)', 'ex.: 10,4')}
+          {campo('ibsCheio', 'IBS cheio estimado (%)', 'estimativa, opcional')}
+        </div>
+      </Card>
+      <Card title="Imposto destacado na venda, por ano" sub="Antes dos créditos das compras (ADCT arts. 125 a 129, EC 132/2023)" style={{ marginTop: 16 }}>
+        {pronto ? (
+          <div className="table-wrap">
+            <table className="t" data-testid="fiscal-transicao-anos">
+              <thead><tr><th>Ano</th><th style={{ textAlign: 'right' }}>ICMS</th><th style={{ textAlign: 'right' }}>PIS/Cofins</th><th style={{ textAlign: 'right' }}>CBS</th><th style={{ textAlign: 'right' }}>IBS</th><th style={{ textAlign: 'right' }}>Total</th><th style={{ textAlign: 'right' }}>Diferença para 2026</th></tr></thead>
+              <tbody>{linhas.map((l) => (
+                <tr key={l.ano} style={{ cursor: 'default' }}>
+                  <td>{l.ano}</td>
+                  <td style={{ textAlign: 'right' }}>{frBRL(l.icmsRs)} <span style={{ color: 'var(--fg3)' }}>({frPct(l.icmsPct)})</span></td>
+                  <td style={{ textAlign: 'right' }}>{l.pisCofins ? frBRL(l.pisCofinsRs) : '—'}</td>
+                  <td style={{ textAlign: 'right' }}>{l.ano === 2026 ? 'teste, compensada' : frBRL(l.cbsRs)}</td>
+                  <td style={{ textAlign: 'right' }}>{l.ano === 2026 ? 'teste, compensado' : l.ibsRs == null ? 'informe a estimativa' : <span>{frBRL(l.ibsRs)}{l.ibsEstimado ? ' (estimado)' : ''}</span>}</td>
+                  <td style={{ textAlign: 'right', fontWeight: 700 }}>{l.total == null ? '—' : frBRL(l.total)}</td>
+                  <td style={{ textAlign: 'right' }}>{l.total == null || !base ? '—' : (l.total - base.total >= 0 ? '+' : '') + frBRL(l.total - base.total)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>Preencha o valor, o ICMS e a CBS.</p>}
+        <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '10px 0 0' }} data-testid="fiscal-transicao-aviso">
+          É o imposto que sai na nota de venda, não o custo final: a partir de 2027 a CBS e o IBS das compras viram crédito (também no Lucro Presumido) e, para o cliente contribuinte, os da venda também. Cálculo simplificado para comparar os anos: ICMS sobre o valor da venda, CBS e IBS sobre o valor sem o ICMS, sem o ICMS sobre a CBS/IBS que a Precificação aplica (5.2.6 item 16).
+          De 2029 a 2032 o IBS entra como estimativa (IBS cheio × a parte que o ICMS perdeu), porque o Senado fixa a alíquota a cada ano. Em 2027 e 2028 a lei reduz a CBS em 0,1 ponto; confira se o parâmetro já desconta isso.
+        </p>
+      </Card>
+    </div>
+  );
+}
+
 function FiscalReformaPage() {
   const [aba, setAba] = window.useRouteTab('fiscal-reforma', 'painel', FR_ABAS.map((a) => a.key));
   const [pode, setPode] = React.useState(null);
@@ -201,6 +328,10 @@ function FiscalReformaPage() {
   if (FR_PROXIMAS[atual.key]) {
     const [fase, texto] = FR_PROXIMAS[atual.key];
     corpo = <Card title={atual.label} sub={fase}><p style={{ fontSize: 13, margin: 0 }}>{texto}</p><p style={{ fontSize: 12, margin: '8px 0 0', color: 'var(--fg3)' }}>Ainda não está pronta.</p></Card>;
+  } else if (atual.key === 'apuracao') {
+    corpo = <FRApuracao/>;
+  } else if (atual.key === 'transicao') {
+    corpo = <FRTransicao/>;
   } else if (estado.carregando) {
     corpo = <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Lendo as notas…</div>;
   } else if (estado.erro) {

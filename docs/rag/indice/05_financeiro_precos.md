@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/05_financeiro_precos.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `980586c`)
-- **Palavras:** 33405 · **blocos:** 469 · **seções com selo próprio:** 72 de 96
-- **Origem do selo dos blocos:** próprio 138 · da seção 251 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
-- **Selo efetivo dos blocos:** Conferido 249 · Herdado 37 · Não verificado 142
+- **Palavras:** 33856 · **blocos:** 473 · **seções com selo próprio:** 72 de 96
+- **Origem do selo dos blocos:** próprio 139 · da seção 254 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
+- **Selo efetivo dos blocos:** Conferido 253 · Herdado 37 · Não verificado 142
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -92,9 +92,9 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 5.7.1 O que é | `docs/modulos/05_financeiro_precos.md#571-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 5.7.2 Rota e arquivos | `docs/modulos/05_financeiro_precos.md#572-rota-e-arquivos` | 3 | Conferido (uniforme) | 2 | b1 s1 |
 | 5.7.3 Perfil e acesso | `docs/modulos/05_financeiro_precos.md#573-perfil-e-acesso` | 3 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |
-| 5.7.4 O que a tela mostra | `docs/modulos/05_financeiro_precos.md#574-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 4 | b1 s3 |
+| 5.7.4 O que a tela mostra | `docs/modulos/05_financeiro_precos.md#574-o-que-a-tela-mostra` | 3 | Conferido (uniforme) | 6 | b1 s5 |
 | 5.7.5 Botões e controles | `docs/modulos/05_financeiro_precos.md#575-botões-e-controles` | 3 | — | 2 | c2 |
-| 5.7.6 Comportamento | `docs/modulos/05_financeiro_precos.md#576-comportamento` | 3 | Conferido (uniforme) | 8 | b1 s7 |
+| 5.7.6 Comportamento | `docs/modulos/05_financeiro_precos.md#576-comportamento` | 3 | Conferido (uniforme) | 10 | b2 s8 |
 | 5.7.7 Dados — o que lê e o que grava | `docs/modulos/05_financeiro_precos.md#577-dados--o-que-lê-e-o-que-grava` | 3 | — | 2 | c2 |
 | 5.7.8 Regras e armadilhas | `docs/modulos/05_financeiro_precos.md#578-regras-e-armadilhas` | 3 | Não verificado (uniforme) | 5 | b1 s4 |
 | 5.7.9 Testes | `docs/modulos/05_financeiro_precos.md#579-testes` | 3 | Não verificado (misto (vale o mais fraco)) | 6 | b1 s5 |

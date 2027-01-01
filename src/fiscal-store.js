@@ -32,6 +32,18 @@
     return todas(() => sb().rpc('fiscal_notas_recuperacao'));
   }
 
+  /* Fase 3: CBS/IBS por nota desde 2026 (só cfop, cbs e ibs por CFOP). */
+  async function carregarCbsIbs() {
+    return todas(() => sb().rpc('fiscal_cbs_ibs_notas'));
+  }
+
+  /* Fase 4: CBS, IBS e ICMS padrão da Precificação (linha 'default' de parametros_fiscais_elevador, leitura aberta). */
+  async function carregarParametros() {
+    const r = await sb().from('parametros_fiscais_elevador').select('cbs_pct,ibs_pct,icms_venda_pct').eq('id', 'default').maybeSingle();
+    if (r.error) throw new Error(r.error.message);
+    return r.data || null;
+  }
+
   async function carregarProdutos() {
     return todas(() => sb().from('importacao_varejo_produtos').select('codigo,descricao,ncm,ativo').order('codigo'));
   }
@@ -42,5 +54,5 @@
     return r.data || null;
   }
 
-  window.FiscalStore = { pode, carregarNotas, carregarProdutos, ultimaLeitura };
+  window.FiscalStore = { pode, carregarNotas, carregarCbsIbs, carregarParametros, carregarProdutos, ultimaLeitura };
 })();
