@@ -14,7 +14,7 @@
 - O 1º segmento (**módulo**) vem do `BREADCRUMB_MAP` do `shell.jsx` via `MODULE_SLUG` do `router.js`; só o 2º segmento (a rota) decide o que abre.
 - A **aba padrão** deixa a URL limpa (sem o último segmento). Aba inválida na URL cai na padrão.
 - Abas entram na URL com `window.useRouteTab(rota, padrão, [válidas], comId?)` (em `router.js`).
-- Rotas no roteador: **98** · itens de menu: **78** · telas com abas na URL: **22**.
+- Rotas no roteador: **98** · itens de menu: **77** · telas com abas na URL: **22**.
 
 ## Verificações automáticas
 
@@ -72,7 +72,6 @@
 | Boletos Avisos | `boletos-avisos` | `/adm-financeiro/boletos-avisos` | — | — |
 | Emissão de NF | `emissao-nf` | `/adm-financeiro/emissao-nf` | — | — |
 | Fiscal & Reforma | `fiscal-reforma` | `/adm-financeiro/fiscal-reforma` | — | — |
-| Comissões | `comissoes` | `/adm-financeiro/comissoes` | — | — |
 
 ### Contratos & Jurídico
 
@@ -184,6 +183,7 @@
 | `montagem-produto` | `/logistica/montagem-produto` | — | — | — |
 | `simulacao-producao` | `/logistica/simulacao-producao` | — | — | — |
 | `quadros-calculadora-cabos` | `/quadros-de-comando/quadros-calculadora-cabos` | **mrl**, mr | — | — |
+| `comissoes` | `/adm-financeiro/comissoes` | — | — | — |
 
 ## Botões que levam a outra tela
 

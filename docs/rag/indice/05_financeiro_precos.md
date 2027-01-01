@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/05_financeiro_precos.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `980586c`)
-- **Palavras:** 33405 · **blocos:** 469 · **seções com selo próprio:** 72 de 96
-- **Origem do selo dos blocos:** próprio 138 · da seção 251 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
-- **Selo efetivo dos blocos:** Conferido 249 · Herdado 37 · Não verificado 142
+- **Palavras:** 33499 · **blocos:** 470 · **seções com selo próprio:** 72 de 96
+- **Origem do selo dos blocos:** próprio 139 · da seção 251 · da seção-pai 0 · do cabeçalho 39 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
+- **Selo efetivo dos blocos:** Conferido 250 · Herdado 37 · Não verificado 142
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -86,7 +86,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 5.6.7 Dados — o que lê e o que grava | `docs/modulos/05_financeiro_precos.md#567-dados--o-que-lê-e-o-que-grava` | 3 | — | 1 | c1 |
 | 5.6.8 Regras e armadilhas | `docs/modulos/05_financeiro_precos.md#568-regras-e-armadilhas` | 3 | — | 5 | c5 |
 | 5.6.9 Testes | `docs/modulos/05_financeiro_precos.md#569-testes` | 3 | Conferido (uniforme) | 1 | b1 |
-| 5.6.10 Pendências e decisões | `docs/modulos/05_financeiro_precos.md#5610-pendências-e-decisões` | 3 | Conferido (uniforme) | 7 | b1 s6 |
+| 5.6.10 Pendências e decisões | `docs/modulos/05_financeiro_precos.md#5610-pendências-e-decisões` | 3 | Conferido (uniforme) | 8 | b2 s6 |
 | 5.6.11 Histórico | `docs/modulos/05_financeiro_precos.md#5611-histórico` | 3 | — | 1 | c1 |
 | 5.7 Fiscal & Reforma | `docs/modulos/05_financeiro_precos.md#57-fiscal--reforma` | 2 | — | 0 | — |
 | 5.7.1 O que é | `docs/modulos/05_financeiro_precos.md#571-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
