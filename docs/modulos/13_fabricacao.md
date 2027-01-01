@@ -86,6 +86,8 @@ Nova OP, Gerar OPs (a partir de pedido do Omie ou de pedido de quadro), enviar i
 - **Hora-homem:** o valor sai só pela função `pcp-hh` (ação `custos`) para quem tem `ver_hh`; as tabelas `pcp_hh_*` de valor têm RLS sem política; **nunca** logar salário. Fator de encargos = 1 (sem encargos) por decisão pendente do Financeiro. **Herdado**.
 - **Custo da OP** usa o custo efetivo (12.1.6); componente sem custo bloqueia a baixa até informar valor. **Herdado**.
 - **Sem baixa na tela de fabricação:** a produção "concluída" no MES conclui a OP no PCP (13.2.6), mas **perda** não é registrada pelo MES. **Herdado**.
+- **Corrimão com código fora do cadastro do PCP não é reconhecido:** o PCP decide pela família em `pcp_produtos` (`pcpPlanoDoPedido`, **Conferido** 01/01/2027, código), e há códigos vendidos que não estão lá (**Herdado**). Detalhe em `docs/superpowers/specs/2027-01-01-conexoes-omie-producao.md`.
+- **Linhas de corrimão em metros não se somam mais ao gerar a ordem (01/01/2027):** cada linha do pedido vira a sua ordem, e o PCP diz em quantas peças cortar (13.13.6). Antes, `pcpPlanoDoPedido` somava as linhas do mesmo código.
 
 ### 13.1.9 Testes
 Unitários: `pcp-plano-calc.test.js` (o que nasce de cada pedido), `pcp-pedido-sla.test.js`, `fiacao-quadro-engine.test.js`, `quadro-comando-*.test.js` (motor de BOM), `alerta-pcp-paridade.test.js`. A rota entra no teste de fumaça. **Não existe** teste de unidade nem e2e de `pcp.jsx` (Gerar OPs, baixa, HH) — **Conferido** (listagem). Cenário: **Dado** um pedido em etapa 20 com um quadro, **quando** Gerar OPs, **então** nasce a OP-mãe e uma OP `-Q` com a estrutura do Omie (**Herdado**, testado à mão em 03/10/2026 com o pedido 28244, dado depois apagado).
@@ -96,6 +98,7 @@ Unitários: `pcp-plano-calc.test.js` (o que nasce de cada pedido), `pcp-pedido-s
 - **Baixa de produção no Omie** por corrimão e cabo de manobra por clique do almoxarife: combinada, sem código. **Herdado**.
 - Código/estrutura do cabo de manobra trabalhado e da calha cortada: o Gelson cria no Omie. **Herdado**.
 - `perda_pct` da estrutura não é usado em nenhuma linha. **Herdado**.
+- **Ordem automática (etapa 3), desenhada e sem código:** gatilho na entrada do pedido na etapa 20, chave única por pedido, item e unidade, nasce "a conferir". O código da ordem passa a ser o número do pedido de venda (decisão de 31/12/2026). Detalhe em `docs/superpowers/specs/2027-01-01-separacao-unica.md`. **Herdado** (discussão #1606).
 
 ### 13.1.11 Histórico
 Módulo completo em 02–03/10/2026; fila → Emissão de NF → Expedição em 03/10; envio de item ao Pedido de Quadro em 22/10; raiz do pedido do Omie em 22/10. **Herdado.**
@@ -442,6 +445,8 @@ Regras de flegar, pausar e concluir **moram no banco** (`public_fab_*`): flegar 
 ### 13.9.10 Pendências e decisões
 Nenhum corrimão foi fabricado por esta tela (0 OPs); validar o fluxo com a Magda. Pesos das etapas são suposição de implementação. **Herdado.**
 
+- **Perguntas ao PCP (01/01/2027):** o kit de emenda é um por peça? Nos pedidos com "emenda no local", existe a etapa Vulcaniza? Qual conjunto vale para cada código vendido sem cadastro? De onde vem a numeração própria das ordens de corrimão? **Decidido:** o PCP diz em quantas peças cortar cada linha e libera. **Herdado** (discussão #1606).
+
 ### 13.9.11 Histórico
 Entregue em 22/10/2026. **Herdado.**
 
@@ -486,6 +491,8 @@ Como 13.9; lê descrição de `pcp_produtos` e `importacao_varejo_produtos`; gra
 
 ### 13.10.10 Pendências e decisões
 Pesos 30/40/30 das etapas são suposição minha, não do usuário. **Herdado.**
+
+- **Pergunta ao PCP (01/01/2027):** cabo de aço em linha única é bobina ou vários lances? **Herdado** (discussão #1606).
 
 ### 13.10.11 Histórico
 Criada em 22/10/2026; escopo restrito em 30/10/2026; destinos em 26/10/2026. **Herdado.**
@@ -675,6 +682,9 @@ Os caminhos públicos novos (Corrimão/Corte) são por RPC com token; os antigos
 
 ## PC-7 Gatilhos, eventos, crons e funções
 Crons deste módulo: `sync-pcp-pedidos-etapa20`, `-abertos`, `-previsao-etapa10`, `pcp-pedidos-tirar-etapa10`, `pcp-alerta-prazos-diario` (10:05 UTC seg–sex) e `pcp-carga-semanal-1/2/3` (domingo) — **Conferido** que existem e estão ativos; o corpo de `pcp-carga-semanal-*` e de `pcp_carga_snapshot_tirar` **Não reconferi**. Funções de borda: `pcp-omie-escrever`, `pcp-hh`, `sync-pcp-pedidos`, `sync-pcp-os`, `sync-pcp-omie` (**Herdado**; lista não reconsultada). Banco: `public_fab_*` (anon), `pcp_ordens_raiz_pedido` (gatilho). Eventos de fluxo: nenhum registrado por este módulo (**Não verificado**).
+
+- **Leitura dos pedidos do Omie, falhas conhecidas e sem correção (01/01/2027):** a etapa 20 é lida de 30 em 30 minutos e perde pedido que entra e sai entre duas leituras; pedido só de peças deixa de ser relido quando sai da etapa 20; registro apagado no Omie continua no hub. Há correção pronta fora do repositório principal, não aplicada. Detalhe em `docs/superpowers/specs/2027-01-01-conexoes-omie-producao.md`. **Herdado** (discussão #1606).
+- **Aviso diário de prazo:** olha só a ordem e o despacho no hub, e por isso cobra pedido que já andou no Omie. Correção pronta, não aplicada. **Herdado** (discussão #1606).
 
 ## PC-8 Tabelas
 `pcp_*` (produtos, estoque, estrutura, ordens, etapas, materiais, checklist, plano, recursos, roteiro, pedidos, itens, previsão, hh_*), `mes_*` (12 tabelas), `fab_*` (5), `fabricacao_quadro_*` (6), `fiacao_*` (4), `chicotes_caixa_topo`, `quadros_comando` e filhas. Contagens em 13.x.7.

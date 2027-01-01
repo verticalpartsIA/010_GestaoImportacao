@@ -136,6 +136,8 @@ Atualizar do Omie (chama `sync-pcp-pedidos`), despachar, marcar entregue, editar
 - **Achado, sem correção:** `pcp_expedicoes` aberta à chave pública (12.2.8).
 - Nenhuma expedição foi registrada ainda (0 linhas): o fluxo real **não foi exercitado em produção** com dado de verdade. **Conferido.**
 - **Não verificado:** o tutorial da Expedição.
+- **Proposto (01/01/2027), sem código:** ler do Omie a saída e o canhoto. O texto da observação serve para mostrar e conferir, não como gatilho. Detalhe em `docs/superpowers/specs/2027-01-01-conexoes-omie-producao.md`. **Herdado** (discussão #1606).
+- **Achado, sem correção (01/01/2027):** a discussão diz que a fila se enche de propostas e pedidos já entregues. A tela já esconde as etapas 00, 10 e 70+ pela etapa gravada em `pcp_pedidos` (`expedicao.jsx`, **Conferido** 01/01/2027, código); o que sobra depende de a etapa gravada estar em dia (ver as falhas de leitura em 13, PC-7).
 
 ### 12.2.11 Histórico
 Criada em 03/10/2026 junto com a Emissão de NF; selo de itens vindos da Separação em 26/10/2026. **Herdado.**
@@ -178,6 +180,7 @@ Pegar, assumir, soltar, separar (quantidade + endereço), **pendenciar** (na ope
 - **SLA 4 h úteis** é escolha da implementação, editável na aba Painel TV. **Herdado.**
 - Concluir a separação não baixa estoque nem escreve no Omie (a NF baixa). **Herdado.**
 - **Aviso automático** quando a OP-mãe de um pedido com pendência conclui, e aviso de pedido novo na etapa 20 (gatilhos). **Herdado**, não reconferi o corpo dos gatilhos.
+- **Endereço obrigatório ao separar:** a tela recusa separar sem endereço (`separacao.jsx`, **Conferido** 01/01/2027, código), e quase nenhum código vendido tem endereço no cadastro (**Herdado**, discussão #1606).
 
 ### 12.3.9 Testes
 A página da TV entra no teste de fumaça (`/separacao-tv/e2e-token`, **Conferido**). **Não existe** teste unitário da Separação nem e2e dos cliques (**Conferido**). O `CLAUDE.md` registra que pendenciar, resolver, concluir e as etiquetas AGUARDA **nunca foram exercitados com dado real** na época (**Herdado**); hoje há 17 pendências, o que mostra uso, mas não prova cobertura. Cenário: **Dado** pedido com item na operação, **quando** se tenta concluir, **então** a conclusão é recusada.
@@ -186,6 +189,8 @@ A página da TV entra no teste de fumaça (`/separacao-tv/e2e-token`, **Conferid
 - O celular precisa enxergar pendências (app `013_Estoque`). **Herdado.**
 - Previsão de chegada do embarque no item "aguardando chegada" não foi feita (a função `estoque_separacao_chegadas` existe). **Herdado.**
 - Dois documentos de 21/10 (`DIAGNOSTICO_/PLANO_separacao_envio_producao`, issue #1027) descrevem outro desenho (destino por **tipo do item**); **não** foi o implementado. Perguntar ao Gelson se arquivam. **Herdado**, não localizei os arquivos nesta sessão.
+- **Decidido (01/01/2027):** o almoxarifado marca a separação no hub, e o hub escreve a anotação no Omie. **Desenhado, sem código:** uma Separação no lugar de três, com todos os pedidos em Separar Estoque / Produção, e faturamento só depois da fabricação. Não autoriza gravar no Omie. Detalhe em `docs/superpowers/specs/2027-01-01-separacao-unica.md`. **Herdado** (discussão #1606).
+- **Perguntas em aberto:** como separar pedido parcial; se a segunda pessoa que confere precisa de passo próprio; o que é miudeza da "caixa do quadro"; se a separação do aplicativo do celular ainda é usada. **Herdado** (discussão #1606).
 
 ### 12.3.11 Histórico
 Aba Pedidos a separar e pendências: 20/10/2026; envio a Corrimão/Corte: 22/10/2026; quatro destinos: 26/10/2026. **Herdado.**
@@ -261,6 +266,7 @@ Venda no Omie (etapa 20) → Separação (hub ou celular) → itens que precisam
 - **Dois universos de estoque** (Almoxarifado ~176 itens do PCP × Compras ~1.700 itens de revenda) lidos do **mesmo** sincronizador (`sync-estoque-omie`, 7h/11h/15h/19h BRT), 33 itens em ambos. **Herdado.**
 - **Quatro "números" de saldo não se confundem:** saldo do Omie, contado, disponível (físico − reservado) e "a caminho" (o que falta chegar nos pedidos de compra, **não** o `nPendente` do Omie, que é de pedidos de venda). **Herdado.**
 - **Escrita no Omie:** a baixa de produção do quadro, a compra e o ajuste escrevem por `pcp-omie-escrever`; a escrita real exige autorização do Gelson no momento (Art. 30). **Herdado.**
+- **Achado, sem correção (01/01/2027):** há três caminhos de baixa de estoque de produção (concluir a ordem no Omie, ajuste manual no Omie e o botão de baixa do PCP), com risco de baixar duas vezes. Regra proposta para as telas novas: só pela ordem do Omie. Detalhe em `docs/superpowers/specs/2027-01-01-conexoes-omie-producao.md`. **Herdado** (discussão #1606).
 
 ## PC-5 Quem faz o quê (alçadas)
 Resumo **Conferido** (contagens de pessoas, 01/11/2026): `almoxarifado` — escrever_omie 4, ver_custo 2, custo_manual 2, reposicao_config 2; `estoque` (celular/revisão) — contar 6, receber 6, saída 6, abrir_sessão 4, revisar 3, aprovar 3; `separacao` — ver 6, editar 5, enviar_fabricacao 2; `expedicao` — editar 11; `etiquetas` — imprimir 11, editar_modelos 2. Administrador passa sempre. O módulo `estoque` **ainda** não aparece no catálogo de alçadas do front (**Herdado**; não reconferi).
@@ -284,6 +290,8 @@ As tabelas novas de Separação e do livro-razão nasceram **fechadas**. As anti
 
 ## PC-7 Gatilhos, eventos, crons e funções
 **Crons ativos (Conferido, UTC):** `sync-estoque-omie-4x-dia` (10/14/18/22h), `sync-pcp-omie-4x-dia` e `-estrutura-4x-dia`, `sync-pcp-pedidos-etapa20` (:00/:30), `-abertos` (:10/:40), `-previsao-etapa10` (:20), `pcp-pedidos-tirar-etapa10` (hora em hora, :20), `sync-pcp-compras-diario` 09:40, `sync-pcp-consumo-recente` 04:30, `pcp-alerta-compras-diario` 10:00, `pcp-alerta-prazos-diario` 10:05, `pcp-expedicao-alerta-sem-entrega` 10:10, `pcp-compras-alerta-atrasos` 10:20, `pcp-varejo-alerta-parados` 10:30, `estoque-reconciliacao-diaria` 10:35, `estoque-omie-endereco-sync` (**a cada minuto**), `pcp-carga-semanal-1/2/3` (domingo). **Não reconferi** o corpo de `estoque-omie-endereco-sync` nem das cargas semanais. Funções de borda: `sync-estoque-omie`, `pcp-omie-escrever`, `sync-pcp-pedidos`, `sync-pcp-consumo`, `sync-pcp-compras`, `alerta-pcp-compras` (**Herdado**; lista de funções não reconsultada).
+
+- **Avisos diários desligados (Conferido 01/01/2027, `cron.job`):** `pcp-alerta-compras-diario`, `pcp-alerta-prazos-diario`, `pcp-expedicao-alerta-sem-entrega`, `pcp-compras-alerta-atrasos`, `pcp-varejo-alerta-parados` e `estoque-reconciliacao-diaria` estão com `active = false`. A discussão #1606 diz que é de propósito, com volta prevista para 04/01/2027 (**Herdado**). Onde este documento os trata como ativos, vale esta nota até reconferir.
 
 ## PC-8 Tabelas
 `pcp_*` (produtos, estoque, estrutura, posição de compra, compras, consumo, pedidos, itens, expedições, fila Omie, reposição), `estoque_*` (separações, pendências, histórico, sessões, eventos, movimentos, endereços), `separacao_destinos`, `separacao_tv_*`, `importacao_varejo_contagem(_hist)`, `etiqueta_impressoes`, `etiqueta_modelos`. Contagens em 12.x.7.

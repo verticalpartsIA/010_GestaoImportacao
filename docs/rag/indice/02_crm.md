@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/02_crm.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `5d62c56`)
-- **Palavras:** 32960 · **blocos:** 580 · **seções com selo próprio:** 38 de 96
-- **Origem do selo dos blocos:** próprio 80 · da seção 306 · da seção-pai 60 · do cabeçalho 93 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
-- **Selo efetivo dos blocos:** Conferido 377 · Herdado 14 · Não verificado 148
+- **Palavras:** 33001 · **blocos:** 581 · **seções com selo próprio:** 38 de 96
+- **Origem do selo dos blocos:** próprio 81 · da seção 306 · da seção-pai 60 · do cabeçalho 93 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 41
+- **Selo efetivo dos blocos:** Conferido 378 · Herdado 14 · Não verificado 148
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -78,7 +78,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 2.5.10 Pendências e decisões | `docs/modulos/02_crm.md#2510-pendências-e-decisões` | 3 | — | 4 | c4 |
 | 2.5.11 Histórico (só o que ainda ensina) | `docs/modulos/02_crm.md#2511-histórico-só-o-que-ainda-ensina` | 3 | — | 2 | c2 |
 | 2.5.12 Especificação, plano e andamento da Análise financeira (especificado em 28/12/2026; as sete abas na main) | `docs/modulos/02_crm.md#2512-especificação-plano-e-andamento-da-análise-financeira-especificado-em-28122026-as-sete-abas-na-main` | 3 | Não verificado (misto (vale o mais fraco)) | 71 | b5 s66 |
-| 2.6 Vendas (antes "Vendas e Metas"; no ar desde 24/12/2026) | `docs/modulos/02_crm.md#26-vendas-antes-vendas-e-metas-no-ar-desde-24122026` | 2 | Conferido (selo explícito da seção) | 89 | b14 s75 |
+| 2.6 Vendas (antes "Vendas e Metas"; no ar desde 24/12/2026) | `docs/modulos/02_crm.md#26-vendas-antes-vendas-e-metas-no-ar-desde-24122026` | 2 | Conferido (selo explícito da seção) | 90 | b15 s75 |
 | 2.7 Metas (no ar desde 27/12/2026, PRs #1564 e #1565) | `docs/modulos/02_crm.md#27-metas-no-ar-desde-27122026-prs-1564-e-1565` | 2 | Não verificado (misto (vale o mais fraco)) | 2 | b1 s1 |
 | 2.7.1 O que é | `docs/modulos/02_crm.md#271-o-que-é` | 3 | — | 2 | p2 |
 | 2.7.2 Rota e arquivos | `docs/modulos/02_crm.md#272-rota-e-arquivos` | 3 | Conferido (uniforme) | 4 | b2 s2 |

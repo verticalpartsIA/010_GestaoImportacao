@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/04_comercial_pre_venda.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 31/10/2026 (origin/main `746db79`)
-- **Palavras:** 26113 · **blocos:** 404 · **seções com selo próprio:** 57 de 97
-- **Origem do selo dos blocos:** próprio 121 · da seção 182 · da seção-pai 25 · do cabeçalho 49 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 27
-- **Selo efetivo dos blocos:** Conferido 260 · Herdado 67 · Não verificado 50
+- **Palavras:** 26149 · **blocos:** 405 · **seções com selo próprio:** 58 de 97
+- **Origem do selo dos blocos:** próprio 122 · da seção 182 · da seção-pai 25 · do cabeçalho 49 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 27
+- **Selo efetivo dos blocos:** Conferido 260 · Herdado 68 · Não verificado 50
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -112,4 +112,4 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-10 Menu "?" e tutoriais | `docs/modulos/04_comercial_pre_venda.md#pc-10-menu--e-tutoriais` | 2 | Herdado (misto (vale o mais fraco)) | 5 | b3 s2 |
 | PC-11 Documentos soltos e destino do que foi concatenado | `docs/modulos/04_comercial_pre_venda.md#pc-11-documentos-soltos-e-destino-do-que-foi-concatenado` | 2 | — | 2 | c2 |
 | PC-12 Benefícios trocados com os outros módulos | `docs/modulos/04_comercial_pre_venda.md#pc-12-benefícios-trocados-com-os-outros-módulos` | 2 | Não verificado (misto (vale o mais fraco)) | 16 | b10 s6 |
-| Fluxograma das ligações do módulo | `docs/modulos/04_comercial_pre_venda.md#fluxograma-das-ligações-do-módulo` | 4 | — | 0 | — |
+| Fluxograma das ligações do módulo | `docs/modulos/04_comercial_pre_venda.md#fluxograma-das-ligações-do-módulo` | 4 | Herdado (uniforme) | 1 | b1 |
