@@ -281,9 +281,13 @@
       </form>);
   }
 
-  /* Endereços das três telas antigas: trocam para a tela nova já no filtro certo, sem deixar um passo morto no Voltar. */
+  /* Endereços das três telas antigas: trocam para a tela nova já no filtro certo, sem deixar um passo morto no Voltar.
+     Espera um instante porque o App escreve a rota na URL depois dos efeitos da tela, e isso apagaria o ?tipo=. */
   window.FabricacaoAntiga = function FabricacaoAntiga({ tipo, setRoute }) {
-    React.useEffect(() => { window.history.replaceState({}, '', window.VpRouter.buildPath('fabricacao') + '?tipo=' + tipo); setRoute('fabricacao'); }, []);
+    React.useEffect(() => {
+      const t = setTimeout(() => { window.history.replaceState({}, '', window.VpRouter.buildPath('fabricacao') + '?tipo=' + tipo); setRoute('fabricacao'); }, 0);
+      return () => clearTimeout(t);
+    }, []);
     return null;
   };
   window.FabricacaoPage = function FabricacaoPage() {

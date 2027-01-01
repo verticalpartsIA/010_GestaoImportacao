@@ -98,6 +98,10 @@ for (const [antigo, tipo] of [['/quadros-de-comando/evolucao-fabricacao', 'quadr
     await abrirHub(page, antigo);
     await expect(page).toHaveURL(new RegExp(`/logistica/fabricacao\\?tipo=${tipo}$`));
     await expect(page.locator('.fab-cab h1')).toHaveText('Fabricação');
+    if (tipo !== 'quadro') return;
+    await page.getByRole('link', { name: /Pedido 9007/ }).first().click();   // abrir a ordem e voltar mantém o filtro
+    await expect(page).toHaveURL(new RegExp(ID)); await page.locator('.fab-volta').click();
+    await expect(page).toHaveURL(/\/logistica\/fabricacao\?tipo=quadro$/);
   });
 }
 
