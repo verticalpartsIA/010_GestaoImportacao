@@ -5,9 +5,9 @@
 > Derivado, **nunca é fonte da verdade** (Art. 44): cada linha aponta para `docs/modulos/13_fabricacao.md#âncora`. Em divergência vale a origem.
 
 - **Selo do cabeçalho:** Conferido em 01/11/2026 (origin/main `df8b84e`)
-- **Palavras:** 7372 · **blocos:** 239 · **seções com selo próprio:** 145 de 156
-- **Origem do selo dos blocos:** próprio 182 · da seção 28 · da seção-pai 0 · do cabeçalho 4 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
-- **Selo efetivo dos blocos:** Conferido 121 · Herdado 81 · Não verificado 12
+- **Palavras:** 7661 · **blocos:** 246 · **seções com selo próprio:** 145 de 156
+- **Origem do selo dos blocos:** próprio 189 · da seção 28 · da seção-pai 0 · do cabeçalho 4 · nenhum (Não verificado) 0 · meta (numeração, índice, glossário) 25
+- **Selo efetivo dos blocos:** Conferido 122 · Herdado 87 · Não verificado 12
 
 Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da seção · `p` herdado de seção-pai · `c` herdado do cabeçalho · `n` nenhum (Não verificado) · `m` meta.
 
@@ -24,9 +24,9 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 13.1.5 Botões e controles | `docs/modulos/13_fabricacao.md#1315-botões-e-controles` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.1.6 Comportamento | `docs/modulos/13_fabricacao.md#1316-comportamento` | 3 | Herdado (misto (vale o mais fraco)) | 5 | b5 |
 | 13.1.7 Dados | `docs/modulos/13_fabricacao.md#1317-dados` | 3 | Conferido (uniforme) | 1 | b1 |
-| 13.1.8 Regras e armadilhas | `docs/modulos/13_fabricacao.md#1318-regras-e-armadilhas` | 3 | Herdado (misto (vale o mais fraco)) | 6 | b6 |
+| 13.1.8 Regras e armadilhas | `docs/modulos/13_fabricacao.md#1318-regras-e-armadilhas` | 3 | Herdado (misto (vale o mais fraco)) | 8 | b8 |
 | 13.1.9 Testes | `docs/modulos/13_fabricacao.md#1319-testes` | 3 | Herdado (misto (vale o mais fraco)) | 1 | b1 |
-| 13.1.10 Pendências e decisões | `docs/modulos/13_fabricacao.md#13110-pendências-e-decisões` | 3 | Herdado (uniforme) | 5 | b4 s1 |
+| 13.1.10 Pendências e decisões | `docs/modulos/13_fabricacao.md#13110-pendências-e-decisões` | 3 | Herdado (uniforme) | 6 | b5 s1 |
 | 13.1.11 Histórico | `docs/modulos/13_fabricacao.md#13111-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 13.2 MES | `docs/modulos/13_fabricacao.md#132-mes` | 2 | Conferido (uniforme) | 1 | b1 |
 | 13.2.1 O que é | `docs/modulos/13_fabricacao.md#1321-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
@@ -122,7 +122,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 13.9.7 Dados | `docs/modulos/13_fabricacao.md#1397-dados` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.9.8 Regras e armadilhas | `docs/modulos/13_fabricacao.md#1398-regras-e-armadilhas` | 3 | Herdado (misto (vale o mais fraco)) | 2 | b2 |
 | 13.9.9 Testes | `docs/modulos/13_fabricacao.md#1399-testes` | 3 | Herdado (misto (vale o mais fraco)) | 1 | b1 |
-| 13.9.10 Pendências e decisões | `docs/modulos/13_fabricacao.md#13910-pendências-e-decisões` | 3 | Herdado (uniforme) | 1 | b1 |
+| 13.9.10 Pendências e decisões | `docs/modulos/13_fabricacao.md#13910-pendências-e-decisões` | 3 | Herdado (uniforme) | 2 | b2 |
 | 13.9.11 Histórico | `docs/modulos/13_fabricacao.md#13911-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 13.10 Fabricação Corte | `docs/modulos/13_fabricacao.md#1310-fabricação-corte` | 2 | Conferido (uniforme) | 1 | b1 |
 | 13.10.1 O que é | `docs/modulos/13_fabricacao.md#13101-o-que-é` | 3 | Conferido (uniforme) | 2 | b1 s1 |
@@ -134,7 +134,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | 13.10.7 Dados | `docs/modulos/13_fabricacao.md#13107-dados` | 3 | Conferido (uniforme) | 1 | b1 |
 | 13.10.8 Regras e armadilhas | `docs/modulos/13_fabricacao.md#13108-regras-e-armadilhas` | 3 | Herdado (misto (vale o mais fraco)) | 3 | b3 |
 | 13.10.9 Testes | `docs/modulos/13_fabricacao.md#13109-testes` | 3 | Conferido (uniforme) | 1 | b1 |
-| 13.10.10 Pendências e decisões | `docs/modulos/13_fabricacao.md#131010-pendências-e-decisões` | 3 | Herdado (uniforme) | 1 | b1 |
+| 13.10.10 Pendências e decisões | `docs/modulos/13_fabricacao.md#131010-pendências-e-decisões` | 3 | Herdado (uniforme) | 2 | b2 |
 | 13.10.11 Histórico | `docs/modulos/13_fabricacao.md#131011-histórico` | 3 | Herdado (uniforme) | 1 | b1 |
 | 13.11 Simulação | `docs/modulos/13_fabricacao.md#1311-simulação` | 2 | — | 0 | — |
 | 13.11.1 O que é | `docs/modulos/13_fabricacao.md#13111-o-que-é` | 3 | Conferido (uniforme) | 1 | b1 |
@@ -166,7 +166,7 @@ Legenda de "Blocos por origem do selo": `b` próprio do bloco · `s` herdado da 
 | PC-4 Regras de negócio que atravessam as telas | `docs/modulos/13_fabricacao.md#pc-4-regras-de-negócio-que-atravessam-as-telas` | 2 | Herdado (misto (vale o mais fraco)) | 6 | b6 |
 | PC-5 Quem faz o quê (alçadas, custo, hora-homem) | `docs/modulos/13_fabricacao.md#pc-5-quem-faz-o-quê-alçadas-custo-hora-homem` | 2 | Conferido (uniforme) | 1 | b1 |
 | PC-6 Identidade, alçadas e segurança | `docs/modulos/13_fabricacao.md#pc-6-identidade-alçadas-e-segurança` | 2 | Conferido (uniforme) | 3 | b1 s2 |
-| PC-7 Gatilhos, eventos, crons e funções | `docs/modulos/13_fabricacao.md#pc-7-gatilhos-eventos-crons-e-funções` | 2 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |
+| PC-7 Gatilhos, eventos, crons e funções | `docs/modulos/13_fabricacao.md#pc-7-gatilhos-eventos-crons-e-funções` | 2 | Não verificado (misto (vale o mais fraco)) | 3 | b3 |
 | PC-8 Tabelas | `docs/modulos/13_fabricacao.md#pc-8-tabelas` | 2 | — | 1 | c1 |
 | PC-9 Navegação, cache e testes | `docs/modulos/13_fabricacao.md#pc-9-navegação-cache-e-testes` | 2 | Não verificado (misto (vale o mais fraco)) | 8 | b6 s2 |
 | PC-10 Menu "?" e tutoriais | `docs/modulos/13_fabricacao.md#pc-10-menu--e-tutoriais` | 2 | Não verificado (misto (vale o mais fraco)) | 1 | b1 |
