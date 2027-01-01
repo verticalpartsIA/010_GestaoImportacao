@@ -908,3 +908,5 @@ graph TD
     class Leads,Cadastros,Omie,Precificacao,PCP,Compra,Avais,Contratos,Dossie,Decisoes externo;
     class Inbox,Prazos transversal;
 ```
+
+- **Recebido de Fabricação (01/01/2027), sem código:** dúvida sobre o que foi vendido vai sempre ao vendedor, por WhatsApp, e a observação do pedido de venda ganha a linha "Produção". Detalhe em `docs/superpowers/specs/2027-01-01-pergunta-ao-vendedor.md`. **Herdado** (discussão #1606).

@@ -137,6 +137,7 @@ A aba é espelhada na URL com `replace` (não lota o histórico). A aba Administ
 - Decidir o destino de `usuarios`/`convites` (pessoas convidadas ao VP Gestão) diante do login único do vpsistema. **Herdado.**
 - ~~O módulo `estoque` ainda não consta no catálogo de alçadas do front (`CATALOGO_MODULOS`).~~ **Resolvido:** consta em `CATALOGO_MODULOS` (`contar`, `receber`, `saida`, `abrir_sessao`, `revisar`, `aprovar`). **Conferido 31/12/2026 (código).**
 - **A verificar (31/12/2026, não verificado):** a sincronia `vpsistema_set_alcadas` só preserva seis ações "só do hub" (contratos e Jurídico). Ações criadas depois no catálogo (ex.: `precificacao.calcular`/`aprovar`, `compras.solicitar`, `eng-projeto-elevadores.aval_externo`, `instalacao.montar_checklist`, `status-obras.cadastrar_manual`) seriam apagadas, para quem não está em modo manual, **se** o portal enviar o módulo sem conhecer a ação. Não conferi o que o portal envia.
+- **Decidido (01/01/2027), "sempre dois":** toda permissão que segura o trabalho tem pelo menos duas pessoas (basta uma agir), e o hub avisa quando sobra uma. O aviso não existe ainda. **Herdado** (discussão #1606).
 
 ### 15.2.11 Histórico
 Administração por departamento em out/2026; alçadas passaram a ser concedidas no vpsistema em 09/10/2026; abas decorativas vêm da primeira versão da tela. **Herdado.**
