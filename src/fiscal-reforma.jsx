@@ -1,7 +1,9 @@
 /* Financeiro & Preços › Fiscal & Reforma (/adm-financeiro/fiscal-reforma/<aba>). docs/modulos/05_financeiro_precos.md, 5.7.
    Fase 1: Painel e Recuperação (PIS/Cofins com ICMS na base, Tema 69); fase 3: Apuração (CBS/IBS por mês); fase 4: Transição
    2027–2033. Tudo só consulta, sobre a cópia das notas do Omie da CRM › Análise. Regras em fiscal-recuperacao-calc.js,
-   fiscal-apuracao-calc.js e fiscal-transicao-calc.js; leitura em fiscal-store.js. Notas e Produtos são da fase 2.
+   fiscal-apuracao-calc.js e fiscal-transicao-calc.js; leitura em fiscal-store.js. Fase 2: Notas e Produtos, item a item
+   (fiscal_nf_itens: notas emitidas e recebidas no Omie e XML importado), com a tabela oficial de classificação da
+   Receita; regras em fiscal-itens-calc.js. A única escrita da tela é a importação de XML (itens importados).
    Quem vê os números: Gelson, Diego e Juliana (fiscal_reforma_pode(); a trava está no banco, aqui a tela só decide o que mostrar). */
 const FR_ABAS = [
   { key: 'painel', label: 'Painel' },
@@ -11,10 +13,6 @@ const FR_ABAS = [
   { key: 'transicao', label: 'Transição 2027–2033' },
   { key: 'apuracao', label: 'Apuração e prazos' },
 ];
-const FR_PROXIMAS = {
-  notas: ['Fase 2', 'Notas de entrada e saída item a item, com alerta de nota sem grupo IBS/CBS, sem cClassTrib, CFOP incoerente e PIS/Cofins com ICMS na base, e importação de XML.'],
-  produtos: ['Fase 2', 'Cada peça com NCM, CST, cClassTrib, monofásico/ICMS-ST e custo líquido depois do crédito de CBS/IBS. Hoje a lista de NCM a conferir já aparece no Painel.'],
-};
 const frBRL = (n) => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const frBRL0 = (n) => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
 const frData = (d) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '—');
@@ -135,9 +133,9 @@ function FRRecuperacao({ r }) {
           ) : <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>Nenhuma nota com ICMS na base.</p>}
         </Card>
       </div>
-      <Card title="Outras frentes" sub="Entram com a leitura dos itens das notas (fase 2)" style={{ marginTop: 16 }}>
+      <Card title="Outras frentes" sub="Com os itens das notas (abas Notas e Produtos)" style={{ marginTop: 16 }}>
         <p style={{ fontSize: 13, margin: 0 }}>
-          <b>Monofásicos</b> dependem da classificação certa do NCM (ver o Painel). <b>ICMS-ST</b>: o hub ainda não guarda o ICMS-ST por item.
+          <b>Monofásicos</b> dependem da classificação certa do NCM (ver o Painel e a aba Produtos). <b>ICMS-ST</b>: guardado por item a partir da leitura dos itens; a estimativa ainda não o usa.
         </p>
       </Card>
     </div>
@@ -272,6 +270,189 @@ function FRTransicao() {
   );
 }
 
+/* Fase 2: Notas e Produtos, item a item. Carrega os itens do ano escolhido, a tabela oficial e o estado das leituras. */
+const FR_ORIGEM = { emitida: 'Emitida (Omie)', recebida: 'Compra (Omie)', xml: 'XML importado' };
+const frAnos = () => { const a = Number(frHoje().slice(0, 4)); const out = []; for (let x = a; x >= 2025; x--) out.push(String(x)); return out; };
+const frDataHora = (t) => (t ? new Date(t).toLocaleString('pt-BR') : '—');
+
+function FRLeituras({ estado, ocupado, onLer, onImportar, msg }) {
+  const por = Object.fromEntries((estado || []).map((e) => [e.fonte, e]));
+  const linha = (fonte, rotulo) => {
+    const e = por[fonte];
+    if (!e) return <li>{rotulo}: <b>nunca lida</b></li>;
+    const sit = !e.terminado_em ? 'em andamento' : e.ok ? 'ok' : 'com erro';
+    return <li>{rotulo}: {frDataHora(e.terminado_em || e.iniciado_em)} · {sit}{e.linhas != null ? ` · ${e.linhas.toLocaleString('pt-BR')} linhas` : ''}{e.erro ? <span style={{ color: 'var(--danger, #c0392b)' }}> · {e.erro}</span> : null}</li>;
+  };
+  const arquivo = React.useRef(null);
+  return (
+    <Card title="Leituras" sub="Só leitura do Omie e da Receita; a importação de XML grava só os itens importados">
+      <ul style={{ fontSize: 13, margin: '0 0 10px', paddingLeft: 18 }} data-testid="fiscal-leituras">
+        {linha('itens', 'Itens das notas do Omie')}
+        {linha('classificacoes', 'Tabela oficial da Receita (CST × cClassTrib)')}
+      </ul>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button className="btn" disabled={ocupado} onClick={() => onLer('itens', {})}>Ler o Omie (últimos 45 dias)</button>
+        <button className="btn" disabled={ocupado} onClick={() => onLer('itens', { completo: true })}>Ler o Omie desde 2025</button>
+        <button className="btn" disabled={ocupado} onClick={() => onLer('classificacoes', {})}>Atualizar a tabela da Receita</button>
+        <button className="btn" disabled={ocupado} onClick={() => arquivo.current && arquivo.current.click()} data-testid="fiscal-importar-xml">Importar XML de compras</button>
+        <input ref={arquivo} type="file" accept=".xml,text/xml,application/xml" multiple style={{ display: 'none' }}
+          onChange={(e) => { const f = [...(e.target.files || [])]; e.target.value = ''; if (f.length) onImportar(f); }}/>
+      </div>
+      {msg ? <p style={{ fontSize: 12, margin: '8px 0 0' }} data-testid="fiscal-leituras-msg">{msg}</p> : null}
+    </Card>
+  );
+}
+
+function FRFase2({ modo, produtos }) {
+  const [ano, setAno] = React.useState(frHoje().slice(0, 4));
+  const [dados, setDados] = React.useState({ carregando: true, erro: null, itens: [], tabela: [], estado: [] });
+  const [versao, setVersao] = React.useState(0);
+  const [ocupado, setOcupado] = React.useState(false);
+  const [msg, setMsg] = React.useState('');
+  const [filtro, setFiltro] = React.useState({ origem: '', alerta: false, busca: '' });
+  const S = window.FiscalStore, I = window.FiscalItensCalc;
+  React.useEffect(() => {
+    let vivo = true;
+    setDados((d) => ({ ...d, carregando: true, erro: null }));
+    Promise.all([S.carregarItens(`${ano}-01-01`, `${ano}-12-31`), S.carregarClassificacoes(), S.estadoLeituras()])
+      .then(([itens, tabela, estado]) => { if (vivo) setDados({ carregando: false, erro: null, itens, tabela, estado }); })
+      .catch((e) => { if (vivo) setDados({ carregando: false, erro: (e && e.message) || String(e), itens: [], tabela: [], estado: [] }); });
+    return () => { vivo = false; };
+  }, [ano, versao]);
+  const ctx = React.useMemo(() => ({ classificacoes: I.tabelaDe(dados.tabela), ncmSuspeito: window.FiscalRecuperacaoCalc.ncmSuspeito }), [dados.tabela]);
+
+  const ler = async (fonte, corpo) => {
+    setOcupado(true); setMsg(fonte === 'itens' ? 'Lendo o Omie… pode levar alguns minutos.' : 'Lendo a tabela da Receita…');
+    try {
+      const r = await S.lerAgora(fonte, corpo);
+      setMsg(fonte === 'itens'
+        ? `Leitura terminada${r && r.erroRecebidas ? `, mas as compras não vieram do Omie: ${r.erroRecebidas}` : '.'}`
+        : `Tabela atualizada: ${(r && r.linhas) || 0} classificações.`);
+    } catch (e) { setMsg('Não foi possível ler: ' + ((e && e.message) || e)); }
+    setOcupado(false); setVersao((v) => v + 1);
+  };
+  const importar = async (arquivos) => {
+    setOcupado(true); setMsg(`Lendo ${arquivos.length} arquivo(s)…`);
+    const itens = [], erros = [];
+    for (const f of arquivos) {
+      try { itens.push(...I.lerXml(await f.text()).itens); } catch (e) { erros.push(`${f.name}: ${(e && e.message) || e}`); }
+    }
+    try {
+      const n = itens.length ? await S.importarXml(itens) : 0;
+      setMsg(`${n} itens importados de ${arquivos.length - erros.length} nota(s).${erros.length ? ' Não lidos: ' + erros.slice(0, 5).join('; ') + (erros.length > 5 ? '…' : '') : ''}`);
+    } catch (e) { setMsg('Não foi possível gravar: ' + ((e && e.message) || e)); }
+    setOcupado(false); setVersao((v) => v + 1);
+  };
+
+  const topo = (
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
+      <select className="input" value={ano} onChange={(e) => setAno(e.target.value)} aria-label="Ano" style={{ width: 100 }}>
+        {frAnos().map((a) => <option key={a} value={a}>{a}</option>)}
+      </select>
+      {modo === 'notas' ? (
+        <select className="input" value={filtro.origem} onChange={(e) => setFiltro({ ...filtro, origem: e.target.value })} aria-label="Origem" style={{ width: 180 }}>
+          <option value="">Todas as origens</option>
+          {Object.entries(FR_ORIGEM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      ) : null}
+      <input className="input" placeholder={modo === 'notas' ? 'Número, CNPJ ou chave' : 'Código ou descrição'} value={filtro.busca} onChange={(e) => setFiltro({ ...filtro, busca: e.target.value })} style={{ width: 220 }}/>
+      <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <input type="checkbox" checked={filtro.alerta} onChange={(e) => setFiltro({ ...filtro, alerta: e.target.checked })}/>Só com alerta
+      </label>
+    </div>
+  );
+  const leituras = <FRLeituras estado={dados.estado} ocupado={ocupado} onLer={ler} onImportar={importar} msg={msg}/>;
+  if (dados.carregando) return <div>{topo}<div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Lendo os itens das notas…</div></div>;
+  if (dados.erro) return <div>{topo}<Card title="Não foi possível ler os itens"><p style={{ fontSize: 13, margin: 0 }} data-testid="fiscal-erro">{dados.erro}</p></Card></div>;
+  const busca = filtro.busca.trim().toLowerCase();
+
+  if (modo === 'notas') {
+    const todasNotas = I.porNota(dados.itens, ctx);
+    const contagem = {};
+    todasNotas.forEach((n) => Object.entries(n.alertas).forEach(([k, q]) => { contagem[k] = (contagem[k] || 0) + q; }));
+    const notas = todasNotas.filter((n) => (!filtro.origem || n.origem === filtro.origem)
+      && (!filtro.alerta || Object.keys(n.alertas).length)
+      && (!busca || [n.numero, n.emitente, n.nota_ref].some((x) => String(x || '').toLowerCase().includes(busca))));
+    const compras = todasNotas.filter((n) => n.origem !== 'emitida' && !n.cancelada);
+    return (
+      <div>
+        {topo}
+        <div className="grid-4" style={{ marginBottom: 16 }}>
+          <KPI label={`Notas em ${ano}`} value={todasNotas.length.toLocaleString('pt-BR')} sub={`${dados.itens.length.toLocaleString('pt-BR')} itens`}/>
+          <KPI label="Notas com alerta" value={todasNotas.filter((n) => Object.keys(n.alertas).length).length.toLocaleString('pt-BR')} sub="ver a lista abaixo"/>
+          <KPI label="Compras no hub" value={compras.length.toLocaleString('pt-BR')} sub="Omie e XML"/>
+          <KPI label="CBS + IBS nas compras" value={frBRL0(compras.reduce((s, n) => s + n.cbs + n.ibs, 0))} sub="crédito destacado"/>
+        </div>
+        <div className="grid-2" style={{ gap: 16, marginBottom: 16 }}>
+          {leituras}
+          <Card title="Alertas do ano" sub="Por item; suspeita, não correção. Engenharia e Equipe Fiscal conferem">
+            {Object.keys(contagem).length ? (
+              <ul style={{ fontSize: 13, margin: 0, paddingLeft: 18 }} data-testid="fiscal-alertas">
+                {Object.entries(contagem).sort((a, b) => b[1] - a[1]).map(([k, q]) => <li key={k}>{I.ALERTAS[k] || k}: <b>{q.toLocaleString('pt-BR')}</b></li>)}
+              </ul>
+            ) : <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>Nenhum alerta nos itens lidos.</p>}
+          </Card>
+        </div>
+        <Card title="Notas" sub={`Mostrando ${Math.min(notas.length, 200)} de ${notas.length.toLocaleString('pt-BR')}`}>
+          {notas.length ? (
+            <div className="table-wrap">
+              <table className="t" data-testid="fiscal-notas">
+                <thead><tr><th>Data</th><th>Nº</th><th>Origem</th><th>Tipo</th><th>Emitente</th><th style={{ textAlign: 'right' }}>Itens</th><th style={{ textAlign: 'right' }}>Valor</th><th style={{ textAlign: 'right' }}>CBS</th><th style={{ textAlign: 'right' }}>IBS</th><th>Alertas</th></tr></thead>
+                <tbody>{notas.slice(0, 200).map((n) => (
+                  <tr key={n.chave} style={{ cursor: 'default', opacity: n.cancelada ? 0.5 : 1 }}>
+                    <td>{frData(n.data)}</td><td>{n.numero || '—'}{n.cancelada ? ' (cancelada)' : ''}</td><td>{FR_ORIGEM[n.origem]}</td>
+                    <td>{n.tipo_nf === '1' ? 'saída' : n.tipo_nf === '0' ? 'entrada' : '—'}</td><td className="mono">{n.emitente || 'VerticalParts'}</td>
+                    <td style={{ textAlign: 'right' }}>{n.itens}</td><td style={{ textAlign: 'right' }}>{frBRL(n.valor)}</td>
+                    <td style={{ textAlign: 'right' }}>{frBRL(n.cbs)}</td><td style={{ textAlign: 'right' }}>{frBRL(n.ibs)}</td>
+                    <td style={{ fontSize: 12 }}>{Object.entries(n.alertas).map(([k, q]) => `${I.ALERTAS[k] || k} (${q})`).join('; ') || '—'}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          ) : <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>{dados.itens.length ? 'Nenhuma nota com esse filtro.' : 'Nenhum item lido neste ano. Use "Ler o Omie desde 2025" ou importe os XML.'}</p>}
+          <p style={{ fontSize: 12, color: 'var(--fg3)', margin: '10px 0 0' }}>
+            A importação de XML é para compras (o arquivo é a nota de saída do fornecedor); um XML cuja chave já veio do Omie não se repete. Os nomes dos campos de CST, cClassTrib, ICMS-ST e do recebimento de NF-e no Omie ainda serão conferidos na primeira leitura.
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
+  const pecas = I.porProduto(dados.itens, produtos, ctx).filter((p) => (!filtro.alerta || p.alertas)
+    && (!busca || [p.codigo, p.descricao].some((x) => String(x || '').toLowerCase().includes(busca))));
+  const todas = I.porProduto(dados.itens, produtos, ctx);
+  return (
+    <div>
+      {topo}
+      <div className="grid-4" style={{ marginBottom: 16 }}>
+        <KPI label={`Peças nas notas de ${ano}`} value={todas.length.toLocaleString('pt-BR')} sub="com código"/>
+        <KPI label="NCM diferente do cadastro" value={todas.filter((p) => p.divergente).length.toLocaleString('pt-BR')} sub="nota × cadastro de produtos"/>
+        <KPI label="Peças sem cClassTrib" value={todas.filter((p) => !p.cclass.length).length.toLocaleString('pt-BR')} sub="em nenhuma nota do ano"/>
+        <KPI label="Tabela oficial" value={dados.tabela.length.toLocaleString('pt-BR')} sub="classificações da Receita"/>
+      </div>
+      <Card title="Peças" sub={`Mostrando ${Math.min(pecas.length, 300)} de ${pecas.length.toLocaleString('pt-BR')}; quem corrige: Engenharia com a Equipe Fiscal`}>
+        {pecas.length ? (
+          <div className="table-wrap">
+            <table className="t" data-testid="fiscal-produtos">
+              <thead><tr><th>Código</th><th>Descrição</th><th>NCM cadastro</th><th>NCM nas notas</th><th>CST IBS/CBS</th><th>cClassTrib</th><th style={{ textAlign: 'right' }}>Vendas</th><th style={{ textAlign: 'right' }}>Compras</th><th style={{ textAlign: 'right' }}>Crédito CBS+IBS</th><th style={{ textAlign: 'right' }}>Alertas</th></tr></thead>
+              <tbody>{pecas.slice(0, 300).map((p) => (
+                <tr key={p.codigo} style={{ cursor: 'default' }}>
+                  <td>{p.codigo}</td><td>{p.descricao || '—'}</td><td className="mono">{p.ncmCadastro || '—'}</td>
+                  <td className="mono" style={{ color: p.divergente ? 'var(--danger, #c0392b)' : undefined }}>{p.ncmsNotas.join(', ') || '—'}</td>
+                  <td className="mono">{p.csts.join(', ') || '—'}</td><td className="mono">{p.cclass.join(', ') || '—'}</td>
+                  <td style={{ textAlign: 'right' }}>{frBRL(p.vendas)}</td><td style={{ textAlign: 'right' }}>{frBRL(p.compras)}</td>
+                  <td style={{ textAlign: 'right' }}>{frBRL(p.credito)}</td><td style={{ textAlign: 'right', fontWeight: p.alertas ? 700 : 400 }}>{p.alertas}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <p style={{ fontSize: 13, margin: 0, color: 'var(--fg3)' }}>{dados.itens.length ? 'Nenhuma peça com esse filtro.' : 'Nenhum item lido neste ano.'}</p>}
+      </Card>
+      <div style={{ marginTop: 16 }}>{leituras}</div>
+    </div>
+  );
+}
+
 function FiscalReformaPage() {
   const [aba, setAba] = window.useRouteTab('fiscal-reforma', 'painel', FR_ABAS.map((a) => a.key));
   const [pode, setPode] = React.useState(null);
@@ -325,13 +506,12 @@ function FiscalReformaPage() {
   }
   const atual = FR_ABAS.find((a) => a.key === aba) || FR_ABAS[0];
   let corpo;
-  if (FR_PROXIMAS[atual.key]) {
-    const [fase, texto] = FR_PROXIMAS[atual.key];
-    corpo = <Card title={atual.label} sub={fase}><p style={{ fontSize: 13, margin: 0 }}>{texto}</p><p style={{ fontSize: 12, margin: '8px 0 0', color: 'var(--fg3)' }}>Ainda não está pronta.</p></Card>;
-  } else if (atual.key === 'apuracao') {
+  if (atual.key === 'apuracao') {
     corpo = <FRApuracao/>;
   } else if (atual.key === 'transicao') {
     corpo = <FRTransicao/>;
+  } else if (atual.key === 'notas' || atual.key === 'produtos') {
+    corpo = <FRFase2 modo={atual.key} produtos={estado.produtos || []}/>;
   } else if (estado.carregando) {
     corpo = <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Lendo as notas…</div>;
   } else if (estado.erro) {

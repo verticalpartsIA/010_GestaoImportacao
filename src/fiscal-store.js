@@ -1,7 +1,11 @@
 /* Financeiro & Preços › Fiscal & Reforma: leitura (só SELECT). docs/modulos/05_financeiro_precos.md, 5.7.
    Quem pode: fiscal_reforma_pode() (Gelson, Diego e Juliana; migration 20270101230000). As notas da cópia do Omie
    (analise_notas) chegam pela função fiscal_notas_recuperacao(), que confere o mesmo acesso e dá erro para os demais.
-   O catálogo de produtos vem de importacao_varejo_produtos. Falha de leitura vira erro na tela, nunca zero (Art. 9). */
+   O catálogo de produtos vem de importacao_varejo_produtos. Falha de leitura vira erro na tela, nunca zero (Art. 9).
+   Fase 2 (migration 20270102010000): itens das notas (fiscal_itens), tabela oficial de classificação
+   (fiscal_classificacoes_lista), estado das leituras (fiscal_sync_estado), importação de XML (fiscal_importar_xml, a
+   única escrita, só nos itens importados) e o pedido de leitura às Edge Functions sync-fiscal-itens e
+   sync-fiscal-classificacoes (que só leem o Omie e a Receita). */
 (function () {
   const sb = () => window.__VP_SB && window.__VP_SB.sb;
 
@@ -54,5 +58,54 @@
     return r.data || null;
   }
 
-  window.FiscalStore = { pode, carregarNotas, carregarCbsIbs, carregarParametros, carregarProdutos, ultimaLeitura };
+  /* Fase 2: itens de um período (a função já ordena e não repete XML de nota que veio do Omie). */
+  async function carregarItens(de, ate) {
+    return todas(() => sb().rpc('fiscal_itens', { p_de: de, p_ate: ate }));
+  }
+
+  async function carregarClassificacoes() {
+    return todas(() => sb().rpc('fiscal_classificacoes_lista'));
+  }
+
+  async function estadoLeituras() {
+    const r = await sb().rpc('fiscal_sync_estado');
+    if (r.error) throw new Error(r.error.message);
+    return r.data || [];
+  }
+
+  /* Itens já lidos pelo FiscalItensCalc.lerXml, de uma ou mais notas. Devolve quantos entraram. */
+  async function importarXml(itens) {
+    let total = 0;
+    for (let i = 0; i < itens.length; i += 3000) {
+      const r = await sb().rpc('fiscal_importar_xml', { p_itens: itens.slice(i, i + 3000) });
+      if (r.error) throw new Error(r.error.message);
+      total += Number(r.data) || 0;
+    }
+    return total;
+  }
+
+  /* Pede uma leitura (a função só lê) e chama de novo até terminar. `fonte`: 'itens' ou 'classificacoes'. */
+  async function lerAgora(fonte, corpo) {
+    const token = window.VpAuth && window.VpAuth.getAccessToken ? await window.VpAuth.getAccessToken() : null;
+    if (!token) throw new Error('Sua sessão não está ativa neste navegador. Recarregue a página e tente de novo.');
+    const nome = fonte === 'classificacoes' ? 'sync-fiscal-classificacoes' : 'sync-fiscal-itens';
+    let body = corpo || {};
+    for (let volta = 0; volta < 200; volta += 1) {
+      const { data, error } = await sb().functions.invoke(nome, { body, headers: { Authorization: 'Bearer ' + token } });
+      if (error) {
+        let msg = error.message;
+        try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e) { /* mensagem padrão */ }
+        throw new Error(msg);
+      }
+      if (!data || data.error) throw new Error((data && data.error) || 'Resposta vazia da leitura.');
+      if (fonte === 'classificacoes' || data.fim) return data;
+      body = data.proximo;
+    }
+    throw new Error('A leitura não terminou. Tente de novo.');
+  }
+
+  window.FiscalStore = {
+    pode, carregarNotas, carregarCbsIbs, carregarParametros, carregarProdutos, ultimaLeitura,
+    carregarItens, carregarClassificacoes, estadoLeituras, importarXml, lerAgora,
+  };
 })();
