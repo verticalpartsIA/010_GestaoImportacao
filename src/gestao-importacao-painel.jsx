@@ -1,75 +1,7 @@
 /* ============================================================
-   gestao-importacao-painel.jsx — Gestão Importação · Painel & Análise de Preços
-   Duas telas de leitura, sem tabela nova: agregam dados que já existem em
-   pi_importacao / iv_cotacao_lotes / ims_importacao / embarques_importacao (e, na Análise de Preços, iv_cotacao_respostas).
+   gestao-importacao-painel.jsx — Gestão Importação · Análise de Preços
+   Tela de leitura, sem tabela nova: lê iv_cotacao_respostas. O Painel, que morava aqui, deu lugar a acompanhamento-compras.jsx.
    ============================================================ */
-
-/* ---------- Painel ---------- */
-function GIPainelPage() {
-  const [dados, setDados] = React.useState(null);
-
-  React.useEffect(() => {
-    Promise.all([
-      window.PIStore.listarTodas(),
-      window.CotacoesVarejoStore.listarLotes().catch(() => null),   // RFQ = lotes de cotação (a RFQ antiga saiu da tela, 29/11/2026); null = não consegui ler (o cartão avisa, não mostra 0)
-      window.IMSStore.listarTodas(),
-      window.EmbarquesImportacaoStore.listarTodas(),
-    ]).then(([pis, lotes, ims, embarques]) => setDados({ pis, lotes, ims, embarques })).catch(() => setDados({ pis: [], lotes: null, ims: [], embarques: [] }));
-  }, []);
-
-  if (dados === null) return <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--fg3)', fontSize: 13 }}>Carregando…</div>;
-
-  const { pis, lotes, ims, embarques } = dados;
-  const pisAbertas = pis.filter((p) => !['Concluída', 'Cancelada'].includes(p.status));
-  const valorPisAbertasPorMoeda = {};
-  pisAbertas.forEach((p) => {
-    const moeda = p.moeda || 'USD';
-    valorPisAbertasPorMoeda[moeda] = (valorPisAbertasPorMoeda[moeda] || 0) + (Number(p.valor_total) || 0);
-  });
-  const subPisAbertas = Object.keys(valorPisAbertasPorMoeda).length
-    ? Object.entries(valorPisAbertasPorMoeda).map(([moeda, v]) => window.PIStore.fmtMoeda(v, moeda)).join(' + ')
-    : window.PIStore.fmtMoeda(0, 'USD');
-  const rfqsAbertas = lotes === null ? null : window.CotacoesVarejoCalc.lotesEmAndamento(lotes);
-  const imsPendentes = ims.filter((s) => s.aprovado === false && !s.arquivado);
-  const imsAtrasados = ims.filter((s) => window.IMSStore.estaAtrasado(s));
-  const embarquesAtivos = embarques.filter((e) => e.status_etapa !== 'Concluído' && !e.arquivado);
-  const porEtapa = {};
-  embarquesAtivos.forEach((e) => { porEtapa[e.status_etapa] = (porEtapa[e.status_etapa] || 0) + 1; });
-
-  return (
-    <div className="page fade-in">
-      <div className="page-head">
-        <div className="page-head__l">
-          <div className="page-head__eyebrow"><span className="vp-rule"/>Importação · Gestão Importação</div>
-          <h1 className="page-head__title">Painel</h1>
-          <p className="page-head__sub">Visão geral de P.I., RFQ (lotes de cotação), IMS e Embarques.</p>
-        </div>
-      </div>
-
-      <div className="grid-4" style={{ marginBottom: 20 }}>
-        <KPI label="P.I. abertas" value={pisAbertas.length} sub={subPisAbertas} icon="fileText"/>
-        <KPI label="RFQ abertas" value={rfqsAbertas === null ? '—' : rfqsAbertas.total} sub={rfqsAbertas === null ? 'não consegui ler os lotes' : (rfqsAbertas.total ? `${rfqsAbertas.emCotacao} em cotação · ${rfqsAbertas.rascunho} rascunho` : 'nenhum lote em andamento')} icon="fileSearch"/>
-        <KPI label="IMS pendentes" value={imsPendentes.length} sub={imsAtrasados.length ? `${imsAtrasados.length} atrasada(s)` : 'nenhuma atrasada'} icon="package"/>
-        <KPI label="Embarques ativos" value={embarquesAtivos.length} sub="em andamento" icon="ship"/>
-      </div>
-
-      <Card title="Embarques por etapa">
-        {Object.keys(porEtapa).length === 0 ? (
-          <p className="small muted" style={{ textAlign: 'center', padding: '20px 0' }}>Nenhum embarque ativo.</p>
-        ) : (
-          <div className="row gap-2" style={{ flexWrap: 'wrap' }}>
-            {Object.entries(porEtapa).map(([etapa, n]) => (
-              <div key={etapa} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '10px 16px', minWidth: 140 }}>
-                <div className="small muted">{etapa}</div>
-                <div style={{ fontSize: 22, fontWeight: 800 }}>{n}</div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-    </div>
-  );
-}
 
 /* ---------- Análise de Preços ---------- */
 /* 29/11/2026 (decisão do Gelson): a análise lê as RESPOSTAS DOS LOTES DE COTAÇÃO (a RFQ antiga saiu da tela). Agrupa por código do
@@ -147,5 +79,4 @@ function GIAnalisePrecosPage() {
   );
 }
 
-window.GIPainelPage = GIPainelPage;
 window.GIAnalisePrecosPage = GIAnalisePrecosPage;

@@ -14,7 +14,7 @@ const ROUTE_TITLE = {
   "aval-financeiro": "Aval Financeiro",
   "aval-juridico": "Aval Jurídico",
   "linha-do-tempo": "Linha do Tempo da Cotação",
-  "gi-painel": "Gestão Importação — Painel",
+  "gi-painel": "Compras: pendentes e a caminho",
   "pi-importacao": "Gestão Importação — P.I.",
   "rfq-importacao": "Gestão Importação — RFQ",
   "ims-importacao": "Gestão Importação — IMS",
@@ -456,7 +456,7 @@ function App() {
       case "ims-importacao": return <window.IMSPage/>;
       case "embarques-importacao": return <window.EmbarquesImportacaoPage/>;
       case "embarques-aereo": return <window.EmbarquesAereoPage/>;
-      case "gi-painel": return <window.GIPainelPage/>;
+      case "gi-painel": return <window.ComprasAcompanhamentoPage setRoute={setRoute}/>;
       case "gi-analise-precos": return <window.GIAnalisePrecosPage/>;
       case "pedidos-acompanhamento": return <window.PedidosAcompanhamentoPage setRoute={setRoute}/>;
       case "cadastro-clientes": return <window.CadastroClientesPage/>;

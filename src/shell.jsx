@@ -80,7 +80,7 @@ const NAV_GROUPS = [
        (25/08); sobreposição de conteúdo entre as duas telas é assunto
        para outra rodada, não resolvida aqui (Fase 2 da reorganização). */
     { label: "Gestão Importação", subheader: true },
-    { id: "gi-painel", label: "Painel", icon: "home", indent: true },
+    { id: "gi-painel", label: "Compras em aberto", icon: "ship", indent: true },
     { id: "pi-importacao", label: "P.I.", icon: "fileText", indent: true },
     { id: "rfq-importacao", label: "RFQ", icon: "fileSearch", indent: true },
     { id: "ims-importacao", label: "IMS", icon: "package", indent: true },
@@ -527,7 +527,7 @@ const BREADCRUMB_MAP = {
   "ims-importacao": { module: "Importação", page: "Gestão Importação — IMS", icon: "package" },
   "embarques-importacao": { module: "Importação", page: "Gestão Importação — Embarques", icon: "ship" },
   "embarques-aereo": { module: "Importação", page: "Gestão Importação — Embarques Aéreo", icon: "send" },
-  "gi-painel": { module: "Importação", page: "Gestão Importação — Painel", icon: "home" },
+  "gi-painel": { module: "Importação", page: "Compras: pendentes e a caminho", icon: "ship" },
   "gi-analise-precos": { module: "Importação", page: "Gestão Importação — Análise de Preços", icon: "calculator" },
   "pedidos-acompanhamento": { module: "Suprimentos", page: "Pedidos", icon: "package" },
   "importacao-detail":        { module: "Importação", page: "Gestão Importação — Detalhe de Embarque", icon: "ship" },
