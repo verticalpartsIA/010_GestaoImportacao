@@ -39,3 +39,11 @@ test('tabela da Receita: aceita lista direta ou embrulhada e descarta linha sem 
   const b = R.classificacoes({ classificacoes: [{ codigo: '200003', pRedIBS: '60', pRedCBS: 60 }] }, '200');
   assert.deepEqual(b.map((x) => [x.cst, x.cclasstrib, x.p_red_ibs, x.p_red_cbs]), [['200', '200003', 60, 60]]);
 });
+
+test('tabela da Receita no formato conferido: lista geral sem CST e lista de situações', async () => {
+  const R = await classRegras();
+  const geral = R.classificacoes([{ codigo: '200003', descricao: 'Exemplo', percentualReducaoCbs: 60.0, percentualReducaoIbsUf: 60.0, tipoAliquota: 'Reduzida' }]);
+  assert.deepEqual(geral.map((x) => [x.cst, x.cclasstrib, x.p_red_cbs, x.p_red_ibs]), [['200', '200003', 60, 60]]);
+  const sit = R.classificacoes([{ id: 1, codigo: '000', descricao: 'Tributação integral', classificacoesTributarias: [{ codigo: '000001', descricao: 'A' }, { codigo: '000002', descricao: 'B' }] }]);
+  assert.deepEqual(sit.map((x) => [x.cst, x.cclasstrib]), [['000', '000001'], ['000', '000002']]);
+});

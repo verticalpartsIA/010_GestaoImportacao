@@ -2,9 +2,10 @@
    calculadora de tributos da Receita Federal (dados abertos) e grava em fiscal_classificacoes. Fiscal & Reforma,
    fase 2 (docs/modulos/05_financeiro_precos.md, 5.7). Pedido do Gelson (02/01/2027): consultar a API da Receita,
    mostrar no hub e, se preciso, agendar uma consulta diária.
-   Não verificado: os caminhos e o formato da resposta (a documentação pública não lista os dados abertos e esta
-   sessão não alcança o site). Tenta a lista geral; se não houver, lista as situações tributárias e pede a
-   classificação de cada uma. Base trocável pela variável FISCAL_CALC_BASE, sem mexer no código.
+   Base: o endereço piloto da calculadora (Conferido em 02/01/2027: versão, lista geral e situações respondem em JSON;
+   o endereço consumo.tributos.gov.br/servico/calcular-tributosconsumo/api devolveu página HTML). Lê a lista geral;
+   se não vier, a lista de situações (que já traz as classificações de cada CST). Base trocável pela variável
+   FISCAL_CALC_BASE, sem mexer no código.
    Chamada: cron (x-cron-secret) ou tela (JWT de quem passa em fiscal_reforma_email_permitido). Nada é escrito fora do hub. */
 import { classificacoes } from "./regras.mjs";
 
@@ -12,7 +13,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = (() => {
   try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}")["default"] as string; } catch { return ""; }
 })() || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const BASE = (Deno.env.get("FISCAL_CALC_BASE") || "https://consumo.tributos.gov.br/servico/calcular-tributosconsumo/api").replace(/\/$/, "");
+const BASE = (Deno.env.get("FISCAL_CALC_BASE") || "https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api").replace(/\/$/, "");
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -69,16 +70,7 @@ Deno.serve(async (req) => {
     try {
       linhas = classificacoes(await get(`/calculadora/dados-abertos/classificacoes-tributarias/cbs-ibs?data=${hoje}`));
     } catch (e) { tentativas.push(String((e as Error).message)); }
-    if (!linhas.length) {
-      const situacoes = await get(`/calculadora/dados-abertos/situacoes-tributarias/cbs-ibs?data=${hoje}`);
-      const lista: any[] = Array.isArray(situacoes) ? situacoes : situacoes?.situacoes || situacoes?.itens || [];
-      for (const s of lista) {
-        const id = s.id ?? s.codigo ?? s.cst;
-        const cst = String(s.cst ?? s.codigo ?? "");
-        if (id == null) continue;
-        linhas.push(...classificacoes(await get(`/calculadora/dados-abertos/classificacoes-tributarias/${encodeURIComponent(String(id))}?data=${hoje}`), cst || null));
-      }
-    }
+    if (!linhas.length) linhas = classificacoes(await get(`/calculadora/dados-abertos/situacoes-tributarias/cbs-ibs?data=${hoje}`));
     if (!linhas.length) throw new Error("A calculadora não devolveu nenhuma classificação.");
     const unicas = [...new Map(linhas.map((l) => [`${l.cst}|${l.cclasstrib}`, { ...l, atualizado_em: new Date().toISOString() }])).values()];
     for (let i = 0; i < unicas.length; i += 500) {
