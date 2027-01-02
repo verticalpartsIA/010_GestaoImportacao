@@ -86,7 +86,8 @@
     const d = it.data || '';
     const temGrupo = !!it.cst_ibscbs || Number(it.cbs) > 0 || Number(it.ibs) > 0;
     if (d >= CBS_IBS_COBRADO_DESDE && !temGrupo) out.push('sem_ibscbs');
-    if ((d >= CBS_IBS_COBRADO_DESDE || it.cst_ibscbs) && !it.cclasstrib) out.push('sem_cclasstrib');
+    /* A listagem de notas emitidas do Omie não traz cClassTrib por item (conferido em 02/01/2027): não acusa nelas. */
+    if (it.origem !== 'emitida' && (d >= CBS_IBS_COBRADO_DESDE || it.cst_ibscbs) && !it.cclasstrib) out.push('sem_cclasstrib');
     const tab = c.classificacoes;
     if (it.cclasstrib && tab && tab.size) {
       const chave = (it.cst_ibscbs ? it.cst_ibscbs + '|' : '|') + it.cclasstrib;

@@ -46,6 +46,8 @@ test('alertas: 2027 sem CBS/IBS, sem cClassTrib, fora da tabela, NCM a conferir 
   assert.deepEqual(C.alertas({ ...base, data: '2026-06-01', cst_ibscbs: null, cclasstrib: null, cbs: 0, ibs: 0 }, {}), []);
   assert.deepEqual(C.alertas({ ...base, cclasstrib: '999999' }, {}), []);
   assert.deepEqual(C.alertas({ ...base, cancelada: true, ncm: null }, ctx), []);
+  // A listagem de notas emitidas do Omie não traz cClassTrib: não acusa "sem cClassTrib" nelas.
+  assert.deepEqual(C.alertas({ ...base, origem: 'emitida', cst_ibscbs: null, cclasstrib: null }, ctx), []);
 });
 
 test('por peça: NCM do cadastro contra o das notas, vendas, compras e crédito', () => {
@@ -70,5 +72,5 @@ test('por nota: soma os itens e conta os alertas', () => {
   const [n] = C.porNota(itens, {});
   assert.equal(n.itens, 2);
   assert.equal(n.valor, 30.01);
-  assert.deepEqual(n.alertas, { sem_ibscbs: 2, sem_cclasstrib: 2 });
+  assert.deepEqual(n.alertas, { sem_ibscbs: 2 }); // emitida: sem cClassTrib não acusa
 });

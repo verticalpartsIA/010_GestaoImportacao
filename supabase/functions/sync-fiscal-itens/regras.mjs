@@ -1,8 +1,8 @@
 /* Fiscal & Reforma (docs/modulos/05_financeiro_precos.md, 5.7), fase 2: respostas do Omie -> linhas de fiscal_nf_itens.
    Puro, testado em src/fiscal-itens-regras.test.js. Os nomes de campo do Omie foram conferidos só para a listagem de
-   notas emitidas (ListarNF: prod.CFOP, vTotItem, vICMS, vPIS, vCOFINS, vCbs, vIBS, os mesmos de sync-analise-omie);
-   os demais (CST, cClassTrib, ICMS-ST e o recebimento de NF-e) são Não verificados: cada item guarda o original em
-   `bruto` para conferir na primeira leitura, e aqui se tentam os nomes mais prováveis. */
+   notas emitidas (ListarNF: prod.CFOP, vTotItem, vICMS, vICMSST, vPIS, vCOFINS, vCbs, vIBS; conferido na primeira
+   leitura, 02/01/2027: a listagem NÃO traz CST nem cClassTrib por item, então esses campos ficam nulos nas emitidas)
+   e para o recebimento de NF-e (abaixo). Cada item guarda o original em `bruto`. */
 export const isoDeBr = (s) => {
   const t = String(s || "").trim();
   let m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(t);
@@ -67,8 +67,10 @@ export function itemEmitida(nota, d, i) {
 }
 export const itensEmitida = (nota) => (nota.det || []).map((d, i) => itemEmitida(nota, d, i)).filter((x) => x.nota_ref && x.data);
 
-/* Recebimento de NF-e de fornecedor (produtos/recebimentonfe). Não verificado: cabeçalho e itens vêm com estes nomes
-   prováveis; o que não casar fica nulo e o original vai em `bruto`. */
+/* Recebimento de NF-e de fornecedor (produtos/recebimentonfe · ConsultarRecebimento). Nomes **Conferidos** na primeira
+   leitura (02/01/2027): cada item vem em grupos itensCabec (código, NCM, CFOP, valor), itensICMS (cSitTrib, nValor),
+   itensICMSST (nValorST), itensPIS (cSitTribPIS, nValPIS), itensCOFINS (nValCOFINS), itensCBS (nValCbs),
+   itensIBS (nValIbs) e itensCbsIbs (cCstIbsCbs, cClassTrib). O cabeçalho segue Não verificado nos nomes alternativos. */
 export function cabecalhoRecebimento(r) {
   const c = r.cabec || r.cabecalho || r;
   return {
@@ -86,7 +88,9 @@ export function itensRecebimento(r) {
   const lista = r.itensRecebimento || r.itens || r.det || [];
   return lista.map((it, i) => {
     const a = it.itensCabec || it.cabec || it.prod || it;
-    const imp = it.itensImpostos || it.impostos || it.imposto || {};
+    const icms = it.itensICMS || {};
+    const icmsSn = it.itensICMSSN || {};
+    const g = (grupo, ...nomes) => pega(it[grupo] || {}, ...nomes);
     return {
       origem: "recebida", nota_ref: cab.nota_ref,
       item: Number(pega(a, "nSequencia", "nItem", "nSeq")) || i + 1,
@@ -96,16 +100,16 @@ export function itensRecebimento(r) {
       ncm: ncm(pega(a, "cNCM", "NCM", "ncm")),
       cfop: cfop(pega(a, "cCFOP", "CFOP", "cfop")),
       valor: num(pega(a, "vTotalItem", "nValorTotal", "vProd", "vTotItem")),
-      icms: num(pega(imp, "vICMS", "nValorICMS") ?? pega(a, "vICMS")),
-      icms_st: num(pega(imp, "vICMSST", "nValorICMSST", "vST") ?? pega(a, "vICMSST")),
-      pis: num(pega(imp, "vPIS", "nValorPIS") ?? pega(a, "vPIS")),
-      cofins: num(pega(imp, "vCOFINS", "nValorCOFINS") ?? pega(a, "vCOFINS")),
-      cbs: num(pega(imp, "vCBS", "vCbs", "nValorCBS") ?? pega(a, "vCBS", "vCbs")),
-      ibs: num(pega(imp, "vIBS", "vIbs", "nValorIBS") ?? pega(a, "vIBS", "vIbs")),
-      cst_icms: txt(pega(imp, "cCSTICMS", "cstIcms") ?? pega(a, "cCSTICMS")),
-      cst_pis: txt(pega(imp, "cCSTPIS", "cstPis") ?? pega(a, "cCSTPIS")),
-      cst_ibscbs: txt(pega(imp, "cCSTIbsCbs", "cCSTIBSCBS") ?? pega(a, "cCSTIbsCbs")),
-      cclasstrib: txt(pega(imp, "cClassTrib") ?? pega(a, "cClassTrib")),
+      icms: num(pega(icms, "nValor") ?? pega(icmsSn, "nValorSN")),
+      icms_st: num(g("itensICMSST", "nValorST") ?? pega(icmsSn, "nValorSNST")),
+      pis: num(g("itensPIS", "nValPIS")),
+      cofins: num(g("itensCOFINS", "nValCOFINS")),
+      cbs: num(g("itensCBS", "nValCbs")),
+      ibs: num(g("itensIBS", "nValIbs")),
+      cst_icms: txt(pega(icms, "cSitTrib") ?? pega(icmsSn, "cSitTribSN")),
+      cst_pis: txt(g("itensPIS", "cSitTribPIS")),
+      cst_ibscbs: txt(g("itensCbsIbs", "cCstIbsCbs")),
+      cclasstrib: txt(g("itensCbsIbs", "cClassTrib")),
       cancelada: cab.cancelada,
       bruto: it,
     };

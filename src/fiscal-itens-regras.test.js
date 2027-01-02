@@ -18,13 +18,18 @@ test('nota emitida do Omie vira um registro por item, com os mesmos campos da An
   assert.deepEqual(R.itensEmitida({ compl: {}, ide: { dEmi: '01/01/2027' }, det: [{ prod: {} }] }), []);
 });
 
-test('recebimento de NF-e: cabeçalho e itens pelos nomes prováveis', async () => {
+test('recebimento de NF-e: grupos por imposto, como vieram na primeira leitura', async () => {
   const R = await itensRegras();
   const r = { cabec: { nIdReceb: 123, cChaveNFe: '1'.repeat(44), cNumeroNFe: '900', dEmissaoNFe: '10/01/2027', cCNPJ_CPF: '00.000.000/0001-00' },
-    itensRecebimento: [{ itensCabec: { nSequencia: 1, cCodigoProduto: 'P1', cNCM: '84313100', cCFOP: '1102', vTotalItem: 200 }, itensImpostos: { vICMS: 24, vCBS: 17.4, vIBS: 0.2, cClassTrib: '000001' } }] };
+    itensRecebimento: [{
+      itensCabec: { nSequencia: 1, cCodigoProduto: 'P1', cNCM: '84313100', cCFOP: '6102', vTotalItem: 200 },
+      itensICMS: { cSitTrib: '00', nValor: 24 }, itensICMSST: { nValorST: 3 },
+      itensPIS: { cSitTribPIS: '01', nValPIS: 1.3 }, itensCOFINS: { nValCOFINS: 6 },
+      itensCBS: { nValCbs: 17.4 }, itensIBS: { nValIbs: 0.2 }, itensCbsIbs: { cCstIbsCbs: '000', cClassTrib: '000001' },
+    }] };
   const [i] = R.itensRecebimento(r);
-  assert.deepEqual([i.origem, i.nota_ref, i.chave.length, i.data, i.emitente, i.cfop, i.valor, i.icms, i.cbs, i.ibs, i.cclasstrib, i.tipo_nf],
-    ['recebida', '123', 44, '2027-01-10', '00000000000100', '1.102', 200, 24, 17.4, 0.2, '000001', '0']);
+  assert.deepEqual([i.origem, i.nota_ref, i.chave.length, i.data, i.emitente, i.cfop, i.valor, i.icms, i.icms_st, i.pis, i.cofins, i.cbs, i.ibs, i.cst_icms, i.cst_pis, i.cst_ibscbs, i.cclasstrib, i.tipo_nf],
+    ['recebida', '123', 44, '2027-01-10', '00000000000100', '6.102', 200, 24, 3, 1.3, 6, 17.4, 0.2, '00', '01', '000', '000001', '0']);
 });
 
 test('tabela da Receita: aceita lista direta ou embrulhada e descarta linha sem código', async () => {
