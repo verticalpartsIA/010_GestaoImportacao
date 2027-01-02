@@ -80,7 +80,7 @@
 | Contrato Venda de Equipamentos | `contrato-venda-equipamentos` | `/juridico/contrato-venda-equipamentos[/<aba>]` | **painel**, novo, padrao | — |
 | Aval Jurídico | `aval-juridico` | `/juridico/aval-juridico` | — | — |
 | Contratos & Minutas | `juridico` | `/juridico/juridico` | — | — |
-| Painel | `gi-painel` | `/gestao-importacao/gi-painel` | — | — |
+| Pendentes e a caminho | `gi-painel` | `/gestao-importacao/gi-painel` | — | — |
 | P.I. | `pi-importacao` | `/gestao-importacao/pi-importacao` | — | — |
 | RFQ | `rfq-importacao` | `/gestao-importacao/rfq-importacao` | — | — |
 | IMS | `ims-importacao` | `/gestao-importacao/ims-importacao` | — | — |

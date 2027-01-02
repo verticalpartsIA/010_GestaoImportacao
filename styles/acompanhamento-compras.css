@@ -1,0 +1,31 @@
+/* Gestão Importação › Compras: pendentes e a caminho (src/acompanhamento-compras.jsx). */
+.ac-cartoes { margin-bottom: 16px; }
+.ac-espera, .ac-vazio { text-align: center; padding: 24px 0; margin: 0; }
+.ac-filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+.ac-filtros .input { flex: 1 1 280px; height: 40px; }
+.ac-ver { display: flex; flex-wrap: wrap; gap: 6px; }
+.ac-ver button { min-height: 36px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: #fff; color: var(--fg1); font: inherit; font-size: 13px; cursor: pointer; }
+.ac-ver button:hover { border-color: var(--vp-yellow); }
+.ac-ver button:focus-visible, .ac-compra button:focus-visible { outline: 2px solid var(--vp-yellow-press); outline-offset: 2px; }
+.ac-ver button[aria-pressed="true"] { background: var(--vp-yellow); border-color: var(--vp-yellow); color: #000; font-weight: 700; }
+.ac-tab td small { display: block; font-size: 12px; color: var(--fg3); line-height: 1.4; }
+.ac-tab th:first-child { width: 26%; }
+.ac-tab tbody tr.ac-detalhe { cursor: default; }
+.ac-compra button { display: inline-flex; gap: 8px; align-items: baseline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.ac-compra small { padding-left: 20px; }
+.ac-seta { width: 12px; color: var(--fg3); }
+.ac-itens { padding: 4px 0 8px 20px; }
+.ac-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.ac-itens table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ac-itens th { text-align: left; font-size: 12px; font-weight: 600; color: var(--fg2); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); }
+.ac-itens td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); }
+.ac-itens .ac-n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ac-rodape { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--fg2); }
+@media (max-width: 760px) {
+  .ac-tab thead { display: none; }
+  .ac-tab, .ac-tab > tbody, .ac-tab > tbody > tr, .ac-tab > tbody > tr > td { display: block; width: auto; }
+  .ac-tab > tbody > tr { border-bottom: 1px solid var(--border); padding: 8px 0; }
+  .ac-tab > tbody > tr > td { border: 0 !important; padding: 4px 12px !important; }
+  .ac-tab > tbody > tr > td[data-l]::before { content: attr(data-l) ': '; font-size: 12px; color: var(--fg3); }
+  .ac-itens { padding-left: 0; overflow-x: auto; }
+}

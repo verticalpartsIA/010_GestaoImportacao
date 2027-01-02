@@ -39,7 +39,7 @@
 | `06_contratos_juridico.md` | 6.1 Contrato Venda de Equipamentos | `contrato-venda-equipamentos` | `/juridico/contrato-venda-equipamentos` | sim | `docs/modulos/06_contratos_juridico.md#61-contrato-venda-de-equipamentos` |
 | `06_contratos_juridico.md` | 6.2 Aval Jurídico | `aval-juridico` | `/juridico/aval-juridico` | sim | `docs/modulos/06_contratos_juridico.md#62-aval-jurídico` |
 | `06_contratos_juridico.md` | 6.3 Contratos & Minutas | `juridico` | `/juridico/juridico` | sim | `docs/modulos/06_contratos_juridico.md#63-contratos--minutas` |
-| `07_suprimentos_importacao.md` | 7.1 Painel | `gi-painel` | `/gestao-importacao/gi-painel` | sim | `docs/modulos/07_suprimentos_importacao.md#71-painel` |
+| `07_suprimentos_importacao.md` | 7.1 Compras: pendentes e a caminho | `gi-painel` | `/gestao-importacao/gi-painel` | sim | `docs/modulos/07_suprimentos_importacao.md#71-compras-pendentes-e-a-caminho` |
 | `07_suprimentos_importacao.md` | 7.2 P.I. | `pi-importacao` | `/gestao-importacao/pi-importacao` | sim | `docs/modulos/07_suprimentos_importacao.md#72-pi` |
 | `07_suprimentos_importacao.md` | 7.3 RFQ | `rfq-importacao` | `/gestao-importacao/rfq-importacao` | sim | `docs/modulos/07_suprimentos_importacao.md#73-rfq` |
 | `07_suprimentos_importacao.md` | 7.4 IMS | `ims-importacao` | `/gestao-importacao/ims-importacao` | sim | `docs/modulos/07_suprimentos_importacao.md#74-ims` |

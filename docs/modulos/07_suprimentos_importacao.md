@@ -8,9 +8,9 @@
 >
 > **Revisão de 31/12/2026 (auditoria de documentação):** o que mudou no código desde 31/10/2026 foi conferido **no repositório** (código, migrations e testes). O banco de produção e as telas no navegador **não** foram conferidos nesta revisão; as contagens de linhas continuam sendo as de 31/10/2026.
 >
-> **Escopo do módulo:** as **doze** telas do grupo "Suprimentos & Importação" do menu (`NAV_GROUPS` em `shell.jsx`, subtítulo "Siscomex & Compras"): sob o subtítulo **Gestão Importação** — Painel, P.I., RFQ, IMS, Embarques, **Embarques Aéreo (7.12, versão 1, na `main` desde 04/12/2026)**, Rastreio Marítimo, Análise de Preços, Catálogo Siscomex — e, fora do subtítulo, **Importação Varejo**, **Cotações de Varejo** e **Pedidos**. O Detalhe de Embarque (`importacao-detail`) e o Mapa de navios (`importacao-rastreamento`) não têm item de menu: pertencem ao 7.6. **Não são deste módulo:** o Almoxarifado e as "compras internas" (`pedidos-varejo-store.js`, tabela `pedidos_compra_varejo`, módulo 12); o Kanban "Solicitações NCM" (`ncm-kanban`, `ncm-detail`, rotas `/engenharia/…`, módulo 8); o Inbox e o envio de e-mail (módulo 1, área blindada); a Tratativa com o fornecedor de equipamento (4.3); a Precificação (5.2).
+> **Escopo do módulo:** as **doze** telas do grupo "Suprimentos & Importação" do menu (`NAV_GROUPS` em `shell.jsx`, subtítulo "Siscomex & Compras"): sob o subtítulo **Gestão Importação** — Compras: pendentes e a caminho (no lugar do Painel), P.I., RFQ, IMS, Embarques, **Embarques Aéreo (7.12, versão 1, na `main` desde 04/12/2026)**, Rastreio Marítimo, Análise de Preços, Catálogo Siscomex — e, fora do subtítulo, **Importação Varejo**, **Cotações de Varejo** e **Pedidos**. O Detalhe de Embarque (`importacao-detail`) e o Mapa de navios (`importacao-rastreamento`) não têm item de menu: pertencem ao 7.6. **Não são deste módulo:** o Almoxarifado e as "compras internas" (`pedidos-varejo-store.js`, tabela `pedidos_compra_varejo`, módulo 12); o Kanban "Solicitações NCM" (`ncm-kanban`, `ncm-detail`, rotas `/engenharia/…`, módulo 8); o Inbox e o envio de e-mail (módulo 1, área blindada); a Tratativa com o fornecedor de equipamento (4.3); a Precificação (5.2).
 >
-> **Onde moram arquivos do módulo que não têm nome óbvio (Conferido):** o Rastreio Marítimo, o Detalhe de Embarque e o Mapa de navios estão **dentro de `logistica.jsx`** (`ImportacaoPage`, `ImportacaoDetail`, `ImportacaoRastreamento`); o Painel e a Análise de Preços dividem `gestao-importacao-painel.jsx`; o Catálogo Siscomex e o Kanban NCM dividem `ncm-catalogo.jsx`; a lista de lotes de varejo da RFQ vive em `rfq-varejo.jsx`, e o mapa comparativo em `cotacoes-varejo.jsx`.
+> **Onde moram arquivos do módulo que não têm nome óbvio (Conferido):** o Rastreio Marítimo, o Detalhe de Embarque e o Mapa de navios estão **dentro de `logistica.jsx`** (`ImportacaoPage`, `ImportacaoDetail`, `ImportacaoRastreamento`); a Análise de Preços mora em `gestao-importacao-painel.jsx` (o nome é herança do Painel antigo); o Catálogo Siscomex e o Kanban NCM dividem `ncm-catalogo.jsx`; a lista de lotes de varejo da RFQ vive em `rfq-varejo.jsx`, e o mapa comparativo em `cotacoes-varejo.jsx`.
 
 ## Como esta numeração funciona
 - A regra de numeração (móvel, como cláusula de contrato) e os 11 temas de cada tela moram **uma vez só**, em `docs/modulos/01_geral.md`. Aqui vale a mesma: módulo = **7**; telas filhas = **7.1 a 7.12**, na ordem do menu (**exceção registrada em 03/12/2026:** a 7.12 Embarques Aéreo aparece no menu logo depois da 7.5, mas foi numerada no fim para não renumerar 7.6–7.11 e as referências de outros documentos; a decisão de mover é do Gelson); o conteúdo comum fica na **Parte comum** (PC-), sem número de tela.
@@ -19,7 +19,7 @@
 
 ## Índice
 7. **Suprimentos & Importação**
-   7.1 Painel · 7.2 P.I. · 7.3 RFQ · 7.4 IMS · 7.5 Embarques · 7.6 Rastreio Marítimo (Detalhe e Mapa de navios) · 7.7 Análise de Preços · 7.8 Catálogo Siscomex · 7.9 Importação Varejo · 7.10 Cotações de Varejo · 7.11 Pedidos · 7.12 Embarques Aéreo
+   7.1 Compras: pendentes e a caminho · 7.2 P.I. · 7.3 RFQ · 7.4 IMS · 7.5 Embarques · 7.6 Rastreio Marítimo (Detalhe e Mapa de navios) · 7.7 Análise de Preços · 7.8 Catálogo Siscomex · 7.9 Importação Varejo · 7.10 Cotações de Varejo · 7.11 Pedidos · 7.12 Embarques Aéreo
    &nbsp;&nbsp;&nbsp;Cada tela tem os temas: x.1 O que é · x.2 Rota e arquivos · x.3 Perfil e acesso · x.4 O que a tela mostra · x.5 Botões e controles · x.6 Comportamento · x.7 Dados (lê/grava) · x.8 Regras e armadilhas · x.9 Testes · x.10 Pendências e decisões · x.11 Histórico
    Parte comum de Suprimentos & Importação (sem número de tela)
    &nbsp;&nbsp;&nbsp;PC-1 Mapa de ligações · PC-2 Do pedido de cotação ao embarque (o fluxo de ponta a ponta) · PC-3 O Nº da cotação: equipamento × varejo · PC-4 Estoque, sugestão de compra e Dia D · PC-5 Moeda, câmbio e totais · PC-6 Identidade, alçadas e segurança · PC-7 Gatilhos e rotinas · PC-8 Tabelas · PC-9 Navegação, cache e testes · PC-10 Menu "?" e tutoriais · PC-11 Documentos soltos e destino do que foi concatenado · PC-12 Benefícios trocados com os outros módulos
@@ -39,6 +39,7 @@ Termos gerais (alçada, soft-delete, alerta, Nº da cotação, evento de fluxo) 
 - **Importação Varejo:** a tela de reposição de estoque de **revenda importada** (produtos com origem fiscal "1 — Estrangeira, importação direta" no Omie).
 - **Curva A/B/C/D:** classificação por volume faturado desde 01/01/2024; **D = sem venda no período**.
 - **Posição (do estoque):** disponível + pendente + comprado + a caminho; é o que a regra de compra compara com o mínimo.
+- **Prazo e previsão da compra (7.1):** prazo = 1º pagamento + 120 dias (marítimo) ou 30 (aéreo), sugestão; previsão = data provável da **nota** de importação, com a origem ao lado (rastreio, digitada ou estimada).
 - **Dia D:** data-limite para decidir o pedido (hoje + cobertura em dias − prazo total).
 - **Lote de cotação (COTV):** conjunto de produtos que o comprador pede para cotar; **convite** = o fornecedor chamado; **resposta** = o que ele devolveu pelo portal; **rodada** = cada negociação.
 - **Cesta / solicitação de compra:** a **cesta** é o envio de produtos marcados na Importação Varejo para um lote (novo ou aberto); a **solicitação** (`SOL-`) é o pedido do vendedor ao comprador, tratado em 7.11.
@@ -48,50 +49,97 @@ Termos gerais (alçada, soft-delete, alerta, Nº da cotação, evento de fluxo) 
 
 ---
 
-## 7.1 Painel
+## 7.1 Compras: pendentes e a caminho
+
+> **Nova em 02/01/2027 (pedido do Gelson), no lugar do Painel.** A rota e a alçada continuam `gi-painel`. **Estado: código em branch; a migration NÃO foi aplicada e a tela NÃO está em produção** (espera o "Confirmo", Art. 14). Os prazos marcados como **sugestão** ainda não foram aprovados (7.1.10).
 
 ### 7.1.1 O que é
-Tela de leitura que resume a Gestão Importação: **quatro cartões** (P.I. abertas, RFQ abertas, IMS pendentes, Embarques ativos) e um quadro "Embarques por etapa". Não tem tabela própria. **Conferido** em `gestao-importacao-painel.jsx`, 31/10/2026.
+**Specify.** Uma tela só, de leitura, com **uma linha por compra** de importação. Responde a três perguntas: o que falta comprar, o que já foi comprado e está no prazo, e quando chega.
+- **FR01** Mostrar o que falta comprar: solicitação sem lote, lote de cotação em andamento, lote aprovado sem P.I. e P.I. em rascunho.
+- **FR02** Mostrar o que foi comprado e ainda não chegou, com onde está, prazo, previsão e a origem da previsão.
+- **FR03** Mostrar o que parece ter chegado com outro código, para a pessoa conferir.
+- **FR04** Dar a situação de cada compra contra o prazo, com a mais urgente primeiro.
+- **FR05** Abrir os itens na própria linha e levar à tela onde se age (P.I., lote, solicitações, embarques).
+- **FR06** Nunca mostrar falha de leitura como zero.
 
-**Fora do escopo:** qualquer ação de gravação; o resumo de estoque e de cotações de varejo (ver achado em 7.1.10).
+**Fora do escopo desta versão:** gravar qualquer coisa (inclusive confirmar recebimento), preço, nome de fornecedor, compras nacionais (VPRequisições, pedidos de compra do Omie), aviso automático e histórico do prazo.
 
 ### 7.1.2 Rota e arquivos
-- Rota `gi-painel`; URL `/gestao-importacao/gi-painel`. Item "Painel" (ícone casa), primeiro do subtítulo Gestão Importação. **Conferido** (`docs/MAPA_DE_ROTAS.md`).
-- Arquivo: `src/gestao-importacao-painel.jsx` (`window.GIPainelPage`).
+- Rota `gi-painel`; URL `/gestao-importacao/gi-painel?ver=<bloco>&q=<busca>`. Item **"Pendentes e a caminho"** (ícone navio), primeiro do subtítulo Gestão Importação. A rota não mudou de nome para não quebrar link salvo nem alçada já concedida. **Conferido** (código, 02/01/2027).
+- Arquivos: `src/acompanhamento-compras.jsx` (`window.ComprasAcompanhamentoPage`), `src/acompanhamento-compras-calc.js` (regra pura, `window.AcompanhamentoComprasCalc`), `src/acompanhamento-compras-store.js` (leitura), `styles/acompanhamento-compras.css`. O Painel antigo (`GIPainelPage`) saiu de `gestao-importacao-painel.jsx`, que ficou só com a Análise de Preços (7.7).
+- Banco: `supabase/migrations/20270102120000_compras_acompanhamento.sql`.
 
 ### 7.1.3 Perfil e acesso
-- Sem `restrict`, rota fora de `RESTRICTED`, e a tela **não chama `temCapacidade`**. A alçada `gi-painel` existe no catálogo (grupo "Importação | Suprimentos"). **Conferido.**
+- O item de menu aparece para todos, como antes. Quem decide é o banco: `compras_acompanhamento()` só responde a **usuário ativo** com **"Ver"** em `gi-painel`, `pi-importacao` ou `importacao` (Administrador sempre). Sem isso a tela diz "Você ainda não tem acesso a esta tela". **Muda em relação ao Painel antigo**, que abria para qualquer um. **Conferido** (SQL); negação na tela provada com resposta simulada.
+- Preço e fornecedor **não saem do banco**: a função devolve só um número (`forn`) para saber se a nota e a P.I. são do mesmo fornecedor, e só o **número** do embarque, porque o nome digitado costuma trazer fornecedor e cliente.
 
 ### 7.1.4 O que a tela mostra
-Cabeçalho "IMPORTAÇÃO · GESTÃO IMPORTAÇÃO" / **Painel** / "Visão geral de P.I., RFQ, IMS e Embarques." Cartões:
-- **P.I. abertas** — P.I. cujo status não é "Concluída" nem "Cancelada"; o rodapé soma o valor por moeda (ex.: "USD … + EUR …").
-- **RFQ abertas** — **lotes de cotação em andamento** (`rascunho` e `em_cotacao`), com a legenda "N em cotação · M rascunho" ou "nenhum lote em andamento"; falha ao ler os lotes mostra "—" com "não consegui ler os lotes". **Conferido 31/12/2026 (código)**.
-- **IMS pendentes** — IMS com `aprovado === false` e não arquivada; rodapé "N atrasada(s)" ou "nenhuma atrasada".
-- **Embarques ativos** — embarques cuja etapa não é "Concluído" e que não estão arquivados.
-- Quadro **Embarques por etapa**: um bloco por etapa com a contagem; vazio: "Nenhum embarque ativo."
+Cabeçalho "IMPORTAÇÃO · GESTÃO IMPORTAÇÃO" / **Compras: pendentes e a caminho**. Quatro cartões (Falta comprar; Comprado, a receber; Atrasadas ou em risco; Chegou, conferir) e os blocos:
+- **Falta comprar** — Compra · Próximo passo · Parada desde · Prazo · Situação.
+- **Comprado, a receber** — Compra · Onde está · Prazo (com a data do pagamento) · Previsão de chegada (com a origem) · Situação.
+- **Chegou, conferir** — Compra · Onde está · Nota do mesmo fornecedor · Por que conferir · Situação.
+- **Recebidas** (só pelo filtro) — Compra · Chegada · Levou · Prazo · Embarque ("Ainda aberto" quando a nota entrou e o embarque não foi encerrado).
+- Rodapé: produtos para repor (conta da Importação Varejo, 7.9, com link), P.I. abertas, lotes em andamento, IMS pendentes, embarques ativos, registros de teste fora da conta e a hora da última leitura das notas.
 
 ### 7.1.5 Botões e controles
-Nenhum. Os cartões **não** são clicáveis (diferente de 7.9, onde os cartões filtram).
+Cartões e botões de filtro (Tudo em aberto, Atrasadas ou em risco, Falta comprar, A receber, Conferir, Recebidas); busca por P.I., lote, embarque, código ou item; **Baixar planilha** (CSV com as três listas abertas; célula iniciada por `=`, `+`, `-` ou `@` vira texto); a linha abre os itens, com **Abrir a P.I.** / **Abrir o lote** / **Abrir as solicitações** e **Ver os embarques**.
 
 ### 7.1.6 Comportamento
-Carrega as quatro listas de uma vez; se alguma falhar, mostra tudo zerado (sem aviso). Sem Realtime, sem atualização automática: só ao abrir a tela.
+Uma chamada ao banco ao abrir; a contagem de produtos para repor carrega depois, sem segurar a tela. Falha mostra o erro e **Tentar de novo**. Sem Realtime. Filtro e busca ficam na URL. No celular cada linha vira um cartão.
 
 ### 7.1.7 Dados
-- **Lê:** `PIStore.listarTodas`, `CotacoesVarejoStore.listarLotes` (lotes; desde 29/11/2026, no lugar de `RFQStore.listarTodas`), `IMSStore.listarTodas`, `EmbarquesImportacaoStore.listarTodas` (tabelas `pi_importacao`, `iv_cotacao_lotes`, `ims_importacao`, `embarques_importacao`). **Não grava nada.** Os embarques aéreos (7.12) **não** entram no Painel.
+**Lê** (por `compras_acompanhamento()`, `SECURITY DEFINER`, sem gravação): `pi_importacao`, `iv_cotacao_lotes`/`_itens`/`_convites`/`_decisoes`, `iv_solicitacoes`/`_itens`, `embarques_importacao`, `embarques` (ETA do rastreio), `embarques_aereos`/`_pi`, `importacao_varejo_nf_import`, `ims_importacao`, `calendario_feriados`. **Não grava nada.** Não usa `importacao_varejo_comprado`: a previsão dela é só a criação + 90 dias e nenhuma linha foi marcada como recebida. **Conferido no banco, 02/01/2027.**
 
 ### 7.1.8 Regras e armadilhas
-- **Falha de leitura vira "zero" em silêncio** em P.I., IMS e Embarques (`catch → listas vazias`): um erro de rede mostra "0 P.I. abertas" como se não houvesse nenhuma (Art. 9). Só a falha na leitura dos **lotes** aparece como "—". **Achado.** **Conferido 31/12/2026 (código)**.
-- As leituras de P.I., IMS e Embarques são `select *` sem `.range()`: o banco corta em 1.000 linhas (longe do corte em 31/10/2026). **Achado.**
+**De um bloco para outro.** P.I. com número `RASCUNHO…`, ou sem abertura, pagamento e embarque, **falta comprar**. Com número real e uma dessas datas, está **comprada**. Está **recebida** quando todos os itens com código entraram em nota de importação, ou o embarque foi concluído/entregue.
+
+**Prazos** (`PRAZOS` no `-calc.js`, um lugar só):
+
+| Trecho | Prazo | Estado |
+|---|---|---|
+| Solicitação → entrar num lote | 2 dias úteis | **Sugestão** |
+| Lote em rascunho → enviado | 3 dias úteis | **Sugestão** |
+| Cotação enviada → aprovada | 10 dias úteis | **Sugestão** |
+| Compra aprovada → P.I. confirmada | 7 dias úteis | Já era regra (`NEGOCIACAO_COMPRA`) |
+| 1º pagamento → nota, marítimo | 120 dias corridos | **Sugestão**: 24 de 29 P.I.s cumpriram |
+| 1º pagamento → nota, aéreo | 30 dias corridos | **Sugestão**: poucos casos, de 15 a 34 dias |
+
+Dia útil segue `calendario_feriados`. Sem 1º pagamento, conta da abertura e a linha avisa. `EMBARQUE_CHEGADA` (90 dias, motor de gatilhos) **não foi alterado**: mede outro trecho, até a chegada ao Brasil.
+
+**Previsão da nota**, pela melhor data que existir: chegada real ou ETA do rastreio + 9 dias (erro médio de 2,7 dias em 9 embarques); ETA digitado + 9; prontidão + 85; 1º pagamento + 98 (erro médio de cerca de 15 dias). Aéreo sem ETA fica "Sem data". **Conferido no banco, 02/01/2027; amostra pequena.**
+
+**Situação:** passou do prazo = atrasada; previsão depois do prazo = deve atrasar; folga de até 7 dias = no limite. Previsão vencida sem nota vale como hoje.
+
+**Armadilhas:**
+- **Nota × P.I.:** a nota mais antiga atende a P.I. mais antiga, por código e quantidade, e só se for possível (nunca antes da chegada do navio menos 5 dias; sem data de chegada, só depois de 60 dias no marítimo). Sem isso, nota de uma compra dava baixa em outra. Esta conta é mais estrita que a da view `importacao_varejo_a_caminho` (7.9), que **não foi alterada**: as duas podem divergir. **Achado.**
+- **Código com TAB ou espaço** na P.I. nunca casava com a nota; aqui a comparação ignora espaços.
+- **Kit** entra na nota separado em componentes: cai em "Chegou, conferir".
+- **A etapa digitada do embarque não prova chegada:** há embarque com nota e ainda aberto. Por isso a tela se apoia na nota.
+- **ETA guardado em embarque encerrado** pode ser de outra viagem do navio; é ignorado.
+- **Teste** = título do lote, fornecedor da P.I. ou fornecedor escolhido que começa por "Teste".
 
 ### 7.1.9 Testes
-Nenhum teste de unidade nem e2e específico; a rota entra no teste de fumaça (`e2e/smoke.spec.js`, que abre toda rota de `KNOWN_ROUTES`) — **não rodei o e2e** (roda no CI). **Cenário de aceitação:** *Dado* 31 P.I. e 11 embarques no banco, *quando* abro o Painel, *então* os cartões mostram só os não concluídos. Sem teste automatizado que o prove.
+`src/acompanhamento-compras-calc.test.js` (17 testes da regra) e `e2e/acompanhamento-compras.spec.js` (4 cenários com banco simulado: listas, filtro na URL, sem acesso × falha, celular). **O e2e não foi rodado aqui** (roda no CI). O SELECT da função rodou no banco de produção, só leitura, em 02/01/2027, e a tela foi montada com esse resultado fora do navegador: 8 pendentes, 12 a receber, 4 a conferir e 31 recebidas. **A função em si, com a trava de acesso, ainda não foi executada** (só existe depois da migration).
+- *Dado* um lote em rascunho há 14 dias, *quando* abro a tela, *então* ele aparece em "Falta comprar" como atrasado, com "Enviar aos fornecedores".
+- *Dado* uma P.I. paga e um navio com ETA do rastreio, *quando* abro a tela, *então* a previsão é o ETA + 9 dias e diz "pelo rastreio".
+- *Dado* que o banco recusou ou falhou, *quando* abro a tela, *então* vejo o motivo, nunca zeros.
 
 ### 7.1.10 Pendências e decisões
-- **Resolvido em 29/11/2026 (decisão do Gelson; código local, **Não verificado** no navegador — só compilação do JSX e teste de `lotesEmAndamento`):** o cartão **"RFQ abertas"** passou a contar os **lotes de cotação em andamento** (`rascunho` e `em_cotacao`, via `CotacoesVarejoCalc.lotesEmAndamento`), com a legenda "N em cotação · M rascunho". Antes só contava a RFQ antiga (`rfq_importacao`, 0 linhas) e mostrava 0 com 20 lotes. Se a leitura dos lotes falhar, o cartão mostra **"—"** com "não consegui ler os lotes" (não 0) e os outros cartões seguem normais. A Análise de Preços (7.7) ainda lê a RFQ antiga. Cartões de Importação Varejo ficam para depois.
-- O Painel não mostra nada de **Importação Varejo** (sugestões, Dia D, ruptura).
+**Decidido (Gelson, 02/01/2027):** a tela entra **no lugar do Painel**.
+
+**À espera do Gelson** (o código já usa a sugestão; mudar é trocar um valor):
+1. Prazos da tabela acima.
+2. O que conta como comprado. Sugestão: 1º pagamento (ou abertura, com aviso).
+3. Fornecedor na tela. Sugestão: fora no começo.
+4. Compras nacionais. Sugestão: numa etapa seguinte.
+5. Quem confirma a chegada quando a nota não casa.
+
+**Plan / Tasks:** T001 função de leitura (migration, **falta aplicar**) · T002 regra pura e testes (feito) · T003 tela, menu, estilo (feito) · T004 e2e no CI · T005 conferir em produção com sessão real · depois: confirmar recebimento, avisos, compras nacionais.
+
+**Analyze:** RLS de nenhuma tabela muda; a leitura das tabelas de embarque segue como descrito em PC-6. A regra de reposição não foi copiada: a contagem chama a da 7.9 (Art. 44). O valor em moeda das P.I. abertas, que o Painel antigo somava, **deixou de aparecer** (decisão de não mostrar preço).
 
 ### 7.1.11 Histórico
-Criado na consolidação da solução de importação da equipe, junto com P.I., RFQ, IMS e Embarques (agosto/2026, **Herdado**).
+O **Painel** (quatro contadores não clicáveis e "Embarques por etapa") nasceu em agosto/2026 (**Herdado**) e foi substituído nesta entrega; falha de leitura virava zero em silêncio, o que esta tela corrige.
 
 ---
 
@@ -192,7 +240,7 @@ A lista de lotes é lida de `CotacoesVarejoStore.listarLotes` e recarrega ao ent
 `rfq_importacao` (antiga); `iv_cotacao_lotes/_itens/_convites/_respostas/_tratativas` (varejo); `emails_projeto` (leitura, para a conversa); `tratativas`. Detalhes em 7.10 e PC-8.
 
 ### 7.3.8 Regras e armadilhas
-- **A RFQ antiga está vazia (0 linhas) e fora da tela**; Painel (7.1) e Análise de Preços (7.7) passaram a ler os lotes de cotação em 29/11/2026. O trabalho é o lote de varejo. **Conferido 31/12/2026 (código)**.
+- **A RFQ antiga está vazia (0 linhas) e fora da tela**; Compras: pendentes e a caminho (7.1) e Análise de Preços (7.7) leem os lotes de cotação. O trabalho é o lote de varejo. **Conferido 31/12/2026 (código)**.
 - `remover` da RFQ antiga é `DELETE` físico; policies abertas ao público. **Achado.**
 - Fornecedor removido ou substituído do lote continua visível em modo leitura (histórico não morre) — **Herdado**, ver 7.10.8.
 
@@ -703,7 +751,7 @@ Novo embarque, Editar, Arquivar/Desarquivar (só "Concluído"), **Excluir (soft)
 
 ### 7.12.8 Regras e armadilhas
 - Não confundir com o `tipo_frete` "Aéreo" do formulário marítimo (7.5.4): continua sendo só um rótulo, **sem efeito**, e **nenhum dos 13 embarques existentes o usa** (conferido: "Marítimo" ou vazio). Não é alterado.
-- Os embarques aéreos **não aparecem** no Rastreio Marítimo, na Evolução, no Painel nem na Importação Varejo até cada um ser religado.
+- Os embarques aéreos **não aparecem** no Rastreio Marítimo, na Evolução nem na Importação Varejo até cada um ser religado. Em Compras: pendentes e a caminho (7.1) **aparecem**.
 - Alíquotas do courier mudam por norma: por isso a versão 1 só registra o valor.
 
 ### 7.12.9 Testes
@@ -787,6 +835,7 @@ Especificada em 03/12/2026 e implementada (versão 1) em 04/12/2026, hoje na `ma
 - **Mudanças no repositório depois de 31/10/2026** (aplicação em produção não reconferida aqui): `20261101002348` tira o DELETE da chave pública de várias tabelas, entre elas `operadores_estrangeiros` e `importacao_varejo_produtos`/`_estoque`/`_giro`/`_fornecedor`/`_lote_config` (aplicada, conferida em `01_geral.md`); `20261120100000` fecha `pi_importacao` à chave pública; `20261227220000` deixa `emails_projeto` e o bucket `emails-anexos` só para usuário ativo (módulo 1); `20261203100000`/`110000` criam as tabelas do aéreo fechadas. A lista de políticas abaixo é a de 31/10/2026.
 - **`importacao_varejo_fornecedor` e `importacao_varejo_nf_import` fechadas à chave pública (31/12/2026, Conferido no banco):** migration `20261231120000_fecha_fornecedor_custo_importacao_varejo.sql`, classe `leitura_interna`. Usuário ativo com sessão lê; só as funções do servidor gravam. Conferido depois: a carga da Importação Varejo (`iv_compras_carga`) e a leitura da tela Pedidos seguem respondendo com sessão.
 - **Estado real das políticas (Conferido, 31/10/2026, `pg_policies`):** `pi_importacao`, `rfq_importacao`, `ims_importacao`, `embarques_importacao`, `pedidos_acompanhamento` — leitura, inserção, atualização **e exclusão** abertas ao público. `embarques` — leitura, inserção e atualização abertas (sem DELETE). `catalogo_produtos` — as quatro abertas, **inclusive DELETE**. `operadores_estrangeiros`, `importacao_varejo_produtos` — leitura/inserção/atualização abertas. `importacao_varejo_comprado` — as quatro abertas. `importacao_varejo_sugestao_estoque` — só leitura. `importacao_varejo_mov` — RLS ligada **sem política** (só servidor). `iv_cotacao_*`, `fornecedor_avaliacoes`, `produto_fotos`, `produto_descricoes_exportacao`, `cambio_diario` — **só usuário logado**.
+- **Função `compras_acompanhamento()` (7.1, 02/01/2027):** `SECURITY DEFINER`, sem `EXECUTE` para a chave pública; exige usuário ativo com "ver" em `gi-painel`, `pi-importacao` ou `importacao`. **Ainda não aplicada.**
 - **Alçadas:** conferem 7.9 (`compras.criar`/`solicitar`), 7.10 (`cotacoes-varejo.criar`) e a aba Solicitações de 7.11. As demais telas dependem do menu. O e-mail do usuário vem do navegador (Art. 25): a trava na tela é organização, não segurança.
 - Escrita real no Omie (Art. 30): somente a compra direta de 7.9, mediante clique e confirmação do comprador.
 
@@ -831,7 +880,7 @@ Nenhum arquivo foi apagado. **Parece obsoleto (decisão do Gelson):** o comentá
 
 - **Recebido de Quadros de Comando (04/11/2026, texto em `14_quadros_comando.md` PC-12, Art. 49):** (a) o Omie repete a linha do item com **quantidade 0** — somar por código e ignorar o zero antes de contar linhas ou unidades; (b) **metro e peça nunca se somam** — total por unidade de medida; (c) a caixa de uma tabela longa deve ter a **altura da janela**, para a barra de rolagem lateral ficar à vista; (d) função de banco nova se testa **numa transação que se desfaz**, incluindo um usuário ativo **sem** a alçada (a recusa por "sem sessão" não prova a trava de alçada); (e) a **observação do item** do pedido do Omie (`pcp_pedido_itens.obs_item`) guarda o que a proposta mostra dentro do item. **Conferido** (04/11/2026).
 - **Recebido:** o método de achados "linha zerada ≠ defeito" e a conferência de **nome de alçada** × política do banco (de 6); o cuidado de **paginar** leituras acima de 1.000 linhas (do Geral/CRM); o selo de verificação em tudo; "rótulo do menu ≠ nome na URL" (`compras`, `importacao`).
-- **Doado** (texto completo aqui; os outros apontam): (1) **leitura que falha vira zero em silêncio** (`catch → []`), como no Painel (7.1.8): vale conferir nas telas de leitura dos outros módulos; (2) **exclusão em cascata de dado protegido** (excluir produto do catálogo apaga a ficha técnica, 7.8.8): procurar `delete()` em cadeia; (3) **duas fontes da mesma coisa** (`embarques`/`embarques_importacao`; RFQ antiga × lote; duas avaliações de fornecedor): registrar qual manda; (4) **comentário de código que contradiz o comportamento** (7.10.8): procurar nos módulos; (5) **telas que leem só a tabela antiga e ficam vazias** (7.1.10, 7.7.10). Registrado nos documentos 1 a 6.
+- **Doado** (texto completo aqui; os outros apontam): (1) **leitura que falha vira zero em silêncio** (`catch → []`), como no Painel antigo (substituído em 7.1): vale conferir nas telas de leitura dos outros módulos; (2) **exclusão em cascata de dado protegido** (excluir produto do catálogo apaga a ficha técnica, 7.8.8): procurar `delete()` em cadeia; (3) **duas fontes da mesma coisa** (`embarques`/`embarques_importacao`; RFQ antiga × lote; duas avaliações de fornecedor): registrar qual manda; (4) **comentário de código que contradiz o comportamento** (7.10.8): procurar nos módulos; (5) **telas que leem só a tabela antiga e ficam vazias** (7.1.10, 7.7.10). Registrado nos documentos 1 a 6.
 - **Recebido de Engenharia & Produto (01/11/2026, texto em `08_engenharia_produto.md` PC-12):** a exclusão da Ficha Técnica apaga também a linha do catálogo (mesma tabela de 7.8) com `DELETE` físico aberto ao público; o selo "avais OK" depende do Projeto de Instalação assinado (8.1); a foto das Cotações de Varejo (7.10) vem da Ficha. Mesmos padrões de achado: coluna inexistente no payload, alçada declarada e não lida, filtro com valor antigo.
 - **Recebido de Obras & Instalação (01/11/2026, texto em `09_obras_instalacao.md` PC-12):** a Evolução dos Equipamentos (9.5) liga cada equipamento ao embarque pelo **Nº da cotação** e, nas obras antigas, **temporariamente** pelo nº de série da P.I.; usa a **presença de carga** como chegada real, as rolagens de ETD e o histórico de ETA do embarque (7.5). Mudar esses campos muda a Evolução. **Conferido** no código.
 - **Recebido de Entrega & Documentação (01/11/2026, texto em `10_entrega_documentacao.md` PC-12):** os nós `PAGAMENTO_1_SOLICITADO` e `PAGAMENTO_1_CONFIRMADO` (pagamento da P.I.) caem no ramo padrão **"Comercial"** em `_evt_modulo_etapa`; conferir se é a intenção. O **fato** foi **Conferido** (função no banco comparada com os nós do motor, 01/11/2026); a **intenção**, **Não verificada**.

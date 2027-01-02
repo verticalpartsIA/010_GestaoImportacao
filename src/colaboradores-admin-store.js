@@ -232,7 +232,7 @@
     ]},
     { grupo: 'Importação | Suprimentos', itens: [
       { modulo: 'importacao', label: 'Importação' },
-      { modulo: 'gi-painel', label: 'Painel (Gestão Importação)' },
+      { modulo: 'gi-painel', label: 'Compras: pendentes e a caminho' },
       { modulo: 'pi-importacao', label: 'P.I.' },
       { modulo: 'rfq-importacao', label: 'RFQ' },
       { modulo: 'ims-importacao', label: 'IMS' },
