@@ -1,5 +1,5 @@
 -- Gestão Importação › Compras: pendentes e a caminho (no lugar do Painel). docs/modulos/07_suprimentos_importacao.md, 7.1.
--- NÃO aplicada: espera o "Confirmo" do Gelson (Art. 14).
+-- Aplicada em 02/01/2027 com o "Confirmo" do Gelson (Art. 14).
 -- Só leitura: uma função que junta P.I., lotes de cotação, solicitações, embarques e notas de importação numa chamada.
 -- Devolve FATOS; a regra de prazo, previsão e situação fica em src/acompanhamento-compras-calc.js (com teste).
 -- Não devolve preço nem nome de fornecedor: `forn` é só um número para saber se a nota e a P.I. são do mesmo fornecedor.
