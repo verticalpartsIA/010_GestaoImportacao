@@ -63,7 +63,8 @@ const NAV_GROUPS = [
     { id: "emissao-nf", label: "Emissão de NF", icon: "fileText", restrict: ["financeiro", "admin"] },
     /* Fiscal & Reforma: só Gelson, Diego e Juliana (pedido do Gelson, 01/01/2027); a trava de verdade é fiscal_reforma_pode() no banco. */
     { id: "fiscal-reforma", label: "Fiscal & Reforma", icon: "calculator", emails: ["gelson.simoes@verticalparts.com.br", "diego@verticalparts.com.br", "juliana@verticalparts.com.br"] },
-    { id: "comissoes", label: "Comissões", icon: "award", restrict: ["financeiro", "admin"] },
+    /* 01/01/2027: Comissões saiu do Financeiro & Preços (pedido do Gelson). A rota e o código continuam (/adm-financeiro/comissoes);
+       o novo lugar no menu está por decidir (docs/modulos/05_financeiro_precos.md, 5.6.10). */
   ]},
   { label: "Contratos & Jurídico", items: [
     { id: "contrato-venda-equipamentos", label: "Contrato Venda de Equipamentos", icon: "fileText" },
