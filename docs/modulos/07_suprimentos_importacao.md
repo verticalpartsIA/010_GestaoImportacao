@@ -65,7 +65,7 @@ Termos gerais (alçada, soft-delete, alerta, Nº da cotação, evento de fluxo) 
 **Fora do escopo desta versão:** gravar qualquer coisa (inclusive confirmar recebimento), preço, nome de fornecedor, compras nacionais (VPRequisições, pedidos de compra do Omie), aviso automático e histórico do prazo.
 
 ### 7.1.2 Rota e arquivos
-- Rota `gi-painel`; URL `/gestao-importacao/gi-painel?ver=<bloco>&q=<busca>`. Item **"Pendentes e a caminho"** (ícone navio), primeiro do subtítulo Gestão Importação. A rota não mudou de nome para não quebrar link salvo nem alçada já concedida. **Conferido** (código, 02/01/2027).
+- Rota `gi-painel`; URL `/gestao-importacao/gi-painel?ver=<bloco>&q=<busca>`. Item **"Compras em aberto"** (ícone navio), primeiro do subtítulo Gestão Importação (o nome não começa por "Pendentes" para não se confundir com a aba Pendentes da Central de Decisões). A rota não mudou de nome para não quebrar link salvo nem alçada já concedida. **Conferido** (código, 02/01/2027).
 - Arquivos: `src/acompanhamento-compras.jsx` (`window.ComprasAcompanhamentoPage`), `src/acompanhamento-compras-calc.js` (regra pura, `window.AcompanhamentoComprasCalc`), `src/acompanhamento-compras-store.js` (leitura), `styles/acompanhamento-compras.css`. O Painel antigo (`GIPainelPage`) saiu de `gestao-importacao-painel.jsx`, que ficou só com a Análise de Preços (7.7).
 - Banco: `supabase/migrations/20270102120000_compras_acompanhamento.sql`.
 

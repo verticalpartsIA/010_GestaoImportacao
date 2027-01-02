@@ -28,7 +28,7 @@ test('mostra o que falta comprar e o que está a caminho, o mais urgente primeir
   const erros = coletarErros(page);
   await preparar(page, { status: 200, corpo: DADOS });
   await abrir(page);
-  await expect(page.locator('.sidebar')).toContainText('Pendentes e a caminho');
+  await expect(page.locator('.sidebar')).toContainText('Compras em aberto');
   await expect(page.getByTestId('ac-pendentes').getByTestId('ac-linha')).toContainText(['COTV-9001']);
   await expect(page.getByTestId('ac-pendentes')).toContainText('Enviar aos fornecedores');
   const receber = page.getByTestId('ac-receber').getByTestId('ac-linha');

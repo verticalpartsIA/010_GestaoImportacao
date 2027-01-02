@@ -80,7 +80,7 @@ const NAV_GROUPS = [
        (25/08); sobreposição de conteúdo entre as duas telas é assunto
        para outra rodada, não resolvida aqui (Fase 2 da reorganização). */
     { label: "Gestão Importação", subheader: true },
-    { id: "gi-painel", label: "Pendentes e a caminho", icon: "ship", indent: true },
+    { id: "gi-painel", label: "Compras em aberto", icon: "ship", indent: true },
     { id: "pi-importacao", label: "P.I.", icon: "fileText", indent: true },
     { id: "rfq-importacao", label: "RFQ", icon: "fileSearch", indent: true },
     { id: "ims-importacao", label: "IMS", icon: "package", indent: true },
